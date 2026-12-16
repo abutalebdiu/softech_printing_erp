@@ -1,0 +1,3 @@
+# XAMPP serves the parent htdocs directory. Keep the workspace private.
+Options -Indexes
+Require all denied

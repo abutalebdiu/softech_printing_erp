@@ -1,0 +1,24 @@
+erDiagram
+ TENANTS ||--o{ BRANCHES : owns
+ TENANTS ||--o{ MEMBERSHIPS : permits
+ USERS ||--o{ MEMBERSHIPS : joins
+ PLANS ||--o{ PLAN_MODULES : includes
+ TENANTS ||--o{ SUBSCRIPTIONS : subscribes
+ PLANS ||--o{ SUBSCRIPTIONS : selects
+ TENANTS ||--o{ CUSTOMERS : serves
+ SERVICE_CATEGORIES ||--o{ SERVICES : groups
+ BRANCHES ||--o{ SERVICE_JOBS : receives
+ CUSTOMERS o|--o{ SERVICE_JOBS : requests
+ SERVICE_JOBS ||--o{ JOB_ITEMS : contains
+ SERVICES ||--o{ JOB_ITEMS : selected
+ SERVICE_JOBS ||--o{ JOB_STATUS_LOGS : tracks
+ SERVICE_JOBS o|--o{ FILES : references
+ SERVICE_JOBS o|--o{ PROJECTS : saves
+ TEMPLATES ||--o{ TEMPLATE_VERSIONS : versions
+ SERVICE_JOBS o|--o{ INVOICES : bills
+ INVOICES ||--o{ INVOICE_ITEMS : contains
+ INVOICES ||--o{ PAYMENTS : receives
+ JOURNAL_ENTRIES ||--|{ JOURNAL_LINES : balances
+ ACCOUNTS ||--o{ JOURNAL_LINES : classifies
+ PRODUCTS ||--o{ STOCK_MOVEMENTS : moves
+ SERVICE_JOBS ||--o{ PRINT_JOBS : prints
