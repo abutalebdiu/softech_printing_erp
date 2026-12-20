@@ -42,6 +42,10 @@ php artisan platform:shop-review grant reviewer@example.test
 
 Add the displayed setup key to the reviewer's authenticator. After signing in, open `/admin/shops` and enter a current code. The reviewer can inspect a pending registration and confirm its verification. The console command also supports `rotate` to replace an authenticator key and `revoke` to withdraw review access.
 
+A reviewer can also suspend an active shop, then reactivate or archive it. Each change needs a written reason and is audited. Suspension removes workspace access and closes the shop's upload links on the next request. Subscription days keep counting while a shop is suspended. A reviewer who is a member of a shop cannot change its status.
+
+Any platform account can open `/admin` for a dashboard. It shows shop, plan or payment figures according to the account's capabilities.
+
 ## Plans and trials
 
 Grant plan management to an existing active, email-verified platform account using a trusted server console.

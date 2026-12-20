@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
                 'workspace' => route('workspace.select'),
                 'dashboard' => route('dashboard'),
                 'shopRegistration' => route('shops.register'),
+                'platformHome' => route('admin.home'),
                 'platformShops' => route('admin.shops.index'),
                 'platformChallenge' => route('admin.two-factor.show'),
                 'platformPlans' => route('admin.plans.index'),

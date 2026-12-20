@@ -12,14 +12,19 @@ final class SubscriptionAccess
 {
     public static function effective(int $tenantId): ?object
     {
+        return self::current()->where('tenant_id', $tenantId)->orderByDesc('id')->first();
+    }
+
+    /** Terms that are running right now, for any shop. */
+    public static function current(): Builder
+    {
         $now = now();
 
-        return DB::table('subscriptions')->where('tenant_id', $tenantId)
+        return DB::table('subscriptions')
             ->whereIn('state', ['trial', 'active', 'grace'])
             ->where('starts_at', '<=', $now)
             ->where('ends_at', '>', $now)
-            ->where(fn (Builder $query): Builder => $query->where('state', '!=', 'trial')->orWhere('trial_ends_at', '>', $now))
-            ->orderByDesc('id')->first();
+            ->where(fn (Builder $query): Builder => $query->where('state', '!=', 'trial')->orWhere('trial_ends_at', '>', $now));
     }
 
     public static function trialUsed(int $tenantId): bool

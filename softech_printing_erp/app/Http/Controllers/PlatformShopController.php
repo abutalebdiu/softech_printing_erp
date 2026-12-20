@@ -4,35 +4,60 @@ namespace App\Http\Controllers;
 
 use App\AuditLog;
 use App\Http\Middleware\EnsurePlatformSecondFactor;
+use App\Http\Requests\ChangeShopStateRequest;
 use App\Models\User;
+use App\ShopLifecycle;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PlatformShopController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $pending = DB::table('tenants')->where('status', 'pending')->orderBy('id')->paginate(20, [
-            'slug', 'name_bn', 'name_en', 'business_type', 'created_at',
-        ])->through(fn (object $shop): array => [
-            'name_bn' => $shop->name_bn,
-            'name_en' => $shop->name_en,
-            'business_type' => $shop->business_type,
-            'created_at' => $shop->created_at,
-            'url' => route('admin.shops.show', $shop->slug),
+        $filters = $request->validate([
+            'status' => ['sometimes', 'string', Rule::in(ShopLifecycle::STATUSES)],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
+        $status = $filters['status'] ?? 'pending';
+        $search = $filters['q'] ?? '';
 
-        return Inertia::render('PlatformShops', ['pending' => $pending, 'shop' => null]);
+        $shops = DB::table('tenants')->where('status', $status)
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+                $query->where(function (Builder $match) use ($pattern): void {
+                    foreach (['name_bn', 'name_en', 'slug'] as $column) {
+                        $match->orWhereRaw($column." LIKE ? ESCAPE '!'", [$pattern]);
+                    }
+                });
+            })
+            ->orderBy('id')
+            ->paginate(20, ['slug', 'name_bn', 'name_en', 'business_type', 'created_at'])
+            ->withQueryString()
+            ->through(fn (object $shop): array => [
+                'name_bn' => $shop->name_bn,
+                'name_en' => $shop->name_en,
+                'business_type' => $shop->business_type,
+                'created_at' => $shop->created_at,
+                'url' => route('admin.shops.show', $shop->slug),
+            ]);
+
+        return Inertia::render('PlatformShops', [
+            'shops' => $shops,
+            'shop' => null,
+            'filters' => ['status' => $status, 'q' => $search],
+            'statuses' => ShopLifecycle::STATUSES,
+        ]);
     }
 
-    public function show(string $shop): Response
+    public function show(Request $request, string $shop): Response
     {
         $details = DB::table('tenants')->where('tenants.slug', $shop)
-            ->whereIn('tenants.status', ['pending', 'active'])
             ->leftJoin('branches', function (JoinClause $join): void {
                 $join->on('branches.tenant_id', '=', 'tenants.id')->where('branches.code', 'MAIN');
             })
@@ -45,6 +70,7 @@ class PlatformShopController extends Controller
         $registrantEmail = DB::table('audit_logs')->join('users', 'users.id', '=', 'audit_logs.user_id')
             ->where('audit_logs.tenant_id', $details->id)->where('audit_logs.event_code', 'tenant.registered')
             ->orderBy('audit_logs.id')->value('users.email');
+        $insider = ShopLifecycle::isInsider($request->user(), $details->id);
 
         return Inertia::render('PlatformShops', [
             'shop' => [
@@ -58,8 +84,21 @@ class PlatformShopController extends Controller
                 'branch_en' => $details->branch_en,
                 'registrant_email' => $registrantEmail,
                 'verifyUrl' => route('admin.shops.verify', $shop),
+                'insider' => $insider,
+                'actions' => $insider ? [] : array_map(fn (string $action): array => [
+                    'name' => $action,
+                    'url' => route('admin.shops.state', [$shop, $action]),
+                ], ShopLifecycle::actionsFrom($details->status)),
+                'history' => ShopLifecycle::history($details->id),
             ],
         ]);
+    }
+
+    public function state(ChangeShopStateRequest $request, string $shop, string $action): RedirectResponse
+    {
+        ShopLifecycle::change($request, $shop, $action, $request->validated('reason'));
+
+        return to_route('admin.shops.show', $shop);
     }
 
     public function verify(Request $request, string $shop): RedirectResponse

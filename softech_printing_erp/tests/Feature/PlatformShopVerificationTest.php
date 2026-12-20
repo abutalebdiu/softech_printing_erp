@@ -58,7 +58,7 @@ class PlatformShopVerificationTest extends TestCase
             ->assertRedirect(route('admin.shops.index'));
         $this->actingAs($reviewer->fresh());
         $this->get(route('admin.shops.index'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('PlatformShops', shouldExist: false)->has('pending.data', 1));
+            ->component('PlatformShops', shouldExist: false)->has('shops.data', 1));
         $this->get(route('admin.shops.show', $shop->slug))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('shop.registrant_email', $owner->email)->where('shop.status', 'pending'));
 

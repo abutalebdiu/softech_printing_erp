@@ -1,117 +1,198 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
+import { platformDate, shopEventCopy, shopStatusCopy, shopStatusStyle, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
 
 type Shop = { name_bn: string; name_en: string | null; business_type: string };
-type Queue = {
-    data: (Shop & { url: string; created_at: string })[];
-    prev_page_url: string | null;
-    next_page_url: string | null;
-};
+type Queue = Page<Shop & { url: string; created_at: string }>;
+type Action = { name: 'suspend' | 'reactivate' | 'archive'; url: string };
 type Review = Shop & {
     slug: string;
-    status: 'pending' | 'active';
+    status: ShopStatus;
     verified_at: string | null;
     branch_bn: string | null;
     branch_en: string | null;
     registrant_email: string | null;
     verifyUrl: string;
+    insider: boolean;
+    actions: Action[];
+    history: { event: ShopEvent; reason: string | null; actor: string | null; at: string }[];
 };
-type PageProps = { shop: Review } | { shop: null; pending: Queue };
+type PageProps = { shop: Review } | { shop: null; shops: Queue; filters: { status: ShopStatus; q: string }; statuses: ShopStatus[] };
 
 const copy = {
     bn: {
-        title: 'দোকান যাচাই', empty: 'যাচাইয়ের অপেক্ষায় কোনো দোকান নেই।', review: 'তথ্য দেখুন',
-        type: 'দোকানের ধরন', link: 'লিংকের নাম', branch: 'প্রথম শাখা', email: 'আবেদনকারীর ইমেইল',
-        pending: 'যাচাইয়ের অপেক্ষায়', verified: 'যাচাই সম্পন্ন', active: 'দোকান চালু আছে',
-        confirmed: 'দোকানের তথ্য আমি যাচাই করেছি।', submit: 'যাচাই সম্পন্ন করুন', back: 'অপেক্ষমাণ দোকানের তালিকা',
-        previous: 'আগের পাতা', next: 'পরের পাতা', other: 'অন্যান্য',
+        title: 'দোকান', review: 'তথ্য দেখুন', search: 'নাম বা লিংক দিয়ে খুঁজুন', find: 'খুঁজুন', filter: 'দোকানের অবস্থা',
+        empty: 'এই তালিকায় কোনো দোকান নেই।', type: 'দোকানের ধরন', link: 'লিংকের নাম', branch: 'প্রথম শাখা', email: 'আবেদনকারীর ইমেইল',
+        confirmed: 'দোকানের তথ্য আমি যাচাই করেছি।', submit: 'যাচাই সম্পন্ন করুন', back: 'দোকানের তালিকা', other: 'অন্যান্য',
+        manage: 'দোকান চালু বা বন্ধ করুন', reason: 'কারণ লিখুন', reasonHelp: 'কারণটি শুধু প্ল্যাটফর্ম পরিচালকরা দেখবেন।',
+        insider: 'আপনি এই দোকানের সদস্য, তাই এর অবস্থা বদলাতে পারবেন না।', history: 'আগের পরিবর্তন',
+        actions: { suspend: 'সাময়িক বন্ধ করুন', reactivate: 'আবার চালু করুন', archive: 'স্থায়ীভাবে বন্ধ করুন' },
+        confirm: {
+            suspend: 'দোকানটি সাময়িক বন্ধ করবেন? মালিক ও কর্মীরা দোকানে ঢুকতে পারবেন না।',
+            reactivate: 'দোকানটি আবার চালু করবেন?',
+            archive: 'দোকানটি স্থায়ীভাবে বন্ধ করবেন? এই পাতা থেকে আর চালু করা যাবে না।',
+        },
         types: { studio: 'ডিজিটাল স্টুডিও', computer_shop: 'কম্পিউটারের দোকান', photocopy_shop: 'ফটোকপির দোকান', printing_press: 'প্রিন্টিং প্রেস' },
     },
     en: {
-        title: 'Shop verification', empty: 'No shops are awaiting verification.', review: 'Review details',
-        type: 'Business type', link: 'Shop link name', branch: 'First branch', email: 'Registrant email',
-        pending: 'Awaiting verification', verified: 'Verified', active: 'Shop is active',
-        confirmed: 'I have reviewed the shop details.', submit: 'Verify shop', back: 'Pending shops',
-        previous: 'Previous page', next: 'Next page', other: 'Other',
+        title: 'Shops', review: 'Review details', search: 'Search by name or link', find: 'Search', filter: 'Shop status',
+        empty: 'There are no shops in this list.', type: 'Business type', link: 'Shop link name', branch: 'First branch', email: 'Registrant email',
+        confirmed: 'I have reviewed the shop details.', submit: 'Verify shop', back: 'Shop list', other: 'Other',
+        manage: 'Open or close the shop', reason: 'Reason', reasonHelp: 'Only platform administrators can see the reason.',
+        insider: 'You are a member of this shop, so you cannot change its status.', history: 'Past changes',
+        actions: { suspend: 'Suspend shop', reactivate: 'Reactivate shop', archive: 'Archive shop' },
+        confirm: {
+            suspend: 'Suspend this shop? Its owner and staff will lose access.',
+            reactivate: 'Reactivate this shop?',
+            archive: 'Archive this shop? It cannot be reactivated from this page.',
+        },
         types: { studio: 'Digital studio', computer_shop: 'Computer shop', photocopy_shop: 'Photocopy shop', printing_press: 'Printing press' },
     },
 };
 
 export default function PlatformShops(props: PageProps) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const labels = copy[locale];
-    const form = useForm({ reviewed: false });
-    const businessTypes: Record<string, string> = labels.types;
-    const dateFormatter = new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' });
 
     function shopName(shop: Shop) {
         return locale === 'en' ? shop.name_en ?? shop.name_bn : shop.name_bn;
     }
 
-    if (props.shop) {
-        const { shop } = props;
-        const branch = locale === 'en' ? shop.branch_en ?? shop.branch_bn : shop.branch_bn;
+    return props.shop
+        ? <ShopReview shop={props.shop} title={shopName(props.shop)} />
+        : <ShopList shops={props.shops} filters={props.filters} statuses={props.statuses} title={labels.title} shopName={shopName} />;
+}
 
-        function verify(event: FormEvent<HTMLFormElement>) {
-            event.preventDefault();
-            form.post(shop.verifyUrl);
-        }
+function ShopList({ shops, filters, statuses, title, shopName }: {
+    shops: Queue; filters: { status: ShopStatus; q: string }; statuses: ShopStatus[]; title: string; shopName: (shop: Shop) => string;
+}) {
+    const { locale, links } = usePage<SharedProps>().props;
+    const labels = copy[locale];
+    const form = useForm({ q: filters.q });
+    const businessTypes: Record<string, string> = labels.types;
 
-        return (
-            <PlatformLayout title={shopName(shop)}>
-                <section className="max-w-xl rounded-xl border border-slate-200 bg-white p-6">
-                    <p role="status" className="mb-5 inline-flex rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-950">
-                        {shop.status === 'pending' ? labels.pending : shop.verified_at ? labels.verified : labels.active}
-                    </p>
-                    <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                        <div><dt className="text-sm text-slate-600">{labels.type}</dt><dd className="font-medium">{businessTypes[shop.business_type] ?? labels.other}</dd></div>
-                        <div><dt className="text-sm text-slate-600">{labels.link}</dt><dd className="break-all font-medium">{shop.slug}</dd></div>
-                        {branch && <div><dt className="text-sm text-slate-600">{labels.branch}</dt><dd className="font-medium">{branch}</dd></div>}
-                        {shop.registrant_email && <div><dt className="text-sm text-slate-600">{labels.email}</dt><dd className="break-all font-medium">{shop.registrant_email}</dd></div>}
-                    </dl>
-                    {shop.status === 'pending' && (
-                        <form onSubmit={verify} className="mt-6 border-t border-slate-200 pt-4">
-                            <label className="flex min-h-11 cursor-pointer items-center gap-3" htmlFor="reviewed">
-                                <input type="checkbox" id="reviewed" name="reviewed" required checked={form.data.reviewed} onChange={(event) => form.setData('reviewed', event.target.checked)} className="h-5 w-5 accent-blue-700" />
-                                {labels.confirmed}
-                            </label>
-                            {form.errors.reviewed && <p role="alert" className="text-sm text-red-700">{form.errors.reviewed}</p>}
-                            <button type="submit" disabled={form.processing || !form.data.reviewed} className={`${primaryButton} mt-3`}>{labels.submit}</button>
-                        </form>
-                    )}
-                </section>
-                <Link href={links.platformShops} className="mt-3 inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline">{labels.back}</Link>
-            </PlatformLayout>
-        );
+    function search(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        router.get(links.platformShops, { status: filters.status, q: form.data.q });
     }
 
-    const { pending } = props;
-
     return (
-        <PlatformLayout title={labels.title}>
-            {pending.data.length === 0 ? (
+        <PlatformLayout title={title}>
+            <nav aria-label={labels.filter} className="mb-4 flex flex-wrap gap-2">
+                {statuses.map((status) => (
+                    <Link key={status} href={links.platformShops} data={{ status }} aria-current={status === filters.status ? 'page' : undefined}
+                        className={'inline-flex min-h-11 items-center rounded-lg border px-4 font-medium ' + (status === filters.status ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white hover:bg-slate-50')}>
+                        {shopStatusCopy[locale][status]}
+                    </Link>
+                ))}
+            </nav>
+            <form onSubmit={search} role="search" className="mb-4 flex flex-wrap items-end gap-3">
+                <label className="min-w-0 flex-1 text-sm font-medium text-slate-700" htmlFor="q">
+                    {labels.search}
+                    <input id="q" type="search" maxLength={100} value={form.data.q} onChange={(event) => form.setData('q', event.target.value)}
+                        className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base" />
+                </label>
+                <button type="submit" className={primaryButton}>{labels.find}</button>
+            </form>
+            {shops.data.length === 0 ? (
                 <p className="rounded-xl border border-slate-200 bg-white p-6 text-slate-700">{labels.empty}</p>
             ) : (
                 <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-                    {pending.data.map((shop) => (
+                    {shops.data.map((shop) => (
                         <li key={shop.url} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                            <div>
-                                <p className="font-semibold text-slate-950">{shopName(shop)}</p>
-                                <p className="mt-1 text-sm text-slate-600">
-                                    {businessTypes[shop.business_type] ?? labels.other} · {dateFormatter.format(new Date(shop.created_at.replace(' ', 'T') + 'Z'))}
-                                </p>
+                            <div className="min-w-0">
+                                <p className="wrap-anywhere font-semibold text-slate-950">{shopName(shop)}</p>
+                                <p className="mt-1 text-sm text-slate-600">{businessTypes[shop.business_type] ?? labels.other} · {platformDate(shop.created_at, locale)}</p>
                             </div>
-                            <Link href={shop.url} className="inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline">{labels.review}</Link>
+                            <Link href={shop.url} className={textLink}>{labels.review}</Link>
                         </li>
                     ))}
                 </ul>
             )}
-            <nav className="mt-3 flex gap-4" aria-label={labels.back}>
-                {pending.prev_page_url && <Link href={pending.prev_page_url} className="inline-flex min-h-11 items-center text-blue-800 hover:underline">{labels.previous}</Link>}
-                {pending.next_page_url && <Link href={pending.next_page_url} className="inline-flex min-h-11 items-center text-blue-800 hover:underline">{labels.next}</Link>}
-            </nav>
+            <Pagination page={shops} locale={locale} />
+        </PlatformLayout>
+    );
+}
+
+function ShopReview({ shop, title }: { shop: Review; title: string }) {
+    const { locale, links } = usePage<SharedProps>().props;
+    const labels = copy[locale];
+    const verification = useForm({ reviewed: false });
+    const lifecycle = useForm({ reason: '' });
+    const businessTypes: Record<string, string> = labels.types;
+    const branch = locale === 'en' ? shop.branch_en ?? shop.branch_bn : shop.branch_bn;
+
+    function verify(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        verification.post(shop.verifyUrl);
+    }
+
+    function change(action: Action) {
+        if (lifecycle.processing || !window.confirm(labels.confirm[action.name])) return;
+        lifecycle.post(action.url, { preserveScroll: true, onSuccess: () => lifecycle.reset() });
+    }
+
+    return (
+        <PlatformLayout title={title}>
+            <section className="max-w-xl rounded-xl border border-slate-200 bg-white p-6">
+                <p role="status" className={'mb-5 inline-flex rounded-lg px-3 py-2 font-semibold ' + shopStatusStyle[shop.status]}>
+                    {shopStatusCopy[locale][shop.status]}
+                </p>
+                <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                    <div><dt className="text-sm text-slate-600">{labels.type}</dt><dd className="font-medium">{businessTypes[shop.business_type] ?? labels.other}</dd></div>
+                    <div><dt className="text-sm text-slate-600">{labels.link}</dt><dd className="break-all font-medium">{shop.slug}</dd></div>
+                    {branch && <div><dt className="text-sm text-slate-600">{labels.branch}</dt><dd className="font-medium">{branch}</dd></div>}
+                    {shop.registrant_email && <div><dt className="text-sm text-slate-600">{labels.email}</dt><dd className="break-all font-medium">{shop.registrant_email}</dd></div>}
+                </dl>
+                {shop.status === 'pending' && (
+                    <form onSubmit={verify} className="mt-6 border-t border-slate-200 pt-4">
+                        <label className="flex min-h-11 cursor-pointer items-center gap-3" htmlFor="reviewed">
+                            <input type="checkbox" id="reviewed" name="reviewed" required checked={verification.data.reviewed} onChange={(event) => verification.setData('reviewed', event.target.checked)} className="h-5 w-5 accent-blue-700" />
+                            {labels.confirmed}
+                        </label>
+                        {verification.errors.reviewed && <p role="alert" className="text-sm text-red-700">{verification.errors.reviewed}</p>}
+                        <button type="submit" disabled={verification.processing || !verification.data.reviewed} className={`${primaryButton} mt-3`}>{labels.submit}</button>
+                    </form>
+                )}
+                {shop.insider && <p className="mt-6 border-t border-slate-200 pt-4 text-slate-700">{labels.insider}</p>}
+                {shop.actions.length > 0 && (
+                    <form onSubmit={(event) => event.preventDefault()} className="mt-6 border-t border-slate-200 pt-4">
+                        <h2 className="font-semibold text-slate-950">{labels.manage}</h2>
+                        <label className="mt-3 block text-sm font-medium text-slate-700" htmlFor="reason">{labels.reason}</label>
+                        <textarea id="reason" rows={3} maxLength={500} value={lifecycle.data.reason} onChange={(event) => lifecycle.setData('reason', event.target.value)}
+                            aria-invalid={!!lifecycle.errors.reason} aria-describedby="reason-help"
+                            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 aria-invalid:border-red-600" />
+                        <p id="reason-help" className="mt-1 text-sm text-slate-600">{labels.reasonHelp}</p>
+                        {lifecycle.errors.reason && <p role="alert" className="text-sm text-red-700">{lifecycle.errors.reason}</p>}
+                        <div className="mt-3 flex flex-wrap gap-3">
+                            {shop.actions.map((action) => (
+                                <button key={action.name} type="button" onClick={() => change(action)} disabled={lifecycle.processing || lifecycle.data.reason.trim().length < 5}
+                                    className={action.name === 'reactivate' ? primaryButton : 'min-h-11 rounded-lg border border-red-700 px-4 font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60'}>
+                                    {labels.actions[action.name]}
+                                </button>
+                            ))}
+                        </div>
+                    </form>
+                )}
+            </section>
+            {shop.history.length > 0 && (
+                <section className="mt-5 max-w-xl rounded-xl border border-slate-200 bg-white px-6 py-4">
+                    <h2 className="font-semibold text-slate-950">{labels.history}</h2>
+                    <ol className="mt-2 divide-y divide-slate-200">
+                        {shop.history.map((entry, index) => (
+                            <li key={index} className="py-3">
+                                <p className="font-medium">{shopEventCopy[locale][entry.event]}</p>
+                                <p className="text-sm text-slate-600">{platformDate(entry.at, locale)}{entry.actor && <> · {entry.actor}</>}</p>
+                                {entry.reason && <p className="wrap-anywhere mt-1 text-slate-800">{entry.reason}</p>}
+                            </li>
+                        ))}
+                    </ol>
+                </section>
+            )}
+            <Link href={links.platformShops} data={{ status: shop.status }} className={`${textLink} mt-3`}>{labels.back}</Link>
         </PlatformLayout>
     );
 }

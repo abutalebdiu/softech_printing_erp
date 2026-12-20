@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\AuditLog;
 use App\Http\Requests\RegisterShopRequest;
 use App\Models\User;
+use App\ShopLifecycle;
 use App\TenantRoles;
 use App\WorkspaceAccess;
 use Illuminate\Database\Query\JoinClause;
@@ -99,7 +100,7 @@ class ShopOnboardingController extends Controller
     {
         $registration = WorkspaceAccess::ownedShops($request->user())
             ->where('tenants.slug', $shop)
-            ->whereIn('tenants.status', ['pending', 'active'])
+            ->whereIn('tenants.status', ShopLifecycle::STATUSES)
             ->leftJoin('branches', function (JoinClause $join): void {
                 $join->on('branches.tenant_id', '=', 'tenants.id')->where('branches.code', 'MAIN');
             })

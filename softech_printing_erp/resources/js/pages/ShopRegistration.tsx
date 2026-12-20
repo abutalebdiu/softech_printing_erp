@@ -1,13 +1,14 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import { shopStatusCopy, shopStatusStyle, type ShopStatus } from '../layouts/shopStatus';
 
 type BusinessType = 'studio' | 'computer_shop' | 'photocopy_shop' | 'printing_press';
 
 type ShopName = { name_bn: string; name_en: string | null };
 
 type Registration = ShopName & {
-    status: 'pending' | 'active';
+    status: ShopStatus;
     branch_bn: string | null;
     branch_en: string | null;
 };
@@ -22,8 +23,9 @@ const copy = {
         slug: 'দোকানের লিংকের নাম', slugHelp: 'ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন। যেমন studio-01',
         type: 'দোকানের ধরন', chooseType: 'দোকানের ধরন বাছুন', branch: 'প্রথম শাখার বাংলা নাম',
         branchEn: 'শাখার ইংরেজি নাম (ঐচ্ছিক)', submit: 'নিবন্ধন জমা দিন', back: 'কাজের পাতায় ফিরুন',
-        waiting: 'যাচাইয়ের অপেক্ষায়', active: 'দোকান চালু আছে', recent: 'সাম্প্রতিক অপেক্ষমাণ আবেদন',
+        recent: 'সাম্প্রতিক অপেক্ষমাণ আবেদন',
         next: 'যাচাই শেষ হলে কাজের পাতায় এই দোকানের শাখা দেখা যাবে।',
+        blocked: 'এই দোকানে এখন কাজ করা যাবে না। প্ল্যাটফর্ম কর্তৃপক্ষের সাথে যোগাযোগ করুন।',
         types: { studio: 'ডিজিটাল স্টুডিও', computer_shop: 'কম্পিউটারের দোকান', photocopy_shop: 'ফটোকপির দোকান', printing_press: 'প্রিন্টিং প্রেস' },
     },
     en: {
@@ -31,8 +33,9 @@ const copy = {
         slug: 'Shop link name', slugHelp: 'Use English letters and numbers, for example studio-01.',
         type: 'Business type', chooseType: 'Choose a business type', branch: 'First branch name in Bangla',
         branchEn: 'Branch name in English (optional)', submit: 'Submit registration', back: 'Back to workspace',
-        waiting: 'Awaiting verification', active: 'Shop is active', recent: 'Recent pending registrations',
+        recent: 'Recent pending registrations',
         next: 'Your branch will appear in the workspace once the shop is verified.',
+        blocked: 'You cannot work in this shop now. Contact the platform team.',
         types: { studio: 'Digital studio', computer_shop: 'Computer shop', photocopy_shop: 'Photocopy shop', printing_press: 'Printing press' },
     },
 };
@@ -59,11 +62,12 @@ export default function ShopRegistration(props: PageProps) {
 
         return (
             <AccountLayout title={shopName(shop)}>
-                <p role="status" className="inline-block rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-950">
-                    {shop.status === 'pending' ? labels.waiting : labels.active}
+                <p role="status" className={'inline-block rounded-lg px-3 py-2 font-semibold ' + shopStatusStyle[shop.status]}>
+                    {shopStatusCopy[locale][shop.status]}
                 </p>
                 {branch && <p className="mt-4 font-medium text-slate-800">{branch}</p>}
                 {shop.status === 'pending' && <p className="mt-2 text-slate-700">{labels.next}</p>}
+                {(shop.status === 'suspended' || shop.status === 'archived') && <p className="mt-2 text-slate-700">{labels.blocked}</p>}
                 <Link href={links.dashboard} className={`${primaryButton} mt-6 inline-flex items-center`}>{labels.back}</Link>
             </AccountLayout>
         );

@@ -66,8 +66,16 @@ class WorkspaceController extends Controller
                 'declineUrl' => route('manage.invitations.respond', [$invite->id, 'decline']),
             ]);
 
+        $blockedShops = DB::table('memberships')->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
+            ->where('memberships.user_id', $request->user()->getKey())
+            ->where('memberships.status', 'active')
+            ->whereIn('tenants.status', ['suspended', 'archived'])
+            ->orderBy('tenants.id')->limit(10)
+            ->get(['tenants.slug', 'tenants.name_bn', 'tenants.name_en', 'tenants.status']);
+
         return Inertia::render('Workspace', [
             'branches' => $branches,
+            'blockedShops' => $blockedShops,
             'selectedBranch' => $selectedBranch,
             'canManageSubscription' => $isOwner,
             'catalogUrl' => $isOwner && $hasManagement

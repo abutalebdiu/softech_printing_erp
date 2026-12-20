@@ -11,12 +11,13 @@ export default function PlatformLayout({ title, children }: { title: string; chi
             <Head title={title} />
             <header className="border-b border-slate-200 bg-white">
                 <nav aria-label={bangla ? 'প্ল্যাটফর্ম পরিচালনা' : 'Platform administration'} className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-3">
-                    <Link href={canReviewShops ? links.platformShops : canManagePlans ? links.platformPlans : links.platformBilling} className="inline-flex min-h-11 items-center whitespace-nowrap text-lg font-bold text-blue-950">
+                    <Link href={links.platformHome} className="inline-flex min-h-11 items-center whitespace-nowrap text-lg font-bold text-blue-950">
                         {bangla ? 'প্ল্যাটফর্ম পরিচালনা' : 'Platform administration'}
                     </Link>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <Link href={links.platformHome} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'ড্যাশবোর্ড' : 'Dashboard'}</Link>
                         {canManagePlans && <Link href={links.platformPlans} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'প্ল্যান' : 'Plans'}</Link>}
-                        {(canManagePlans || canReviewBilling) && canReviewShops && <Link href={links.platformShops} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'দোকান যাচাই' : 'Shop review'}</Link>}
+                        {canReviewShops && <Link href={links.platformShops} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'দোকান' : 'Shops'}</Link>}
                         {canReviewBilling && <Link href={links.platformBilling} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'পেমেন্ট যাচাই' : 'Payment review'}</Link>}
                         <Link href={links.dashboard} onBefore={() => router.clearHistory()} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">
                             {bangla ? 'কাজের পাতা' : 'Workspace'}

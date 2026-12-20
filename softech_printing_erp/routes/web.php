@@ -15,6 +15,7 @@ use App\Http\Controllers\IncomeExpenseReportController;
 use App\Http\Controllers\PdfToolsController;
 use App\Http\Controllers\PhotoWorkspaceController;
 use App\Http\Controllers\PlatformBillingController;
+use App\Http\Controllers\PlatformDashboardController;
 use App\Http\Controllers\PlatformPlanController;
 use App\Http\Controllers\PlatformShopController;
 use App\Http\Controllers\PlatformTwoFactorController;
@@ -33,13 +34,14 @@ use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureCatalogAccess;
 use App\Http\Middleware\EnsureCustomerAccess;
+use App\Http\Middleware\EnsurePlatformAccess;
 use App\Http\Middleware\EnsurePlatformBillingReviewer;
 use App\Http\Middleware\EnsurePlatformPlanManager;
 use App\Http\Middleware\EnsurePlatformSecondFactor;
 use App\Http\Middleware\EnsurePlatformShopReviewer;
 use App\Http\Middleware\EnsurePrinterAccess;
 use App\Http\Middleware\EnsureSalesInvoiceAccess;
-use Illuminate\Http\Request;
+use App\ShopLifecycle;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware\EncryptHistory;
 
@@ -242,16 +244,15 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/two-factor', [PlatformTwoFactorController::class, 'confirm'])
                 ->middleware('throttle:6,1,platform-two-factor:')->name('two-factor.confirm');
 
-            Route::get('/', function (Request $request) {
-                abort_unless($request->user()->canAccessPlatform(), 403);
-
-                return to_route($request->user()->platformHomeRoute());
-            })->name('home');
+            Route::get('/', PlatformDashboardController::class)
+                ->middleware([EnsurePlatformAccess::class, EnsurePlatformSecondFactor::class])->name('home');
 
             Route::middleware([EnsurePlatformShopReviewer::class, EnsurePlatformSecondFactor::class])->group(function (): void {
                 Route::get('/shops', [PlatformShopController::class, 'index'])->name('shops.index');
                 Route::get('/shops/{shop}', [PlatformShopController::class, 'show'])->name('shops.show');
                 Route::post('/shops/{shop}/verify', [PlatformShopController::class, 'verify'])->name('shops.verify');
+                Route::post('/shops/{shop}/state/{action}', [PlatformShopController::class, 'state'])
+                    ->whereIn('action', array_keys(ShopLifecycle::ACTIONS))->name('shops.state');
             });
 
             Route::middleware([EnsurePlatformPlanManager::class, EnsurePlatformSecondFactor::class])->group(function (): void {

@@ -6,6 +6,7 @@ import { expenseCopy } from '../layouts/expenses';
 import { incomeExpenseCopy } from '../layouts/incomeExpense';
 import { printerCopy } from '../layouts/printers';
 import { managementCopy, shopName, type Names } from '../layouts/ShopManagementLayout';
+import { shopStatusCopy } from '../layouts/shopStatus';
 
 type Branch = {
     id: number;
@@ -41,9 +42,10 @@ type Props = {
     expensesUrl: string | null;
     inventoryUrl: string | null;
     invitations: Invitation[];
+    blockedShops: (Names & { slug: string; status: 'suspended' | 'archived' })[];
 };
 
-export default function Workspace({ branches, selectedBranch, canManageSubscription, catalogUrl, managementUrl, photoStudioUrl, idCopyUrl, signatureResizeUrl, documentScannerUrl, pdfToolsUrl, codeGeneratorUrl, fileTransferUrl, customersUrl, jobsUrl, printersUrl, invoicesUrl, counterUrl, cashbookUrl, cashShiftsUrl, bankReconciliationUrl, incomeExpenseUrl, expensesUrl, inventoryUrl, invitations }: Props) {
+export default function Workspace({ branches, selectedBranch, canManageSubscription, catalogUrl, managementUrl, photoStudioUrl, idCopyUrl, signatureResizeUrl, documentScannerUrl, pdfToolsUrl, codeGeneratorUrl, fileTransferUrl, customersUrl, jobsUrl, printersUrl, invoicesUrl, counterUrl, cashbookUrl, cashShiftsUrl, bankReconciliationUrl, incomeExpenseUrl, expensesUrl, inventoryUrl, invitations, blockedShops }: Props) {
     const { locale, links, canReviewShops, canManagePlans, canReviewBilling, status, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const bangla = locale === 'bn';
     const copy = managementCopy[locale];
@@ -66,6 +68,12 @@ export default function Workspace({ branches, selectedBranch, canManageSubscript
         <AccountLayout title={bangla ? 'দোকানের কাজের পাতা' : 'Shop workspace'}>
             {status && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-900">{status}</p>}
             {errors.invitation && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-800">{errors.invitation}</p>}
+            {blockedShops.map((shop) => (
+                <p key={shop.slug} role="alert" className="mb-4 rounded-lg bg-amber-50 p-3 text-amber-950">
+                    <span className="font-semibold">{shopName(shop, locale)} · {shopStatusCopy[locale][shop.status]}</span><br />
+                    {bangla ? 'এই দোকানে এখন কাজ করা যাবে না। প্ল্যাটফর্ম কর্তৃপক্ষের সাথে যোগাযোগ করুন।' : 'You cannot work in this shop now. Contact the platform team.'}
+                </p>
+            ))}
             {invitations.length > 0 && (
                 <section className="mb-5 rounded-lg border border-slate-200 p-3">
                     <h2 className="font-semibold">{copy.invitationTitle}</h2>
@@ -123,6 +131,7 @@ export default function Workspace({ branches, selectedBranch, canManageSubscript
                 <Link href={links.shopRegistration} className="inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline">
                     {bangla ? 'দোকান নিবন্ধন' : 'Shop registration'}
                 </Link>
+                {(canReviewShops || canManagePlans || canReviewBilling) && <Link href={links.platformHome} className={textLink}>{bangla ? 'প্ল্যাটফর্ম ড্যাশবোর্ড' : 'Platform dashboard'}</Link>}
                 {canReviewShops && (
                     <Link href={links.platformShops} className="inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline">
                         {bangla ? 'দোকান যাচাই' : 'Shop verification'}
