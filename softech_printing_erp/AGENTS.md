@@ -119,3 +119,5 @@ Before relying on a package's API, confirm its installed version:
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+Run checks locally with `composer check`. Use a disposable local MySQL 8.4 database for tests that require MySQL.

@@ -1,0 +1,296 @@
+import { Head, Link, usePage } from '@inertiajs/react';
+import { useEffect, useReducer, useRef, useState, type PointerEvent } from 'react';
+import { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { canvasBlob, renderPhoto, type Adjustments } from '../photo/canvas';
+import { photoCopy } from '../photo/copy';
+import { downloadPhoto, printPhotoSheet, sheetPdf, withDensity } from '../photo/exports';
+import { cropFrame, layoutSheet, millimetres, papers, photoSizes, pixels } from '../photo/geometry';
+import SheetPreview from '../photo/SheetPreview';
+import { usePhotoSource } from '../photo/source';
+
+type Options = Adjustments & {
+    size: keyof typeof photoSizes | 'custom'; width: string; height: string; dpi: number; quality: number;
+    paper: keyof typeof papers; copies: number; marks: boolean;
+};
+type History = { previous: Options[]; current: Options; next: Options[] };
+type Action = { edit: Partial<Options> } | 'reset' | 'undo' | 'redo' | 'replace';
+type WorkMode = 'png' | 'jpg' | 'pdf' | 'print';
+type Pan = Pick<Options, 'panX' | 'panY'>;
+type Drag = { id: number; x: number; y: number; scaleX: number; scaleY: number; original: Pan; latest: Pan };
+
+const defaults: Options = {
+    size: '35x45', width: '35', height: '45', dpi: 300, quality: 92,
+    rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff',
+    paper: 'a4', copies: 4, marks: false,
+};
+const editDefaults = { rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff' };
+const formControl = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-950';
+const secondaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
+
+function photoHistory(history: History, action: Action): History {
+    const { previous, current, next } = history;
+    if (action === 'replace') return { previous: [], current: { ...current, ...editDefaults }, next: [] };
+    if (action === 'undo') return previous.length
+        ? { previous: previous.slice(0, -1), current: previous[previous.length - 1], next: [current, ...next] } : history;
+    if (action === 'redo') return next.length
+        ? { previous: [...previous, current], current: next[0], next: next.slice(1) } : history;
+
+    const updated = { ...current, ...(action === 'reset' ? editDefaults : action.edit) };
+    if ((Object.keys(updated) as (keyof Options)[]).every((key) => updated[key] === current[key])) return history;
+
+    return { previous: [...previous.slice(-39), current], current: updated, next: [] };
+}
+
+function clampPan(value: number): number {
+    return Math.max(-100, Math.min(100, Math.round(value)));
+}
+
+export default function PhotoWorkspace({ shop, printSheets }: { shop: { name_bn: string; name_en: string | null } | null; printSheets: boolean }) {
+    const { locale, links } = usePage<SharedProps>().props;
+    const copy = photoCopy[locale];
+    const title = printSheets ? copy.studio : copy.title;
+    const [history, dispatch] = useReducer(photoHistory, { previous: [], current: defaults, next: [] });
+    const [guides, setGuides] = useState(true);
+    const [dragPan, setDragPan] = useState<Pan | null>(null);
+    const [thumbnail, setThumbnail] = useState('');
+    const [working, setWorking] = useState(false);
+    const [notice, setNotice] = useState<'saved' | 'exportError' | null>(null);
+    const fileInput = useRef<HTMLInputElement>(null);
+    const preview = useRef<HTMLCanvasElement>(null);
+    const drag = useRef<Drag | null>(null);
+    const { source, error, loading, camera, cameraReady, video, decode, openCamera, takePhoto, setCameraReady } = usePhotoSource(() => {
+        dispatch('replace');
+        setDragPan(null);
+        setNotice(null);
+    });
+    const settings = history.current;
+    const width = millimetres(settings.width);
+    const height = millimetres(settings.height);
+    const validSize = settings.size !== 'custom' || (width !== null && height !== null);
+    const photo = settings.size === 'custom' ? { width: width ?? 35, height: height ?? 45 } : photoSizes[settings.size];
+    const target = pixels(photo, settings.dpi);
+    const previewScale = 420 / Math.max(target.width, target.height);
+    const previewWidth = Math.max(1, Math.round(target.width * previewScale));
+    const previewHeight = Math.max(1, Math.round(target.height * previewScale));
+    const sheet = layoutSheet(papers[settings.paper], photo, settings.copies);
+    const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
+    const leave = useDraftConfirmation(!!source && !working, copy.leave);
+    const edit = (changes: Partial<Options>) => {
+        setNotice(null);
+        dispatch({ edit: changes });
+    };
+
+    useEffect(() => {
+        if (!source || !preview.current || camera) return;
+        try {
+            renderPhoto(preview.current, source, { width: previewWidth, height: previewHeight }, { ...settings, ...dragPan });
+            if (printSheets) setThumbnail(preview.current.toDataURL('image/jpeg', 0.85));
+        } catch {
+            setNotice('exportError');
+        }
+    }, [source, settings, dragPan, previewWidth, previewHeight, printSheets, camera]);
+
+    function beginDrag(event: PointerEvent<HTMLCanvasElement>) {
+        if (!source || !event.isPrimary || event.button !== 0) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const frame = cropFrame(source, { width: previewWidth, height: previewHeight }, settings.rotation, settings.zoom);
+        const original = { panX: settings.panX, panY: settings.panY };
+        drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, original, latest: original,
+            scaleX: frame.maxX > 0 ? previewWidth * 100 / (rect.width * frame.maxX) : 0,
+            scaleY: frame.maxY > 0 ? previewHeight * 100 / (rect.height * frame.maxY) : 0 };
+        event.currentTarget.setPointerCapture(event.pointerId);
+    }
+
+    function moveDrag(event: PointerEvent<HTMLCanvasElement>) {
+        const active = drag.current;
+        if (!active || active.id !== event.pointerId) return;
+        active.latest = { panX: clampPan(active.original.panX + (event.clientX - active.x) * active.scaleX),
+            panY: clampPan(active.original.panY + (event.clientY - active.y) * active.scaleY) };
+        setDragPan(active.latest);
+    }
+
+    function endDrag(event: PointerEvent<HTMLCanvasElement>) {
+        if (drag.current?.id !== event.pointerId) return;
+        if (event.type === 'pointerup') edit(drag.current.latest);
+        drag.current = null;
+        setDragPan(null);
+    }
+
+    async function output(mode: WorkMode) {
+        if (!source || !validSize || working) return;
+        const isSheet = mode === 'pdf' || mode === 'print';
+        if (isSheet && (!printSheets || sheet.positions.length === 0)) return;
+        setWorking(true);
+        setNotice(null);
+        try {
+            const canvas = document.createElement('canvas');
+            renderPhoto(canvas, source, target, settings);
+            const blob = await canvasBlob(canvas, mode === 'png' ? 'image/png' : 'image/jpeg', isSheet ? 0.95 : settings.quality / 100);
+            if (mode === 'print') {
+                await printPhotoSheet(blob, sheet, settings.marks, copy.sheet);
+            } else if (mode === 'pdf') {
+                downloadPhoto(sheetPdf(await blob.arrayBuffer(), target, sheet, settings.marks), 'passport-photo-' + settings.paper + '.pdf');
+            } else {
+                downloadPhoto(await withDensity(blob, settings.dpi), 'passport-photo-' + target.width + 'x' + target.height + '.' + mode);
+            }
+            if (mode !== 'print') setNotice('saved');
+        } catch {
+            setNotice('exportError');
+        } finally {
+            setWorking(false);
+        }
+    }
+
+    const adjustments = [
+        { id: 'zoom', name: copy.zoom, min: 100, max: 350 },
+        { id: 'panX', name: copy.horizontal, min: -100, max: 100 },
+        { id: 'panY', name: copy.vertical, min: -100, max: 100 },
+        { id: 'brightness', name: copy.brightness, min: 60, max: 140 },
+        { id: 'contrast', name: copy.contrast, min: 60, max: 140 },
+    ] as const;
+    const dimensions = (w: number, h: number, unit: string) => number.format(w) + ' × ' + number.format(h) + ' ' + unit;
+
+    return (
+        <>
+            <Head title={title} />
+            <header className="border-b border-slate-200 bg-white">
+                <nav className="mx-auto flex min-h-17 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+                    <Link href={shop ? links.dashboard : links.home} onBefore={leave} className={textLink}>{shop ? copy.workspace : copy.home}</Link>
+                    <LanguageSwitch />
+                </nav>
+            </header>
+            <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:py-9">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
+                {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
+                <p className="mt-2 text-slate-700">{copy.privacy}</p>
+                <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+                    <section aria-label={copy.preview} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                        <div className="grid min-h-64 place-items-center bg-slate-900 p-5 sm:min-h-96">
+                            {camera ? <video ref={video} aria-label={copy.cameraPreview} autoPlay muted playsInline className="max-h-[420px] w-full rounded-lg object-contain"
+                                onLoadedData={() => setCameraReady(true)} /> : source ? (
+                                <div className="relative max-w-full overflow-hidden rounded-sm border border-white/60"
+                                    style={{ width: 'min(100%, ' + previewWidth + 'px)', aspectRatio: previewWidth / previewHeight }}>
+                                    <canvas ref={preview} aria-label={copy.preview} role="img" className="block size-full touch-none cursor-grab active:cursor-grabbing"
+                                        onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag} />
+                                    {guides && <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                                        <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-white drop-shadow-sm" />
+                                        <div className="absolute inset-x-0 top-[42%] border-t border-dashed border-white drop-shadow-sm" />
+                                    </div>}
+                                </div>
+                            ) : <div className="max-w-xs rounded-2xl border border-dashed border-slate-400 px-7 py-10 text-center text-slate-100">{copy.empty}</div>}
+                        </div>
+                        <div className="space-y-3 p-4">
+                            <input ref={fileInput} id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden
+                                onChange={(event) => {
+                                    const file = event.currentTarget.files?.[0];
+                                    event.currentTarget.value = '';
+                                    if (file) void decode(file);
+                                }} />
+                            <div className="flex flex-wrap gap-2">
+                                <button type="button" disabled={working} className={primaryButton} onClick={() => fileInput.current?.click()}>{source ? copy.replace : copy.choose}</button>
+                                <button type="button" disabled={working || loading} className={secondaryButton} onClick={() => void openCamera()}>{camera ? copy.closeCamera : copy.camera}</button>
+                                {camera && <button type="button" disabled={!cameraReady || working} onClick={takePhoto} className={secondaryButton}>{copy.capture}</button>}
+                            </div>
+                            {source && !camera && <p className="text-sm text-slate-700">{copy.dragHint}</p>}
+                            {loading && <p role="status" className="font-medium text-blue-800">{copy.loading}</p>}
+                            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy[error]}</p>}
+                        </div>
+                    </section>
+                    <div className="min-w-0 space-y-5">
+                        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-adjust">
+                            <h2 className="text-lg font-semibold" id="photo-adjust">{copy.adjusting}</h2>
+                            <label className="block font-medium" htmlFor="photo-size">{copy.size}</label>
+                            <select id="photo-size" className={formControl} value={settings.size} onChange={(event) => edit({ size: event.target.value as Options['size'] })}>
+                                <option value="35x45">{dimensions(35, 45, copy.mm)}</option>
+                                <option value="2x2">{dimensions(2, 2, copy.in)} · {dimensions(50.8, 50.8, copy.mm)}</option>
+                                <option value="30x40">{dimensions(30, 40, copy.mm)}</option>
+                                <option value="custom">{copy.custom}</option>
+                            </select>
+                            {settings.size === 'custom' && <div className="grid grid-cols-2 gap-3">
+                                {(['width', 'height'] as const).map((field) => <label className="block font-medium" key={field}>
+                                    {copy[field]}
+                                    <input id={'photo-' + field} className={formControl + ' mt-1'} inputMode="decimal" maxLength={5} value={settings[field]}
+                                        aria-invalid={!millimetres(settings[field])} aria-describedby={validSize ? undefined : 'photo-size-error'}
+                                        onChange={(event) => edit({ [field]: event.target.value })} />
+                                </label>)}
+                                {!validSize && <p id="photo-size-error" role="alert" className="col-span-2 text-sm text-red-700">{copy.invalidSize}</p>}
+                            </div>}
+                            {validSize && <p id="photo-pixels" className="text-sm font-medium text-slate-700">{dimensions(target.width, target.height, copy.pixel)} · {number.format(settings.dpi)} DPI</p>}
+                            {source && <>
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="button" className={secondaryButton} onClick={() => edit({ rotation: (settings.rotation + 90) % 360, panX: 0, panY: 0 })}>{copy.rotate}</button>
+                                    <button type="button" className={secondaryButton} disabled={history.previous.length === 0} onClick={() => dispatch('undo')}>{copy.undo}</button>
+                                    <button type="button" className={secondaryButton} disabled={history.next.length === 0} onClick={() => dispatch('redo')}>{copy.redo}</button>
+                                    <button type="button" className={secondaryButton} onClick={() => dispatch('reset')}>{copy.reset}</button>
+                                </div>
+                                <div className="grid gap-x-5 sm:grid-cols-2">
+                                    {adjustments.map(({ id, name, min, max }) => <label className="block text-sm font-medium" key={id}>
+                                        {name} · {number.format(dragPan?.[id as keyof Pan] ?? settings[id])}
+                                        <input id={id} type="range" min={min} max={max} value={dragPan?.[id as keyof Pan] ?? settings[id]} className="block min-h-11 w-full accent-blue-700"
+                                            onChange={(event) => edit({ [id]: Number(event.target.value) })} />
+                                    </label>)}
+                                </div>
+                                <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                                    <input type="checkbox" checked={guides} className="size-5 accent-blue-700" onChange={(event) => setGuides(event.target.checked)} />{copy.guide}
+                                </label>
+                            </>}
+                            <details className="border-t border-slate-200 pt-1">
+                                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue-900">{copy.advanced}</summary>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <label className="block text-sm font-medium">{copy.resolution}
+                                        <select id="photo-dpi" value={settings.dpi} className={formControl + ' mt-1'} onChange={(event) => edit({ dpi: Number(event.target.value) })}>
+                                            {[150, 300, 600].map((dpi) => <option key={dpi} value={dpi}>{number.format(dpi)}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="block text-sm font-medium">{copy.background}
+                                        <select className={formControl + ' mt-1'} value={settings.background} onChange={(event) => edit({ background: event.target.value })}>
+                                            <option value="#ffffff">{copy.white}</option><option value="#e0f2fe">{copy.blue}</option><option value="#e5e7eb">{copy.gray}</option>
+                                        </select>
+                                    </label>
+                                    <label className="block text-sm font-medium">{copy.quality}
+                                        <select className={formControl + ' mt-1'} value={settings.quality} onChange={(event) => edit({ quality: Number(event.target.value) })}>
+                                            {[80, 92, 100].map((quality) => <option key={quality} value={quality}>{number.format(quality)}%</option>)}
+                                        </select>
+                                    </label>
+                                </div>
+                            </details>
+                        </section>
+                        {source && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-download">
+                            <h2 className="text-lg font-semibold" id="photo-download">{copy.download}</h2>
+                            <div className="flex flex-wrap gap-2">
+                                <button type="button" disabled={!validSize || working || loading} onClick={() => void output('jpg')} className={primaryButton}>JPG</button>
+                                <button type="button" disabled={!validSize || working || loading} onClick={() => void output('png')} className={secondaryButton}>PNG</button>
+                            </div>
+                            {working && <p role="status" className="text-sm text-blue-800">{copy.preparing}</p>}
+                            {notice && <p role={notice === 'exportError' ? 'alert' : 'status'} className={notice === 'exportError' ? 'text-red-800' : 'text-emerald-800'}>{copy[notice]}</p>}
+                        </section>}
+                    </div>
+                </div>
+                {printSheets && source && !camera && <section className="mt-5 grid gap-5 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="photo-sheet">
+                    <div className="space-y-3">
+                        <h2 className="text-lg font-semibold" id="photo-sheet">{copy.sheet}</h2>
+                        <label className="block font-medium">{copy.paper}
+                            <select id="sheet-paper" value={settings.paper} className={formControl + ' mt-1'} onChange={(event) => edit({ paper: event.target.value as Options['paper'] })}>
+                                <option value="a4">A4 · {dimensions(210, 297, copy.mm)}</option>
+                                <option value="4r">4R · {dimensions(4, 6, copy.in)}</option>
+                            </select>
+                        </label>
+                        {sheet.capacity > 0 ? <label className="block font-medium">{copy.copies} · {number.format(sheet.positions.length)} / {number.format(sheet.capacity)}
+                            <input id="sheet-copies" type="range" min={1} max={sheet.capacity} value={sheet.positions.length}
+                                className="block min-h-11 w-full accent-blue-700" onChange={(event) => edit({ copies: Number(event.target.value) })} />
+                        </label> : <p role="status" className="text-sm text-slate-700">{copy.noFit}</p>}
+                        <label className="flex min-h-11 items-center gap-2 font-medium">
+                            <input id="sheet-marks" type="checkbox" className="size-5 accent-blue-700" checked={settings.marks} onChange={(event) => edit({ marks: event.target.checked })} />{copy.marks}
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={!validSize || !sheet.capacity || working || loading} onClick={() => void output('pdf')} className={primaryButton}>{copy.pdf}</button>
+                            <button type="button" disabled={!validSize || !sheet.capacity || working || loading} onClick={() => void output('print')} className={secondaryButton}>{copy.print}</button>
+                        </div>
+                        <p className="text-sm text-slate-700">{copy.printHint}</p>
+                    </div>
+                    {thumbnail && <SheetPreview sheet={sheet} thumbnail={thumbnail} marks={settings.marks} label={copy.sheet} />}
+                </section>}
+            </main>
+        </>
+    );
+}

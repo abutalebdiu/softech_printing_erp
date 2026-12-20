@@ -1,0 +1,200 @@
+<?php
+
+namespace App;
+
+use App\Models\User;
+use Brick\Math\BigDecimal;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class SalesInvoices
+{
+    public static function canAccess(User $user, int $tenant, ?object $term): bool
+    {
+        return SubscriptionAccess::hasModule($term, 'M13')
+            && TenantRoles::assignments($tenant, $user->getMorphClass())->where('model_has_roles.model_id', $user->getKey())
+                ->whereIn('roles.name', [TenantRoles::OWNER, 'manager', 'cashier', 'accountant'])->exists();
+    }
+
+    public static function query(object $workspace): Builder
+    {
+        return DB::table('invoices')->where('invoices.tenant_id', $workspace->tenant_id)
+            ->where('invoices.branch_id', $workspace->branch_id);
+    }
+
+    public static function forJob(object $workspace, int $job): ?int
+    {
+        $id = self::query($workspace)->where('service_job_id', $job)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @return array{items: list<array{job_item_id: int, service_id: int, label_snapshot: string, label_en_snapshot: ?string, unit_snapshot: ?string, quantity: string, unit_price: string, discount: string, tax: string, line_total: string}>, total: string} */
+    public static function snapshot(object $job): array
+    {
+        $lines = DB::table('job_items')->where('tenant_id', $job->tenant_id)->where('service_job_id', $job->id)->orderBy('id')->get();
+        if ($job->status === 'cancelled' || $lines->isEmpty()) {
+            throw ValidationException::withMessages(['invoice' => __('sales_invoices.job_unavailable')]);
+        }
+
+        $total = BigDecimal::zero()->toScale(2);
+        $items = [];
+        foreach ($lines as $line) {
+            $price = BigDecimal::of((string) $line->unit_price);
+            $quantity = BigDecimal::of((string) $line->quantity);
+            if ($price->isNegative() || ! $quantity->isPositive()
+                || ! BigDecimal::of((string) $line->discount)->isZero() || ! BigDecimal::of((string) $line->tax_rate)->isZero()) {
+                throw ValidationException::withMessages(['invoice' => __('sales_invoices.unsupported_line')]);
+            }
+            $amount = ServiceJobs::amount((string) $price, (string) $quantity);
+            $options = json_decode($line->options ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+            $items[] = [
+                'job_item_id' => $line->id, 'service_id' => $line->service_id,
+                'label_snapshot' => $line->description_snapshot, 'label_en_snapshot' => $options['name_en'] ?? null,
+                'unit_snapshot' => $options['unit'] ?? null,
+                'quantity' => (string) $quantity->toScale(3), 'unit_price' => (string) $price->toScale(2),
+                'discount' => '0.00', 'tax' => '0.00', 'line_total' => (string) $amount,
+            ];
+            $total = $total->plus($amount);
+        }
+
+        return ['items' => $items, 'total' => self::invoiceTotal($total)];
+    }
+
+    public static function post(object $workspace, User $actor, int $jobId): int
+    {
+        return DB::transaction(function () use ($workspace, $actor, $jobId): int {
+            self::lockWorkspace($workspace, $actor);
+
+            $job = ServiceJobs::query($workspace)->where('service_jobs.id', $jobId)->lockForUpdate()->firstOrFail();
+            $existing = self::forJob($workspace, $jobId);
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            return self::record($workspace, $actor, $job->customer_id, $jobId, self::snapshot($job));
+        }, 3);
+    }
+
+    /** @param array{branch_id: int, submission: string, customer_id?: ?int, items: list<array{service_id: int, quantity: string, quoted_price: string, quoted_unit: string}>} $input */
+    public static function postCounter(object $workspace, User $actor, array $input): int
+    {
+        if ((int) $input['branch_id'] !== (int) $workspace->branch_id) {
+            throw ValidationException::withMessages(['branch_id' => __('counter_sales.branch_changed')]);
+        }
+        $lines = [];
+        foreach ($input['items'] as $index => $item) {
+            $quantity = BigDecimal::of($item['quantity'])->toScale(3);
+            if (! $quantity->isPositive()) {
+                throw ValidationException::withMessages(['items.'.$index.'.quantity' => __('counter_sales.positive_quantity')]);
+            }
+            $lines[(int) $item['service_id']] = ['quantity' => (string) $quantity, 'price' => Money::decimal($item['quoted_price']),
+                'unit' => $item['quoted_unit'], 'index' => $index];
+        }
+        $customer = isset($input['customer_id']) ? (int) $input['customer_id'] : null;
+
+        return DB::transaction(function () use ($workspace, $actor, $input, $lines, $customer): int {
+            self::lockWorkspace($workspace, $actor);
+            $tenant = (int) $workspace->tenant_id;
+            $prior = DB::table('invoices')->where('tenant_id', $tenant)->where('counter_key', $input['submission'])->first();
+            if ($prior !== null) {
+                $priorCustomer = $prior->customer_id === null ? null : (int) $prior->customer_id;
+                if ((int) $prior->branch_id !== (int) $workspace->branch_id || $priorCustomer !== $customer
+                    || ! self::sameCounterLines($tenant, $prior->id, $lines)) {
+                    throw ValidationException::withMessages(['invoice' => __('counter_sales.changed_submission')]);
+                }
+
+                return (int) $prior->id;
+            }
+
+            if ($customer !== null && CustomerProfiles::query($workspace)->where('id', $customer)->whereNull('archived_at')->lockForUpdate()->first(['id']) === null) {
+                throw ValidationException::withMessages(['customer_id' => __('jobs.customer_unavailable')]);
+            }
+            $services = ServiceJobs::catalog($workspace)->whereIn('services.id', array_keys($lines))->orderBy('services.id')
+                ->lockForUpdate()->get(['services.id', 'services.name_bn', 'services.name_en', 'services.unit', 'services.base_price'])->keyBy('id');
+            $items = [];
+            $total = BigDecimal::zero()->toScale(2);
+            foreach ($lines as $id => $line) {
+                $service = $services->get($id);
+                $field = 'items.'.$line['index'].'.service_id';
+                if ($service === null) {
+                    throw ValidationException::withMessages([$field => __('jobs.service_unavailable')]);
+                }
+                $price = Money::decimal((string) $service->base_price);
+                if ($price !== $line['price'] || $service->unit !== $line['unit']) {
+                    throw ValidationException::withMessages([$field => __('counter_sales.quote_changed')]);
+                }
+                $amount = ServiceJobs::amount($price, $line['quantity']);
+                $total = $total->plus($amount);
+                $items[] = ['service_id' => $id, 'label_snapshot' => $service->name_bn, 'label_en_snapshot' => $service->name_en,
+                    'unit_snapshot' => $service->unit, 'quantity' => $line['quantity'], 'unit_price' => $price,
+                    'discount' => '0.00', 'tax' => '0.00', 'line_total' => (string) $amount];
+            }
+
+            return self::record($workspace, $actor, $customer, null, ['items' => $items, 'total' => self::invoiceTotal($total)], $input['submission']);
+        }, 3);
+    }
+
+    private static function invoiceTotal(BigDecimal $total): string
+    {
+        if ($total->isGreaterThan('9999999999999999.99')) {
+            throw ValidationException::withMessages(['invoice' => __('sales_invoices.total_limit')]);
+        }
+
+        return (string) $total;
+    }
+
+    private static function sameCounterLines(int $tenant, int $invoice, array $lines): bool
+    {
+        $saved = DB::table('invoice_items')->where('tenant_id', $tenant)->where('invoice_id', $invoice)
+            ->get(['service_id', 'quantity', 'unit_price', 'unit_snapshot'])->keyBy('service_id');
+        if ($saved->count() !== count($lines)) {
+            return false;
+        }
+        foreach ($lines as $id => $line) {
+            $old = $saved->get($id);
+            if ($old === null || (string) BigDecimal::of((string) $old->quantity)->toScale(3) !== $line['quantity']
+                || Money::decimal((string) $old->unit_price) !== $line['price'] || $old->unit_snapshot !== $line['unit']) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @param array{items: list<array<string, mixed>>, total: string} $snapshot */
+    private static function record(object $workspace, User $actor, ?int $customer, ?int $job, array $snapshot, ?string $counterKey = null): int
+    {
+        $tenant = (int) $workspace->tenant_id;
+        $total = $snapshot['total'];
+        $last = DB::table('invoices')->where('tenant_id', $tenant)->orderByDesc('id')->value('invoice_no');
+        $sequence = $last === null ? 1 : (int) substr($last, strlen('INV-')) + 1;
+        $number = 'INV-'.str_pad((string) $sequence, 8, '0', STR_PAD_LEFT);
+        $fields = [
+            'tenant_id' => $tenant, 'branch_id' => $workspace->branch_id, 'customer_id' => $customer,
+            'service_job_id' => $job, 'invoice_no' => $number, 'state' => 'posted', 'issued_at' => now(), 'counter_key' => $counterKey,
+            'subtotal' => $total, 'discount' => '0.00', 'tax' => '0.00', 'total' => $total, 'currency' => 'BDT',
+        ];
+        $invoice = DB::table('invoices')->insertGetId($fields);
+        DB::table('invoice_items')->insert(array_map(
+            fn (array $line): array => [...$line, 'tenant_id' => $tenant, 'invoice_id' => $invoice], $snapshot['items'],
+        ));
+        if ($total !== '0.00') {
+            SalesLedger::recordInvoice((object) ['id' => $invoice, ...$fields], $total);
+        }
+        AuditLog::append('invoice.posted', 'invoice', $invoice, $tenant, $actor->getKey(), [
+            'branch_id' => $workspace->branch_id, 'service_job_id' => $job, 'invoice_no' => $number,
+        ]);
+
+        return $invoice;
+    }
+
+    public static function lockWorkspace(object $workspace, User $actor): void
+    {
+        $tenant = (int) $workspace->tenant_id;
+        DB::table('tenants')->where('id', $tenant)->where('status', 'active')->lockForUpdate()->firstOrFail();
+        abort_unless(WorkspaceAccess::branches($actor)->where('branches.id', $workspace->branch_id)->exists(), 404);
+        abort_unless(self::canAccess($actor, $tenant, SubscriptionAccess::effective($tenant)), 403);
+    }
+}

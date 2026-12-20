@@ -1,0 +1,70 @@
+import { Link, useForm, usePage } from '@inertiajs/react';
+import AccountLayout, { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import Pagination, { type Page } from '../layouts/Pagination';
+import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
+
+type Subscription = { state: 'trial' | 'active' | 'grace' | 'expired'; ends_at: string; terms: Terms };
+type Props = {
+    shop: { name_bn: string; name_en: string | null };
+    trialUrl: string;
+    billingUrl: string;
+    trialAvailable: boolean;
+    subscription: Subscription | null;
+    plans: Page<Terms>;
+    moduleNames: ModuleNames;
+};
+
+const copy = {
+    bn: {
+        title: 'দোকানের প্ল্যান', trial: 'ট্রায়াল চলছে', active: 'প্ল্যান চালু আছে', grace: 'প্ল্যানের বাড়তি সময়', expired: 'প্ল্যানের মেয়াদ শেষ',
+        ends: 'শেষ হবে', ended: 'শেষ হয়েছে', offers: 'বিনামূল্যের ট্রায়াল', start: 'ট্রায়াল শুরু করুন', days: 'দিন বিনামূল্যে',
+        noPlans: 'এখন ট্রায়ালের জন্য কোনো প্ল্যান পাওয়া যাচ্ছে না।', back: 'কাজের পাতায় ফিরুন', billing: 'প্ল্যান কিনুন বা নবায়ন করুন',
+    },
+    en: {
+        title: 'Shop plans', trial: 'Trial active', active: 'Plan active', grace: 'Plan in grace period', expired: 'Plan expired',
+        ends: 'Ends', ended: 'Ended', offers: 'Free trials', start: 'Start free trial', days: 'days free',
+        noPlans: 'There are no plans available for a trial.', back: 'Back to workspace', billing: 'Buy or renew a plan',
+    },
+};
+
+export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvailable, subscription, plans, moduleNames }: Props) {
+    const { locale, links } = usePage<SharedProps>().props;
+    const labels = copy[locale];
+    const form = useForm({ plan_code: '' });
+    const formatter = new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' });
+    const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
+
+    function start(code: string) {
+        form.transform(() => ({ plan_code: code }));
+        form.post(trialUrl);
+    }
+
+    return (
+        <AccountLayout title={labels.title}>
+            <p className="mb-4 font-medium text-slate-800">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>
+            {subscription && (
+                <section className="mb-5 rounded-lg border border-slate-200 p-4" aria-label={labels[subscription.state]}>
+                    <p className="mb-2 font-semibold text-blue-950" role="status">{labels[subscription.state]}</p>
+                    <PlanTerms plan={subscription.terms} locale={locale} moduleNames={moduleNames} />
+                    <p className="mt-3 text-sm text-slate-700">{subscription.state === 'expired' ? labels.ended : labels.ends} {formatter.format(new Date(subscription.ends_at.replace(' ', 'T') + 'Z'))}</p>
+                </section>
+            )}
+            <Link href={billingUrl} className={'mb-5 inline-flex items-center ' + primaryButton}>{labels.billing}</Link>
+            {form.errors.plan_code && <p role="alert" className="mb-3 text-sm text-red-700">{form.errors.plan_code}</p>}
+            {trialAvailable && (
+                <section className="space-y-3" aria-label={labels.offers}>
+                    {plans.data.length === 0 && <p className="text-slate-700">{labels.noPlans}</p>}
+                    {plans.data.map((plan) => (
+                        <article className="rounded-lg border border-slate-200 p-4" key={plan.code}>
+                            <p className="mb-2 text-sm font-semibold text-blue-900">{numbers.format(plan.trial_days)} {labels.days}</p>
+                            <PlanTerms plan={plan} locale={locale} moduleNames={moduleNames} />
+                            <button type="button" disabled={form.processing} className={primaryButton + ' mt-4'} onClick={() => start(plan.code)}>{labels.start}</button>
+                        </article>
+                    ))}
+                    <Pagination page={plans} locale={locale} />
+                </section>
+            )}
+            <Link href={links.dashboard} className={textLink + ' mt-4'}>{labels.back}</Link>
+        </AccountLayout>
+    );
+}

@@ -1,0 +1,236 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\PostCounterSaleRequest;
+use App\Http\Requests\ReceiveInvoicePaymentRequest;
+use App\Http\Requests\RefundInvoicePaymentRequest;
+use App\InvoicePayments;
+use App\Money;
+use App\SalesInvoices;
+use App\ServiceJobs;
+use App\ServiceSelection;
+use App\ShopExpenses;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SalesInvoiceController extends Controller
+{
+    public function counter(Request $request): Response
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+
+        return Inertia::render('CounterSale', [
+            'shop' => $this->shop($workspace), 'branchId' => (int) $workspace->branch_id, 'submission' => Str::uuid()->toString(),
+            'catalog' => ServiceSelection::services($workspace, ''), 'lookupUrl' => route('invoices.counter.lookup'),
+            'postUrl' => route('invoices.counter.post'), 'invoicesUrl' => route('invoices.index'),
+        ]);
+    }
+
+    public function counterLookup(Request $request): JsonResponse
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+        $input = $request->validate(['type' => ['required', 'in:customer,service'], 'term' => ['required_if:type,customer', 'nullable', 'string', 'max:160']]);
+        $term = $input['term'] ?? '';
+
+        return response()->json($input['type'] === 'service'
+            ? ServiceSelection::services($workspace, $term)
+            : ServiceSelection::customers($workspace, $term, maskPhones: true));
+    }
+
+    public function postCounter(PostCounterSaleRequest $request): RedirectResponse
+    {
+        try {
+            $invoice = SalesInvoices::postCounter($request->attributes->get('salesWorkspace'), $request->user(), $request->validated());
+        } catch (ValidationException $error) {
+            return to_route('invoices.counter')->withErrors($error->errors());
+        }
+
+        return to_route('invoices.show', $invoice)->with('status', __('sales_invoices.posted'));
+    }
+
+    public function index(Request $request): Response
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+        $onlyDue = $request->boolean('due');
+        $listing = $this->withCustomer(SalesInvoices::query($workspace), 'invoices')
+            ->select(['invoices.id', 'invoices.invoice_no', 'invoices.issued_at', 'invoices.total', 'customers.name as customer']);
+        $rows = InvoicePayments::addBalance($listing, $workspace, $onlyDue)
+            ->orderByDesc('invoices.issued_at')->orderByDesc('invoices.id')
+            ->simplePaginate(25)->appends($onlyDue ? ['due' => '1'] : [])
+            ->through(fn (object $row): array => [
+                'id' => (int) $row->id, 'number' => $row->invoice_no, 'customer' => $row->customer,
+                'total' => Money::decimal((string) $row->total), 'due' => InvoicePayments::balance($row)['due'], 'issuedAt' => $this->issuedAt($row->issued_at),
+                'url' => route('invoices.show', $row->id),
+            ]);
+
+        return Inertia::render('SalesInvoiceList', [
+            ...$this->navigation($workspace), 'isJobs' => false, 'onlyDue' => $onlyDue, 'records' => $rows,
+        ]);
+    }
+
+    public function jobs(Request $request): Response
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+        $rows = $this->withCustomer(ServiceJobs::query($workspace), 'service_jobs')->where('service_jobs.status', '!=', 'cancelled')
+            ->whereExists(fn (Builder $query) => $query->selectRaw('1')->from('job_items')
+                ->whereColumn('job_items.tenant_id', 'service_jobs.tenant_id')->whereColumn('job_items.service_job_id', 'service_jobs.id'))
+            ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('invoices')
+                ->whereColumn('invoices.tenant_id', 'service_jobs.tenant_id')->whereColumn('invoices.service_job_id', 'service_jobs.id'))
+            ->orderByDesc('service_jobs.id')->simplePaginate(25, ['service_jobs.id', 'service_jobs.job_no', 'customers.name as customer'])
+            ->through(fn (object $row): array => [
+                'id' => (int) $row->id, 'number' => $row->job_no, 'customer' => $row->customer,
+                'total' => null, 'due' => null, 'issuedAt' => null, 'url' => route('invoices.preview', $row->id),
+            ]);
+
+        return Inertia::render('SalesInvoiceList', [
+            ...$this->navigation($workspace), 'isJobs' => true, 'onlyDue' => false, 'records' => $rows,
+        ]);
+    }
+
+    public function preview(Request $request, int $job): Response|RedirectResponse
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+        $source = $this->withCustomer(ServiceJobs::query($workspace), 'service_jobs')
+            ->where('service_jobs.id', $job)->firstOrFail(['service_jobs.*', 'customers.name as customer']);
+        $invoice = SalesInvoices::forJob($workspace, $job);
+        if ($invoice !== null) {
+            return to_route('invoices.show', $invoice);
+        }
+        try {
+            $snapshot = SalesInvoices::snapshot($source);
+        } catch (ValidationException $error) {
+            return to_route('invoices.jobs')->withErrors($error->errors());
+        }
+
+        return Inertia::render('SalesInvoiceDetails', [
+            'shop' => $this->shop($workspace), 'number' => null, 'issuedAt' => null, 'jobNumber' => $source->job_no,
+            'customer' => $source->customer, 'items' => array_map(fn (array $line): array => $this->item((object) $line), $snapshot['items']),
+            'total' => $snapshot['total'], 'postUrl' => route('invoices.post', $job), 'backUrl' => route('invoices.jobs'), 'payment' => null,
+            'counterUrl' => null,
+        ]);
+    }
+
+    public function post(Request $request, int $job): RedirectResponse
+    {
+        try {
+            $invoice = SalesInvoices::post($request->attributes->get('salesWorkspace'), $request->user(), $job);
+        } catch (ValidationException $error) {
+            return to_route('invoices.preview', $job)->withErrors($error->errors());
+        }
+
+        return to_route('invoices.show', $invoice)->with('status', __('sales_invoices.posted'));
+    }
+
+    public function show(Request $request, int $invoice): Response
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+        $listing = $this->withCustomer(SalesInvoices::query($workspace), 'invoices')
+            ->leftJoin('service_jobs', function (JoinClause $join): void {
+                $join->on('service_jobs.tenant_id', '=', 'invoices.tenant_id')->on('service_jobs.branch_id', '=', 'invoices.branch_id')
+                    ->on('service_jobs.id', '=', 'invoices.service_job_id');
+            })->where('invoices.id', $invoice)->select(['invoices.*', 'customers.name as customer', 'service_jobs.job_no']);
+        $record = InvoicePayments::addBalance($listing, $workspace)->firstOrFail();
+        $items = DB::table('invoice_items')->where('tenant_id', $workspace->tenant_id)->where('invoice_id', $invoice)
+            ->orderBy('id')->get()->map(fn (object $line): array => $this->item($line));
+        $balance = InvoicePayments::balance($record);
+        $posted = $record->state === 'posted' && $record->currency === 'BDT';
+        $receivable = $posted && $balance['due'] !== '0.00' && ! str_starts_with($balance['due'], '-');
+        $canRefund = $posted && ShopExpenses::canManage($request->user(), $workspace->tenant_id);
+        $history = InvoicePayments::withRefundTotals(InvoicePayments::transactions($workspace))->where('invoice_id', $invoice)
+            ->orderByDesc('paid_at')->orderByDesc('id')
+            ->simplePaginate(25)->through(fn (object $row): array => [
+                'number' => InvoicePayments::number($row->id, $row->direction), 'method' => $row->method, 'reference' => $row->external_ref,
+                'amount' => Money::decimal((string) $row->amount), 'paidAt' => $this->issuedAt($row->paid_at),
+                'direction' => $row->direction,
+                'receiptNumber' => $row->direction === 'refund' ? InvoicePayments::number($row->reversal_of_id) : null,
+                'refundUrl' => $canRefund && $row->direction === 'receipt' && InvoicePayments::refundableAmount($row) !== '0.00'
+                    ? route('invoices.refund.form', [$invoice, $row->id]) : null,
+            ]);
+
+        return Inertia::render('SalesInvoiceDetails', [
+            'shop' => $this->shop($workspace), 'number' => $record->invoice_no, 'issuedAt' => $this->issuedAt($record->issued_at),
+            'jobNumber' => $record->job_no, 'customer' => $record->customer, 'items' => $items,
+            'total' => Money::decimal((string) $record->total), 'postUrl' => null, 'backUrl' => route('invoices.index'),
+            'counterUrl' => $record->counter_key !== null ? route('invoices.counter') : null,
+            'payment' => [
+                ...$balance, 'history' => $history, 'postUrl' => $receivable ? route('invoices.receive', $invoice) : null,
+                'submission' => $receivable ? Str::uuid()->toString() : null,
+            ],
+        ]);
+    }
+
+    public function receive(ReceiveInvoicePaymentRequest $request, int $invoice): RedirectResponse
+    {
+        try {
+            $receipt = InvoicePayments::receive($request->attributes->get('salesWorkspace'), $request->user(), $invoice, $request->validated());
+        } catch (ValidationException $error) {
+            return to_route('invoices.show', $invoice)->withErrors($error->errors());
+        }
+
+        return to_route('invoices.show', $invoice)->with('status', __('invoice_payments.recorded', ['number' => InvoicePayments::number($receipt)]));
+    }
+
+    public function refundForm(Request $request, int $invoice, int $receipt): Response
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+        abort_unless(ShopExpenses::canManage($request->user(), $workspace->tenant_id), 403);
+        $record = SalesInvoices::query($workspace)->where('invoices.id', $invoice)->where('state', 'posted')->where('currency', 'BDT')->firstOrFail();
+        $original = InvoicePayments::originalReceipt($workspace, $invoice, $receipt)->firstOrFail();
+
+        return Inertia::render('InvoiceRefund', [
+            'shop' => $this->shop($workspace), 'invoiceNumber' => $record->invoice_no, 'receiptNumber' => InvoicePayments::number($receipt),
+            'method' => $original->method, 'available' => InvoicePayments::refundableAmount($original), 'submission' => Str::uuid()->toString(),
+            'backUrl' => route('invoices.show', $invoice), 'postUrl' => route('invoices.refund.post', [$invoice, $receipt]),
+        ]);
+    }
+
+    public function refund(RefundInvoicePaymentRequest $request, int $invoice, int $receipt): RedirectResponse
+    {
+        try {
+            $refund = InvoicePayments::refund($request->attributes->get('salesWorkspace'), $request->user(), $invoice, $receipt, $request->validated());
+        } catch (ValidationException $error) {
+            return to_route('invoices.refund.form', [$invoice, $receipt])->withErrors($error->errors());
+        }
+
+        return to_route('invoices.show', $invoice)->with('status', __('invoice_payments.refund_recorded', ['number' => InvoicePayments::number($refund, 'refund')]));
+    }
+
+    private function withCustomer(Builder $query, string $table): Builder
+    {
+        return $query->leftJoin('customers', function (JoinClause $join) use ($table): void {
+            $join->on('customers.tenant_id', '=', $table.'.tenant_id')->on('customers.id', '=', $table.'.customer_id');
+        });
+    }
+
+    private function navigation(object $workspace): array
+    {
+        return ['shop' => $this->shop($workspace), 'indexUrl' => route('invoices.index'), 'jobsUrl' => route('invoices.jobs'),
+            'dueUrl' => route('invoices.index', ['due' => '1']), 'counterUrl' => route('invoices.counter')];
+    }
+
+    private function shop(object $workspace): array
+    {
+        return ['name_bn' => $workspace->name_bn, 'name_en' => $workspace->name_en, 'branch_bn' => $workspace->branch_bn, 'branch_en' => $workspace->branch_en];
+    }
+
+    private function item(object $line): array
+    {
+        return ['name_bn' => $line->label_snapshot, 'name_en' => $line->label_en_snapshot, 'unit' => $line->unit_snapshot, 'quantity' => (string) $line->quantity,
+            'price' => Money::decimal((string) $line->unit_price), 'total' => Money::decimal((string) $line->line_total)];
+    }
+
+    private function issuedAt(string $value): string
+    {
+        return Carbon::parse($value, 'UTC')->toIso8601String();
+    }
+}

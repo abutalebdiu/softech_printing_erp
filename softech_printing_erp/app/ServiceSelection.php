@@ -1,0 +1,48 @@
+<?php
+
+namespace App;
+
+use Illuminate\Database\Query\Builder;
+
+final class ServiceSelection
+{
+    public static function services(object $workspace, string $term): array
+    {
+        $query = ServiceJobs::catalog($workspace)->orderBy('services.name_bn')->orderBy('services.id');
+        if ($term !== '') {
+            $pattern = strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(fn (Builder $names) => $names->whereRaw("services.name_bn LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("services.name_en LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("services.code LIKE ? ESCAPE '!'", [$pattern]));
+        }
+        $rows = $query->limit(26)->get(['services.id', 'services.name_bn', 'services.name_en', 'services.code', 'services.unit', 'services.base_price']);
+
+        return [
+            'entries' => $rows->take(25)->map(fn (object $row): array => [
+                'id' => (int) $row->id, 'name_bn' => $row->name_bn, 'name_en' => $row->name_en, 'code' => $row->code,
+                'unit' => $row->unit, 'price' => Money::decimal((string) $row->base_price),
+            ])->values(),
+            'hasMore' => $rows->count() > 25,
+        ];
+    }
+
+    public static function customers(object $workspace, string $term, bool $maskPhones = false): array
+    {
+        $query = CustomerProfiles::query($workspace)->whereNull('archived_at')->orderBy('name')->orderBy('id');
+        $rows = CustomerProfiles::matching($query, $term)->limit(26)->get(['id', 'name', 'phone']);
+
+        return ['entries' => $rows->take(25)->map(fn (object $customer): array => self::customer($customer, $maskPhones))->values(),
+            'hasMore' => $rows->count() > 25];
+    }
+
+    /** @return array{id: int, name: string, phone: ?string} */
+    public static function customer(object $customer, bool $maskPhone = false): array
+    {
+        $phone = $customer->phone;
+        if ($maskPhone && $phone !== null) {
+            $phone = '•••• '.substr($phone, -4);
+        }
+
+        return ['id' => (int) $customer->id, 'name' => $customer->name, 'phone' => $phone];
+    }
+}

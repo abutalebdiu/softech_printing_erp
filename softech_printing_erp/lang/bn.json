@@ -1,0 +1,17 @@
+{
+    "These credentials do not match our records.": "ইমেইল বা পাসওয়ার্ড মিলছে না।",
+    "This email address is already registered.": "এই ইমেইল দিয়ে আগে অ্যাকাউন্ট খোলা হয়েছে।",
+    "Enter a password of 72 bytes or fewer, without null characters.": "পাসওয়ার্ড ছোট করুন অথবা অন্য অক্ষর ব্যবহার করুন।",
+    "Verify Email Address": "ইমেইল যাচাই করুন",
+    "Please click the button below to verify your email address.": "ইমেইল যাচাই করতে নিচের বোতামে চাপ দিন।",
+    "If you did not create an account, no further action is required.": "আপনি অ্যাকাউন্ট না খুলে থাকলে কিছু করতে হবে না।",
+    "Hello!": "স্বাগতম!",
+    "Regards,": "শুভেচ্ছা,",
+    "Use English letters, numbers, and single hyphens in the shop link.": "লিংকের নামে ইংরেজি অক্ষর, সংখ্যা ও একটি করে হাইফেন ব্যবহার করুন।",
+    "This shop link is already in use.": "এই লিংকের নামটি ব্যবহার হচ্ছে। অন্য নাম দিন।",
+    "The authenticator code is invalid or has already been used.": "কোডটি ঠিক নেই বা আগেই ব্যবহার হয়েছে। অ্যাপ থেকে নতুন কোড দিন।",
+    "This plan code is already in use.": "এই প্ল্যানের কোডটি আগে থেকেই ব্যবহার হচ্ছে।",
+    "This shop already has a plan or has used its trial.": "এই দোকানে একটি প্ল্যান চালু আছে অথবা ট্রায়াল আগেই নেওয়া হয়েছে।",
+    "This plan has no available trial.": "এই প্ল্যানের ট্রায়াল এখন পাওয়া যাচ্ছে না।",
+    "This plan does not cover the current branches or staff.": "এই প্ল্যানে দোকানের বর্তমান শাখা বা কর্মীর সংখ্যা রাখা যাবে না।"
+}

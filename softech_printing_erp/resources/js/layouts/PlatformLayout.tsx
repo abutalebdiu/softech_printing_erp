@@ -1,0 +1,37 @@
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { LanguageSwitch, type SharedProps } from './AccountLayout';
+
+export default function PlatformLayout({ title, children }: { title: string; children: ReactNode }) {
+    const { locale, links, canReviewShops, canManagePlans, canReviewBilling } = usePage<SharedProps>().props;
+    const bangla = locale === 'bn';
+
+    return (
+        <>
+            <Head title={title} />
+            <header className="border-b border-slate-200 bg-white">
+                <nav aria-label={bangla ? 'প্ল্যাটফর্ম পরিচালনা' : 'Platform administration'} className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-3">
+                    <Link href={canReviewShops ? links.platformShops : canManagePlans ? links.platformPlans : links.platformBilling} className="inline-flex min-h-11 items-center whitespace-nowrap text-lg font-bold text-blue-950">
+                        {bangla ? 'প্ল্যাটফর্ম পরিচালনা' : 'Platform administration'}
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {canManagePlans && <Link href={links.platformPlans} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'প্ল্যান' : 'Plans'}</Link>}
+                        {(canManagePlans || canReviewBilling) && canReviewShops && <Link href={links.platformShops} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'দোকান যাচাই' : 'Shop review'}</Link>}
+                        {canReviewBilling && <Link href={links.platformBilling} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'পেমেন্ট যাচাই' : 'Payment review'}</Link>}
+                        <Link href={links.dashboard} onBefore={() => router.clearHistory()} className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-800 hover:underline">
+                            {bangla ? 'কাজের পাতা' : 'Workspace'}
+                        </Link>
+                        <LanguageSwitch />
+                        <Link href={links.logout} method="post" as="button" onBefore={() => router.clearHistory()} className="min-h-11 font-semibold text-blue-800 hover:underline">
+                            {bangla ? 'লগআউট' : 'Sign out'}
+                        </Link>
+                    </div>
+                </nav>
+            </header>
+            <main className="mx-auto max-w-5xl px-5 py-8 sm:py-12">
+                <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-950">{title}</h1>
+                {children}
+            </main>
+        </>
+    );
+}

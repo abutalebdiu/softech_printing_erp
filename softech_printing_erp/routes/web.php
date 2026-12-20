@@ -1,7 +1,272 @@
 <?php
 
+use App\CatalogEntity;
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\BranchManagementController;
+use App\Http\Controllers\CashShiftController;
+use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CodeGeneratorController;
+use App\Http\Controllers\CustomerProfileController;
+use App\Http\Controllers\DocumentScannerController;
+use App\Http\Controllers\FileTransferController;
+use App\Http\Controllers\IdCopyController;
+use App\Http\Controllers\IncomeExpenseReportController;
+use App\Http\Controllers\PdfToolsController;
+use App\Http\Controllers\PhotoWorkspaceController;
+use App\Http\Controllers\PlatformBillingController;
+use App\Http\Controllers\PlatformPlanController;
+use App\Http\Controllers\PlatformShopController;
+use App\Http\Controllers\PlatformTwoFactorController;
+use App\Http\Controllers\PrinterProfileController;
+use App\Http\Controllers\PurchaseInventoryController;
+use App\Http\Controllers\SalesInvoiceController;
+use App\Http\Controllers\ServiceJobController;
+use App\Http\Controllers\ShopExpenseController;
+use App\Http\Controllers\ShopOnboardingController;
+use App\Http\Controllers\SignatureResizeController;
+use App\Http\Controllers\StaffManagementController;
+use App\Http\Controllers\SubscriptionBillingController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\TransferUploadController;
+use App\Http\Controllers\WorkspaceController;
+use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureCatalogAccess;
+use App\Http\Middleware\EnsureCustomerAccess;
+use App\Http\Middleware\EnsurePlatformBillingReviewer;
+use App\Http\Middleware\EnsurePlatformPlanManager;
+use App\Http\Middleware\EnsurePlatformSecondFactor;
+use App\Http\Middleware\EnsurePlatformShopReviewer;
+use App\Http\Middleware\EnsurePrinterAccess;
+use App\Http\Middleware\EnsureSalesInvoiceAccess;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Middleware\EncryptHistory;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::view('/', 'welcome')->name('home');
+Route::put('/language', [AccountController::class, 'language'])->name('language');
+Route::get('/tools/passport-photo', [PhotoWorkspaceController::class, 'freeTool'])->name('photo.free');
+Route::get('/tools/id-copy', [IdCopyController::class, 'freeTool'])->middleware(EncryptHistory::class)->name('id-copy.free');
+Route::get('/tools/signature-resize', [SignatureResizeController::class, 'freeTool'])
+    ->middleware(EncryptHistory::class)->name('signature-resize.free');
+Route::get('/tools/document-scanner', [DocumentScannerController::class, 'freeTool'])
+    ->middleware(EncryptHistory::class)->name('scanner.free');
+Route::get('/tools/pdf', [PdfToolsController::class, 'freeTool'])
+    ->middleware(EncryptHistory::class)->name('pdf.free');
+Route::get('/tools/qr-barcode', [CodeGeneratorController::class, 'freeTool'])
+    ->middleware(EncryptHistory::class)->name('codes.free');
+
+Route::prefix('receive/{token}')->where(['token' => '[A-Za-z0-9]{48}'])
+    ->middleware(EncryptHistory::class)->name('transfer.public.')->group(function (): void {
+        Route::get('/', [TransferUploadController::class, 'show'])->middleware('throttle:60,1,transfer-read:')->name('show');
+        Route::post('/', [TransferUploadController::class, 'store'])->middleware('throttle:transfer-upload')->name('store');
+        Route::put('/', [TransferUploadController::class, 'language'])->middleware('throttle:12,1,transfer-language:')->name('language');
+    });
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AccountController::class, 'loginForm'])->name('login');
+    Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:login');
+    Route::get('/register', [AccountController::class, 'registrationForm'])->name('register');
+    Route::post('/register', [AccountController::class, 'register'])->middleware('throttle:6,1,register:');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::post('/logout', [AccountController::class, 'logout'])->name('logout');
+    Route::get('/email/verify', [AccountController::class, 'verificationNotice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [AccountController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1,verify:'])->name('verification.verify');
+    Route::post('/email/verification-notification', [AccountController::class, 'resendVerification'])
+        ->middleware('throttle:6,1,resend:')->name('verification.send');
+
+    Route::middleware(['verified', EnsureAccountIsActive::class])->group(function (): void {
+        Route::get('/app', [WorkspaceController::class, 'show'])->name('dashboard');
+        Route::get('/app/tools/passport-photo', [PhotoWorkspaceController::class, 'studio'])->name('photo.studio');
+        Route::get('/app/tools/id-copy', [IdCopyController::class, 'studio'])->middleware(EncryptHistory::class)->name('id-copy.studio');
+        Route::get('/app/tools/signature-resize', [SignatureResizeController::class, 'studio'])
+            ->middleware(EncryptHistory::class)->name('signature-resize.studio');
+        Route::get('/app/tools/document-scanner', [DocumentScannerController::class, 'studio'])
+            ->middleware(EncryptHistory::class)->name('scanner.studio');
+        Route::get('/app/tools/pdf', [PdfToolsController::class, 'studio'])
+            ->middleware(EncryptHistory::class)->name('pdf.studio');
+        Route::get('/app/tools/qr-barcode', [CodeGeneratorController::class, 'studio'])
+            ->middleware(EncryptHistory::class)->name('codes.studio');
+        Route::prefix('app/customers')->where(['customer' => '[1-9][0-9]{0,17}'])
+            ->middleware([EncryptHistory::class, EnsureCustomerAccess::class])->name('customers.')->group(function (): void {
+                Route::get('/', [CustomerProfileController::class, 'index'])->name('index');
+                Route::get('/new', [CustomerProfileController::class, 'form'])->name('create');
+                Route::post('/', [CustomerProfileController::class, 'save'])->name('store');
+                Route::post('/search', [CustomerProfileController::class, 'search'])->name('search');
+                Route::get('/{customer}', [CustomerProfileController::class, 'form'])->name('edit');
+                Route::put('/{customer}', [CustomerProfileController::class, 'save'])->name('update');
+                Route::post('/{customer}/consent', [CustomerProfileController::class, 'consent'])->name('consent');
+                Route::post('/{customer}/archive', [CustomerProfileController::class, 'archive'])->name('archive');
+                Route::post('/{customer}/restore', [CustomerProfileController::class, 'restore'])->name('restore');
+            });
+        Route::prefix('app/jobs')->where(['job' => '[1-9][0-9]{0,17}'])
+            ->middleware([EncryptHistory::class, EnsureCustomerAccess::class])->name('jobs.')->group(function (): void {
+                Route::get('/', [ServiceJobController::class, 'index'])->name('index');
+                Route::get('/board', [ServiceJobController::class, 'board'])->name('board');
+                Route::post('/board/{job}/status', [ServiceJobController::class, 'status'])->name('board.status');
+                Route::get('/new', [ServiceJobController::class, 'form'])->name('create');
+                Route::post('/', [ServiceJobController::class, 'store'])->name('store');
+                Route::post('/lookup', [ServiceJobController::class, 'lookup'])->name('lookup');
+                Route::get('/{job}', [ServiceJobController::class, 'show'])->name('show');
+                Route::post('/{job}/status', [ServiceJobController::class, 'status'])->name('status');
+                Route::post('/{job}/assignees', [ServiceJobController::class, 'assignees'])->name('assignees');
+                Route::post('/{job}/assignment', [ServiceJobController::class, 'assignment'])->name('assignment');
+            });
+        Route::prefix('app/printers')->name('printers.')->where(['printer' => '[1-9][0-9]{0,17}'])
+            ->middleware([EncryptHistory::class, EnsurePrinterAccess::class])->group(function (): void {
+                Route::get('/', [PrinterProfileController::class, 'index'])->name('index');
+                Route::get('/new', [PrinterProfileController::class, 'form'])->name('create');
+                Route::post('/', [PrinterProfileController::class, 'save'])->name('store');
+                Route::get('/{printer}/edit', [PrinterProfileController::class, 'form'])->name('edit');
+                Route::put('/{printer}', [PrinterProfileController::class, 'save'])->name('update');
+                Route::post('/{printer}/{action}', [PrinterProfileController::class, 'state'])->whereIn('action', ['archive', 'restore'])->name('state');
+            });
+        Route::prefix('app/invoices')->where(['job' => '[1-9][0-9]{0,17}', 'invoice' => '[1-9][0-9]{0,17}', 'receipt' => '[1-9][0-9]{0,17}'])
+            ->middleware([EncryptHistory::class, EnsureSalesInvoiceAccess::class])->name('invoices.')->group(function (): void {
+                Route::get('/', [SalesInvoiceController::class, 'index'])->name('index');
+                Route::get('/counter', [SalesInvoiceController::class, 'counter'])->name('counter');
+                Route::post('/counter/lookup', [SalesInvoiceController::class, 'counterLookup'])->name('counter.lookup');
+                Route::post('/counter', [SalesInvoiceController::class, 'postCounter'])->name('counter.post');
+                Route::get('/jobs', [SalesInvoiceController::class, 'jobs'])->name('jobs');
+                Route::get('/jobs/{job}', [SalesInvoiceController::class, 'preview'])->name('preview');
+                Route::post('/jobs/{job}', [SalesInvoiceController::class, 'post'])->name('post');
+                Route::get('/{invoice}', [SalesInvoiceController::class, 'show'])->name('show');
+                Route::post('/{invoice}/payments', [SalesInvoiceController::class, 'receive'])->name('receive');
+                Route::get('/{invoice}/payments/{receipt}/refund', [SalesInvoiceController::class, 'refundForm'])->name('refund.form');
+                Route::post('/{invoice}/payments/{receipt}/refund', [SalesInvoiceController::class, 'refund'])->name('refund.post');
+            });
+        Route::middleware([EncryptHistory::class, EnsureSalesInvoiceAccess::class])->group(function (): void {
+            Route::prefix('app/bank-reconciliation')->name('bank-reconciliation.')->where(['payment' => '[1-9][0-9]{0,17}'])
+                ->group(function (): void {
+                    Route::get('/', [BankReconciliationController::class, 'index'])->name('index');
+                    Route::get('/{payment}', [BankReconciliationController::class, 'review'])->name('review');
+                    Route::post('/{payment}', [BankReconciliationController::class, 'confirm'])->name('confirm');
+                });
+            Route::get('/app/expenses', [ShopExpenseController::class, 'index'])->name('expenses.index');
+            Route::get('/app/expenses/new', [ShopExpenseController::class, 'create'])->name('expenses.create');
+            Route::post('/app/expenses', [ShopExpenseController::class, 'post'])->name('expenses.post');
+            Route::get('/app/cashbook', [ShopExpenseController::class, 'cashbook'])->name('cashbook.index');
+            Route::get('/app/reports/income-expense', IncomeExpenseReportController::class)->name('reports.income-expense');
+            Route::get('/app/cash-shifts', [CashShiftController::class, 'index'])->name('cash-shifts.index');
+            Route::post('/app/cash-shifts', [CashShiftController::class, 'open'])->name('cash-shifts.open');
+            Route::post('/app/cash-shifts/{shift}/close', [CashShiftController::class, 'close'])->whereNumber('shift')->name('cash-shifts.close');
+            Route::post('/app/cash-shifts/{shift}/finalize', [CashShiftController::class, 'finalize'])->whereNumber('shift')->name('cash-shifts.finalize');
+            Route::prefix('app/inventory')->name('inventory.')->where([
+                'product' => '[1-9][0-9]{0,17}', 'supplier' => '[1-9][0-9]{0,17}', 'purchase' => '[1-9][0-9]{0,17}',
+            ])->group(function (): void {
+                Route::get('/', [PurchaseInventoryController::class, 'stock'])->name('stock');
+                Route::get('/products/new', [PurchaseInventoryController::class, 'productForm'])->name('products.create');
+                Route::post('/products', [PurchaseInventoryController::class, 'saveProduct'])->name('products.store');
+                Route::get('/products/{product}/edit', [PurchaseInventoryController::class, 'productForm'])->name('products.edit');
+                Route::put('/products/{product}', [PurchaseInventoryController::class, 'saveProduct'])->name('products.update');
+                Route::get('/products/{product}/stock', [PurchaseInventoryController::class, 'stockMovements'])->name('stock.show');
+                Route::post('/products/{product}/stock', [PurchaseInventoryController::class, 'recordStockMovement'])->name('stock.post');
+                Route::get('/suppliers', [PurchaseInventoryController::class, 'suppliers'])->name('suppliers.index');
+                Route::get('/suppliers/new', [PurchaseInventoryController::class, 'supplierForm'])->name('suppliers.create');
+                Route::post('/suppliers', [PurchaseInventoryController::class, 'saveSupplier'])->name('suppliers.store');
+                Route::get('/suppliers/{supplier}/edit', [PurchaseInventoryController::class, 'supplierForm'])->name('suppliers.edit');
+                Route::put('/suppliers/{supplier}', [PurchaseInventoryController::class, 'saveSupplier'])->name('suppliers.update');
+                Route::post('/suppliers/{supplier}/{action}', [PurchaseInventoryController::class, 'supplierState'])
+                    ->whereIn('action', ['archive', 'restore'])->name('suppliers.state');
+                Route::get('/purchases', [PurchaseInventoryController::class, 'purchases'])->name('purchases.index');
+                Route::get('/purchases/new', [PurchaseInventoryController::class, 'purchaseForm'])->name('purchases.create');
+                Route::post('/purchases/lookup', [PurchaseInventoryController::class, 'lookup'])->name('purchases.lookup');
+                Route::post('/purchases', [PurchaseInventoryController::class, 'receive'])->name('purchases.receive');
+                Route::get('/purchases/{purchase}', [PurchaseInventoryController::class, 'show'])->name('purchases.show');
+            });
+        });
+        Route::prefix('app/file-transfer')->where(['session' => '[1-9][0-9]{0,17}', 'file' => '[1-9][0-9]{0,17}'])
+            ->middleware(EncryptHistory::class)->name('transfer.')->group(function (): void {
+                Route::get('/', [FileTransferController::class, 'index'])->name('studio');
+                Route::post('/links', [FileTransferController::class, 'issue'])->middleware('throttle:12,1,transfer-issue:')->name('issue');
+                Route::post('/links/{session}/revoke', [FileTransferController::class, 'revoke'])->name('revoke');
+                Route::get('/files/{file}/download', [FileTransferController::class, 'download'])->name('download');
+                Route::get('/files/{file}/preview', [FileTransferController::class, 'preview'])->name('preview');
+            });
+        Route::post('/app/workspace', [WorkspaceController::class, 'select'])->name('workspace.select');
+        Route::get('/app/shops/register', [ShopOnboardingController::class, 'create'])->name('shops.register');
+        Route::post('/app/shops/register', [ShopOnboardingController::class, 'store'])->middleware('throttle:8,1,register-shop:');
+        Route::get('/app/shops/{shop}/registration', [ShopOnboardingController::class, 'show'])->name('shops.registration.show');
+        Route::get('/app/subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
+        Route::post('/app/subscription/{shop}/trial', [SubscriptionController::class, 'startTrial'])->name('subscription.trial');
+        Route::middleware(EncryptHistory::class)->group(function (): void {
+            Route::get('/app/subscription/{shop}/billing', [SubscriptionBillingController::class, 'show'])->name('subscription.billing.show');
+            Route::post('/app/subscription/{shop}/billing', [SubscriptionBillingController::class, 'submit'])
+                ->middleware('throttle:10,1,billing-submit:')->name('subscription.billing.submit');
+        });
+        Route::get('/api/v1/modules', [SubscriptionController::class, 'modules'])->name('workspace.modules');
+
+        Route::post('/app/invitations/{membership}/{action}', [StaffManagementController::class, 'respond'])
+            ->where('membership', '[1-9][0-9]{0,17}')->whereIn('action', ['accept', 'decline'])->name('manage.invitations.respond');
+
+        Route::prefix('app/manage/{shop}')->name('manage.')->middleware(EncryptHistory::class)
+            ->where(['branch' => '[1-9][0-9]{0,17}', 'membership' => '[1-9][0-9]{0,17}'])
+            ->group(function (): void {
+                Route::get('/branches', [BranchManagementController::class, 'index'])->name('branches.index');
+                Route::get('/branches/new', [BranchManagementController::class, 'form'])->name('branches.create');
+                Route::post('/branches', [BranchManagementController::class, 'save'])->name('branches.store');
+                Route::get('/branches/{branch}/edit', [BranchManagementController::class, 'form'])->name('branches.edit');
+                Route::put('/branches/{branch}', [BranchManagementController::class, 'save'])->name('branches.update');
+                Route::post('/branches/{branch}/{action}', [BranchManagementController::class, 'state'])
+                    ->whereIn('action', ['archive', 'restore'])->name('branches.state');
+
+                Route::get('/staff', [StaffManagementController::class, 'index'])->name('staff.index');
+                Route::get('/staff/invite', [StaffManagementController::class, 'form'])->name('staff.invite');
+                Route::post('/staff', [StaffManagementController::class, 'save'])->middleware('throttle:12,1,staff-invite:')->name('staff.store');
+                Route::get('/staff/{membership}/edit', [StaffManagementController::class, 'form'])->name('staff.edit');
+                Route::put('/staff/{membership}', [StaffManagementController::class, 'save'])->name('staff.update');
+                Route::post('/staff/{membership}/{action}', [StaffManagementController::class, 'state'])
+                    ->whereIn('action', ['suspend', 'resume', 'revoke'])->name('staff.state');
+            });
+
+        foreach (CatalogEntity::cases() as $entity) {
+            Route::prefix('app/catalog/{shop}/'.$entity->value)->name('catalog.'.$entity->value.'.')
+                ->middleware([EnsureCatalogAccess::class.':'.$entity->value, EncryptHistory::class])
+                ->where(['entry' => '[1-9][0-9]{0,17}'])
+                ->group(function (): void {
+                    Route::get('/', [CatalogController::class, 'index'])->name('index');
+                    Route::get('/new', [CatalogController::class, 'form'])->name('create');
+                    Route::post('/', [CatalogController::class, 'save'])->name('store');
+                    Route::get('/{entry}/edit', [CatalogController::class, 'form'])->name('edit');
+                    Route::put('/{entry}', [CatalogController::class, 'save'])->name('update');
+                    Route::post('/{entry}/archive', [CatalogController::class, 'archive'])->name('archive');
+                    Route::post('/{entry}/restore', [CatalogController::class, 'restore'])->name('restore');
+                });
+        }
+
+        Route::prefix('admin')->name('admin.')->middleware(EncryptHistory::class)->group(function (): void {
+            Route::get('/two-factor', [PlatformTwoFactorController::class, 'show'])->name('two-factor.show');
+            Route::post('/two-factor', [PlatformTwoFactorController::class, 'confirm'])
+                ->middleware('throttle:6,1,platform-two-factor:')->name('two-factor.confirm');
+
+            Route::get('/', function (Request $request) {
+                abort_unless($request->user()->canAccessPlatform(), 403);
+
+                return to_route($request->user()->platformHomeRoute());
+            })->name('home');
+
+            Route::middleware([EnsurePlatformShopReviewer::class, EnsurePlatformSecondFactor::class])->group(function (): void {
+                Route::get('/shops', [PlatformShopController::class, 'index'])->name('shops.index');
+                Route::get('/shops/{shop}', [PlatformShopController::class, 'show'])->name('shops.show');
+                Route::post('/shops/{shop}/verify', [PlatformShopController::class, 'verify'])->name('shops.verify');
+            });
+
+            Route::middleware([EnsurePlatformPlanManager::class, EnsurePlatformSecondFactor::class])->group(function (): void {
+                Route::get('/plans', [PlatformPlanController::class, 'index'])->name('plans.index');
+                Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plans.store');
+                Route::post('/plans/{plan}/retire', [PlatformPlanController::class, 'retire'])->name('plans.retire');
+            });
+
+            Route::middleware([EnsurePlatformBillingReviewer::class, EnsurePlatformSecondFactor::class])->group(function (): void {
+                Route::get('/billing', [PlatformBillingController::class, 'index'])->name('billing.index');
+                Route::post('/billing/{payment}/approve', [PlatformBillingController::class, 'approve'])
+                    ->where('payment', '[1-9][0-9]{0,17}')->name('billing.approve');
+                Route::post('/billing/{payment}/reject', [PlatformBillingController::class, 'reject'])
+                    ->where('payment', '[1-9][0-9]{0,17}')->name('billing.reject');
+            });
+        });
+    });
 });

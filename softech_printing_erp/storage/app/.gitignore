@@ -1,4 +1,7 @@
 *
 !private/
 !public/
+!qr-transfers/
+qr-transfers/*
+!qr-transfers/.htaccess
 !.gitignore

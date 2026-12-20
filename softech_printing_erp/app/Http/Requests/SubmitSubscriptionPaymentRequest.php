@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Money;
+use App\SubscriptionPayment;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+
+class SubmitSubscriptionPaymentRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        SubscriptionPayment::ownerWorkspace($this);
+
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('reference'))) {
+            $this->merge(['reference' => Str::upper($this->input('reference'))]);
+        }
+        if (is_string($this->input('idempotency_key'))) {
+            $this->merge(['idempotency_key' => Str::lower($this->input('idempotency_key'))]);
+        }
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, list<string>>
+     */
+    public function rules(): array
+    {
+        return [
+            'plan_code' => ['required', 'string', 'max:32', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'],
+            'reference' => ['required', 'string', 'max:120', 'regex:~\A[A-Z0-9][A-Z0-9._/-]*\z~'],
+            'expected_amount' => ['required', 'string', Money::INPUT_RULE],
+            'idempotency_key' => ['required', 'uuid'],
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return __('billing.fields');
+    }
+}

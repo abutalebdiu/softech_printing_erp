@@ -1,0 +1,212 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\TenantRoles;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+class ServiceJobTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
+
+    public function test_job_workflow_requires_a_selected_branch_and_m12(): void
+    {
+        $url = route('jobs.index');
+        $this->get($url)->assertRedirect(route('login'));
+        [, $tenant, $branch] = $this->shop('jobs-access', ['M10']);
+        $this->get($url)->assertNotFound();
+        $this->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('jobsUrl', null));
+        DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M12']])]);
+        $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('jobsUrl', $url));
+        $this->get(route('jobs.create'))->assertInertia(fn (AssertableInertia $page) => $page->where('branchId', $branch));
+    }
+
+    public function test_jobs_capture_exact_catalog_snapshots_and_retries_return_the_original_job(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-snapshots');
+        $this->withSession(['workspace_branch' => $branch]);
+        $service = $this->service($tenant, '45.67');
+        $customer = $this->customer($tenant);
+        $input = $this->draft($branch, $service, [
+            'customer_id' => $customer, 'notes' => 'Private job note', 'priority' => 'urgent', 'due_at' => '2027-01-15T18:30',
+            'items' => [['service_id' => $service, 'quantity' => '১.২৫', 'quoted_price' => '45.67']],
+        ]);
+        $this->post(route('jobs.store'), $input)->assertSessionHasNoErrors()->assertRedirect();
+        $job = DB::table('service_jobs')->first();
+        $url = route('jobs.show', $job->id);
+        $this->post(route('jobs.store'), $input)->assertRedirect($url);
+        $this->assertDatabaseCount('service_jobs', 1);
+        $this->assertDatabaseCount('job_items', 1);
+        $this->assertDatabaseCount('job_status_logs', 1);
+        $this->assertDatabaseHas('service_jobs', ['id' => $job->id, 'branch_id' => $branch, 'due_at' => '2027-01-15 12:30:00', 'version' => 1]);
+        $this->assertDatabaseHas('job_items', ['service_job_id' => $job->id, 'unit_price' => '45.67', 'quantity' => '1.250']);
+
+        DB::table('services')->where('id', $service)->update(['name_en' => 'Renamed', 'base_price' => '99.00', 'active' => false]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('job.customer', 'Synthetic customer')->where('job.status', 'received')->where('job.priority', 'urgent')
+            ->where('items.0.name_en', 'Print copy')->where('items.0.price', '45.67')->where('subtotal', '57.09')
+            ->where('history.0.from', null)->where('history.0.to', 'received')->missing('job.public_ref'));
+        $this->get(route('jobs.index', ['customer' => $customer]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('jobs.data.0.number', $job->job_no)->where('customer.name', 'Synthetic customer'));
+        $this->assertStringNotContainsString('Private job note', DB::table('audit_logs')->where('event_code', 'job.created')->value('changes'));
+    }
+
+    public function test_unavailable_services_stale_prices_and_wrong_branch_do_not_create_jobs(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-validation');
+        $service = $this->service($tenant);
+        $this->withSession(['workspace_branch' => $branch]);
+        $draft = $this->draft($branch, $service);
+        $wrong = [...$draft, 'branch_id' => $branch + 1];
+        $this->from(route('jobs.create'))->post(route('jobs.store'), $wrong)->assertSessionHasErrors('branch_id')->assertSessionMissing('_old_input');
+        $this->post(route('jobs.store'), [...$draft, 'items' => [
+            ['service_id' => $service, 'quantity' => '1', 'quoted_price' => '0.00'],
+        ]])->assertSessionHasErrors('items.0.service_id');
+        $this->post(route('jobs.store'), [...$draft, 'items' => [
+            ['service_id' => $service, 'quantity' => '0.000', 'quoted_price' => '10.00'],
+        ]])->assertSessionHasErrors('items.0.quantity');
+        DB::table('service_categories')->where('tenant_id', $tenant)->update(['active' => false]);
+        $this->post(route('jobs.store'), $draft)->assertSessionHasErrors('items.0.service_id');
+        $this->postJson(route('jobs.lookup'), ['type' => 'service', 'term' => 'PRINT'])->assertOk()->assertJsonCount(0, 'entries');
+        $this->assertDatabaseCount('service_jobs', 0);
+        $this->assertDatabaseCount('job_items', 0);
+        $this->assertDatabaseCount('job_status_logs', 0);
+    }
+
+    public function test_status_transitions_are_ordered_versioned_idempotent_and_permission_scoped(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('jobs-status');
+        $service = $this->service($tenant);
+        $this->withSession(['workspace_branch' => $branch])->post(route('jobs.store'), $this->draft($branch, $service))->assertSessionHasNoErrors();
+        $id = DB::table('service_jobs')->value('id');
+        $page = route('jobs.show', $id);
+        $url = route('jobs.status', $id);
+        $this->from($page)->post($url, ['status' => 'ready', 'version' => 1])->assertSessionHasErrors('status');
+        $operator = User::factory()->create();
+        DB::table('memberships')->insert([
+            'tenant_id' => $tenant, 'branch_id' => $branch, 'user_id' => $operator->id, 'all_branches' => false,
+            'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        TenantRoles::assign($operator, $tenant, 'operator');
+        $this->actingAs($operator)->get($page)->assertInertia(fn (AssertableInertia $view) => $view->where('allowed', ['processing']));
+        $this->post($url, ['status' => 'cancelled', 'version' => 1])->assertForbidden();
+        $this->post($url, ['status' => 'processing', 'version' => 1, 'note' => 'Print started'])->assertRedirect($page);
+        $this->post($url, ['status' => 'processing', 'version' => 1])->assertRedirect($page);
+        $this->post($url, ['status' => 'ready', 'version' => 1])->assertSessionHasErrors('status');
+        $this->post($url, ['status' => 'ready', 'version' => 2])->assertRedirect($page);
+        $this->post($url, ['status' => 'delivered', 'version' => 3])->assertRedirect($page);
+        $this->actingAs($owner)->post($url, ['status' => 'cancelled', 'version' => 4])->assertSessionHasErrors('status');
+        $this->assertDatabaseCount('job_status_logs', 4);
+        $this->assertNotNull(DB::table('service_jobs')->value('completed_at'));
+        $this->get($page)->assertInertia(fn (AssertableInertia $view) => $view->where('allowed', [])->where('version', 4)
+            ->where('history.0.to', 'delivered')->where('history.2.note', 'Print started'));
+    }
+
+    public function test_jobs_cannot_leak_between_branches_or_tenants_and_the_database_rejects_cross_tenant_links(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-first');
+        $service = $this->service($tenant);
+        $customer = $this->customer($tenant);
+        $this->withSession(['workspace_branch' => $branch])->post(route('jobs.store'), $this->draft($branch, $service))->assertSessionHasNoErrors();
+        $id = DB::table('service_jobs')->value('id');
+        $branch2 = DB::table('branches')->insertGetId([
+            'tenant_id' => $tenant, 'code' => 'OTHER', 'name_bn' => 'দ্বিতীয় শাখা', 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->withSession(['workspace_branch' => $branch2])->get(route('jobs.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('jobs.data', 0));
+        $this->get(route('jobs.show', $id))->assertNotFound();
+        $this->post(route('jobs.status', $id), ['status' => 'processing', 'version' => 1])->assertNotFound();
+        [, $otherTenant, $otherBranch] = $this->shop('jobs-second');
+        $this->withSession(['workspace_branch' => $otherBranch])->get(route('jobs.show', $id))->assertNotFound();
+        $this->get(route('jobs.create', ['customer' => $customer]))->assertNotFound();
+        $this->post(route('jobs.store'), $this->draft($otherBranch, $service))->assertSessionHasErrors('items.0.service_id');
+        $this->expectException(QueryException::class);
+        DB::table('job_status_logs')->insert(['tenant_id' => $otherTenant, 'service_job_id' => $id, 'to_status' => 'ready', 'created_at' => now()]);
+    }
+
+    public function test_the_job_directory_reads_jobs_in_one_query_as_the_list_grows(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-query');
+        $service = $this->service($tenant);
+        $this->withSession(['workspace_branch' => $branch])->post(route('jobs.store'), $this->draft($branch, $service))->assertSessionHasNoErrors();
+        $count = function (): int {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->get(route('jobs.index'))->assertOk();
+            $queries = collect(DB::getQueryLog())->filter(fn (array $record): bool => str_contains($record['query'], 'service_jobs'));
+            DB::disableQueryLog();
+
+            return $queries->count();
+        };
+        $this->assertSame(1, $count());
+        for ($i = 0; $i < 28; $i++) {
+            DB::table('service_jobs')->insert([
+                'tenant_id' => $tenant, 'branch_id' => $branch, 'job_no' => 'SYNTH-'.$i, 'public_ref' => hash('sha256', (string) $i),
+                'source' => 'counter', 'status' => 'received', 'priority' => 'normal', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $this->assertSame(1, $count());
+        $this->get(route('jobs.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('jobs.data', 25));
+    }
+
+    /** @return array{User, int, int} */
+    private function shop(string $slug, array $modules = ['M12']): array
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner)->post(route('shops.register'), [
+            'slug' => $slug, 'name_bn' => 'পরীক্ষার দোকান', 'business_type' => 'studio', 'branch_name_bn' => 'প্রধান শাখা',
+        ])->assertRedirect();
+        $tenant = DB::table('tenants')->where('slug', $slug)->value('id');
+        DB::table('tenants')->where('id', $tenant)->update(['status' => 'active', 'verified_at' => now()]);
+        $branch = DB::table('branches')->where('tenant_id', $tenant)->value('id');
+        $plan = DB::table('plans')->insertGetId([
+            'code' => $slug, 'name_bn' => 'প্ল্যান', 'name_en' => 'Plan', 'price' => '50.00', 'term_days' => 30,
+            'branch_limit' => 2, 'staff_limit' => 2, 'storage_bytes' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('subscriptions')->insert([
+            'tenant_id' => $tenant, 'plan_id' => $plan, 'state' => 'active', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDays(3),
+            'terms_snapshot' => json_encode(['modules' => $modules]), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return [$owner, $tenant, $branch];
+    }
+
+    private function service(int $tenant, string $price = '10.00'): int
+    {
+        $category = DB::table('service_categories')->insertGetId([
+            'tenant_id' => $tenant, 'code' => 'PRINT', 'name_bn' => 'প্রিন্ট', 'active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return DB::table('services')->insertGetId([
+            'tenant_id' => $tenant, 'category_id' => $category, 'code' => 'COPY', 'name_bn' => 'প্রিন্ট কপি', 'name_en' => 'Print copy',
+            'unit' => 'page', 'base_price' => $price, 'active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function customer(int $tenant): int
+    {
+        return DB::table('customers')->insertGetId(['tenant_id' => $tenant, 'name' => 'Synthetic customer', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    private function draft(int $branch, int $service, array $overrides = []): array
+    {
+        return [
+            'branch_id' => $branch, 'submission' => Str::uuid()->toString(), 'priority' => 'normal',
+            'items' => [['service_id' => $service, 'quantity' => '1', 'quoted_price' => '10.00']],
+            ...$overrides,
+        ];
+    }
+}

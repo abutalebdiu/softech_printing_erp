@@ -1,0 +1,275 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\CustomerProfiles;
+use App\Http\Requests\CreateServiceJobRequest;
+use App\JobAssignments;
+use App\Money;
+use App\SalesInvoices;
+use App\ServiceJobs;
+use App\ServiceSelection;
+use App\SubscriptionAccess;
+use Brick\Math\BigDecimal;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ServiceJobController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        $customer = $this->customer($request, $workspace);
+        $status = $request->query('status');
+        $status = is_string($status) && array_key_exists($status, ServiceJobs::FLOW) ? $status : null;
+        $filters = array_filter(['status' => $status, 'customer' => $customer?->id]);
+        $jobs = $this->listing($workspace, $request->user()->getMorphClass())
+            ->when($status, fn (Builder $query) => $query->where('service_jobs.status', $status))
+            ->when($customer, fn (Builder $query) => $query->where('service_jobs.customer_id', $customer->id))
+            ->orderByDesc('service_jobs.id')->simplePaginate(25)
+            ->appends($filters)->through(fn (object $job): array => $this->summary($job));
+
+        return Inertia::render('JobDirectory', [
+            'shop' => $this->shop($workspace),
+            'jobs' => $jobs,
+            'customer' => $customer === null ? null : ['name' => $customer->name, 'url' => route('customers.edit', $customer->id)],
+            'newUrl' => route('jobs.create', $customer !== null && $customer->archived_at === null ? ['customer' => $customer->id] : []),
+            'allUrl' => route('jobs.index'),
+            'boardUrl' => route('jobs.board'),
+            'filters' => array_map(fn (string $key): array => [
+                'status' => $key, 'selected' => $key === ($status ?? 'all'),
+                'url' => route('jobs.index', array_filter(['status' => $key === 'all' ? null : $key, 'customer' => $customer?->id])),
+            ], ['all', ...array_keys(ServiceJobs::FLOW)]),
+        ]);
+    }
+
+    public function board(Request $request): Response
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        $listing = $this->listing($workspace, $request->user()->getMorphClass());
+        $statuses = array_keys(ServiceJobs::FLOW);
+        $pages = [];
+        foreach ($statuses as $status) {
+            $param = $status.'_page';
+            $page = filter_var($request->query($param), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($page > 1) {
+                $pages[$param] = $page;
+            }
+        }
+        $columns = array_map(fn (string $status): array => [
+            'status' => $status,
+            'jobs' => (clone $listing)->where('service_jobs.status', $status)->orderByDesc('service_jobs.id')
+                ->simplePaginate(12, pageName: $status.'_page')->appends($pages)
+                ->through(fn (object $job): array => [
+                    ...$this->summary($job),
+                    'version' => (int) $job->version,
+                    'next' => array_values(array_diff(ServiceJobs::FLOW[$job->status], ['cancelled']))[0] ?? null,
+                    'moveUrl' => route('jobs.board.status', $job->id),
+                ]),
+        ], $statuses);
+
+        return Inertia::render('JobBoard', [
+            'shop' => $this->shop($workspace), 'columns' => $columns,
+            'newUrl' => route('jobs.create'), 'indexUrl' => route('jobs.index'),
+        ]);
+    }
+
+    public function form(Request $request): Response
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        $customer = $this->customer($request, $workspace);
+        abort_if($customer !== null && $customer->archived_at !== null, 404);
+
+        return Inertia::render('JobCreate', [
+            'shop' => $this->shop($workspace), 'branchId' => (int) $workspace->branch_id,
+            'submission' => Str::uuid()->toString(),
+            'customer' => $customer === null ? null : ServiceSelection::customer($customer),
+            'catalog' => ServiceSelection::services($workspace, ''),
+            'storeUrl' => route('jobs.store'), 'lookupUrl' => route('jobs.lookup'), 'indexUrl' => route('jobs.index'),
+        ]);
+    }
+
+    public function lookup(Request $request): JsonResponse
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        $input = $request->validate(['type' => ['required', 'in:customer,service'], 'term' => ['nullable', 'string', 'max:160']]);
+        $term = $input['term'] ?? '';
+
+        return response()->json($input['type'] === 'service'
+            ? ServiceSelection::services($workspace, $term)
+            : ServiceSelection::customers($workspace, $term));
+    }
+
+    public function store(CreateServiceJobRequest $request): RedirectResponse
+    {
+        $id = ServiceJobs::create($request->attributes->get('customerWorkspace'), $request->user()->getKey(), $request->validated());
+
+        return to_route('jobs.show', $id)->with('status', __('jobs.created'));
+    }
+
+    public function show(Request $request, int $job): Response
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        $record = $this->listing($workspace, $request->user()->getMorphClass())->where('service_jobs.id', $job)->firstOrFail();
+        $rows = DB::table('job_items')->where('tenant_id', $workspace->tenant_id)->where('service_job_id', $job)->orderBy('id')->get();
+        $subtotal = BigDecimal::zero()->toScale(2);
+        $items = [];
+        foreach ($rows as $row) {
+            $line = ServiceJobs::amount((string) $row->unit_price, (string) $row->quantity);
+            $subtotal = $subtotal->plus($line);
+            $options = json_decode($row->options ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+            $items[] = [
+                'id' => (int) $row->id, 'name_bn' => $row->description_snapshot, 'name_en' => $options['name_en'] ?? null,
+                'unit' => $options['unit'] ?? null, 'price' => Money::decimal((string) $row->unit_price),
+                'quantity' => (string) $row->quantity, 'total' => (string) $line,
+            ];
+        }
+        $history = DB::table('job_status_logs')->leftJoin('users', 'users.id', '=', 'job_status_logs.actor_user_id')
+            ->where('job_status_logs.tenant_id', $workspace->tenant_id)->where('job_status_logs.service_job_id', $job)
+            ->orderByDesc('job_status_logs.id')->get(['job_status_logs.*', 'users.name as actor'])
+            ->map(fn (object $event): array => [
+                'id' => (int) $event->id, 'from' => $event->from_status, 'to' => $event->to_status,
+                'actor' => $event->actor, 'note' => $event->note, 'date' => $this->date($event->created_at),
+            ]);
+        $allowed = ServiceJobs::FLOW[$record->status];
+        $canManage = $allowed !== [] && ServiceJobs::canManage($request->user(), $workspace->tenant_id);
+        $invoice = SalesInvoices::forJob($workspace, $job);
+        if (! $canManage || $invoice !== null) {
+            $allowed = array_values(array_diff($allowed, ['cancelled']));
+        }
+        $canBill = $record->status !== 'cancelled' && $items !== []
+            && SalesInvoices::canAccess($request->user(), $workspace->tenant_id, SubscriptionAccess::effective($workspace->tenant_id));
+
+        return Inertia::render('JobDetails', [
+            'shop' => $this->shop($workspace), 'job' => $this->summary($record), 'notes' => $record->notes,
+            'items' => $items, 'subtotal' => (string) $subtotal, 'history' => $history,
+            'version' => (int) $record->version, 'allowed' => $allowed,
+            'statusUrl' => route('jobs.status', $job), 'indexUrl' => route('jobs.index'),
+            'invoice' => $canBill ? [
+                'url' => $invoice === null ? route('invoices.preview', $job) : route('invoices.show', $invoice),
+                'posted' => $invoice !== null,
+            ] : null,
+            'assignment' => $canManage ? [
+                'url' => route('jobs.assignment', $job), 'lookupUrl' => route('jobs.assignees', $job),
+                'options' => $this->workers($workspace, $request->user()->getMorphClass(), ''),
+            ] : null,
+        ]);
+    }
+
+    public function status(Request $request, int $job): RedirectResponse
+    {
+        $board = $request->routeIs('jobs.board.status');
+        $destination = $board ? route('jobs.board') : route('jobs.show', $job);
+        try {
+            $input = $request->validate([
+                'status' => ['required', Rule::in(array_keys(ServiceJobs::FLOW))], 'version' => ['required', 'integer', 'min:1'],
+                'note' => ['nullable', 'string', 'max:255'],
+            ]);
+            ServiceJobs::transition($request->attributes->get('customerWorkspace'), $request->user(), $job,
+                $input['status'], (int) $input['version'], $input['note'] ?? null);
+        } catch (ValidationException $error) {
+            throw $error->redirectTo($destination);
+        }
+
+        return redirect($destination)->with('status', __('jobs.status_saved'));
+    }
+
+    public function assignees(Request $request, int $job): JsonResponse
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        abort_unless(ServiceJobs::canManage($request->user(), $workspace->tenant_id), 403);
+        ServiceJobs::query($workspace)->where('service_jobs.id', $job)->firstOrFail(['service_jobs.id']);
+        $input = $request->validate(['term' => ['nullable', 'string', 'max:160']]);
+
+        return response()->json($this->workers($workspace, $request->user()->getMorphClass(), $input['term'] ?? ''));
+    }
+
+    public function assignment(Request $request, int $job): RedirectResponse
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        $destination = route('jobs.show', $job);
+        try {
+            $input = $request->validate([
+                'member_id' => ['present', 'nullable', 'integer', 'min:1'], 'version' => ['required', 'integer', 'min:1'],
+            ]);
+            JobAssignments::change($workspace, $request->user(), $job, isset($input['member_id']) ? (int) $input['member_id'] : null, (int) $input['version']);
+        } catch (ValidationException $error) {
+            throw $error->redirectTo($destination);
+        }
+
+        return redirect($destination)->with('status', __('jobs.assignment_saved'));
+    }
+
+    private function listing(object $workspace, string $modelType): Builder
+    {
+        return ServiceJobs::query($workspace)
+            ->leftJoin('customers', function (JoinClause $join): void {
+                $join->on('customers.id', '=', 'service_jobs.customer_id')->on('customers.tenant_id', '=', 'service_jobs.tenant_id');
+            })->leftJoin('memberships as job_member', function (JoinClause $join): void {
+                $join->on('job_member.id', '=', 'service_jobs.assigned_membership_id')->on('job_member.tenant_id', '=', 'service_jobs.tenant_id');
+            })->leftJoin('users as job_worker', 'job_worker.id', '=', 'job_member.user_id')
+            ->select(['service_jobs.id', 'service_jobs.job_no', 'service_jobs.status', 'service_jobs.priority',
+                'service_jobs.due_at', 'service_jobs.created_at', 'service_jobs.notes', 'service_jobs.version',
+                'service_jobs.assigned_membership_id', 'customers.name as customer_name', 'job_worker.name as worker_name'])
+            ->selectSub(JobAssignments::eligible($workspace, $modelType)->whereColumn('memberships.id', 'service_jobs.assigned_membership_id')
+                ->selectRaw('1')->limit(1), 'worker_available');
+    }
+
+    private function workers(object $workspace, string $modelType, string $term): array
+    {
+        $query = JobAssignments::eligible($workspace, $modelType)->orderBy('users.name')->orderBy('memberships.id');
+        if ($term !== '') {
+            $pattern = strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->whereRaw("users.name LIKE ? ESCAPE '!'", [$pattern]);
+        }
+        $rows = $query->limit(26)->get(['memberships.id', 'users.name']);
+
+        return [
+            'entries' => $rows->take(25)->map(fn (object $worker): array => ['id' => (int) $worker->id, 'name' => $worker->name])->values(),
+            'hasMore' => $rows->count() > 25,
+        ];
+    }
+
+    private function customer(Request $request, object $workspace): ?object
+    {
+        if (! $request->has('customer')) {
+            return null;
+        }
+        $id = filter_var($request->query('customer'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        abort_if($id === false, 404);
+
+        return CustomerProfiles::query($workspace)->where('id', $id)->firstOrFail(['id', 'name', 'phone', 'archived_at']);
+    }
+
+    private function summary(object $job): array
+    {
+        return [
+            'id' => (int) $job->id, 'number' => $job->job_no, 'customer' => $job->customer_name, 'status' => $job->status,
+            'priority' => $job->priority, 'due' => $this->date($job->due_at), 'created' => $this->date($job->created_at),
+            'url' => route('jobs.show', $job->id),
+            'assignee' => $job->assigned_membership_id === null ? null : [
+                'id' => (int) $job->assigned_membership_id, 'name' => $job->worker_name, 'eligible' => (bool) $job->worker_available,
+            ],
+        ];
+    }
+
+    private function date(?string $value): ?string
+    {
+        return $value === null ? null : Carbon::parse($value, 'UTC')->toIso8601String();
+    }
+
+    private function shop(object $workspace): array
+    {
+        return ['name_bn' => $workspace->name_bn, 'name_en' => $workspace->name_en, 'branch_bn' => $workspace->branch_bn, 'branch_en' => $workspace->branch_en];
+    }
+}

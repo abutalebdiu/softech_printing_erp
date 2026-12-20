@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
+
+class HandleInertiaRequests extends Middleware
+{
+    /**
+     * The root template that's loaded on the first page visit.
+     *
+     * @see https://inertiajs.com/server-side-setup#root-template
+     *
+     * @var string
+     */
+    protected $rootView = 'app';
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $locale = $request->user()?->locale ?? $request->cookie('app_locale');
+        app()->setLocale($locale === 'en' ? 'en' : 'bn');
+
+        return parent::handle($request, $next);
+    }
+
+    /**
+     * Define the props that are shared by default.
+     *
+     * @see https://inertiajs.com/shared-data
+     *
+     * @return array<string, mixed>
+     */
+    public function share(Request $request): array
+    {
+        return [
+            ...parent::share($request),
+            'locale' => app()->getLocale(),
+            'canReviewShops' => fn () => $request->user()?->canReviewShops() ?? false,
+            'canManagePlans' => fn () => $request->user()?->canManagePlans() ?? false,
+            'canReviewBilling' => fn () => $request->user()?->canReviewBilling() ?? false,
+            'status' => fn () => $request->session()->get('status'),
+            'links' => fn () => [
+                'home' => route('home'),
+                'login' => route('login'),
+                'register' => route('register'),
+                'language' => route('language'),
+                'logout' => route('logout'),
+                'resend' => route('verification.send'),
+                'workspace' => route('workspace.select'),
+                'dashboard' => route('dashboard'),
+                'shopRegistration' => route('shops.register'),
+                'platformShops' => route('admin.shops.index'),
+                'platformChallenge' => route('admin.two-factor.show'),
+                'platformPlans' => route('admin.plans.index'),
+                'platformBilling' => route('admin.billing.index'),
+                'subscription' => route('subscription.show'),
+            ],
+        ];
+    }
+}

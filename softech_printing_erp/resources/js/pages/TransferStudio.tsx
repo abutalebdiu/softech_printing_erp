@@ -1,0 +1,143 @@
+import { router, useForm, usePage, usePoll } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { renderCode } from '../codes/render';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import Pagination, { type Page } from '../layouts/Pagination';
+import { transferCopy } from '../layouts/TransferCopy';
+import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
+
+type Issued = { id: number; url: string; pin: string; expiresAt: string };
+type Session = { id: number; state: 'active' | 'expired' | 'revoked'; expiresAt: string; received: number; maxFiles: number; revokeUrl: string };
+type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null };
+type Props = {
+    shop: TransferShop; createUrl: string; issued: Issued | null;
+    available: boolean; sessions: Session[]; files: Page<ReceivedFile>;
+};
+
+const refresh = { only: ['sessions', 'files', 'available'] };
+
+function IssuedLink({ issued }: { issued: Issued }) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = transferCopy[locale];
+    const [qrUrl, setQrUrl] = useState<string | null>(null);
+    const [notice, setNotice] = useState<'copied' | 'copyError' | null>(null);
+
+    useEffect(() => {
+        let url: string | null = null;
+        let cancelled = false;
+        renderCode('qr', issued.url).then((blob) => {
+            if (!cancelled) {
+                url = URL.createObjectURL(blob);
+                setQrUrl(url);
+            }
+        }).catch(() => setQrUrl(null));
+        return () => {
+            cancelled = true;
+            if (url) URL.revokeObjectURL(url);
+        };
+    }, [issued.url]);
+
+    return (
+        <section className="grid items-start gap-4 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:grid-cols-[auto_1fr]">
+            {qrUrl && <div className="space-y-2">
+                <img src={qrUrl} alt={copy.qr} className="size-40 rounded border border-blue-200 bg-white [image-rendering:pixelated]" />
+                <a href={qrUrl} download="file-upload-qr.png" className={transferButton}>{copy.saveQr}</a>
+            </div>}
+            <div className="min-w-0 space-y-3">
+                <p className="text-slate-800">{copy.share}</p>
+                <label htmlFor="share-url" className="block text-sm font-semibold">{copy.link}</label>
+                <input id="share-url" readOnly value={issued.url} dir="ltr" onFocus={(event) => event.currentTarget.select()}
+                    className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" />
+                <button type="button" className={transferButton} onClick={async () => {
+                    try {
+                        await navigator.clipboard.writeText(issued.url);
+                        setNotice('copied');
+                    } catch {
+                        setNotice('copyError');
+                    }
+                }}>{copy.copyLink}</button>
+                {notice && <p role="status" className="text-sm text-slate-700">{copy[notice]}</p>}
+                <p className="font-semibold">{copy.pin} <span dir="ltr" className="ms-2 font-mono tabular-nums">{issued.pin}</span></p>
+            </div>
+        </section>
+    );
+}
+
+export default function TransferStudio({ shop, createUrl, issued, available, sessions, files }: Props) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = transferCopy[locale];
+    const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
+    const numbers = new Intl.NumberFormat(localeName, { maximumFractionDigits: 1 });
+    const dates = new Intl.DateTimeFormat(localeName, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
+    const [latest, setLatest] = useState(issued);
+    const [preview, setPreview] = useState<number | null>(null);
+    const form = useForm({});
+    const poll = usePoll(8000, refresh, { background: 'pause' });
+
+    useEffect(() => {
+        if (issued) setLatest(issued);
+    }, [issued]);
+
+    const visibleLink = latest && sessions.some((session) => session.id === latest.id && session.state === 'active') ? latest : null;
+
+    function mutate(url: string) {
+        poll.stop();
+        form.post(url, { preserveScroll: true, onFinish: () => poll.start() });
+    }
+
+    return (
+        <TransferLayout shop={shop} studio>
+            <div className="flex flex-wrap gap-2">
+                <button type="button" className={primaryButton} disabled={form.processing} onClick={() => mutate(createUrl)}>
+                    {copy.create}
+                </button>
+                <button type="button" className={transferButton} disabled={form.processing} onClick={() => router.reload(refresh)}>{copy.refresh}</button>
+            </div>
+            {!available && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.scanUnavailable}</p>}
+            {visibleLink && <IssuedLink key={visibleLink.id} issued={visibleLink} />}
+
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                <h2 className="text-lg font-semibold">{copy.recent}</h2>
+                {files.data.length === 0 ? <p className="text-slate-600">{copy.noFiles}</p> : (
+                    <ul className="divide-y divide-slate-200">
+                        {files.data.map((file) => <li key={file.id} className="space-y-2 py-3">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="wrap-anywhere font-semibold"><bdi>{file.name}</bdi></p>
+                                    <p className="text-sm text-slate-600">{numbers.format(file.bytes / 1024)} KB · {copy.retention} {dates.format(new Date(file.expiresAt))}</p>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    {file.previewUrl && <button type="button" aria-expanded={preview === file.id} className={transferButton}
+                                        onClick={() => setPreview(preview === file.id ? null : file.id)}>
+                                        {preview === file.id ? copy.hidePreview : copy.preview}
+                                    </button>}
+                                    <a href={file.downloadUrl} className={transferButton}>{copy.download}</a>
+                                </div>
+                            </div>
+                            {preview === file.id && file.previewUrl && <img src={file.previewUrl} alt={file.name}
+                                referrerPolicy="no-referrer" className="block h-auto max-h-80 max-w-full rounded-lg object-contain" />}
+                        </li>)}
+                    </ul>
+                )}
+                <Pagination page={files} locale={locale} />
+            </section>
+
+            <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                <h2 className="text-lg font-semibold">{copy.links}</h2>
+                {sessions.length === 0 ? <p className="text-slate-600">{copy.noLinks}</p> : (
+                    <ul className="divide-y divide-slate-200">
+                        {sessions.map((session) => <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                            <div>
+                                <p className="font-semibold">{copy[session.state]} · {copy.uploaded} {numbers.format(session.received)} / {numbers.format(session.maxFiles)}</p>
+                                <p className="text-sm text-slate-600">{copy.expires} {dates.format(new Date(session.expiresAt))}</p>
+                            </div>
+                            {session.state === 'active' && <button type="button" className={transferButton} disabled={form.processing} onClick={() => {
+                                if (window.confirm(copy.revokeAsk)) mutate(session.revokeUrl);
+                            }}>{copy.revoke}</button>}
+                        </li>)}
+                    </ul>
+                )}
+            </section>
+        </TransferLayout>
+    );
+}

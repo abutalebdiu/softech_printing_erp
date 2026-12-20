@@ -7,8 +7,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "inertiajs/inertia-laravel": "~3.0",
         "laravel/framework": "^13.17",
-        "laravel/tinker": "^3.0"
+        "laravel/tinker": "^3.0",
+        "pragmarx/google2fa": "~9.0",
+        "spatie/laravel-permission": "~8.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -46,6 +49,16 @@
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
+        ],
+        "check": [
+            "@composer validate --strict --no-check-publish",
+            "@php vendor/bin/pint --test",
+            "npm run typecheck",
+            "npm run build",
+            "@putenv DB_CONNECTION=sqlite",
+            "@putenv DB_DATABASE=:memory:",
+            "@putenv DB_URL=",
+            "@test"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

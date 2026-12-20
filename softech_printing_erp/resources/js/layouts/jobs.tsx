@@ -1,0 +1,82 @@
+import { Link, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { textLink, type SharedProps } from './AccountLayout';
+import ShopManagementLayout, { type Names } from './ShopManagementLayout';
+
+export type JobStatus = 'received' | 'processing' | 'ready' | 'delivered' | 'cancelled';
+export type Priority = 'normal' | 'urgent';
+export type JobShop = Names & { branch_bn: string; branch_en: string | null };
+export type Assignee = { id: number; name: string; eligible: boolean };
+export type Worker = { id: number; name: string };
+export type Job = { number: string; id: number; customer: string | null; status: JobStatus; priority: Priority; due: string | null; created: string;
+    url: string; assignee: Assignee | null };
+export type ServiceChoice = Names & { id: number; code: string; unit: string; price: string };
+export type CustomerChoice = { id: number; name: string; phone: string | null };
+export type Options<T> = { entries: T[]; hasMore: boolean };
+
+export const jobCopy = {
+    bn: {
+        jobs: 'কাজের তালিকা', back: 'স্টুডিওতে ফিরুন', newJob: 'নতুন কাজ', all: 'সব কাজ', empty: 'কোনো কাজ পাওয়া যায়নি।',
+        number: 'কাজ নম্বর', walkIn: 'সরাসরি গ্রাহক', customer: 'গ্রাহক', due: 'সময়সীমা', dhaka: 'ঢাকার সময়',
+        status: { received: 'গ্রহণ করা হয়েছে', processing: 'কাজ চলছে', ready: 'তৈরি', delivered: 'হস্তান্তর হয়েছে', cancelled: 'বাতিল' },
+        priority: { normal: 'সাধারণ', urgent: 'জরুরি' }, priorityLabel: 'অগ্রাধিকার',
+        chooseCustomer: 'গ্রাহক খুঁজুন', chooseService: 'সার্ভিস খুঁজুন', searchCustomer: 'নামের শুরু বা পুরো ফোন নম্বর',
+        searchService: 'সার্ভিসের নাম বা কোডের শুরু', search: 'খুঁজুন', noMatches: 'কিছু পাওয়া যায়নি।',
+        refine: 'আরও ফল আছে। আরও নির্দিষ্ট করে খুঁজুন।', lookupFailed: 'খোঁজা যায়নি। আবার চেষ্টা করুন।',
+        choose: 'বেছে নিন', add: 'যোগ করুন', remove: 'সরান', itemLimit: 'এক কাজে সর্বোচ্চ ২০টি সার্ভিস যোগ করা যাবে।',
+        selected: 'যোগ করা সার্ভিস', quantity: 'পরিমাণ', price: 'একক দর', amount: 'মোট', subtotal: 'সার্ভিসের মোট',
+        units: { page: 'পৃষ্ঠা', sheet: 'শিট', item: 'টি', job: 'কাজ', hour: 'ঘণ্টা' },
+        notes: 'কাজের নোট', save: 'কাজ তৈরি করুন', saving: 'সংরক্ষণ হচ্ছে…', leave: 'সংরক্ষণ না করে এই পৃষ্ঠা ছেড়ে যাবেন?',
+        history: 'স্ট্যাটাসের ইতিহাস', change: 'স্ট্যাটাস বদলান', next: 'পরের স্ট্যাটাস', chooseStatus: 'স্ট্যাটাস বেছে নিন',
+        note: 'স্ট্যাটাসের নোট', cancelConfirm: 'এই কাজ বাতিল করবেন?', clearFilter: 'সব গ্রাহকের কাজ',
+        board: 'কাজের বোর্ড', move: 'স্ট্যাটাসে নিন', assignee: 'বরাদ্দ কর্মী', unassigned: 'বরাদ্দ নেই', inactiveWorker: 'এখন বরাদ্দযোগ্য নন',
+        assign: 'কর্মী বরাদ্দ করুন', saveAssignment: 'বরাদ্দ সংরক্ষণ করুন', searchWorker: 'কর্মীর নামের শুরু',
+    },
+    en: {
+        jobs: 'Jobs', back: 'Back to studio', newJob: 'New job', all: 'All jobs', empty: 'No jobs found.',
+        number: 'Job number', walkIn: 'Walk-in customer', customer: 'Customer', due: 'Deadline', dhaka: 'Dhaka time',
+        status: { received: 'Received', processing: 'Processing', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' },
+        priority: { normal: 'Normal', urgent: 'Urgent' }, priorityLabel: 'Priority',
+        chooseCustomer: 'Find a customer', chooseService: 'Find a service', searchCustomer: 'Start of name or full phone number',
+        searchService: 'Start of service name or code', search: 'Search', noMatches: 'No matches found.',
+        refine: 'More results match. Enter a more specific search.', lookupFailed: 'The search failed. Try again.',
+        choose: 'Select', add: 'Add', remove: 'Remove', itemLimit: 'Add up to 20 services to a job.',
+        selected: 'Services added', quantity: 'Quantity', price: 'Unit price', amount: 'Amount', subtotal: 'Service subtotal',
+        units: { page: 'page', sheet: 'sheet', item: 'item', job: 'job', hour: 'hour' },
+        notes: 'Job notes', save: 'Create job', saving: 'Saving…', leave: 'Leave this page without saving the job?',
+        history: 'Status history', change: 'Change status', next: 'Next status', chooseStatus: 'Choose a status',
+        note: 'Status note', cancelConfirm: 'Cancel this job?', clearFilter: 'Jobs for all customers',
+        board: 'Job board', move: 'Move to', assignee: 'Assigned worker', unassigned: 'Unassigned', inactiveWorker: 'Unavailable for assignment',
+        assign: 'Assign worker', saveAssignment: 'Save assignment', searchWorker: 'Start of worker name',
+    },
+};
+
+export const jobButton = 'min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
+
+export function taka(value: string, locale: 'bn' | 'en') {
+    const negative = value.startsWith('-');
+    const [whole, fraction = '00'] = (negative ? value.slice(1) : value).split('.');
+    const group = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(BigInt(whole));
+    const decimals = locale === 'bn' ? fraction.replace(/[0-9]/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : fraction;
+    return (negative ? '−' : '') + '৳' + group + '.' + decimals;
+}
+
+export function jobDate(value: string, locale: 'bn' | 'en') {
+    return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', {
+        dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka',
+    }).format(new Date(value));
+}
+
+export function JobLayout({ shop, title, backUrl, children, error, beforeLeave }: {
+    shop: JobShop; title: string; backUrl: string; children: ReactNode; error?: string; beforeLeave?: () => boolean;
+}) {
+    const { locale, links } = usePage<SharedProps>().props;
+    const copy = jobCopy[locale];
+    return (
+        <ShopManagementLayout title={title} shop={shop} wide error={error}>
+            <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
+            <Link href={backUrl} onBefore={beforeLeave} className={textLink}>{backUrl === links.dashboard ? copy.back : copy.jobs}</Link>
+            {children}
+        </ShopManagementLayout>
+    );
+}

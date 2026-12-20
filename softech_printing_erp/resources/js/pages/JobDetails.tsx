@@ -1,0 +1,156 @@
+import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
+import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { JobLayout, jobButton, jobCopy, jobDate, taka, type Assignee, type Job, type JobShop, type JobStatus, type Options, type Worker } from '../layouts/jobs';
+import { salesCopy } from '../layouts/SalesInvoiceLayout';
+import { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
+
+type Item = Names & { id: number; unit: string | null; quantity: string; price: string; total: string };
+type History = { id: number; from: JobStatus | null; to: JobStatus; actor: string | null; note: string | null; date: string };
+type Assignment = { url: string; lookupUrl: string; options: Options<Worker> };
+type Props = { shop: JobShop; job: Job; notes: string | null; items: Item[]; subtotal: string; history: History[];
+    version: number; allowed: JobStatus[]; statusUrl: string; indexUrl: string; assignment: Assignment | null;
+    invoice: { url: string; posted: boolean } | null };
+
+export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, statusUrl, indexUrl, assignment, invoice }: Props) {
+    const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const copy = jobCopy[locale];
+
+    return (
+        <JobLayout shop={shop} title={job.number} backUrl={indexUrl} error={errors.status}>
+            <div className="my-2 space-y-1">
+                <p className="font-semibold">{job.customer ?? copy.walkIn}</p>
+                <p>{copy.status[job.status]} · {copy.priority[job.priority]}</p>
+                <p>{copy.assignee} · {job.assignee?.name ?? copy.unassigned}
+                    {job.assignee && !job.assignee.eligible && ' · ' + copy.inactiveWorker}</p>
+                {job.due && <p>{copy.due} · {jobDate(job.due, locale)}</p>}
+                {notes && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-slate-700">{notes}</p>}
+            </div>
+            <section className="my-4 rounded-xl border border-slate-200 p-3">
+                <h2 className="font-semibold">{copy.selected}</h2>
+                <ul className="divide-y divide-slate-200">
+                    {items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <div className="min-w-0">
+                            <p className="wrap-anywhere font-medium">{locale === 'bn' ? item.name_bn : item.name_en ?? item.name_bn}</p>
+                            <p className="text-sm text-slate-600">{item.quantity} {item.unit && (copy.units[item.unit as keyof typeof copy.units] ?? item.unit)}
+                                {' × '}{taka(item.price, locale)}</p>
+                        </div>
+                        <bdi className="wrap-anywhere font-semibold">{taka(item.total, locale)}</bdi>
+                    </li>)}
+                </ul>
+                <p className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-3 font-semibold">
+                    <span>{copy.subtotal}</span><bdi className="wrap-anywhere">{taka(subtotal, locale)}</bdi>
+                </p>
+                {invoice && <Link className={textLink} href={invoice.url}>{invoice.posted ? salesCopy[locale].open : salesCopy[locale].preview}</Link>}
+            </section>
+            {assignment && <AssignmentForm key={'assignment-' + version} assignment={assignment} current={job.assignee}
+                version={version} error={errors.assignment ?? errors.member_id} />}
+            {allowed.length > 0 && <StatusForm key={version} allowed={allowed} version={version} url={statusUrl} />}
+            <section className="mt-5 rounded-xl border border-slate-200 p-3">
+                <h2 className="font-semibold">{copy.history}</h2>
+                <ol className="divide-y divide-slate-200">
+                    {history.map((entry) => <li key={entry.id} className="space-y-1 py-2">
+                        <p className="font-medium">{entry.from && copy.status[entry.from] + ' → '}{copy.status[entry.to]}</p>
+                        <p className="text-sm text-slate-600"><time dateTime={entry.date}>{jobDate(entry.date, locale)}</time>{entry.actor && ' · ' + entry.actor}</p>
+                        {entry.note && <p className="wrap-anywhere text-sm">{entry.note}</p>}
+                    </li>)}
+                </ol>
+            </section>
+        </JobLayout>
+    );
+}
+
+function AssignmentForm({ assignment, current, version, error }: {
+    assignment: Assignment; current: Assignee | null; version: number; error?: string;
+}) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = jobCopy[locale];
+    const original = current?.id ?? null;
+    const form = useForm<{ member_id: number | null; version: number }>({ member_id: original, version });
+    const lookup = useHttp<{ term: string }, Options<Worker>>({ term: '' });
+    const [selected, setSelected] = useState<Worker | null>(current);
+    const [failed, setFailed] = useState(false);
+    const results = lookup.response ?? assignment.options;
+    const workers = new Map(results.entries.map((worker) => [worker.id, worker]));
+    if (current) workers.set(current.id, current);
+    if (selected) workers.set(selected.id, selected);
+
+    async function search(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setFailed(false);
+        try {
+            await lookup.post(assignment.lookupUrl);
+        } catch {
+            setFailed(true);
+        }
+    }
+
+    function save(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(assignment.url, { preserveScroll: true });
+    }
+
+    return (
+        <section className="my-4 space-y-3 rounded-xl border border-slate-200 p-3">
+            <h2 className="font-semibold">{copy.assign}</h2>
+            <form className="space-y-1" onSubmit={(event) => void search(event)}>
+                <label className="text-sm" htmlFor="worker-search">{copy.searchWorker}</label>
+                <div className="flex gap-2">
+                    <input id="worker-search" className={fieldControl + ' min-w-0'} maxLength={160} autoComplete="off" value={lookup.data.term}
+                        onChange={(event) => lookup.setData('term', event.currentTarget.value)} />
+                    <button type="submit" className={jobButton + ' mt-1'} disabled={lookup.processing || form.processing}>{copy.search}</button>
+                </div>
+            </form>
+            {failed && <p role="alert" className="text-sm text-red-800">{copy.lookupFailed}</p>}
+            {results.hasMore && <p className="text-sm text-slate-600">{copy.refine}</p>}
+            {lookup.response && !results.entries.length && <p className="text-sm text-slate-600">{copy.noMatches}</p>}
+            <form className="space-y-3" onSubmit={save}>
+                <ManagementField id="member_id" label={copy.assignee} error={error}>
+                    <select id="member_id" className={fieldControl} value={form.data.member_id ?? ''} disabled={form.processing}
+                        {...fieldError('member_id', error)} onChange={(event) => {
+                            const value = event.currentTarget.value;
+                            const worker = value ? workers.get(Number(value)) ?? null : null;
+                            setSelected(worker);
+                            form.setData('member_id', worker?.id ?? null);
+                        }}>
+                        <option value="">{copy.unassigned}</option>
+                        {[...workers.values()].map((worker) => <option key={worker.id} value={worker.id}
+                            disabled={worker.id === original && current?.eligible === false}>
+                            {worker.name}{worker.id === original && current?.eligible === false && ' · ' + copy.inactiveWorker}
+                        </option>)}
+                    </select>
+                </ManagementField>
+                <button type="submit" className={primaryButton} disabled={form.processing || original === form.data.member_id}>{copy.saveAssignment}</button>
+            </form>
+        </section>
+    );
+}
+
+function StatusForm({ allowed, version, url }: { allowed: JobStatus[]; version: number; url: string }) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = jobCopy[locale];
+    const form = useForm<{ status: JobStatus | ''; version: number; note: string }>({ status: '', version, note: '' });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!form.data.status || (form.data.status === 'cancelled' && !window.confirm(copy.cancelConfirm))) return;
+        form.post(url, { preserveScroll: true });
+    }
+
+    return (
+        <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-200 p-3">
+            <ManagementField id="status" label={copy.next}>
+                <select id="status" required className={fieldControl} value={form.data.status} disabled={form.processing}
+                    onChange={(event) => form.setData('status', event.currentTarget.value as JobStatus | '')}>
+                    <option value="">{copy.chooseStatus}</option>
+                    {allowed.map((status) => <option key={status} value={status}>{copy.status[status]}</option>)}
+                </select>
+            </ManagementField>
+            <ManagementField id="note" label={copy.note} error={form.errors.note}>
+                <input id="note" className={fieldControl} maxLength={255} value={form.data.note} readOnly={form.processing}
+                    onChange={(event) => form.setData('note', event.currentTarget.value)} {...fieldError('note', form.errors.note)} />
+            </ManagementField>
+            <button type="submit" className={primaryButton} disabled={form.processing || !form.data.status}>{copy.change}</button>
+        </form>
+    );
+}

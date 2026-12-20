@@ -1,6 +1,6 @@
 # Digital Studio & Printing SaaS
 
-Laravel application for the Softech Bangladesh V4 project. The current application is the starter for the planned tenant, authentication, and shop workflows. See the [V4 requirements](../docs/Master_SRS_V4.md) and [audit and implementation plan](../AUDIT_REPORT.md).
+Laravel application for the Softech Bangladesh V4 project. Phase 1 includes the tenant schema, account access, email verification, authorized branch selection, and audited shop registration. See the [V4 requirements](../docs/Master_SRS_V4.md) and [audit and implementation plan](../AUDIT_REPORT.md).
 
 ## Local setup
 
@@ -28,16 +28,139 @@ php artisan serve
 
 The development server normally opens at `http://127.0.0.1:8000`. On XAMPP, Apache blocks access to the workspace tree and allows localhost access to `softech_printing_erp/public/`. Apache must allow the project's `.htaccess` directives for these rules to take effect. [Apache `.htaccess` documentation](https://httpd.apache.org/docs/current/howto/htaccess.html)
 
-## Checks
+Open `/register` to create a local account and `/login` to sign in. When `MAIL_MAILER=log`, Laravel writes the verification email to the configured local log. Set `APP_URL` to the development address you open in your browser so signed links resolve on the same host and port. In deployment, use a mail transport that delivers verification messages to the inbox. The workspace lists only branches granted through an active membership.
+
+After verifying your email, open **Shop registration** in the workspace to submit a shop and its first branch. The registration page shows its pending status until the shop is verified. An active shop's branches then appear in the workspace.
+
+## Platform shop review
+
+From a trusted server console, grant review access to an existing active account with a verified email. Replace the example address with the reviewer's account.
 
 ```powershell
-composer validate --strict --no-check-publish
-php vendor/bin/pint --test
-php artisan test
-npm run build
+php artisan platform:shop-review grant reviewer@example.test
 ```
 
-The [CI workflow](../.github/workflows/ci.yml) runs the starter checks on Ubuntu. The starter tests use in-memory SQLite. Phase 1 will add MySQL 8.4 coverage with the first tenant migrations.
+Add the displayed setup key to the reviewer's authenticator. After signing in, open `/admin/shops` and enter a current code. The reviewer can inspect a pending registration and confirm its verification. The console command also supports `rotate` to replace an authenticator key and `revoke` to withdraw review access.
+
+## Plans and trials
+
+Grant plan management to an existing active, email-verified platform account using a trusted server console.
+
+```powershell
+php artisan platform:plan-management grant planner@example.test
+```
+
+After the authenticator challenge, use **Plans** at `/admin/plans` to publish a plan with its term, limits, and modules. Set the trial length to enable a free trial. Publishing a new version uses a new code. Retiring a plan leaves existing subscriptions on their original terms. Replacing the authenticator key affects both platform capabilities when an account holds both.
+
+An owner of an active shop selects its branch in the workspace and opens **Shop plans**. The owner can start one free trial for the shop or open **Buy or renew a plan**.
+
+## Subscription payments
+
+Shop owners submit a plan payment for review by entering the reference of a payment made through the agreed channel. Match the external payment record to the shop, reference, and full BDT amount before approving it. A dedicated billing reviewer uses a verified account and an authenticator. Replace the example address when granting access from a trusted server console.
+
+```powershell
+php artisan platform:billing-review grant billing@example.test
+```
+
+Sign in and open **Payment review** at `/admin/billing`. Enter the independently verified amount and approve the request to activate the plan or schedule a renewal after the current term. The console command also supports `rotate` and `revoke`. Billing reviewers use the same authenticator as their other explicitly granted platform roles.
+
+The current workflow records external payments through manual review. Live gateway checkout and automatic debits are future work.
+
+## Service catalog
+
+Publish a plan that includes **Shop management (M02)**, then start that plan's trial for an active shop. As the shop owner, select a branch and open **Services and pricing**. Create a category first, then add services with a unit and a BDT price. Move or archive a category's services before archiving the category. Restored entries return as inactive and can be activated from the edit form.
+
+The catalog field definitions are generated from the approved manifest. To preview the generated path, run the command below. Use `Service` to preview the service fields. Existing files are protected against overwrite.
+
+```powershell
+php artisan app:crud ServiceCategory --module=Catalog --tenant --dry-run
+```
+
+## Branches and staff
+
+Select a branch in an active shop with **Shop management (M02)**, then open **Shop settings**. The owner can add branches up to the current plan limit. Move or remove staff assigned specifically to a branch before archiving it.
+
+In **Staff**, invite a worker with an existing verified account. The worker opens their workspace and accepts the invitation. Choose one branch or all active branches of that shop. Managers can edit details of the branches they can access. The owner can change staff roles and branch access, suspend access temporarily, or revoke it. Pending invitations count toward the plan's staff limit.
+
+## Passport photo
+
+Open `/tools/passport-photo` to use the free editor. Choose a JPG, PNG, or WebP photo, or allow browser camera access on HTTPS or localhost. Adjust the crop with the pointer or sliders. The editor supports rotation, centering guides, brightness and contrast, undo and redo, standard dimensions, and custom millimetres. **More options** includes 150, 300, and 600 DPI. JPG and PNG downloads include pixel dimensions and density metadata. Photos are processed in the browser with no image upload or saved draft. [Browser camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+
+In an active shop with **Passport photo studio (M03)**, an owner, manager, or operator can select an accessible branch and open **Passport photo** from the workspace. Choose an A4 or 4R sheet, copy count, and optional cut marks. Download the print PDF or print from the browser. Use the matching paper size and **Actual size** or **100%** on the printer. Verify the issuing authority's requirements separately when preparing a photo for an application.
+
+## NID and ID copy
+
+Open `/tools/id-copy` to lay out one copy set on A4. Add the front, back, or both as local JPG, PNG, or WebP files. Place the four handles on the edges of each card to correct its angle and perspective. Set the measured card dimensions if the standard 85.60 × 53.98 mm size differs from the source. Arrange both sides side by side or stacked. [ISO/IEC ID-1 nominal dimensions](https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso-iec%3A7810%3Aed-3%3Av1%3Aen)
+
+Turn on grayscale or use **Cover private details** before exporting. Covered areas are drawn into the copy itself. Use **Clear all images** when finished. The editable images stay in browser memory for the session. The downloaded file and printer queue are managed by the device.
+
+In an active shop with **NID and ID printing (M04)**, the owner, manager, or operator selects an accessible branch and opens **ID copy** to repeat copy sets on one sheet. Choose A4 and **Actual size** or **100%** when printing.
+
+## Resize a signature
+
+Open `/tools/signature-resize`, choose a local JPG, PNG, or WebP image, and trim the empty space or draw a crop. Select a pixel preset or type the dimensions requested by the form. The editor preserves the signature's proportions inside the selected output size. Paper cleanup and a transparent PNG background are optional. DPI is stored as metadata and leaves the pixel dimensions as selected. [Browser image encoding](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob)
+
+Enter an optional maximum file size in KB. The limit uses 1,000 bytes per KB and is checked against the finished file, including metadata. JPG quality adjusts to fit the limit while keeping the selected pixel dimensions. If the output is still over the limit, change the settings before downloading. The preview shows the actual export and its byte count.
+
+In an active shop with **Photo and signature resizing (M18)**, an owner, manager, or operator can open **Resize signature** after selecting an accessible branch. The source and edits stay in browser memory. Use **Clear image** after finishing.
+
+## Document scanner
+
+Open `/tools/document-scanner`. Add up to ten JPG, PNG, or WebP pages at a time or take photos with the device camera. Camera access works on HTTPS or localhost with browser permission. For paper photographed against a contrasting surface, try **Find paper edges**. Use the manual crop, tilt, rotation, contrast, and shadow controls to adjust the result. Review any page marked as possibly blank before removing it. [Browser camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+
+Type or paste Bangla and English into **Page text** to correct it manually. Move pages up or down to arrange the document. **A4 PDF** downloads the page images, and **Text file** exports the edited text in the same page order as UTF-8. Page images and text stay in browser memory. Use **Clear all pages** after finishing.
+
+In a shop with **Document scanner and OCR (M05)**, an owner, manager, or operator can select an accessible branch and open **Document scanner**. Automatic text recognition is a deferred dependency.
+
+## PDF tools
+
+Open `/tools/pdf` and add PDF, JPG, PNG, or WebP files. Use the page list to change the order, rotate pages in 90° steps, and select what to include. To merge, add more than one file. To split, download one selection, then select and download the next group. Each image is fitted on one A4 page. Existing PDF pages keep their source dimensions.
+
+The workspace accepts up to 100 pages, including up to 20 images, and 40 MB of PDF input in total. Use image files up to 20 MiB each. Input and edits stay in browser memory. Use **Remove all files** to clear the workspace. PDF editing loads `pdf-lib` on demand. Use unprotected PDFs and keep the originals when they contain signatures, fillable forms, bookmarks or internal links. A page export creates a new PDF and may omit these document features. [PDF-LIB page copying API](https://pdf-lib.js.org/docs/api/classes/pdfdocument#copypages)
+
+In a shop with **PDF management (M06)**, an owner, manager, or operator can select an accessible branch and open **PDF tools**. Compression, PDF-to-image or Office conversion, and advanced document features are outside this slice.
+
+## QR and barcode
+
+Open `/tools/qr-barcode` to generate and download a PNG. Use **QR code** for links or Bangla and English text up to 600 UTF-8 bytes. Use **Code 128 barcode** for up to 48 printable ASCII characters, such as an internal job or stock reference. Use **EAN-13 barcode** with an existing product number. Enter 12 Bangla or English digits to calculate the check digit, or 13 digits to verify it. [QR Code format](https://github.com/bwipp/postscriptbarcode/wiki/QR-Code) · [Code 128 format](https://github.com/bwipp/postscriptbarcode/wiki/Code-128) · [EAN-13 format](https://github.com/bwipp/postscriptbarcode/wiki/EAN-13)
+
+Select **Generate code**, check the preview, and download the PNG. Retain the white border when placing the image on labels or print layouts. Input, previews and PNG rendering stay in browser memory. In a shop with **Graphic design (M10)**, owners, managers and operators can open the tool after selecting an accessible branch.
+
+## Receive files by QR
+
+After selecting an accessible branch with **QR file transfer (M11)**, an owner, manager or operator can open **Receive files by QR**. Create a link, share its QR or URL, and give the customer the six-digit PIN separately. The link is valid for 30 minutes. Reopen the studio page from the shop URL that the customer's phone can reach before generating the QR. The initial screen displays the link and PIN together once.
+
+Customers can send up to five PDF, JPG, PNG or WebP files per link, with up to 5 MB per file. The inbox updates automatically. Staff can preview images and download files in the receiving branch. Closing a link stops new uploads. Received files remain available for 24 hours from receipt.
+
+Run a local ClamAV daemon with updated definitions and bind it to `127.0.0.1`. The app uses `M11_CLAMAV_PORT=3310` by default. Set ClamAV's `StreamMaxLength` to at least 5 MiB and enable `AlertEncryptedDoc` and `AlertExceedsMax` so the daemon flags files it cannot inspect fully. Uploads are accepted only after a clean verdict. Configure PHP and the web server to accept a 25 MiB multipart request plus overhead. Exclude `/receive/` capability URLs from access logs. [ClamAV daemon protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html) · [OWASP upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+
+Run Laravel's scheduler so `transfers:prune` removes expired files and unusable links every five minutes. For a local run, start `php artisan schedule:work` or invoke `php artisan transfers:prune` for an immediate cleanup. Serve the application with `public` as its document root. The transfer directory also denies direct Apache access for XAMPP development. Back up the database and disk before rolling back a migration that drops transfer metadata. [Laravel scheduler](https://laravel.com/php/docs/13.x/scheduling#running-the-scheduler)
+
+## Customer profiles and consent
+
+Select an accessible branch in a shop with **Customers and jobs (M12)**, then open **Customers**. Owners, managers and operators use the shop's customer directory from their assigned branches. Add a name and optional phone number, email or address. Enter a Bangladeshi mobile number or an international number with its country code. Bangla and English digits are accepted. Customers with the same number have separate profiles.
+
+Search by the start of a name or the whole phone number. The search is submitted in the request body. Open a profile to edit it, archive it, or record the customer's decision about using their contact details for job updates. Each change of decision adds a history entry. Archived profiles stay in **Archive** and can be restored. Refusal or withdrawal can still be recorded there. [Inertia standalone requests](https://laravel.com/inertia/docs/http-requests)
+
+## Service jobs
+
+Select a branch with **Customers and jobs (M12)** and open **Jobs**. In **New job**, look up an existing customer or record a walk-in, add active catalog services and enter their quantities. Set a priority, an optional deadline in Dhaka time and job notes. Saving keeps the catalog names, units and prices with the job. Each service line is rounded to two decimal places before the subtotal is calculated. [Brick Math decimal arithmetic](https://github.com/brick/math#bigdecimal)
+
+Move the job through **Received**, **Processing**, **Ready** and **Delivered**. Owners and managers can also cancel an unfinished job. Each change adds a history entry. Open **Customer jobs** from a customer profile to see that customer's jobs in the selected branch.
+
+Owners and managers can use **Assign worker** on an unfinished job. Search by name or choose an active, verified owner, manager or operator who can work in the job's branch. Clearing or changing an assignment records an audit event. If the worker loses access, the saved assignment is marked unavailable so it can be changed. The assigned worker is visible in the job list and on the board.
+
+Open **Job board** from **Jobs**. Move a card by dragging it to the next stage or selecting its **Move to** button. Both actions use the normal status history and branch permissions. Each column is paginated. [Laravel pagination](https://laravel.com/php/docs/13.x/pagination#multiple-paginator-instances-per-page)
+
+## Checks
+
+Run the project checks locally from `softech_printing_erp` after setup.
+
+```powershell
+composer check
+```
+
+This validates Composer, runs Pint and TypeScript checks, builds the frontend, and runs PHPUnit against in-memory SQLite. For MySQL-specific verification, use a disposable local MySQL 8.4 database. The integration tests rebuild their test schema.
 
 ## Deployment
 

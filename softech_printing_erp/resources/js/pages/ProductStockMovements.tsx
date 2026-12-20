@@ -1,0 +1,91 @@
+import { Link, useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { expenseDate } from '../layouts/expenses';
+import InventoryLayout, { inventoryCopy, inventoryQuantity, type InventoryLinks, type StockUnit } from '../layouts/inventory';
+import type { JobShop } from '../layouts/jobs';
+import Pagination, { type Page } from '../layouts/Pagination';
+import { fieldControl, fieldError, ManagementField, shopName, type Names } from '../layouts/ShopManagementLayout';
+
+type StockAction = 'issue' | 'count';
+type StockState = { onHand: string; revision: string };
+type Movement = { id: number; kind: 'purchase_receipt' | 'issue' | 'count_adjustment'; quantity: string; before: string | null;
+    after: string | null; reason: string | null; date: string; receipt: { number: string; url: string } | null };
+type Props = { shop: JobShop; nav: InventoryLinks; branchId: number; product: Names & { sku: string; unit: StockUnit };
+    stock: StockState; submission: string; postUrl: string; movements: Page<Movement> };
+
+export default function ProductStockMovements({ shop, nav, branchId, product, stock, submission, postUrl, movements }: Props) {
+    const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const copy = inventoryCopy[locale];
+    const name = shopName(product, locale);
+    const kind = { purchase_receipt: copy.received, issue: copy.issued, count_adjustment: copy.adjusted };
+
+    return (
+        <InventoryLayout shop={shop} nav={nav} tab="stock" title={copy.movements} error={errors.inventory ?? errors.branch_id ?? errors.revision ?? errors.submission ?? errors.unit ?? errors.action}>
+            <h2 className="wrap-anywhere font-semibold">{name} · {product.sku}</h2>
+            <p className="mb-4">{copy.onHand} · <bdi className="font-semibold">{inventoryQuantity(stock.onHand, locale)}</bdi> {copy.units[product.unit]}</p>
+            <StockForm key={`${branchId}:${product.sku}:${product.unit}:${stock.revision}`} stock={stock} branchId={branchId} unit={product.unit}
+                submission={submission} postUrl={postUrl} locale={locale} />
+            <section className="my-4 rounded-xl border border-slate-200 p-3">
+                <h2 className="font-semibold">{copy.movements}</h2>
+                {movements.data.length === 0 ? <p className="mt-2">{copy.noMovements}</p> : (
+                    <ul className="divide-y divide-slate-200">
+                        {movements.data.map((movement) => <li key={movement.id} className="flex flex-wrap justify-between gap-2 py-2">
+                            <div className="min-w-0 space-y-1">
+                                <p className="font-semibold">{kind[movement.kind]} · <time dateTime={movement.date}>{expenseDate(movement.date, locale)}</time></p>
+                                {movement.reason && <p className="wrap-anywhere">{movement.reason}</p>}
+                                {movement.receipt && <Link className={textLink} href={movement.receipt.url}>{movement.receipt.number}</Link>}
+                                {movement.before !== null && movement.after !== null && <p className="text-sm text-slate-700">
+                                    {copy.before} <bdi>{inventoryQuantity(movement.before, locale)}</bdi> · {copy.after} <bdi>{inventoryQuantity(movement.after, locale)}</bdi>
+                                </p>}
+                            </div>
+                            <p className="font-semibold"><bdi>{movement.quantity.startsWith('-') ? '' : '+'}{inventoryQuantity(movement.quantity, locale)}</bdi> {copy.units[product.unit]}</p>
+                        </li>)}
+                    </ul>
+                )}
+                <Pagination page={movements} locale={locale} />
+            </section>
+        </InventoryLayout>
+    );
+}
+
+function StockForm({ locale, stock, branchId, unit, submission, postUrl }: {
+    locale: 'bn' | 'en'; stock: StockState; branchId: number; unit: StockUnit; submission: string; postUrl: string;
+}) {
+    const copy = inventoryCopy[locale];
+    const form = useForm<{ branch_id: number; action: StockAction; quantity: string; reason: string; unit: StockUnit; revision: string; submission: string }>({
+        branch_id: branchId, action: 'issue', quantity: '', reason: '', unit, revision: stock.revision, submission,
+    });
+    const counting = form.data.action === 'count';
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!form.processing && window.confirm(counting ? copy.confirmCount : copy.confirmIssue)) {
+            form.post(postUrl, { preserveScroll: true, onSuccess: () => form.reset('quantity', 'reason') });
+        }
+    }
+
+    return <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-200 p-3">
+        <fieldset disabled={form.processing} className="space-y-3">
+            <div className="flex flex-wrap gap-x-4">
+                <label className="flex min-h-11 items-center gap-2">
+                    <input type="radio" name="action" checked={!counting} onChange={() => form.setData('action', 'issue')} />{copy.issue}
+                </label>
+                <label className="flex min-h-11 items-center gap-2">
+                    <input type="radio" name="action" checked={counting} onChange={() => form.setData('action', 'count')} />{copy.count}
+                </label>
+            </div>
+            <ManagementField id="stock-quantity" label={`${counting ? copy.countedQuantity : copy.issuedQuantity} (${copy.units[unit]})`} error={form.errors.quantity}>
+                <input id="stock-quantity" required inputMode="decimal" maxLength={15} className={fieldControl} value={form.data.quantity}
+                    {...fieldError('stock-quantity', form.errors.quantity)} onChange={(event) => form.setData('quantity', event.currentTarget.value)} />
+            </ManagementField>
+            <ManagementField id="stock-reason" label={copy.reason} error={form.errors.reason}>
+                <textarea id="stock-reason" maxLength={255} rows={2} className={fieldControl + ' py-2'} value={form.data.reason}
+                    {...fieldError('stock-reason', form.errors.reason)} onChange={(event) => form.setData('reason', event.currentTarget.value)} />
+            </ManagementField>
+        </fieldset>
+        <button type="submit" className={primaryButton} disabled={form.processing}>
+            {form.processing ? copy.saving : counting ? copy.count : copy.issue}
+        </button>
+    </form>;
+}

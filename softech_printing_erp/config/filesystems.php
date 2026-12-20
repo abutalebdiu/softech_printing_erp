@@ -38,6 +38,13 @@ return [
             'report' => false,
         ],
 
+        'transfer' => [
+            'driver' => 'local',
+            'root' => storage_path('app/qr-transfers'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

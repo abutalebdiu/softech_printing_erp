@@ -1,0 +1,237 @@
+<?php
+
+namespace App;
+
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
+
+final class FileTransfers
+{
+    public const MAX_FILES = 5;
+
+    public const MAX_MIB = 5;
+
+    public const LINK_MINUTES = 30;
+
+    public const RETENTION_HOURS = 24;
+
+    public const MIMES = [
+        'application/pdf' => ['pdf'],
+        'image/jpeg' => ['jpg', 'jpeg'],
+        'image/png' => ['png'],
+        'image/webp' => ['webp'],
+    ];
+
+    public const PRIVATE_HEADERS = [
+        'Cache-Control' => 'private, no-store',
+        'Referrer-Policy' => 'no-referrer',
+        'X-Content-Type-Options' => 'nosniff',
+        'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+    ];
+
+    public static function workspace(Request $request): object
+    {
+        $workspace = WorkspaceAccess::selected($request);
+        abort_if($workspace === null, 404);
+        abort_unless(
+            TenantRoles::canUseDocumentTools($request->user(), $workspace->tenant_id)
+            && SubscriptionAccess::hasModule(SubscriptionAccess::effective($workspace->tenant_id), 'M11'),
+            403,
+        );
+
+        return $workspace;
+    }
+
+    public static function sessions(object $workspace): Builder
+    {
+        return DB::table('upload_sessions')
+            ->where('tenant_id', $workspace->tenant_id)->where('branch_id', $workspace->branch_id);
+    }
+
+    public static function inbox(object $workspace): Builder
+    {
+        return DB::table('files')->join('upload_sessions', function (JoinClause $join): void {
+            $join->on('upload_sessions.id', '=', 'files.upload_session_id')
+                ->on('upload_sessions.tenant_id', '=', 'files.tenant_id');
+        })->where('files.tenant_id', $workspace->tenant_id)->where('upload_sessions.branch_id', $workspace->branch_id)
+            ->where('files.scan_status', 'clean')->where('files.expires_at', '>', now())->whereNull('files.deleted_at');
+    }
+
+    /** @return array{name_bn: string, name_en: ?string, branch_bn: string, branch_en: ?string} */
+    public static function shop(object $context): array
+    {
+        return [
+            'name_bn' => $context->name_bn,
+            'name_en' => $context->name_en,
+            'branch_bn' => $context->branch_bn,
+            'branch_en' => $context->branch_en,
+        ];
+    }
+
+    /** @return array{id: int, url: string, pin: string, expiresAt: string} */
+    public static function issue(object $workspace, int $actor): array
+    {
+        $token = Str::random(48);
+        $pin = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
+        $now = now();
+        $expires = $now->copy()->addMinutes(self::LINK_MINUTES);
+
+        return DB::transaction(function () use ($workspace, $actor, $token, $pin, $now, $expires): array {
+            $id = DB::table('upload_sessions')->insertGetId([
+                'tenant_id' => $workspace->tenant_id,
+                'branch_id' => $workspace->branch_id,
+                'token_hash' => hash('sha256', $token),
+                'pin_hash' => Hash::make($pin),
+                'expires_at' => $expires,
+                'max_files' => self::MAX_FILES,
+                'state' => 'active',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            AuditLog::append('transfer.issued', 'upload_session', $id, $workspace->tenant_id, $actor, [
+                'branch_id' => $workspace->branch_id,
+            ]);
+
+            return [
+                'id' => $id,
+                'url' => URL::temporarySignedRoute('transfer.public.show', $expires, ['token' => $token]),
+                'pin' => $pin,
+                'expiresAt' => $expires->toIso8601String(),
+            ];
+        });
+    }
+
+    public static function revoke(object $workspace, int $sessionId, int $actor): void
+    {
+        DB::transaction(function () use ($workspace, $sessionId, $actor): void {
+            $query = self::sessions($workspace)->where('id', $sessionId);
+            $session = (clone $query)->lockForUpdate()->first();
+            abort_if($session === null, 404);
+            if ($session->state === 'active' && now()->lt($session->expires_at)) {
+                $query->update(['state' => 'revoked', 'updated_at' => now()]);
+                AuditLog::append('transfer.revoked', 'upload_session', $sessionId, $workspace->tenant_id, $actor, [
+                    'branch_id' => $workspace->branch_id,
+                ]);
+            }
+        });
+    }
+
+    public static function intake(string $token): ?object
+    {
+        $session = DB::table('upload_sessions')->join('branches', function (JoinClause $join): void {
+            $join->on('branches.id', '=', 'upload_sessions.branch_id')->on('branches.tenant_id', '=', 'upload_sessions.tenant_id');
+        })->join('tenants', 'tenants.id', '=', 'upload_sessions.tenant_id')
+            ->where('upload_sessions.token_hash', hash('sha256', $token))
+            ->where('upload_sessions.state', 'active')->where('upload_sessions.expires_at', '>', now())
+            ->where('tenants.status', 'active')->where('branches.status', 'active')->whereNull('branches.archived_at')
+            ->first(['upload_sessions.*', 'tenants.name_bn', 'tenants.name_en', 'branches.name_bn as branch_bn', 'branches.name_en as branch_en']);
+
+        return $session !== null && SubscriptionAccess::hasModule(SubscriptionAccess::effective($session->tenant_id), 'M11')
+            ? $session
+            : null;
+    }
+
+    public static function received(object $session): Builder
+    {
+        return DB::table('files')->where('tenant_id', $session->tenant_id)->where('upload_session_id', $session->id);
+    }
+
+    public static function duplicate(object $session, string $batch): bool
+    {
+        return self::received($session)->where('metadata->batch', $batch)->exists();
+    }
+
+    /** @param list<UploadedFile> $documents */
+    public static function save(string $token, object $session, string $batch, array $documents): void
+    {
+        $paths = [];
+        $disk = Storage::disk('transfer');
+
+        try {
+            DB::transaction(function () use ($token, $session, $batch, $documents, $disk, &$paths): void {
+                DB::table('upload_sessions')->where('id', $session->id)->lockForUpdate()->first();
+                $current = self::intake($token);
+                abort_if($current === null, 410);
+                if (self::duplicate($current, $batch)) {
+                    return;
+                }
+                self::checkCapacity($current, count($documents));
+
+                $now = now();
+                $expires = $now->copy()->addHours(self::RETENTION_HOURS);
+                $directory = self::directory($current);
+                foreach ($documents as $document) {
+                    $mime = $document->getMimeType();
+                    $extension = self::MIMES[$mime][0];
+                    $name = Str::random(40).'.'.$extension;
+                    $path = $directory.'/'.$name;
+                    $paths[] = $path;
+                    $hash = hash_file('sha256', $document->getPathname());
+                    if ($hash === false || $disk->putFileAs($directory, $document, $name) !== $path) {
+                        throw new RuntimeException('Could not save the scanned transfer file.');
+                    }
+                    DB::table('files')->insert([
+                        'tenant_id' => $current->tenant_id,
+                        'upload_session_id' => $current->id,
+                        'storage_key' => $path,
+                        'original_name' => self::safeName($document, $extension),
+                        'mime' => $mime,
+                        'size_bytes' => $document->getSize(),
+                        'sha256' => $hash,
+                        'scan_status' => 'clean',
+                        'sensitivity' => 'private',
+                        'expires_at' => $expires,
+                        'metadata' => json_encode(['batch' => $batch], JSON_THROW_ON_ERROR),
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+                AuditLog::append('transfer.received', 'upload_session', $current->id, $current->tenant_id, null, [
+                    'branch_id' => $current->branch_id,
+                    'count' => count($documents),
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if ($paths !== []) {
+                try {
+                    $registered = DB::table('files')->whereIn('storage_key', $paths)->pluck('storage_key')->all();
+                    $disk->delete(array_values(array_diff($paths, $registered)));
+                } catch (Throwable $cleanupError) {
+                    report($cleanupError);
+                }
+            }
+            throw $exception;
+        }
+    }
+
+    public static function checkCapacity(object $session, int $count): void
+    {
+        if (self::received($session)->count() + $count > $session->max_files) {
+            throw ValidationException::withMessages(['documents' => __('transfer.capacity')]);
+        }
+    }
+
+    public static function directory(object $session): string
+    {
+        return $session->tenant_id.'/'.$session->id;
+    }
+
+    /** Keep the displayed name readable and assign its extension from the verified MIME type. */
+    private static function safeName(UploadedFile $upload, string $extension): string
+    {
+        $base = pathinfo(str_replace('\\', '/', $upload->getClientOriginalName()), PATHINFO_FILENAME);
+        $base = trim(preg_replace('/[\p{C}<>:%"\/\\\\|?*]+/u', '_', $base) ?? '', ' .');
+
+        return ($base === '' ? 'file' : mb_substr($base, 0, 170)).'.'.$extension;
+    }
+}

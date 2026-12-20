@@ -1,0 +1,87 @@
+<?php
+
+namespace App;
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class ShopExpenses
+{
+    public const ACCOUNTS = [
+        '5100' => ['name_bn' => 'দোকানের উপকরণ', 'name_en' => 'Supplies', 'account_type' => 'expense'],
+        '5200' => ['name_bn' => 'দোকান ভাড়া', 'name_en' => 'Rent', 'account_type' => 'expense'],
+        '5300' => ['name_bn' => 'বিদ্যুৎ ও সেবা বিল', 'name_en' => 'Utilities', 'account_type' => 'expense'],
+        '5400' => ['name_bn' => 'যাতায়াত ও পরিবহন', 'name_en' => 'Transport', 'account_type' => 'expense'],
+        '5500' => ['name_bn' => 'মেরামত', 'name_en' => 'Repairs', 'account_type' => 'expense'],
+        '5900' => ['name_bn' => 'অন্যান্য খরচ', 'name_en' => 'Other expenses', 'account_type' => 'expense'],
+    ];
+
+    public static function canManage(User $user, int $tenant): bool
+    {
+        return TenantRoles::assignments($tenant, $user->getMorphClass())->where('model_has_roles.model_id', $user->getKey())
+            ->whereIn('roles.name', [TenantRoles::OWNER, 'manager', 'accountant'])->exists();
+    }
+
+    public static function number(int $id): string
+    {
+        return 'EXP-'.str_pad((string) $id, 8, '0', STR_PAD_LEFT);
+    }
+
+    public static function listing(int $tenant): Builder
+    {
+        return DB::table('expenses')->join('accounts', function (JoinClause $join): void {
+            $join->on('accounts.tenant_id', '=', 'expenses.tenant_id')->on('accounts.id', '=', 'expenses.account_id');
+        })->where('expenses.tenant_id', $tenant)
+            ->select(['expenses.*', 'accounts.code', 'accounts.name_bn', 'accounts.name_en']);
+    }
+
+    /** @param array{branch_id: int, idempotency_key: string, category: string, description: string, expense_date: string, amount: string, method: string} $input */
+    public static function post(object $workspace, User $actor, array $input): int
+    {
+        if ((int) $input['branch_id'] !== (int) $workspace->branch_id) {
+            throw ValidationException::withMessages(['branch_id' => __('shop_expenses.branch_changed')]);
+        }
+        $amount = Money::decimal($input['amount']);
+        if ($amount === '0.00') {
+            throw ValidationException::withMessages(['amount' => __('shop_expenses.positive_amount')]);
+        }
+
+        return DB::transaction(function () use ($workspace, $actor, $input, $amount): int {
+            SalesInvoices::lockWorkspace($workspace, $actor);
+            $tenant = (int) $workspace->tenant_id;
+            abort_unless(self::canManage($actor, $tenant), 403);
+
+            $recorded = self::listing($tenant)->where('expenses.idempotency_key', $input['idempotency_key'])->first();
+            if ($recorded !== null) {
+                if ((int) $recorded->branch_id !== (int) $workspace->branch_id || $recorded->code !== $input['category']
+                    || $recorded->description !== $input['description'] || $recorded->method !== $input['method']
+                    || $recorded->expense_date !== $input['expense_date'] || Money::decimal((string) $recorded->amount) !== $amount) {
+                    throw ValidationException::withMessages(['expense' => __('shop_expenses.changed_submission')]);
+                }
+
+                return (int) $recorded->id;
+            }
+
+            $fields = [
+                'tenant_id' => $tenant, 'branch_id' => $workspace->branch_id,
+                'account_id' => SalesLedger::expenseAccount($tenant, $input['category']),
+                'description' => $input['description'], 'amount' => $amount, 'expense_date' => $input['expense_date'],
+                'method' => $input['method'], 'state' => 'posted', 'idempotency_key' => $input['idempotency_key'],
+            ];
+            $expense = DB::table('expenses')->insertGetId($fields);
+            $time = now(Cashbook::TIMEZONE)->toTimeString();
+            $effectiveAt = CarbonImmutable::parse($input['expense_date'].' '.$time, Cashbook::TIMEZONE)->utc();
+            $entry = SalesLedger::recordExpense((object) ['id' => $expense, ...$fields], $input['category'], $effectiveAt);
+            DB::table('expenses')->where('tenant_id', $tenant)->where('id', $expense)->update(['journal_entry_id' => $entry]);
+            AuditLog::append('expense.posted', 'expense', $expense, $tenant, $actor->getKey(), [
+                'branch_id' => $workspace->branch_id, 'expense_date' => $input['expense_date'], 'method' => $input['method'],
+            ]);
+
+            return $expense;
+        }, 3);
+    }
+}

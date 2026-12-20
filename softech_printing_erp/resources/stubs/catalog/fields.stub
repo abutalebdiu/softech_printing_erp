@@ -1,0 +1,12 @@
+<?php
+
+namespace App;
+
+final class {{ class }}
+{
+    public const TABLE = '{{ table }}';
+
+    public const RULES = [
+{{ fields }}
+    ];
+}

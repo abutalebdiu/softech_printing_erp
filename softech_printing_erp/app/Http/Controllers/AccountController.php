@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Closure;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+
+class AccountController extends Controller
+{
+    public function loginForm(): Response
+    {
+        return Inertia::render('Account', ['mode' => 'login']);
+    }
+
+    public function registrationForm(): Response
+    {
+        return Inertia::render('Account', ['mode' => 'register']);
+    }
+
+    public function login(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'string', 'email:rfc', 'max:255'],
+            'password' => ['bail', 'required', 'string', $this->validatePasswordBytes(...)],
+        ]);
+
+        $authenticated = Auth::guard('web')->attemptWhen([
+            'email' => [$credentials['email'], Str::lower($credentials['email'])],
+            'password' => $credentials['password'],
+        ], fn (User $user): bool => $user->canSignIn());
+
+        if (! $authenticated) {
+            throw ValidationException::withMessages(['email' => __('These credentials do not match our records.')]);
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('dashboard'));
+    }
+
+    public function register(Request $request): RedirectResponse
+    {
+        $attributes = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'string', 'email:rfc', 'max:191'],
+            'password' => ['bail', 'required', 'string', 'min:12', 'confirmed', $this->validatePasswordBytes(...)],
+        ]);
+        $attributes['email'] = Str::lower($attributes['email']);
+
+        if (User::query()->whereRaw('LOWER(email) = ?', [$attributes['email']])->exists()) {
+            throw ValidationException::withMessages(['email' => __('This email address is already registered.')]);
+        }
+
+        $user = new User($attributes);
+        $user->locale = app()->getLocale();
+
+        try {
+            $user->save();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => __('This email address is already registered.')]);
+        }
+
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
+        event(new Registered($user));
+
+        return to_route('verification.notice');
+    }
+
+    public function verificationNotice(Request $request): Response|RedirectResponse
+    {
+        abort_unless($request->user()->canSignIn(), 403);
+
+        return $request->user()->hasVerifiedEmail()
+            ? to_route('dashboard')
+            : Inertia::render('Account', ['mode' => 'verify']);
+    }
+
+    public function verify(EmailVerificationRequest $request): RedirectResponse
+    {
+        abort_unless($request->user()->canSignIn(), 403);
+        $request->fulfill();
+
+        return to_route('dashboard');
+    }
+
+    public function resendVerification(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->canSignIn(), 403);
+
+        if ($user->hasVerifiedEmail()) {
+            return to_route('dashboard');
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        return to_route('verification.notice')->with('status', 'verification-sent');
+    }
+
+    public function language(Request $request): RedirectResponse
+    {
+        $locale = $request->validate(['locale' => ['required', 'in:bn,en']])['locale'];
+        $request->user()?->forceFill(['locale' => $locale])->save();
+        Cookie::queue('app_locale', $locale, 525600);
+
+        $target = $request->input('return_to');
+        if (is_string($target) && str_starts_with($target, '/') && ! str_starts_with($target, '//')
+            && ! str_contains($target, '\\') && preg_match('/[\x00-\x20\x7f]/', $target) === 0) {
+            return redirect()->to($request->getSchemeAndHttpHost().$target);
+        }
+
+        return back();
+    }
+
+    public function logout(Request $request): HttpResponse
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return Inertia::location(route('home'));
+    }
+
+    private function validatePasswordBytes(string $attribute, string $value, Closure $fail): void
+    {
+        if (strlen($value) > 72 || str_contains($value, "\0")) {
+            $fail(__('Enter a password of 72 bytes or fewer, without null characters.'));
+        }
+    }
+}

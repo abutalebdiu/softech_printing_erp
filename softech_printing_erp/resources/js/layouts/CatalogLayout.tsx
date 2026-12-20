@@ -1,0 +1,63 @@
+import type { ReactNode } from 'react';
+import AccountLayout from './AccountLayout';
+
+export type Entity = 'categories' | 'services';
+export type Names = { name_bn: string; name_en: string | null };
+export type Unit = 'page' | 'sheet' | 'item' | 'job' | 'hour';
+export type Entry = Names & {
+    id: number;
+    code: string;
+    active: boolean;
+    archived: boolean;
+    sort_order?: number;
+    category_id?: number;
+    unit?: Unit;
+    base_price?: string;
+    is_public?: boolean;
+};
+
+export const catalogCopy = {
+    bn: {
+        categories: 'ক্যাটাগরি', services: 'সার্ভিস ও দাম', navigation: 'সার্ভিস তালিকা',
+        workspace: 'কাজের পাতায় ফিরুন', categoryCreate: 'ক্যাটাগরি যোগ করুন', serviceCreate: 'সার্ভিস যোগ করুন',
+        categoryEdit: 'ক্যাটাগরি সম্পাদনা', serviceEdit: 'সার্ভিস সম্পাদনা', edit: 'সম্পাদনা', archive: 'সংরক্ষণে পাঠান',
+        restore: 'তালিকায় ফেরান', archiveTitle: 'সংরক্ষিত তালিকায় পাঠাবেন?', search: 'খুঁজুন',
+        searchLabel: 'সার্ভিস বা ক্যাটাগরি খুঁজুন', state: 'অবস্থা', current: 'সব চলতি রেকর্ড', active: 'চালু',
+        inactive: 'বন্ধ', archived: 'সংরক্ষিত', empty: 'এই তালিকায় কিছু পাওয়া যায়নি।',
+        code: 'কোড', codeHint: 'ইংরেজি অক্ষর বা সংখ্যা লিখুন। মাঝে হাইফেন বা আন্ডারস্কোর দিতে পারেন।',
+        nameBn: 'বাংলা নাম', nameEn: 'ইংরেজি নাম (ঐচ্ছিক)', sortOrder: 'দেখানোর ক্রম', unit: 'দামের একক',
+        price: 'প্রতি এককের দাম (৳)', category: 'ক্যাটাগরি', chooseCategory: 'ক্যাটাগরি বাছুন',
+        public: 'গ্রাহকের তালিকায় দেখানোর জন্য রাখুন', noCategory: 'সার্ভিস যোগ করার আগে একটি ক্যাটাগরি তৈরি করুন।',
+        save: 'সেভ করুন', saving: 'সেভ হচ্ছে…', cancel: 'ফিরে যান', discard: 'সেভ না করে বের হবেন?',
+        units: { page: 'পাতা', sheet: 'শিট', item: 'টি', job: 'কাজ', hour: 'ঘণ্টা' },
+    },
+    en: {
+        categories: 'Categories', services: 'Services and pricing', navigation: 'Service catalog',
+        workspace: 'Back to workspace', categoryCreate: 'Add category', serviceCreate: 'Add service',
+        categoryEdit: 'Edit category', serviceEdit: 'Edit service', edit: 'Edit', archive: 'Archive',
+        restore: 'Restore', archiveTitle: 'Move this to the archive?', search: 'Search',
+        searchLabel: 'Search services or categories', state: 'Status', current: 'All current records', active: 'Active',
+        inactive: 'Inactive', archived: 'Archived', empty: 'There are no matching records.',
+        code: 'Code', codeHint: 'Use English letters or numbers. A hyphen or underscore can go between them.',
+        nameBn: 'Bangla name', nameEn: 'English name (optional)', sortOrder: 'Display order', unit: 'Price unit',
+        price: 'Price per unit (BDT)', category: 'Category', chooseCategory: 'Choose a category',
+        public: 'Include in the customer catalog', noCategory: 'Add a category before adding a service.',
+        save: 'Save', saving: 'Saving…', cancel: 'Back', discard: 'Leave without saving?',
+        units: { page: 'page', sheet: 'sheet', item: 'item', job: 'job', hour: 'hour' },
+    },
+};
+
+export const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3';
+
+export function localizedName(names: Names, locale: 'bn' | 'en'): string {
+    return locale === 'en' ? names.name_en ?? names.name_bn : names.name_bn;
+}
+
+export default function CatalogLayout({ title, shop, wide, children }: { title: string; shop: string; wide?: boolean; children: ReactNode }) {
+    return (
+        <AccountLayout title={title} wide={wide}>
+            <p className="mb-4 text-sm font-medium text-slate-700">{shop}</p>
+            {children}
+        </AccountLayout>
+    );
+}
