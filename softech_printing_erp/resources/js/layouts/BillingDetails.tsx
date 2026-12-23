@@ -3,7 +3,8 @@ import type { Terms } from './PlanTerms';
 export type PaymentState = 'pending' | 'paid' | 'rejected';
 export type Locale = 'bn' | 'en';
 export type TermDates = { starts_at: string | null; ends_at: string | null };
-export type Payment = TermDates & { id: number; amount: string; reference: string; submitted_at: string; terms: Terms };
+export type PaymentCoupon = { code: string; discount: string; list: string };
+export type Payment = TermDates & { id: number; amount: string; reference: string; submitted_at: string; terms: Terms; coupon: PaymentCoupon | null };
 
 export const billingCopy = {
     bn: {
@@ -17,6 +18,9 @@ export const billingCopy = {
         approve: 'অনুমোদন করুন', reject: 'বাতিল করুন', reviewAmount: 'যাচাই করা পরিমাণ (৳)',
         reviewed: 'পেমেন্ট রেকর্ডে দোকান, রেফারেন্স ও পুরো টাকার পরিমাণ মিলিয়েছি।',
         rejectPrompt: 'এই পেমেন্টের আবেদন বাতিল করবেন?',
+        coupon: 'কুপন কোড (ঐচ্ছিক)', couponHint: 'কোড লিখে "প্রয়োগ করুন" চাপলে ছাড়ের পর কত টাকা দিতে হবে তা দেখা যাবে।', apply: 'প্রয়োগ করুন', applying: 'দেখা হচ্ছে…',
+        clearCoupon: 'কুপন সরান', applyFirst: 'কুপন কোড লিখেছেন। আগে "প্রয়োগ করুন" চাপুন অথবা কোডটি মুছে দিন।', notForPlan: 'এই প্ল্যানে এই কুপন ব্যবহার করা যাবে না।',
+        couponApplied: 'কুপন প্রয়োগ হয়েছে', listPrice: 'প্ল্যানের দাম', discount: 'কুপনের ছাড়', youPay: 'আপনাকে দিতে হবে', couponUsed: 'কুপন',
     },
     en: {
         title: 'Buy or renew a plan', review: 'Payment review', plan: 'Plan', reference: 'Payment reference',
@@ -29,6 +33,9 @@ export const billingCopy = {
         approve: 'Approve', reject: 'Reject', reviewAmount: 'Verified amount (BDT)',
         reviewed: 'I matched the shop, reference, and full amount against the payment record.',
         rejectPrompt: 'Reject this payment request?',
+        coupon: 'Coupon code (optional)', couponHint: 'Enter the code and press Apply to see how much you pay after the discount.', apply: 'Apply', applying: 'Checking…',
+        clearCoupon: 'Remove coupon', applyFirst: 'You typed a coupon code. Press Apply first, or clear the code.', notForPlan: 'This coupon cannot be used on this plan.',
+        couponApplied: 'Coupon applied', listPrice: 'Plan price', discount: 'Coupon discount', youPay: 'You pay', couponUsed: 'Coupon',
     },
 };
 
@@ -54,4 +61,11 @@ export function TermPeriod({ dates, locale }: { dates: TermDates; locale: Locale
             <p>{labels.ends} · {billingDate(dates.ends_at, locale)}</p>
         </div>
     );
+}
+
+export function CouponLine({ coupon, locale }: { coupon: PaymentCoupon | null; locale: Locale }) {
+    if (!coupon) return null;
+    const labels = billingCopy[locale];
+
+    return <p className="break-words text-sm text-slate-700">{labels.couponUsed} {coupon.code} · {labels.listPrice} {billingAmount(coupon.list, locale)} · {labels.discount} −{billingAmount(coupon.discount, locale)}</p>;
 }

@@ -35,8 +35,9 @@ final class SubscriptionPayment
         $workspace = self::ownerWorkspace($request);
         $input = $request->validated();
         $expected = Money::decimal($input['expected_amount']);
+        $couponCode = Coupons::normalize($input['coupon_code'] ?? null);
 
-        DB::transaction(function () use ($request, $workspace, $input, $expected): void {
+        DB::transaction(function () use ($request, $workspace, $input, $expected, $couponCode): void {
             $actor = User::query()->lockForUpdate()->findOrFail($request->user()->getKey());
             abort_unless($actor->status === 'active' && $actor->hasVerifiedEmail(), 403);
             DB::table('tenants')->where('id', $workspace->tenant_id)->lockForUpdate()->firstOrFail();
@@ -48,8 +49,11 @@ final class SubscriptionPayment
             if ($replay !== null || $pending !== null) {
                 $previous = $replay ?? $pending;
                 $quote = DB::table('subscriptions')->where('tenant_id', $tenantId)->where('id', $previous->subscription_id)->firstOrFail();
+                $sameCoupon = $couponCode === null
+                    ? $previous->coupon_id === null
+                    : $previous->coupon_id !== null && Coupons::platform()->where('id', $previous->coupon_id)->value('code') === $couponCode;
                 if ($previous->submitted_ref === $input['reference'] && Money::decimal((string) $previous->amount) === $expected
-                    && (SubscriptionAccess::terms($quote)['code'] ?? null) === $input['plan_code']) {
+                    && $sameCoupon && (SubscriptionAccess::terms($quote)['code'] ?? null) === $input['plan_code']) {
                     return;
                 }
 
@@ -65,6 +69,11 @@ final class SubscriptionPayment
 
             $plan = DB::table('plans')->where('status', 'active')->where('code', $input['plan_code'])->lockForUpdate()->first();
             $amount = $plan === null ? '0.00' : Money::decimal((string) $plan->price);
+            $discount = '0.00';
+            $coupon = null;
+            if ($couponCode !== null && $amount !== '0.00') {
+                ['coupon' => $coupon, 'discount' => $discount, 'payable' => $amount] = Coupons::quote($couponCode, $tenantId, $amount, lock: true);
+            }
             if ($amount === '0.00' || $amount !== $expected) {
                 throw ValidationException::withMessages(['plan_code' => __('billing.plan_unavailable')]);
             }
@@ -79,11 +88,12 @@ final class SubscriptionPayment
             $paymentId = $payments->insertGetId([
                 'tenant_id' => $tenantId, 'subscription_id' => $subscriptionId, 'submitted_by' => $actor->getKey(),
                 'provider' => self::PROVIDER, 'submitted_ref' => $input['reference'], 'amount' => $amount, 'currency' => 'BDT',
-                'idempotency_key' => $input['idempotency_key'], 'state' => 'pending', 'created_at' => $now, 'updated_at' => $now,
+                'idempotency_key' => $input['idempotency_key'], 'coupon_id' => $coupon?->id, 'discount_amount' => $discount,
+                'state' => 'pending', 'created_at' => $now, 'updated_at' => $now,
             ]);
             AuditLog::append('subscription.payment_submitted', 'subscription_payment', $paymentId, $tenantId, $actor->getKey(), [
                 'subscription_id' => $subscriptionId, 'amount' => $amount, 'currency' => 'BDT',
-            ]);
+            ] + ($coupon === null ? [] : ['coupon_id' => $coupon->id, 'discount' => $discount]));
         }, 3);
     }
 
@@ -116,11 +126,14 @@ final class SubscriptionPayment
                 $quoteQuery = DB::table('subscriptions')->where('tenant_id', $tenant->id)->where('id', $payment->subscription_id);
                 $quote = (clone $quoteQuery)->where('state', 'pending')->lockForUpdate()->firstOrFail();
                 $now = now();
-                $details = ['subscription_id' => $quote->id, 'amount' => $expected, 'currency' => $payment->currency];
+                $discount = Money::decimal((string) $payment->discount_amount);
+                $details = ['subscription_id' => $quote->id, 'amount' => $expected, 'currency' => $payment->currency]
+                    + ($payment->coupon_id === null ? [] : ['coupon_id' => $payment->coupon_id, 'discount' => $discount]);
 
                 if ($approve) {
                     $terms = SubscriptionAccess::terms($quote);
-                    if ($tenant->status !== 'active' || ($terms['price'] ?? null) !== $expected) {
+                    $listPrice = Money::fromMinor(Money::minor($expected) + Money::minor($discount));
+                    if ($tenant->status !== 'active' || ($terms['price'] ?? null) !== $listPrice) {
                         throw ValidationException::withMessages(['payment' => __('billing.cannot_activate')]);
                     }
                     if (SubscriptionAccess::scheduled($tenant->id) !== null) {
@@ -136,6 +149,9 @@ final class SubscriptionPayment
                     $end = $start->copy()->addDays((int) $terms['term_days']);
                     $quoteQuery->update(['state' => 'active', 'starts_at' => $start, 'ends_at' => $end, 'updated_at' => $now]);
                     $details += ['starts_at' => $start->toDateTimeString(), 'ends_at' => $end->toDateTimeString()];
+                    if ($payment->coupon_id !== null) {
+                        UsageLog::record($tenant->id, $quote->id, 'coupon_redeemed', 'coupon:'.$payment->coupon_id.':payment:'.$id, at: $now);
+                    }
                 } else {
                     $quoteQuery->update(['state' => 'canceled', 'updated_at' => $now]);
                 }

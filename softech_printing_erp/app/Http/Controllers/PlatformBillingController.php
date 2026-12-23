@@ -25,11 +25,11 @@ class PlatformBillingController extends Controller
             ->join('subscriptions', function (JoinClause $join): void {
                 $join->on('subscriptions.id', '=', 'subscription_payments.subscription_id')
                     ->on('subscriptions.tenant_id', '=', 'subscription_payments.tenant_id');
-            })->where('subscription_payments.state', $state)->where('subscription_payments.submitted_by', '!=', $actor->getKey())
+            })->leftJoin('coupons', 'coupons.id', '=', 'subscription_payments.coupon_id')->where('subscription_payments.state', $state)->where('subscription_payments.submitted_by', '!=', $actor->getKey())
             ->whereNotIn('subscription_payments.tenant_id', WorkspaceAccess::ownedShops($actor)->select('tenants.id'))
             ->orderByDesc('subscription_payments.id')->paginate(15, [
                 'subscription_payments.id', 'subscription_payments.amount', 'subscription_payments.submitted_ref',
-                'subscription_payments.created_at', 'tenants.name_bn', 'tenants.name_en', 'tenants.slug',
+                'subscription_payments.created_at', 'subscription_payments.discount_amount', 'coupons.code as coupon_code', 'tenants.name_bn', 'tenants.name_en', 'tenants.slug',
                 'subscriptions.terms_snapshot', 'subscriptions.starts_at', 'subscriptions.ends_at',
             ])->appends(['state' => $state]);
 
@@ -38,6 +38,7 @@ class PlatformBillingController extends Controller
             'payments' => $payments->through(fn (object $record): array => [
                 'id' => $record->id, 'name_bn' => $record->name_bn, 'name_en' => $record->name_en, 'shop_code' => $record->slug,
                 'amount' => Money::decimal((string) $record->amount), 'reference' => $record->submitted_ref, 'submitted_at' => $record->created_at,
+                'coupon' => $record->coupon_code === null ? null : ['code' => $record->coupon_code, 'discount' => Money::decimal((string) $record->discount_amount), 'list' => Money::fromMinor(Money::minor((string) $record->amount) + Money::minor((string) $record->discount_amount))],
                 'starts_at' => $state === 'paid' ? $record->starts_at : null, 'ends_at' => $state === 'paid' ? $record->ends_at : null,
                 'terms' => SubscriptionAccess::terms($record),
                 'approveUrl' => $state === 'pending' ? route('admin.billing.approve', $record->id) : null,

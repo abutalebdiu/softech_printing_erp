@@ -104,6 +104,14 @@ People with plan-management access (and a confirmed authenticator code) write pa
 
 The text is plain: a blank line starts a new paragraph, a single line that begins with `## ` is a heading, and nothing else is understood. Everything is escaped when shown, so a page can never carry HTML or script. The address cannot change after the page is created, pages are never deleted (unpublish instead), and there can be at most 30. Table: `site_pages`; the empty `tenant_id` column is kept for shop websites (M36) later.
 
+## Coupons
+
+People with plan-management access (and a confirmed authenticator code) create discount codes in **Platform → Coupons**: a code, a percent (up to 90%) or a fixed amount, the first and last day (Bangladesh time), an optional limit on how many times it can be used, and an on/off switch. After saving, only the last day, the limit and the switch can change, so what a shop was promised stays true.
+
+A shop owner types a code on the billing page and presses **Apply** to see the price after the discount before sending the payment. The payment keeps its own discount, and the reviewer sees the coupon, the plan price and the amount to confirm. A coupon never makes a plan free, because every payment is checked against a receipt, and a coupon that would take off the whole price is refused for that plan. Each shop can use a coupon once. A payment that is waiting for review holds one use, a rejected payment gives it back, and an approved payment writes the redemption to `usage_logs`. The last use is taken under a lock, so two shops cannot both get it. Codes can be tried 20 times a minute.
+
+Tables: `coupons`, and `usage_logs`, which is only ever added to. `subscription_payments` gets `coupon_id` and `discount_amount`. The empty `tenant_id` column of `coupons` is kept for shop-level coupons (M31) later.
+
 ## Passport photo
 
 Open `/tools/passport-photo` to use the free editor. Choose a JPG, PNG, or WebP photo, or allow browser camera access on HTTPS or localhost. Adjust the crop with the pointer or sliders. The editor supports rotation, centering guides, brightness and contrast, undo and redo, standard dimensions, and custom millimetres. **More options** includes 150, 300, and 600 DPI. JPG and PNG downloads include pixel dimensions and density metadata. Photos are processed in the browser with no image upload or saved draft. [Browser camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)

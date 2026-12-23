@@ -16,6 +16,7 @@ use App\Http\Controllers\PdfToolsController;
 use App\Http\Controllers\PhotoResizeController;
 use App\Http\Controllers\PhotoWorkspaceController;
 use App\Http\Controllers\PlatformBillingController;
+use App\Http\Controllers\PlatformCouponController;
 use App\Http\Controllers\PlatformDashboardController;
 use App\Http\Controllers\PlatformPageController;
 use App\Http\Controllers\PlatformPlanController;
@@ -318,6 +319,14 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/plans', [PlatformPlanController::class, 'index'])->name('plans.index');
                 Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plans.store');
                 Route::post('/plans/{plan}/retire', [PlatformPlanController::class, 'retire'])->name('plans.retire');
+
+                Route::prefix('coupons')->name('coupons.')->where(['coupon' => '[1-9][0-9]{0,17}'])->group(function (): void {
+                    Route::get('/', [PlatformCouponController::class, 'index'])->name('index');
+                    Route::get('/new', [PlatformCouponController::class, 'form'])->name('create');
+                    Route::post('/', [PlatformCouponController::class, 'save'])->name('store');
+                    Route::get('/{coupon}/edit', [PlatformCouponController::class, 'form'])->name('edit');
+                    Route::put('/{coupon}', [PlatformCouponController::class, 'save'])->name('update');
+                });
 
                 Route::prefix('pages')->name('pages.')->where(['page' => '[1-9][0-9]{0,17}'])->group(function (): void {
                     Route::get('/', [PlatformPageController::class, 'index'])->name('index');

@@ -1,7 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import { billingAmount, billingCopy, billingDate, billingInput, TermPeriod, type Locale, type Payment, type PaymentState } from '../layouts/BillingDetails';
+import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, TermPeriod, type Locale, type Payment, type PaymentState } from '../layouts/BillingDetails';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { Notice } from '../layouts/ui';
@@ -70,6 +70,7 @@ export default function PlatformBilling({ state, payments }: { state: PaymentSta
                     <h2 className="break-words text-lg font-semibold text-slate-950">{locale === 'bn' ? payment.name_bn : payment.name_en ?? payment.name_bn}</h2>
                     <p className="break-words text-sm text-slate-700">{payment.shop_code} · {billingDate(payment.submitted_at, locale)}</p>
                     <p className="mt-1 font-medium">{locale === 'bn' ? payment.terms.name_bn : payment.terms.name_en} · {billingAmount(payment.amount, locale)}</p>
+                    <CouponLine coupon={payment.coupon} locale={locale} />
                     <p className="break-all text-sm text-slate-700">{labels.reference} · {payment.reference}</p>
                     <TermPeriod dates={payment} locale={locale} />
                     <ReviewForm payment={payment} locale={locale} />
