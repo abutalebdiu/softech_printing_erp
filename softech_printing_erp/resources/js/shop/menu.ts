@@ -9,7 +9,7 @@ import { shopCopy } from './copy';
 export type LinkKey =
     | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'newJob' | 'jobs' | 'fileTransfer'
     | 'printers' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
-    | 'incomeExpense' | 'management' | 'catalog' | 'subscription' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
+    | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
     | 'platformBilling';
 
 export type SectionId = keyof typeof shopCopy.bn.sections;
@@ -24,7 +24,7 @@ export const shopMenu: MenuSection[] = [
     { id: 'customers', icon: 'users', items: ['customers'] },
     { id: 'money', icon: 'wallet', items: ['counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
     { id: 'reports', icon: 'chart', items: ['incomeExpense'] },
-    { id: 'settings', icon: 'sliders', items: ['management', 'catalog', 'subscription', 'newShop'] },
+    { id: 'settings', icon: 'sliders', items: ['management', 'shopSettings', 'catalog', 'subscription', 'newShop'] },
     { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformPlans', 'platformBilling'] },
 ];
 

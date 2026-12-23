@@ -34,6 +34,7 @@ class BranchManagementController extends Controller
             'createUrl' => $workspace->isOwner && ! $archived ? route('manage.branches.create', $workspace->slug) : null,
             'indexUrl' => route('manage.branches.index', $workspace->slug),
             'staffUrl' => $workspace->isOwner ? route('manage.staff.index', $workspace->slug) : null,
+            'settingsUrl' => $workspace->isOwner ? route('manage.settings.edit', $workspace->slug) : null,
             'archivedUrl' => $workspace->isOwner ? route('manage.branches.index', ['shop' => $workspace->slug, 'status' => 'archived']) : null,
             'archived' => $archived,
             'remaining' => $workspace->isOwner

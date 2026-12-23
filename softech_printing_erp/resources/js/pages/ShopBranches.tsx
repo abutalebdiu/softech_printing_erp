@@ -10,12 +10,13 @@ type Props = {
     createUrl: string | null;
     indexUrl: string;
     staffUrl: string | null;
+    settingsUrl: string | null;
     archivedUrl: string | null;
     archived: boolean;
     remaining: number | null;
 };
 
-export default function ShopBranches({ shop, branches, createUrl, indexUrl, staffUrl, archivedUrl, archived, remaining }: Props) {
+export default function ShopBranches({ shop, branches, createUrl, indexUrl, staffUrl, settingsUrl, archivedUrl, archived, remaining }: Props) {
     const { locale, links, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = managementCopy[locale];
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
@@ -23,7 +24,7 @@ export default function ShopBranches({ shop, branches, createUrl, indexUrl, staf
     return (
         <ShopManagementLayout title={copy.branches} shop={shop} error={errors.branch} wide>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <ManagementNav branchUrl={indexUrl} staffUrl={staffUrl} current="branches" />
+                <ManagementNav branchUrl={indexUrl} staffUrl={staffUrl} settingsUrl={settingsUrl} current="branches" />
                 {createUrl && <Link href={createUrl} className={'inline-flex items-center ' + primaryButton}>{copy.branchAdd}</Link>}
             </div>
             {remaining !== null && <p className="text-sm text-slate-700">{copy.branchSeats} · {number.format(remaining)}</p>}

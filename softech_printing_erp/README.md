@@ -86,6 +86,12 @@ Select a branch in an active shop with **Shop management (M02)**, then open **Sh
 
 In **Staff**, invite a worker with an existing verified account. The worker opens their workspace and accepts the invitation. Choose one branch or all active branches of that shop. Managers can edit details of the branches they can access. The owner can change staff roles and branch access, suspend access temporarily, or revoke it. Pending invitations count toward the plan's staff limit.
 
+## Shop details and look
+
+The owner opens **Shop details** (in the *Shop settings* menu, or from the Branches and Staff pages) to set the shop name and type, phone, email and address in Bangla and English; a logo; one of six colours; opening hours for each day in Bangladesh time; which of the six large cards show on the workspace and in what order; and a one-click list of **starter service categories** for the type of shop. The starter categories have no prices and are never added twice. Choosing "Arrange for my type of shop" only suggests a card order for the type chosen in the form. Nothing changes until the owner saves.
+
+The details live in the existing `tenants.settings` JSON column, so there is no new table or migration. The logo is re-encoded as a PNG of at most 256 pixels (JPG, PNG or WebP in, SVG refused, GD required), stored on the private `shop-assets` disk and recorded in `files` without an upload session. Only signed-in members of that shop can load it. Once something is saved, the workspace shows a coloured band with the logo, the phone number and "Open now" or "Closed now". Opening hours cover a single day (no hours that run past midnight) and a shop that saves nothing sees the workspace as before.
+
 ## Passport photo
 
 Open `/tools/passport-photo` to use the free editor. Choose a JPG, PNG, or WebP photo, or allow browser camera access on HTTPS or localhost. Adjust the crop with the pointer or sliders. The editor supports rotation, centering guides, brightness and contrast, undo and redo, standard dimensions, and custom millimetres. **More options** includes 150, 300, and 600 DPI. JPG and PNG downloads include pixel dimensions and density metadata. Photos are processed in the browser with no image upload or saved draft. [Browser camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)

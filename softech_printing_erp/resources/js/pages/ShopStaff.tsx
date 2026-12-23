@@ -14,9 +14,9 @@ type Member = {
     actions: { name: 'suspend' | 'resume' | 'revoke'; url: string }[];
 };
 
-type Props = { shop: Names; members: Page<Member>; branchUrl: string; indexUrl: string; inviteUrl: string; remaining: number };
+type Props = { shop: Names; members: Page<Member>; branchUrl: string; settingsUrl: string; indexUrl: string; inviteUrl: string; remaining: number };
 
-export default function ShopStaff({ shop, members, branchUrl, indexUrl, inviteUrl, remaining }: Props) {
+export default function ShopStaff({ shop, members, branchUrl, settingsUrl, indexUrl, inviteUrl, remaining }: Props) {
     const { locale, links, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = managementCopy[locale];
     const count = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(remaining);
@@ -24,7 +24,7 @@ export default function ShopStaff({ shop, members, branchUrl, indexUrl, inviteUr
     return (
         <ShopManagementLayout title={copy.staff} shop={shop} error={errors.staff} wide>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <ManagementNav branchUrl={branchUrl} staffUrl={indexUrl} current="staff" />
+                <ManagementNav branchUrl={branchUrl} staffUrl={indexUrl} settingsUrl={settingsUrl} current="staff" />
                 <Link href={inviteUrl} className={'inline-flex items-center ' + primaryButton}>{copy.invite}</Link>
             </div>
             <p className="text-sm text-slate-700">{copy.staffSeats} · {count}</p>

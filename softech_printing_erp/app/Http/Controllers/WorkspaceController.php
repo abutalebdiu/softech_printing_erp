@@ -6,6 +6,7 @@ use App\CatalogEntity;
 use App\SalesInvoices;
 use App\ShopDashboard;
 use App\ShopExpenses;
+use App\ShopSettings;
 use App\SubscriptionAccess;
 use App\TenantRoles;
 use App\WorkspaceAccess;
@@ -85,6 +86,8 @@ class WorkspaceController extends Controller
                 ? CatalogEntity::Category->url('index', $workspace->slug)
                 : null,
             'managementUrl' => $hasManagement ? route('manage.branches.index', $workspace->slug) : null,
+            'shopSettingsUrl' => $hasManagement && $isOwner ? route('manage.settings.edit', $workspace->slug) : null,
+            'shopOverview' => $workspace === null ? null : ShopSettings::overview($workspace),
             'photoStudioUrl' => $hasPhoto && $documentRole ? route('photo.studio') : null,
             'idCopyUrl' => $hasIdCopy && $documentRole ? route('id-copy.studio') : null,
             'signatureResizeUrl' => $hasSignatureResize && $documentRole ? route('signature-resize.studio') : null,

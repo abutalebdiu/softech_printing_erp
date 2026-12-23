@@ -45,6 +45,13 @@ return [
             'throw' => true,
         ],
 
+        'shop-assets' => [
+            'driver' => 'local',
+            'root' => storage_path('app/shop-assets'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

@@ -27,6 +27,7 @@ use App\Http\Controllers\SalesInvoiceController;
 use App\Http\Controllers\ServiceJobController;
 use App\Http\Controllers\ShopExpenseController;
 use App\Http\Controllers\ShopOnboardingController;
+use App\Http\Controllers\ShopSettingsController;
 use App\Http\Controllers\SignatureResizeController;
 use App\Http\Controllers\StaffManagementController;
 use App\Http\Controllers\SubscriptionBillingController;
@@ -230,6 +231,8 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/app/invitations/{membership}/{action}', [StaffManagementController::class, 'respond'])
             ->where('membership', '[1-9][0-9]{0,17}')->whereIn('action', ['accept', 'decline'])->name('manage.invitations.respond');
 
+        Route::get('/app/manage/{shop}/logo', [ShopSettingsController::class, 'logo'])->name('manage.logo');
+
         Route::prefix('app/manage/{shop}')->name('manage.')->middleware(EncryptHistory::class)
             ->where(['branch' => '[1-9][0-9]{0,17}', 'membership' => '[1-9][0-9]{0,17}'])
             ->group(function (): void {
@@ -240,6 +243,12 @@ Route::middleware('auth')->group(function (): void {
                 Route::put('/branches/{branch}', [BranchManagementController::class, 'save'])->name('branches.update');
                 Route::post('/branches/{branch}/{action}', [BranchManagementController::class, 'state'])
                     ->whereIn('action', ['archive', 'restore'])->name('branches.state');
+
+                Route::get('/settings', [ShopSettingsController::class, 'edit'])->name('settings.edit');
+                Route::put('/settings', [ShopSettingsController::class, 'update'])->name('settings.update');
+                Route::post('/settings/logo', [ShopSettingsController::class, 'uploadLogo'])->middleware('throttle:10,1,shop-logo:')->name('settings.logo');
+                Route::delete('/settings/logo', [ShopSettingsController::class, 'removeLogo'])->name('settings.logo.remove');
+                Route::post('/settings/starter-categories', [ShopSettingsController::class, 'addStarterCategories'])->name('settings.starter');
 
                 Route::get('/staff', [StaffManagementController::class, 'index'])->name('staff.index');
                 Route::get('/staff/invite', [StaffManagementController::class, 'form'])->name('staff.invite');

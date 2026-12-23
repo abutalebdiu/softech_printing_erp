@@ -8,6 +8,7 @@ import { shopStatusCopy } from '../layouts/shopStatus';
 import { shopCopy } from '../shop/copy';
 import Icon from '../shop/Icon';
 import { quickTasks, resolveMenu, type MenuUrls } from '../shop/menu';
+import { colorClasses, formatTime, settingsCopy, type ShopColor } from '../shop/settingsCopy';
 import { EmptyState, Notice, StatusBadge } from '../layouts/ui';
 
 type Branch = {
@@ -30,6 +31,7 @@ type RecentJob = {
     due: string | null;
     url: string;
 };
+type Overview = { color: ShopColor; logoUrl: string | null; phone: string | null; hours: { state: 'open' | 'closed'; open: string | null; close: string | null } | null; cards: string[] };
 type Today = { salesToday: string | null; due: string | null; waitingJobs: number | null };
 type Props = {
     branches: Branch[];
@@ -37,6 +39,8 @@ type Props = {
     canManageSubscription: boolean;
     catalogUrl: string | null;
     managementUrl: string | null;
+    shopSettingsUrl: string | null;
+    shopOverview: Overview | null;
     photoStudioUrl: string | null;
     idCopyUrl: string | null;
     signatureResizeUrl: string | null;
@@ -82,13 +86,15 @@ export default function Workspace(props: Props) {
         fileTransfer: props.fileTransferUrl, printers: props.printersUrl, templates: props.templatesUrl, customers: props.customersUrl, counter: props.counterUrl,
         invoices: props.invoicesUrl, expenses: props.expensesUrl, cashbook: props.cashbookUrl, cashShifts: props.cashShiftsUrl,
         bankReconciliation: props.bankReconciliationUrl, inventory: props.inventoryUrl, incomeExpense: props.incomeExpenseUrl,
-        management: props.managementUrl, catalog: props.catalogUrl, subscription: props.canManageSubscription ? links.subscription : null,
+        management: props.managementUrl, shopSettings: props.shopSettingsUrl, catalog: props.catalogUrl, subscription: props.canManageSubscription ? links.subscription : null,
         newShop: links.shopRegistration, platformHome: platform ? links.platformHome : null,
         platformShops: canReviewShops ? links.platformShops : null, platformPlans: canManagePlans ? links.platformPlans : null,
         platformBilling: canReviewBilling ? links.platformBilling : null,
     };
     const menu = resolveMenu(urls);
-    const tasks = quickTasks.filter((task) => urls[task.id]);
+    const overview = props.shopOverview;
+    const tasks = (overview ? overview.cards.flatMap((id) => quickTasks.filter((task) => task.id === id)) : quickTasks).filter((task) => urls[task.id]);
+    const shopText = settingsCopy[locale];
 
     function branchName(branch: Branch) {
         const shop = bangla ? branch.shop_bn : branch.shop_en ?? branch.shop_bn;
@@ -157,6 +163,25 @@ export default function Workspace(props: Props) {
             )}
             {currentBranch && (
                 <div className="space-y-8">
+                    {overview && (
+                        <section aria-label={shopText.editShop} className={'flex flex-wrap items-center gap-3 rounded-xl border-l-8 p-4 ' + colorClasses[overview.color].band}>
+                            {overview.logoUrl && <img src={overview.logoUrl} alt={shopText.logoAlt} className="size-14 rounded-lg bg-white object-contain" />}
+                            <div className="min-w-0 flex-1 basis-48">
+                                <p className="break-words text-lg font-bold">{branchName(currentBranch)}</p>
+                                {overview.hours && (
+                                    <p>
+                                        <span className="font-semibold">{overview.hours.state === 'open' ? shopText.openNow : shopText.closedNow}</span>
+                                        {' · '}
+                                        {overview.hours.open && overview.hours.close
+                                            ? shopText.todayHours.replace('{open}', formatTime(overview.hours.open, locale)).replace('{close}', formatTime(overview.hours.close, locale))
+                                            : shopText.closedToday}
+                                    </p>
+                                )}
+                                {overview.phone && <p>{shopText.call} · <a href={'tel:' + overview.phone.replace(/[^+0-9]/g, '')} className="font-semibold underline">{overview.phone}</a></p>}
+                            </div>
+                            {props.shopSettingsUrl && <Link href={props.shopSettingsUrl} className={textLink + ' basis-full sm:basis-auto'}>{shopText.editShop}</Link>}
+                        </section>
+                    )}
                     {tiles.length > 0 && (
                         <section aria-labelledby="today-heading">
                             <h2 id="today-heading" className="mb-3 text-lg font-semibold text-slate-900">{copy.today}</h2>

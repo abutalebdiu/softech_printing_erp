@@ -9,7 +9,7 @@ export type MembershipState = 'active' | 'invited' | 'suspended' | 'revoked';
 
 export const managementCopy = {
     bn: {
-        workspace: 'কাজের পাতায় ফিরুন', settings: 'দোকানের সেটিং', branches: 'শাখা', staff: 'কর্মী',
+        workspace: 'কাজের পাতায় ফিরুন', settings: 'দোকানের সেটিং', shopDetails: 'দোকানের তথ্য', branches: 'শাখা', staff: 'কর্মী',
         branchAdd: 'শাখা যোগ করুন', branchEdit: 'শাখা সম্পাদনা', current: 'বর্তমান শাখা', archived: 'সংরক্ষিত শাখা',
         code: 'শাখার কোড', codeHint: 'ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন।', nameBn: 'বাংলা নাম',
         nameEn: 'ইংরেজি নাম (ঐচ্ছিক)', address: 'ঠিকানা (ঐচ্ছিক)', phone: 'ফোন (ঐচ্ছিক)', main: 'প্রধান শাখা',
@@ -27,7 +27,7 @@ export const managementCopy = {
         confirmSuspend: 'এই কর্মীর অ্যাক্সেস থামাবেন?', managerHelp: 'ম্যানেজার নির্ধারিত শাখার নাম, ঠিকানা ও ফোন বদলাতে পারেন।',
     },
     en: {
-        workspace: 'Back to workspace', settings: 'Shop settings', branches: 'Branches', staff: 'Staff',
+        workspace: 'Back to workspace', settings: 'Shop settings', shopDetails: 'Shop details', branches: 'Branches', staff: 'Staff',
         branchAdd: 'Add branch', branchEdit: 'Edit branch', current: 'Current branches', archived: 'Archived branches',
         code: 'Branch code', codeHint: 'Use English letters and numbers.', nameBn: 'Bangla name',
         nameEn: 'English name (optional)', address: 'Address (optional)', phone: 'Phone (optional)', main: 'Main branch',
@@ -82,7 +82,7 @@ export default function ShopManagementLayout({ title, shop, wide, children, erro
     );
 }
 
-export function ManagementNav({ branchUrl, staffUrl, current }: { branchUrl: string; staffUrl: string | null; current: 'branches' | 'staff' }) {
+export function ManagementNav({ branchUrl, staffUrl, settingsUrl, current }: { branchUrl: string; staffUrl: string | null; settingsUrl: string | null; current: 'branches' | 'staff' }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = managementCopy[locale];
     const item = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
@@ -91,6 +91,7 @@ export function ManagementNav({ branchUrl, staffUrl, current }: { branchUrl: str
         <nav className="flex flex-wrap gap-x-4" aria-label={copy.settings}>
             <Link href={branchUrl} className={item} aria-current={current === 'branches' ? 'page' : undefined}>{copy.branches}</Link>
             {staffUrl && <Link href={staffUrl} className={item} aria-current={current === 'staff' ? 'page' : undefined}>{copy.staff}</Link>}
+            {settingsUrl && <Link href={settingsUrl} className={item}>{copy.shopDetails}</Link>}
         </nav>
     );
 }

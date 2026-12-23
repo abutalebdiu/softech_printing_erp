@@ -54,6 +54,7 @@ class StaffManagementController extends Controller
                 ];
             }),
             'branchUrl' => route('manage.branches.index', $workspace->slug),
+            'settingsUrl' => route('manage.settings.edit', $workspace->slug),
             'indexUrl' => route('manage.staff.index', $workspace->slug),
             'inviteUrl' => route('manage.staff.invite', $workspace->slug),
             'remaining' => max(0, SubscriptionAccess::limit($workspace->term, 'staff_limit') - SubscriptionAccess::staffCount($workspace->tenant_id)),
