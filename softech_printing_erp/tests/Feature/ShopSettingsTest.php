@@ -110,6 +110,7 @@ class ShopSettingsTest extends TestCase
 
     public function test_logo_is_stored_small_replaced_removed_and_shown_only_to_shop_members(): void
     {
+        $this->withoutVite();
         Storage::fake(ShopSettings::LOGO_DISK);
         [$owner, $tenant, $branch] = $this->shop('logo-shop');
         $this->shop('logo-other', User::factory()->create());
