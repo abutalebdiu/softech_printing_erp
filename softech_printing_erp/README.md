@@ -98,6 +98,12 @@ A shop owner opens **Help and support** (in the *Shop settings* menu) to write t
 
 People with shop-review access (and a confirmed authenticator code) answer from **Platform → Support**: three lists (waiting, answered, closed; urgent first, then oldest first), taking or releasing a request, changing its priority, replying and closing. The shop owner never sees the name of the person who answered, only "Support team". Audit entries record who did what, never the message text. Tables: `support_tickets` and `ticket_messages`.
 
+## Public site pages
+
+People with plan-management access (and a confirmed authenticator code) write pages for the public site in **Platform → Pages**: an address, Bangla and English titles and text, a short description for search engines, and a draft or published state. Published pages open at `/bn/page/{address}` and `/en/page/{address}`, are linked from the footer (up to eight) and are listed in the sitemap. English readers see the Bangla text when there is no English text.
+
+The text is plain: a blank line starts a new paragraph, a single line that begins with `## ` is a heading, and nothing else is understood. Everything is escaped when shown, so a page can never carry HTML or script. The address cannot change after the page is created, pages are never deleted (unpublish instead), and there can be at most 30. Table: `site_pages`; the empty `tenant_id` column is kept for shop websites (M36) later.
+
 ## Passport photo
 
 Open `/tools/passport-photo` to use the free editor. Choose a JPG, PNG, or WebP photo, or allow browser camera access on HTTPS or localhost. Adjust the crop with the pointer or sliders. The editor supports rotation, centering guides, brightness and contrast, undo and redo, standard dimensions, and custom millimetres. **More options** includes 150, 300, and 600 DPI. JPG and PNG downloads include pixel dimensions and density metadata. Photos are processed in the browser with no image upload or saved draft. [Browser camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)

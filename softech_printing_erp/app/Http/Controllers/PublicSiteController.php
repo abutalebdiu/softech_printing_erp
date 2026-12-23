@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\PublicSite;
+use App\SitePages;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Response;
 
@@ -47,12 +48,43 @@ class PublicSiteController extends Controller
         ]);
     }
 
+    /** A page the platform team wrote. A page that is not published does not exist for visitors. */
+    public function page(string $locale, string $slug): View
+    {
+        $locale = $this->locale($locale);
+        $page = SitePages::view($slug, $locale);
+        abort_if($page === null, 404);
+        $alternates = ['bn' => route('site.page', ['bn', $slug]), 'en' => route('site.page', ['en', $slug])];
+
+        return view('site.page', [
+            'locale' => $locale,
+            'page' => $page,
+            'meta' => [
+                'title' => $page['title'].' · '.__('site.brand'),
+                'description' => $page['description'],
+                'canonical' => $alternates[$locale],
+                'alternates' => $alternates,
+                'schemas' => [],
+            ],
+        ]);
+    }
+
     /** One entry per public page, each linking to its twin in the other language. */
     public function sitemap(): Response
     {
         $entries = [];
         foreach (['', 'pricing', 'help'] as $page) {
             $alternates = PublicSite::alternates($page);
+            foreach ($alternates as $url) {
+                $links = '';
+                foreach ($alternates as $language => $href) {
+                    $links .= sprintf('<xhtml:link rel="alternate" hreflang="%s" href="%s"/>', $language, $this->xml($href));
+                }
+                $entries[] = '<url><loc>'.$this->xml($url).'</loc>'.$links.'</url>';
+            }
+        }
+        foreach (SitePages::publishedSlugs() as $slug) {
+            $alternates = ['bn' => route('site.page', ['bn', $slug]), 'en' => route('site.page', ['en', $slug])];
             foreach ($alternates as $url) {
                 $links = '';
                 foreach ($alternates as $language => $href) {

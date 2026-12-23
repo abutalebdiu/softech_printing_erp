@@ -17,6 +17,7 @@ use App\Http\Controllers\PhotoResizeController;
 use App\Http\Controllers\PhotoWorkspaceController;
 use App\Http\Controllers\PlatformBillingController;
 use App\Http\Controllers\PlatformDashboardController;
+use App\Http\Controllers\PlatformPageController;
 use App\Http\Controllers\PlatformPlanController;
 use App\Http\Controllers\PlatformShopController;
 use App\Http\Controllers\PlatformSupportController;
@@ -59,6 +60,7 @@ Route::prefix('{locale}')->whereIn('locale', ['bn', 'en'])->name('site.')->group
     Route::get('/', [PublicSiteController::class, 'home'])->name('home');
     Route::get('/pricing', [PublicSiteController::class, 'pricing'])->name('pricing');
     Route::get('/help', [PublicSiteController::class, 'help'])->name('help');
+    Route::get('/page/{slug}', [PublicSiteController::class, 'page'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('page');
 });
 Route::put('/language', [AccountController::class, 'language'])->name('language');
 Route::get('/tools/passport-photo', [PhotoWorkspaceController::class, 'freeTool'])->name('photo.free');
@@ -316,6 +318,14 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/plans', [PlatformPlanController::class, 'index'])->name('plans.index');
                 Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plans.store');
                 Route::post('/plans/{plan}/retire', [PlatformPlanController::class, 'retire'])->name('plans.retire');
+
+                Route::prefix('pages')->name('pages.')->where(['page' => '[1-9][0-9]{0,17}'])->group(function (): void {
+                    Route::get('/', [PlatformPageController::class, 'index'])->name('index');
+                    Route::get('/new', [PlatformPageController::class, 'form'])->name('create');
+                    Route::post('/', [PlatformPageController::class, 'save'])->name('store');
+                    Route::get('/{page}/edit', [PlatformPageController::class, 'form'])->name('edit');
+                    Route::put('/{page}', [PlatformPageController::class, 'save'])->name('update');
+                });
             });
 
             Route::middleware([EnsurePlatformBillingReviewer::class, EnsurePlatformSecondFactor::class])->group(function (): void {

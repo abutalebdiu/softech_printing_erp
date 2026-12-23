@@ -113,6 +113,9 @@
                 <ul class="mt-2">
                     <li><a href="{{ route('site.pricing', $locale) }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ __('site.nav.pricing') }}</a></li>
                     <li><a href="{{ route('site.help', $locale) }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ __('site.nav.help') }}</a></li>
+                    @foreach (\App\SitePages::footer($locale) as $footerPage)
+                        <li><a href="{{ route('site.page', [$locale, $footerPage['slug']]) }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ $footerPage['title'] }}</a></li>
+                    @endforeach
                     @guest
                         <li><a href="{{ route('login') }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ __('site.nav.login') }}</a></li>
                     @endguest
