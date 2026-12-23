@@ -30,6 +30,7 @@ use App\Http\Controllers\SignatureResizeController;
 use App\Http\Controllers\StaffManagementController;
 use App\Http\Controllers\SubscriptionBillingController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\TemplateLibraryController;
 use App\Http\Controllers\TransferUploadController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureAccountIsActive;
@@ -42,6 +43,7 @@ use App\Http\Middleware\EnsurePlatformSecondFactor;
 use App\Http\Middleware\EnsurePlatformShopReviewer;
 use App\Http\Middleware\EnsurePrinterAccess;
 use App\Http\Middleware\EnsureSalesInvoiceAccess;
+use App\Http\Middleware\EnsureTemplateAccess;
 use App\ShopLifecycle;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware\EncryptHistory;
@@ -133,6 +135,17 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/{printer}/edit', [PrinterProfileController::class, 'form'])->name('edit');
                 Route::put('/{printer}', [PrinterProfileController::class, 'save'])->name('update');
                 Route::post('/{printer}/{action}', [PrinterProfileController::class, 'state'])->whereIn('action', ['archive', 'restore'])->name('state');
+            });
+        Route::prefix('app/templates')->name('templates.')->where(['template' => '[1-9][0-9]{0,17}'])
+            ->middleware([EncryptHistory::class, EnsureTemplateAccess::class])->group(function (): void {
+                Route::get('/', [TemplateLibraryController::class, 'index'])->name('index');
+                Route::get('/new', [TemplateLibraryController::class, 'form'])->name('create');
+                Route::post('/', [TemplateLibraryController::class, 'save'])->name('store');
+                Route::post('/starters', [TemplateLibraryController::class, 'starters'])->name('starters');
+                Route::get('/{template}/edit', [TemplateLibraryController::class, 'form'])->name('edit');
+                Route::get('/{template}/use', [TemplateLibraryController::class, 'use'])->name('use');
+                Route::put('/{template}', [TemplateLibraryController::class, 'save'])->name('update');
+                Route::post('/{template}/{action}', [TemplateLibraryController::class, 'state'])->whereIn('action', ['archive', 'restore'])->name('state');
             });
         Route::prefix('app/invoices')->where(['job' => '[1-9][0-9]{0,17}', 'invoice' => '[1-9][0-9]{0,17}', 'receipt' => '[1-9][0-9]{0,17}'])
             ->middleware([EncryptHistory::class, EnsureSalesInvoiceAccess::class])->name('invoices.')->group(function (): void {

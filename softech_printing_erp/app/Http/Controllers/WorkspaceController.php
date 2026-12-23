@@ -49,10 +49,11 @@ class WorkspaceController extends Controller
         $hasFileTransfer = SubscriptionAccess::hasModule($term, 'M11');
         $hasCustomers = SubscriptionAccess::hasModule($term, 'M12');
         $hasPrinters = SubscriptionAccess::hasModule($term, 'M14');
+        $hasTemplates = SubscriptionAccess::hasModule($term, 'M08');
         $salesRole = $workspace !== null && SalesInvoices::canAccess($request->user(), $workspace->tenant_id, $term);
         $canManageSales = $salesRole && ShopExpenses::canManage($request->user(), $workspace->tenant_id);
         $documentRole = $workspace !== null
-            && ($hasPhoto || $hasIdCopy || $hasSignatureResize || $hasScanner || $hasPdfTools || $hasCodeGenerator || $hasFileTransfer || $hasCustomers || $hasPrinters)
+            && ($hasPhoto || $hasIdCopy || $hasSignatureResize || $hasScanner || $hasPdfTools || $hasCodeGenerator || $hasFileTransfer || $hasCustomers || $hasPrinters || $hasTemplates)
             && TenantRoles::canUseDocumentTools($request->user(), $workspace->tenant_id);
         $canWorkOnJobs = $hasCustomers && $documentRole;
         $invitations = DB::table('memberships')->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
@@ -95,6 +96,7 @@ class WorkspaceController extends Controller
             'jobsUrl' => $canWorkOnJobs ? route('jobs.index') : null,
             'newJobUrl' => $canWorkOnJobs ? route('jobs.create') : null,
             'printersUrl' => $hasPrinters && $documentRole ? route('printers.index') : null,
+            'templatesUrl' => $hasTemplates && $documentRole ? route('templates.index') : null,
             'invoicesUrl' => $salesRole ? route('invoices.index') : null,
             'counterUrl' => $salesRole ? route('invoices.counter') : null,
             'cashbookUrl' => $salesRole ? route('cashbook.index') : null,

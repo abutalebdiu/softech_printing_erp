@@ -198,6 +198,16 @@ In a shop with **Printer management (M14)**, an owner, manager or operator can v
 
 Profiles only store printer settings. The print queue, retries, cost calculation, health checks and the optional desktop print agent are future work.
 
+## Document templates
+
+In a shop with **Document templates (M08)**, an owner, manager or operator opens **Document templates**, fills in the fields of a template and prints it from the browser as an A4 page, an A5 page or a visiting card sheet (ten cards on one A4 sheet). The shop starts with an empty library. **Add starter templates** copies sixteen ready-made templates, in Bangla and English: general and leave applications, a general letter, a notice, a letterhead, an assignment cover page, an admit card and a visiting card. Running it again adds nothing that is already there.
+
+An owner, or a user allowed to edit branches, can also write their own templates. A template has a name in Bangla and optionally English, a category, a type, a document language, up to 30 fields to fill in (short text, long text, date or number; required or optional), a page size and the document text, where `{{field_code}}` marks where a field goes. Every field must appear in the heading or text before a template can be published. A required field left empty prints as a blank line to fill by hand; an empty optional field prints nothing.
+
+A published version is never edited. Saving a change to a published template creates a new draft version, and the shop keeps using the last published version until the draft is published. Saving or archiving from a page that was opened before another change is refused. Templates belong to the whole shop, not to one branch.
+
+Documents are printed through a hidden browser frame, so there is no server-side PDF. What a person types into a template is not saved anywhere. Rental agreements, authorized certificates, bulk Excel merge, and invoice, quotation and receipt templates are not part of this version.
+
 ## Shop dashboard
 
 After a branch is chosen, **/app** shows today's sales, jobs waiting and money due, six quick tasks, and the five most recent jobs. Sales today are posted invoices issued today (Asia/Dhaka) for the selected branch. Money due is posted invoice totals minus receipts net of refunds. Waiting jobs are received, processing or ready. Each figure and task appears only when the viewer's role and the shop's plan allow it, and nothing from another shop or branch is counted. The left menu is a source-controlled two-level manifest in `resources/js/shop/menu.ts`; an item with no address for the viewer is hidden, and so is a section left empty.

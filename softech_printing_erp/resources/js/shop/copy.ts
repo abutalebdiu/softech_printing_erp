@@ -14,7 +14,7 @@ export const shopCopy = {
         items: {
             today: 'আজকের কাজ', photoStudio: 'পাসপোর্ট ছবি', signatureResize: 'সই ছোট করুন', idCopy: 'আইডি কপি', scanner: 'ডকুমেন্ট স্ক্যান',
             pdfTools: 'PDF টুলস', codes: 'QR ও বারকোড', newJob: 'নতুন কাজ', jobs: 'কাজের তালিকা', fileTransfer: 'QR দিয়ে ফাইল নিন',
-            printers: 'প্রিন্টার প্রোফাইল', customers: 'গ্রাহক', counter: 'বিল করুন', invoices: 'বিল', expenses: 'দোকানের খরচ',
+            printers: 'প্রিন্টার প্রোফাইল', templates: 'ডকুমেন্ট টেমপ্লেট', customers: 'গ্রাহক', counter: 'বিল করুন', invoices: 'বিল', expenses: 'দোকানের খরচ',
             cashbook: 'ক্যাশবুক', cashShifts: 'ক্যাশ শিফট', bankReconciliation: 'ব্যাংক হিসাব মেলান', inventory: 'স্টক',
             incomeExpense: 'আয়-ব্যয়ের রিপোর্ট', management: 'শাখা ও কর্মী', catalog: 'সার্ভিস ও দাম', subscription: 'দোকানের প্ল্যান',
             newShop: 'দোকান নিবন্ধন', platformHome: 'প্ল্যাটফর্ম ড্যাশবোর্ড', platformShops: 'দোকান যাচাই', platformPlans: 'প্ল্যান পরিচালনা',
@@ -36,7 +36,7 @@ export const shopCopy = {
         items: {
             today: 'Today', photoStudio: 'Passport photo', signatureResize: 'Resize signature', idCopy: 'ID copy', scanner: 'Document scanner',
             pdfTools: 'PDF tools', codes: 'QR and barcode', newJob: 'New job', jobs: 'Jobs', fileTransfer: 'Receive files by QR',
-            printers: 'Printer profiles', customers: 'Customers', counter: 'New bill', invoices: 'Invoices', expenses: 'Shop expenses',
+            printers: 'Printer profiles', templates: 'Document templates', customers: 'Customers', counter: 'New bill', invoices: 'Invoices', expenses: 'Shop expenses',
             cashbook: 'Cashbook', cashShifts: 'Cash shifts', bankReconciliation: 'Bank reconciliation', inventory: 'Stock',
             incomeExpense: 'Income and expenses', management: 'Branches and staff', catalog: 'Services and pricing', subscription: 'Shop plans',
             newShop: 'Shop registration', platformHome: 'Platform dashboard', platformShops: 'Shop verification', platformPlans: 'Manage plans',
