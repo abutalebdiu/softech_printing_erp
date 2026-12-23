@@ -1,0 +1,121 @@
+# Digital Studio & Printing SaaS — কাজের পরিকল্পনা
+
+তৈরি: ২৩ ডিসেম্বর ২০২৬। ভিত্তি: [README](softech_printing_erp/README.md), [অডিট রিপোর্ট](AUDIT_REPORT.md) ও [SRS V4](docs/Master_SRS_V4.md) (৩৬ module, ৪৭১ FR)।
+
+**নিয়ম: একটি ধাপ শেষ না হলে পরের ধাপ শুরু নয়।** ধাপ শেষ হলে নিচের ⬜ বদলে ✅ করুন এবং "বর্তমান ধাপ" লাইনটি এগিয়ে দিন। ক্রমটি প্রস্তাবিত, বদলাতে চাইলে বদলান।
+
+**বর্তমান ধাপ: S0.1**
+
+## অবস্থা এক নজরে
+
+| বিষয় | সংখ্যা |
+|---|---|
+| কাজ শুরু হওয়া module | ১৪ / ৩৬ |
+| সম্পূর্ণ FR (README ও অডিট রিপোর্টের উল্লেখ থেকে গোনা, official tracker নয়) | প্রায় ১১২ / ৪৭১ (২৪%) |
+| P0 / MVP module (M01–06, M11, M12, M13, M18) | ৮৬ / ১৩৫ (৬৪%) |
+| টেস্ট (২৩ ডিসেম্বর, SQLite in-memory) | ২০৩ পাস, ৫,৫০০ assertion |
+
+চিহ্ন: ✅ শেষ · 🟡 চলছে · ⬜ বাকি · 🔒 আপনার সিদ্ধান্ত বা হাতের কাজ লাগবে
+
+## প্রতিটি ধাপ "শেষ" বলার শর্ত
+
+`docs/CLAUDE.md`-এর module workflow অনুযায়ী। এর একটিও বাকি থাকলে ধাপ শেষ নয়।
+
+1. কোন FR ID করা হচ্ছে তা আগে লেখা; যা করা হয়নি তা "সম্পূর্ণ" বলা হবে না।
+2. নতুন table লাগলে migration ও ERD বদল, composite tenant foreign key, index, আর ডেটা থাকলে rollback থেমে যাওয়ার guard।
+3. বাংলা ও English দুই ভাষার স্ক্রিন; Bangla ডিফল্ট; ভাষা বদলে খসড়া ধরে রাখা; critical বাটন ৪৪px বা তার বড়।
+4. policy, action class, route test: tenant, branch, role ও plan entitlement — প্রতিটি আলাদাভাবে বাদ দিয়ে refusal পরীক্ষা।
+5. payment, ledger, stock, subscription ও permission grant-এ generic CRUD নয়; idempotency key সহ explicit action।
+6. N+1 নেই: query-count test, `preventLazyLoading` চালু।
+7. `composer check` পাস: Pint, TypeScript, build, PHPUnit এবং translation parity test।
+8. SQLite ও MySQL 8.4 দুটোতেই suite পাস; migrate → rollback → migrate।
+9. ব্রাউজারে ৩৬০px ও ১২৮০px, বাংলা ও English: আড়াআড়ি scroll নেই, console error নেই।
+10. README ও [অডিট রিপোর্ট](AUDIT_REPORT.md) হালনাগাদ: কী যাচাই হয়েছে আর কী বাকি। যা চালিয়ে দেখা হয়নি তা "যাচাই হয়নি" লেখা।
+11. আপনার acceptance পাওয়ার পর পরের ধাপ।
+
+## Stage 0 — চলমান কাজ বন্ধ করা
+
+| ধাপ | কাজ | শেষ হবে যখন | অবস্থা |
+|---|---|---|---|
+| S0.1 | M08 (ডকুমেন্ট টেমপ্লেট) commit ও push। commit-এর আগে আপনার অনুমতি লাগবে। | working tree পরিষ্কার; GitHub CI-তে SQLite job সবুজ | ⬜ 🔒 |
+| S0.2 | MySQL 8.4-এ পুরো suite, এরপর migrate → rollback → migrate (M08 ও platform স্থগিত সহ) | CI-র MySQL job সবুজ | ⬜ |
+| S0.3 | Platform দোকান স্থগিত / ফিরিয়ে আনা / আর্কাইভ ফর্মের ব্রাউজার check | ৩৬০ ও ১২৮০px, bn/en পাস | ⬜ |
+| S0.4 | M13 (বিল, পেমেন্ট, ক্যাশ শিফট, ক্রয়-স্টক) ও M14 পাতার ৩৬০px ব্রাউজার check | আড়াআড়ি scroll ও console error নেই | ⬜ |
+| S0.5 | `bank_reconciliations` কারণসহ `Database_Table_Catalog_V4.csv` ও `Database_Design_V4.md`-এ যোগ | ক্যাটালগ ও migration মেলে | ⬜ |
+| S0.6 | আসল printer-এ পরীক্ষা: passport photo, ID copy, M08 template প্রিন্ট; ক্যাশবুক ও রিপোর্টের বাংলা PDF | মাপ ও বাংলা ফন্ট কাগজে ঠিক | ⬜ 🔒 |
+
+## Stage 1 — P0 / MVP শেষ করা (Phase 1–3)
+
+প্রায় শেষ হওয়া module আগে, বড় কাজ পরে। এই stage শেষ হলে MVP পাইলটের জন্য প্রস্তুত।
+
+| ধাপ | Module | বাকি কাজ (FR) | আগে দরকার | অবস্থা |
+|---|---|---|---|---|
+| S1.1 | M13 POS and Accounting | ছাড় ও কর সহ invoice (আজ এমন job refuse হয়); commission (13-11); পূর্ণ profit/loss (13-12) | 🔒 ছাড়-কর নীতি; commission কার জন্য | ⬜ |
+| S1.2 | M12 Customer and Job | delivery (12-11), payment status (12-12), reprint (12-14) | S1.1 | ⬜ |
+| S1.3 | M12 SMS | SMS বিজ্ঞপ্তি (12-13) | 🔒 SMS provider | ⬜ |
+| S1.4 | M18 Photo and Signature Resizer | চাকরি, ভিসা, ভর্তির preset (18-03, 05, 06); batch resize (18-08); M36-এর job photo (36-11) | — | ⬜ |
+| S1.5 | M11 QR File Transfer | স্থায়ী দোকানের QR (11-01); LAN mode (11-09); PDF preview (11-07) | — | ⬜ |
+| S1.6 | M03 Passport Photo | দেশভিত্তিক preset (03-10); background রং পূর্ণ (03-07); QR থেকে ছবি (03-03, S1.5-এর পরে); auto background removal (03-06) | 🔒 background removal-এর dependency অনুমোদন | ⬜ |
+| S1.7 | M04 NID and ID Printing | edge detection (04-02); shadow removal (04-05); passport ও জন্মসনদ layout (04-11) | — | ⬜ |
+| S1.8 | M06 PDF — প্রথম অংশ | compress (06-05); PDF→image (06-07); watermark (06-10); page number (06-11) | — | ⬜ |
+| S1.9 | M06 PDF — দ্বিতীয় অংশ | password (06-12); repair (06-13); compare (06-14); redact (06-15); fillable form (06-16); PDF→Word/Excel best effort (06-08, 09) | S1.8 | ⬜ |
+| S1.10 | M05 Scanner and OCR | Bangla ও English OCR (05-07, 08); table extraction (05-11); Word/Excel export (05-12); handwriting ঐচ্ছিক (05-10) | 🔒 OCR engine ও নতুন dependency অনুমোদন | ⬜ |
+| S1.11 | M02 Shop Management | দোকান প্রোফাইল সম্পাদনা (02-01); branding (02-02); business-type preset (02-03); খোলার সময় (02-11); dashboard কাস্টমাইজ (02-10) | — | ⬜ |
+| S1.12 | M01 — প্রশাসনিক | coupon (01-11); usage quota (01-12); support ticket (01-13); CMS (01-14) | — | ⬜ |
+| S1.13 | M01 — feature flag ও লাইসেন্স | feature flag (01-15); device licensing (01-16); remote config (01-17) | S1.12; Phase 1-এ কতটুকু থাকবে তা আগে লেখা | ⬜ 🔒 |
+| S1.14 | M01 Payment gateway | live gateway checkout (01-10); গেটওয়ে পেমেন্ট ও manual review-র সম্পর্ক | 🔒 provider বাছাই | ⬜ |
+| **Gate 1** | **MVP acceptance** | সব P0 FR শেষ; cross-tenant test পাস; ১০টি দোকানের পাইলটের আগে আপনার sign-off | S1.1–S1.14 | ⬜ 🔒 |
+
+## Stage 2 — P1 / Expansion (Phase 3 বাকি + Phase 4)
+
+| ধাপ | Module | কাজ (FR) | আগে দরকার | অবস্থা |
+|---|---|---|---|---|
+| S2.1 | M20 Bangla Language Tools | Bijoy↔Unicode, spell check, number to words, date conversion, font mapping, phonetic typing (20-01…13; AI/voice অংশ ঐচ্ছিক) | — | ⬜ |
+| S2.2 | M16 Reports and Analytics | দৈনিক ও মাসিক বিক্রি, service-wise আয়, খরচ, লাভ-ক্ষতি, বাকি, কর্মী performance, শাখা তুলনা, Excel/PDF export (16-01…14) | S1.1; বাংলা PDF ফন্ট যাচাই (S0.6) | ⬜ |
+| S2.3 | M23 Print Cost Calculator | পৃষ্ঠা, কপি, কাগজ, GSM, duplex, lamination, binding, discount, quote snapshot (23-01…12) | — | ⬜ |
+| S2.4 | M14 Printer Management — বাকি | preview, copies, grayscale, queue, retry, cost, health (14-06…12); Bluetooth ও desktop agent ঐচ্ছিক, feature flag-এর পেছনে | S2.3 | ⬜ |
+| S2.5 | M24 Advanced Printing Engine | booklet, n-up, card imposition, poster tiling, crop mark, preflight (24-01…12) | S2.4 | ⬜ |
+| S2.6 | M15 Storage and Backup | private file, customer folder, quota, backup/restore, expiry, recycle bin (15-01…13) | restore আসলে পরীক্ষা | ⬜ |
+| S2.7 | M07 CV and Resume Builder | বাংলা ও English CV, ATS, biodata, cover letter, Word/PDF export (07-01…12) | M08-এর template engine | ⬜ |
+| S2.8 | M08 Templates — বাকি | invoice, quotation, receipt (08-03…05); bulk Excel merge (08-15) | 🔒 S1.1, M27; Excel-র নতুন dependency অনুমোদন | ⬜ |
+| S2.9 | M22 Customer Portal | storefront, guest order, OTP login, file upload, price estimate, online payment, tracking, reorder (22-01…12) | S1.14, S2.3, S2.6; 🔒 OTP provider | ⬜ |
+| S2.10 | M17 Bangladesh Online Services | গাইড, checklist, fee, application tracking (17-01…17) | 🔒 অফিসিয়াল লিংক ও ফির তথ্য যাচাই | ⬜ |
+| S2.11 | M36 Public Tools — বাকি | compression, Bangla OCR, Bijoy, CV maker, background removal, analytics, usage limit, contact ও privacy পাতা (36-03, 06, 07, 09, 10, 13, 18, 19) | S1.10, S2.1, S2.7; 🔒 contact ও privacy-র তথ্য | ⬜ |
+| **Gate 2** | **১০টি দোকানে পাইলট** | customer ownership, report-এর মোট, বাংলা PDF; ১০টি দোকানের acceptance | S2.1–S2.11 | ⬜ 🔒 |
+
+## Stage 3 — P2 / Advanced (Phase 5–7)
+
+প্রতিটির জন্য আলাদা লিখিত অনুমোদন লাগবে। cost ও চাহিদা দেখে ক্রম ঠিক হবে।
+
+| ধাপ | Phase | Module | শর্ত | অবস্থা |
+|---|---|---|---|---|
+| S3.1 | Phase 5 | M09 Authorized Voter Slip | 🔒 আইনি অনুমোদন (legal gate) আগে। synthetic data ছাড়া test নয়, মুছে ফেলার যাচাই লাগবে। voter targeting বা profiling নয়। | ⬜ 🔒 |
+| S3.2 | Phase 6 | M10 Graphics Designer (বাকি ১৯টি FR) | — | ⬜ |
+| S3.3 | Phase 6 | M27 Quotation and Production | S2.3 | ⬜ |
+| S3.4 | Phase 6 | M30 Equipment Management (`equipment` table আগে থেকেই আছে) | — | ⬜ |
+| S3.5 | Phase 6 | M34 Corporate B2B | S3.3 | ⬜ |
+| S3.6 | Phase 6 | M26 Photography Management | S3.4 | ⬜ |
+| S3.7 | Phase 6 | M19 Advanced Photo Lab (AI অংশ ঐচ্ছিক) | 🔒 AI budget | ⬜ |
+| S3.8 | Phase 7 | M28 Queue and Token, M32 Delivery | — | ⬜ |
+| S3.9 | Phase 7 | M31 Marketing and Loyalty, M33 Document Vault | 🔒 SMS provider, retention মেয়াদ | ⬜ |
+| S3.10 | Phase 7 | M29 Workflow Automation | — | ⬜ |
+| S3.11 | Phase 7 | M25 Template Marketplace, M35 Reseller and Agent | S1.14 | ⬜ |
+| S3.12 | Phase 7 | M21 Office Writing Assistant (AI ঐচ্ছিক, deterministic fallback সহ) | 🔒 AI budget | ⬜ |
+
+## আপনার সিদ্ধান্ত যেগুলো কাজ আটকে রাখতে পারে
+
+| সিদ্ধান্ত | কোন ধাপ আটকায় |
+|---|---|
+| Payment gateway provider | S1.14, S2.9, S3.11 |
+| SMS provider | S1.3, S2.9, S3.9 |
+| ছাড়-কর নীতি ও commission কার জন্য | S1.1 |
+| OCR engine ও background removal-এর নতুন dependency অনুমোদন | S1.6, S1.10 |
+| Bulk Excel merge-এর dependency (08-15) | S2.8 |
+| ভাড়ার চুক্তি ও authorized certificate (08-08, 08-12) — আইনি ও জালিয়াতির ঝুঁকিতে এখনো করা হয়নি | S2.8-এর বাইরে, আলাদা সিদ্ধান্ত |
+| Feature flag, device licensing ও remote config Phase 1-এ কতটুকু | S1.13 |
+| Retention মেয়াদ, AI budget, hosting | S2.6, S3.7, S3.9, S3.12 |
+| আইনি অনুমোদন (voter slip) | S3.1 |
+
+## শুরুর নির্দেশ
+
+পরের কাজ **S0.1**: M08 commit করে CI-তে SQLite ও MySQL 8.4 চালানো। commit ও push করার আগে আমি আপনার অনুমতি চাইব।
