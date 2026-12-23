@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\CatalogEntity;
+use App\PrintCostAccess;
 use App\SalesInvoices;
 use App\ShopDashboard;
 use App\ShopExpenses;
@@ -52,6 +53,8 @@ class WorkspaceController extends Controller
         $hasCustomers = SubscriptionAccess::hasModule($term, 'M12');
         $hasPrinters = SubscriptionAccess::hasModule($term, 'M14');
         $hasTemplates = SubscriptionAccess::hasModule($term, 'M08');
+        $canManagePrices = $workspace !== null && SubscriptionAccess::hasModule($term, 'M23') && PrintCostAccess::canManage($request->user(), $workspace->tenant_id);
+        $canQuote = $canManagePrices || ($workspace !== null && SubscriptionAccess::hasModule($term, 'M23') && PrintCostAccess::canQuote($request->user(), $workspace->tenant_id));
         $salesRole = $workspace !== null && SalesInvoices::canAccess($request->user(), $workspace->tenant_id, $term);
         $canManageSales = $salesRole && ShopExpenses::canManage($request->user(), $workspace->tenant_id);
         $documentRole = $workspace !== null
@@ -105,6 +108,9 @@ class WorkspaceController extends Controller
             'newJobUrl' => $canWorkOnJobs ? route('jobs.create') : null,
             'printersUrl' => $hasPrinters && $documentRole ? route('printers.index') : null,
             'templatesUrl' => $hasTemplates && $documentRole ? route('templates.index') : null,
+            'printCostUrl' => $canQuote ? route('print.cost') : null,
+            'printQuotesUrl' => $canQuote ? route('print.quotes') : null,
+            'printPricesUrl' => $canManagePrices ? route('print.rates') : null,
             'invoicesUrl' => $salesRole ? route('invoices.index') : null,
             'counterUrl' => $salesRole ? route('invoices.counter') : null,
             'cashbookUrl' => $salesRole ? route('cashbook.index') : null,

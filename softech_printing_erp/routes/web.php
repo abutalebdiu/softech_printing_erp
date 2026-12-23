@@ -24,6 +24,7 @@ use App\Http\Controllers\PlatformPlanController;
 use App\Http\Controllers\PlatformShopController;
 use App\Http\Controllers\PlatformSupportController;
 use App\Http\Controllers\PlatformTwoFactorController;
+use App\Http\Controllers\PrintCostController;
 use App\Http\Controllers\PrinterProfileController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\PurchaseInventoryController;
@@ -48,6 +49,7 @@ use App\Http\Middleware\EnsurePlatformBillingReviewer;
 use App\Http\Middleware\EnsurePlatformPlanManager;
 use App\Http\Middleware\EnsurePlatformSecondFactor;
 use App\Http\Middleware\EnsurePlatformShopReviewer;
+use App\Http\Middleware\EnsurePrintCostAccess;
 use App\Http\Middleware\EnsurePrinterAccess;
 use App\Http\Middleware\EnsureSalesInvoiceAccess;
 use App\Http\Middleware\EnsureTemplateAccess;
@@ -151,6 +153,14 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/{printer}/edit', [PrinterProfileController::class, 'form'])->name('edit');
                 Route::put('/{printer}', [PrinterProfileController::class, 'save'])->name('update');
                 Route::post('/{printer}/{action}', [PrinterProfileController::class, 'state'])->whereIn('action', ['archive', 'restore'])->name('state');
+            });
+        Route::prefix('app/print-cost')->name('print.')
+            ->middleware([EncryptHistory::class, EnsurePrintCostAccess::class])->group(function (): void {
+                Route::get('/', [PrintCostController::class, 'calculator'])->name('cost');
+                Route::get('/quotes', [PrintCostController::class, 'quotes'])->name('quotes');
+                Route::post('/quotes', [PrintCostController::class, 'store'])->name('quotes.store');
+                Route::get('/prices', [PrintCostController::class, 'rates'])->name('rates');
+                Route::put('/prices', [PrintCostController::class, 'saveRates'])->name('rates.save');
             });
         Route::prefix('app/templates')->name('templates.')->where(['template' => '[1-9][0-9]{0,17}'])
             ->middleware([EncryptHistory::class, EnsureTemplateAccess::class])->group(function (): void {

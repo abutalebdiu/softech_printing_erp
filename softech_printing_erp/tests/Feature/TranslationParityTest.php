@@ -15,7 +15,7 @@ class TranslationParityTest extends TestCase
     /** Latin terms that stay as they are in Bangla copy: formats, units and brand names. */
     private const KEEP_LATIN = [
         'A3', 'A4', 'A5', '4R', 'PDF', 'QR', 'DPI', 'JPG', 'JPEG', 'PNG', 'WebP', 'TXT', 'UTF-8', 'ID', 'NID', 'OCR', 'KB', 'MB',
-        'bKash', 'Nagad', 'EAN-13', 'Code', '128', 'BDT', 'URL', 'PIN', 'SMS', 'OTP', 'M02', 'M03', 'M10', 'mm', 'px', 'GB', 'API',
+        'bKash', 'Nagad', 'EAN-13', 'Code', '128', 'BDT', 'URL', 'PIN', 'SMS', 'OTP', 'M02', 'M03', 'M10', 'mm', 'px', 'GB', 'API', 'GSM',
     ];
 
     public function test_backend_language_files_have_matching_keys_and_placeholders(): void

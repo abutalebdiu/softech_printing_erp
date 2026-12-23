@@ -8,7 +8,7 @@ import { shopCopy } from './copy';
  */
 export type LinkKey =
     | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'newJob' | 'jobs' | 'fileTransfer'
-    | 'printers' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
+    | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
     | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
     | 'platformBilling';
 
@@ -20,7 +20,7 @@ export const shopMenu: MenuSection[] = [
     { id: 'home', icon: 'home', items: ['today'] },
     { id: 'photo', icon: 'camera', items: ['photoStudio', 'photoResize', 'signatureResize'] },
     { id: 'documents', icon: 'file', items: ['idCopy', 'scanner', 'pdfTools', 'codes', 'banglaTools', 'templates'] },
-    { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printers'] },
+    { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'printCost', 'printQuotes', 'fileTransfer', 'printers', 'printPrices'] },
     { id: 'customers', icon: 'users', items: ['customers'] },
     { id: 'money', icon: 'wallet', items: ['counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
     { id: 'reports', icon: 'chart', items: ['incomeExpense'] },

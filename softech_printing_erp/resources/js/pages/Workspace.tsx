@@ -56,6 +56,9 @@ type Props = {
     jobsUrl: string | null;
     newJobUrl: string | null;
     printersUrl: string | null;
+    printCostUrl: string | null;
+    printQuotesUrl: string | null;
+    printPricesUrl: string | null;
     templatesUrl: string | null;
     invoicesUrl: string | null;
     counterUrl: string | null;
@@ -86,7 +89,7 @@ export default function Workspace(props: Props) {
     const urls: MenuUrls = {
         today: links.dashboard, photoStudio: props.photoStudioUrl, photoResize: props.photoResizeUrl, signatureResize: props.signatureResizeUrl, idCopy: props.idCopyUrl,
         scanner: props.documentScannerUrl, pdfTools: props.pdfToolsUrl, codes: props.codeGeneratorUrl, banglaTools: props.banglaToolsUrl, newJob: newJobUrl, jobs: jobsUrl,
-        fileTransfer: props.fileTransferUrl, printers: props.printersUrl, templates: props.templatesUrl, customers: props.customersUrl, counter: props.counterUrl,
+        fileTransfer: props.fileTransferUrl, printers: props.printersUrl, printCost: props.printCostUrl, printQuotes: props.printQuotesUrl, printPrices: props.printPricesUrl, templates: props.templatesUrl, customers: props.customersUrl, counter: props.counterUrl,
         invoices: props.invoicesUrl, expenses: props.expensesUrl, cashbook: props.cashbookUrl, cashShifts: props.cashShiftsUrl,
         bankReconciliation: props.bankReconciliationUrl, inventory: props.inventoryUrl, incomeExpense: props.incomeExpenseUrl,
         management: props.managementUrl, shopSettings: props.shopSettingsUrl, catalog: props.catalogUrl, subscription: props.canManageSubscription ? links.subscription : null, support: props.supportUrl,
