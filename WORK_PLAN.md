@@ -4,7 +4,7 @@
 
 **নিয়ম: একটি ধাপ শেষ না হলে পরের ধাপ শুরু নয়।** ধাপ শেষ হলে নিচের ⬜ বদলে ✅ করুন এবং "বর্তমান ধাপ" লাইনটি এগিয়ে দিন। ক্রমটি প্রস্তাবিত, বদলাতে চাইলে বদলান।
 
-**বর্তমান ধাপ: S0.6 (আপনার হাতে), তারপর S1.1**
+**বর্তমান ধাপ: S1.5।** S0.6 (আপনার হাতে) এবং S1.1–S1.3 (আপনার সিদ্ধান্ত দরকার, নিচে 🔒) অপেক্ষায় রেখে পরের কাজ এগোনো হচ্ছে। S1.2 পরে করতে হবে S1.1-এর পর।
 
 ## অবস্থা এক নজরে
 
@@ -53,7 +53,7 @@
 | S1.1 | M13 POS and Accounting | ছাড় ও কর সহ invoice (আজ এমন job refuse হয়); commission (13-11); পূর্ণ profit/loss (13-12) | 🔒 ছাড়-কর নীতি; commission কার জন্য | ⬜ |
 | S1.2 | M12 Customer and Job | delivery (12-11), payment status (12-12), reprint (12-14) | S1.1 | ⬜ |
 | S1.3 | M12 SMS | SMS বিজ্ঞপ্তি (12-13) | 🔒 SMS provider | ⬜ |
-| S1.4 | M18 Photo and Signature Resizer | চাকরি, ভিসা, ভর্তির preset (18-03, 05, 06); batch resize (18-08); M36-এর job photo (36-11) | — | ⬜ |
+| S1.4 | M18 Photo and Signature Resizer | চাকরি, ভিসা, ভর্তির preset (18-03, 05, 06); batch resize (18-08); M36-এর job photo (36-11) | — | ✅ |
 | S1.5 | M11 QR File Transfer | স্থায়ী দোকানের QR (11-01); LAN mode (11-09); PDF preview (11-07) | — | ⬜ |
 | S1.6 | M03 Passport Photo | দেশভিত্তিক preset (03-10); background রং পূর্ণ (03-07); QR থেকে ছবি (03-03, S1.5-এর পরে); auto background removal (03-06) | 🔒 background removal-এর dependency অনুমোদন | ⬜ |
 | S1.7 | M04 NID and ID Printing | edge detection (04-02); shadow removal (04-05); passport ও জন্মসনদ layout (04-11) | — | ⬜ |

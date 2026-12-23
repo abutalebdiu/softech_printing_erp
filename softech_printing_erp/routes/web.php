@@ -13,6 +13,7 @@ use App\Http\Controllers\FileTransferController;
 use App\Http\Controllers\IdCopyController;
 use App\Http\Controllers\IncomeExpenseReportController;
 use App\Http\Controllers\PdfToolsController;
+use App\Http\Controllers\PhotoResizeController;
 use App\Http\Controllers\PhotoWorkspaceController;
 use App\Http\Controllers\PlatformBillingController;
 use App\Http\Controllers\PlatformDashboardController;
@@ -61,6 +62,8 @@ Route::get('/tools/passport-photo', [PhotoWorkspaceController::class, 'freeTool'
 Route::get('/tools/id-copy', [IdCopyController::class, 'freeTool'])->middleware(EncryptHistory::class)->name('id-copy.free');
 Route::get('/tools/signature-resize', [SignatureResizeController::class, 'freeTool'])
     ->middleware(EncryptHistory::class)->name('signature-resize.free');
+Route::get('/tools/photo-resize', [PhotoResizeController::class, 'freeTool'])
+    ->middleware(EncryptHistory::class)->name('photo-resize.free');
 Route::get('/tools/document-scanner', [DocumentScannerController::class, 'freeTool'])
     ->middleware(EncryptHistory::class)->name('scanner.free');
 Route::get('/tools/pdf', [PdfToolsController::class, 'freeTool'])
@@ -96,6 +99,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/app/tools/id-copy', [IdCopyController::class, 'studio'])->middleware(EncryptHistory::class)->name('id-copy.studio');
         Route::get('/app/tools/signature-resize', [SignatureResizeController::class, 'studio'])
             ->middleware(EncryptHistory::class)->name('signature-resize.studio');
+        Route::get('/app/tools/photo-resize', [PhotoResizeController::class, 'studio'])
+            ->middleware(EncryptHistory::class)->name('photo-resize.studio');
         Route::get('/app/tools/document-scanner', [DocumentScannerController::class, 'studio'])
             ->middleware(EncryptHistory::class)->name('scanner.studio');
         Route::get('/app/tools/pdf', [PdfToolsController::class, 'studio'])

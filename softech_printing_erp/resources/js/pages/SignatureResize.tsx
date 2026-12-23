@@ -8,6 +8,8 @@ import { signatureCopy } from '../signature/copy';
 import { cropBetween, encodeSignature, fullCrop, inkCrop, integerIn, loadSignature, pointOn, releaseSignature, renderSignature,
     signatureSizes, type Crop, type OutputSettings, type SignatureFormat } from '../signature/raster';
 import { Notice } from '../layouts/ui';
+import { resizeCopy } from '../resize/copy';
+import { formPresets, presetGroups, presetsFor, type FormPresetId } from '../resize/presets';
 
 type Options = {
     preset: keyof typeof signatureSizes | 'custom'; width: string; height: string;
@@ -33,7 +35,9 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
     const { locale, links } = usePage<SharedProps>().props;
     const copy = signatureCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { maximumFractionDigits: 2 });
+    const form = resizeCopy[locale];
     const [options, setOptions] = useState<Options>(defaults);
+    const [formPreset, setFormPreset] = useState<FormPresetId | ''>('');
     const [source, setSource] = useState<HTMLCanvasElement | null>(null);
     const [crop, setCrop] = useState(fullCrop);
     const [draft, setDraft] = useState<Crop | null>(null);
@@ -66,6 +70,9 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
     const ready = job && result?.job === job ? result : null;
     const failed = failedJob !== null && failedJob === job;
     const outline = draft ?? crop;
+    const formTarget = formPreset ? formPresets.find((entry) => entry.id === formPreset)?.signature ?? null : null;
+    const formActive = formPreset !== '' && formTarget !== null && options.preset === 'custom' && options.width === String(formTarget.width)
+        && options.height === String(formTarget.height) && options.limit === (formTarget.maxKB === null ? '' : String(formTarget.maxKB)) && options.format === formTarget.format;
 
     function release() {
         revision.current++;
@@ -188,6 +195,18 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
         setDraft(null);
     }
 
+    function chooseForm(value: string) {
+        const preset = formPresets.find((entry) => entry.id === value);
+        if (!preset?.signature) {
+            setFormPreset('');
+
+            return;
+        }
+        setFormPreset(preset.id);
+        setOptions({ ...options, preset: 'custom', width: String(preset.signature.width), height: String(preset.signature.height),
+            limit: preset.signature.maxKB === null ? '' : String(preset.signature.maxKB), format: preset.signature.format });
+    }
+
     function formatDimensions(wide: number, high: number) {
         return numbers.format(wide) + ' × ' + numbers.format(high) + ' ' + copy.px;
     }
@@ -264,6 +283,19 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                     <div className="min-w-0 space-y-5">
                         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="signature-settings">
                             <h2 className="text-lg font-semibold" id="signature-settings">{copy.settings}</h2>
+                            <label className="block font-medium">{copy.formPreset}
+                                <select id="signature-form-preset" className={control} value={formPreset} onChange={(event) => chooseForm(event.target.value)}>
+                                    <option value="">{copy.noForm}</option>
+                                    {presetGroups.map((group) => <optgroup key={group} label={form.groups[group]}>
+                                        {presetsFor('signature').filter((entry) => entry.group === group).map((entry) => <option key={entry.id} value={entry.id}>{form.presets[entry.id]}</option>)}
+                                    </optgroup>)}
+                                </select>
+                            </label>
+                            {formActive && <div className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm text-slate-800" data-preset-note>
+                                <p>{form.sources[formPreset]}</p>
+                                <p>{form.presetChecked}</p>
+                            </div>}
+                            {formPreset !== '' && <Notice tone="neutral" className="text-sm">{form.presetWarning}</Notice>}
                             <label className="block font-medium">{copy.size}
                                 <select id="signature-preset" className={control} value={options.preset}
                                     onChange={(event) => setOptions({ ...options, preset: event.target.value as Options['preset'] })}>
@@ -329,6 +361,7 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                                         {formatDimensions(ready.job.settings.width, ready.job.settings.height)} · {numbers.format(ready.blob.size / 1000)} KB · {numbers.format(ready.blob.size)} {copy.bytes}
                                     </p>
                                     {!ready.fits && <Notice tone="error" className="text-sm">{copy.overLimit}</Notice>}
+                                    {ready.fits && formActive && formTarget?.minKB != null && ready.blob.size < formTarget.minKB * 1000 && <Notice tone="neutral" className="text-sm">{form.underMin.replace('{min}', numbers.format(formTarget.minKB))}</Notice>}
                                     {(ready.lowInk || ready.enlarged || (ready.quality !== null && ready.quality < 55)) && <ul className="space-y-1 text-sm text-slate-700">
                                         {ready.enlarged && <li>{copy.enlarged}</li>}
                                         {ready.lowInk && <li>{copy.faint}</li>}

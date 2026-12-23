@@ -27,6 +27,7 @@ final class PublicSite
         return [
             ['key' => 'photo', 'route' => 'photo.free', 'icon' => 'camera'],
             ['key' => 'id_copy', 'route' => 'id-copy.free', 'icon' => 'idCard'],
+            ['key' => 'photo_resize', 'route' => 'photo-resize.free', 'icon' => 'image'],
             ['key' => 'signature', 'route' => 'signature-resize.free', 'icon' => 'pen'],
             ['key' => 'scanner', 'route' => 'scanner.free', 'icon' => 'scan'],
             ['key' => 'pdf', 'route' => 'pdf.free', 'icon' => 'file'],

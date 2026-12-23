@@ -52,6 +52,7 @@ return [
         'open' => 'Open',
         'photo' => ['name' => 'Passport photo', 'text' => 'Crop a photo to size with centering guides.'],
         'id_copy' => ['name' => 'NID and ID copy', 'text' => 'Straighten a card photo by marking its four corners.'],
+        'photo_resize' => ['name' => 'Resize photo', 'text' => 'Size photos to a form\'s dimensions and file limit, up to 20 at a time.'],
         'signature' => ['name' => 'Resize signature', 'text' => 'Trim a signature and size it for a form.'],
         'scanner' => ['name' => 'Document scanner', 'text' => 'Capture or add up to 10 pages in one go.'],
         'pdf' => ['name' => 'PDF tools', 'text' => 'Arrange, split and combine PDFs and images.'],

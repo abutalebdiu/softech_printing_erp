@@ -40,6 +40,7 @@ type Props = {
     photoStudioUrl: string | null;
     idCopyUrl: string | null;
     signatureResizeUrl: string | null;
+    photoResizeUrl: string | null;
     documentScannerUrl: string | null;
     pdfToolsUrl: string | null;
     codeGeneratorUrl: string | null;
@@ -76,7 +77,7 @@ export default function Workspace(props: Props) {
     const platform = canReviewShops || canManagePlans || canReviewBilling;
 
     const urls: MenuUrls = {
-        today: links.dashboard, photoStudio: props.photoStudioUrl, signatureResize: props.signatureResizeUrl, idCopy: props.idCopyUrl,
+        today: links.dashboard, photoStudio: props.photoStudioUrl, photoResize: props.photoResizeUrl, signatureResize: props.signatureResizeUrl, idCopy: props.idCopyUrl,
         scanner: props.documentScannerUrl, pdfTools: props.pdfToolsUrl, codes: props.codeGeneratorUrl, newJob: newJobUrl, jobs: jobsUrl,
         fileTransfer: props.fileTransferUrl, printers: props.printersUrl, templates: props.templatesUrl, customers: props.customersUrl, counter: props.counterUrl,
         invoices: props.invoicesUrl, expenses: props.expensesUrl, cashbook: props.cashbookUrl, cashShifts: props.cashShiftsUrl,

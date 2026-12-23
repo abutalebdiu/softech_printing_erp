@@ -12,7 +12,7 @@ export const shopCopy = {
             money: 'টাকা-পয়সা', reports: 'রিপোর্ট', settings: 'দোকানের সেটিং', platform: 'প্ল্যাটফর্ম',
         },
         items: {
-            today: 'আজকের কাজ', photoStudio: 'পাসপোর্ট ছবি', signatureResize: 'সই ছোট করুন', idCopy: 'আইডি কপি', scanner: 'ডকুমেন্ট স্ক্যান',
+            today: 'আজকের কাজ', photoStudio: 'পাসপোর্ট ছবি', photoResize: 'ছবি ছোট করুন', signatureResize: 'সই ছোট করুন', idCopy: 'আইডি কপি', scanner: 'ডকুমেন্ট স্ক্যান',
             pdfTools: 'PDF টুলস', codes: 'QR ও বারকোড', newJob: 'নতুন কাজ', jobs: 'কাজের তালিকা', fileTransfer: 'QR দিয়ে ফাইল নিন',
             printers: 'প্রিন্টার প্রোফাইল', templates: 'ডকুমেন্ট টেমপ্লেট', customers: 'গ্রাহক', counter: 'বিল করুন', invoices: 'বিল', expenses: 'দোকানের খরচ',
             cashbook: 'ক্যাশবুক', cashShifts: 'ক্যাশ শিফট', bankReconciliation: 'ব্যাংক হিসাব মেলান', inventory: 'স্টক',
@@ -34,7 +34,7 @@ export const shopCopy = {
             money: 'Money', reports: 'Reports', settings: 'Shop settings', platform: 'Platform',
         },
         items: {
-            today: 'Today', photoStudio: 'Passport photo', signatureResize: 'Resize signature', idCopy: 'ID copy', scanner: 'Document scanner',
+            today: 'Today', photoStudio: 'Passport photo', photoResize: 'Resize photo', signatureResize: 'Resize signature', idCopy: 'ID copy', scanner: 'Document scanner',
             pdfTools: 'PDF tools', codes: 'QR and barcode', newJob: 'New job', jobs: 'Jobs', fileTransfer: 'Receive files by QR',
             printers: 'Printer profiles', templates: 'Document templates', customers: 'Customers', counter: 'New bill', invoices: 'Invoices', expenses: 'Shop expenses',
             cashbook: 'Cashbook', cashShifts: 'Cash shifts', bankReconciliation: 'Bank reconciliation', inventory: 'Stock',

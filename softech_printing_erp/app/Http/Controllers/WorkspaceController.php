@@ -88,6 +88,7 @@ class WorkspaceController extends Controller
             'photoStudioUrl' => $hasPhoto && $documentRole ? route('photo.studio') : null,
             'idCopyUrl' => $hasIdCopy && $documentRole ? route('id-copy.studio') : null,
             'signatureResizeUrl' => $hasSignatureResize && $documentRole ? route('signature-resize.studio') : null,
+            'photoResizeUrl' => $hasSignatureResize && $documentRole ? route('photo-resize.studio') : null,
             'documentScannerUrl' => $hasScanner && $documentRole ? route('scanner.studio') : null,
             'pdfToolsUrl' => $hasPdfTools && $documentRole ? route('pdf.studio') : null,
             'codeGeneratorUrl' => $hasCodeGenerator && $documentRole ? route('codes.studio') : null,

@@ -108,6 +108,16 @@ Enter an optional maximum file size in KB. The limit uses 1,000 bytes per KB and
 
 In an active shop with **Photo and signature resizing (M18)**, an owner, manager, or operator can open **Resize signature** after selecting an accessible branch. The source and edits stay in browser memory. Use **Clear image** after finishing.
 
+## Resize a photo
+
+Open `/tools/photo-resize` and choose up to 20 local JPG, PNG, or WebP photos at once. Set the width, height, and an optional maximum size in KB, or pick a **form size** from the list. **Fill the size** crops the photo to the frame. **Keep the whole photo** leaves the photo whole and pads the rest with white. Each photo has its own position and zoom controls. Photos are never uploaded. They stay in browser memory until you use **Clear all photos**.
+
+Every photo is exported as a JPG at 300 DPI. The quality is lowered until the file fits the limit, and a photo that still does not fit is marked **Over the limit** and cannot be downloaded. A form size can also set a minimum file size. A photo under that minimum is flagged. You can download one photo or all of them. The downloads run one after another with a short pause, so the browser may ask once to allow several downloads.
+
+The form sizes (job, admission, US visa) live in `resources/js/resize/presets.ts`. **They are examples.** The numbers came from search-result summaries on 2026-12-23. The original circulars were not opened. Only the US State Department, CUET, and DU sources are official. The Teletalk figure comes from a secondary guide that quotes a 2023 circular. Each form changes its rules and no preset has been checked against a live form, so the page tells the user to confirm the size against the current notice. Nothing is hidden behind a preset: any field can be edited and the preset then becomes **Custom size**. The same sizes appear on the signature tool for the signature part of the form.
+
+In an active shop with **Photo and signature resizing (M18)**, an owner, manager, or operator can open **Resize photo** after selecting an accessible branch.
+
 ## Document scanner
 
 Open `/tools/document-scanner`. Add up to ten JPG, PNG, or WebP pages at a time or take photos with the device camera. Camera access works on HTTPS or localhost with browser permission. For paper photographed against a contrasting surface, try **Find paper edges**. Use the manual crop, tilt, rotation, contrast, and shadow controls to adjust the result. Review any page marked as possibly blank before removing it. [Browser camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
@@ -216,7 +226,7 @@ After a branch is chosen, **/app** shows today's sales, jobs waiting and money d
 
 `/bn` and `/en` hold the landing page, with pricing at `/bn/pricing` and `/en/pricing` and help at `/bn/help` and `/en/help`. `/` shows the landing page in the visitor's saved language and points search engines at the language address. The pages are server-rendered Blade views in `resources/views/site`, so crawlers get complete HTML, and the copy lives in `lang/bn/site.php` and `lang/en/site.php`. Every page has a title, description, canonical address, `hreflang` links and Open Graph tags. The landing and help pages add FAQ structured data built from the questions they show. Pricing lists active plans from the same catalogue shops subscribe from, and says so when none is published. `/sitemap.xml` lists each page with its twin and the six free tools, and `/robots.txt` keeps crawlers out of `/app`, `/admin`, `/login` and one-time `/receive/` links.
 
-Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the six free tools that exist today; the other tools listed under M36 were not part of this work.
+Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the seven free tools that exist today; the other tools listed under M36 were not part of this work.
 
 ## Checks
 
