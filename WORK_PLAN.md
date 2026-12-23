@@ -4,7 +4,7 @@
 
 **নিয়ম: একটি ধাপ শেষ না হলে পরের ধাপ শুরু নয়।** ধাপ শেষ হলে নিচের ⬜ বদলে ✅ করুন এবং "বর্তমান ধাপ" লাইনটি এগিয়ে দিন। ক্রমটি প্রস্তাবিত, বদলাতে চাইলে বদলান।
 
-**বর্তমান ধাপ: S0.1**
+**বর্তমান ধাপ: S0.3**
 
 ## অবস্থা এক নজরে
 
@@ -37,11 +37,11 @@
 
 | ধাপ | কাজ | শেষ হবে যখন | অবস্থা |
 |---|---|---|---|
-| S0.1 | M08 (ডকুমেন্ট টেমপ্লেট) commit ও push। commit-এর আগে আপনার অনুমতি লাগবে। | working tree পরিষ্কার; GitHub CI-তে SQLite job সবুজ | ⬜ 🔒 |
-| S0.2 | MySQL 8.4-এ পুরো suite, এরপর migrate → rollback → migrate (M08 ও platform স্থগিত সহ) | CI-র MySQL job সবুজ | ⬜ |
+| S0.1 | M08 (ডকুমেন্ট টেমপ্লেট) commit ও push। commit-এর আগে আপনার অনুমতি লাগবে। | working tree পরিষ্কার; GitHub CI-তে SQLite job সবুজ। `feature/m08-template-library` branch, CI পাস: ২০৩ টেস্ট | ✅ |
+| S0.2 | MySQL 8.4-এ পুরো suite, এরপর migrate → rollback → migrate (M08 ও platform স্থগিত সহ) | CI-র MySQL job সবুজ: ২০১ পাস, ২ ইচ্ছাকৃত skip; migrate, rollback, migrate পাস (rollback খালি DB-তে) | ✅ |
 | S0.3 | Platform দোকান স্থগিত / ফিরিয়ে আনা / আর্কাইভ ফর্মের ব্রাউজার check | ৩৬০ ও ১২৮০px, bn/en পাস | ⬜ |
 | S0.4 | M13 (বিল, পেমেন্ট, ক্যাশ শিফট, ক্রয়-স্টক) ও M14 পাতার ৩৬০px ব্রাউজার check | আড়াআড়ি scroll ও console error নেই | ⬜ |
-| S0.5 | `bank_reconciliations` কারণসহ `Database_Table_Catalog_V4.csv` ও `Database_Design_V4.md`-এ যোগ | ক্যাটালগ ও migration মেলে | ⬜ |
+| S0.5 | `bank_reconciliations` কারণসহ `Database_Table_Catalog_V4.csv` ও `Database_Design_V4.md`-এ যোগ | ক্যাটালগ ও migration মেলে। CSV ও `Database_Design_V4.md`-এ যোগ হয়েছে; `Master_SRS_V4.md`, PDF ও ERD বদলানো হয়নি (বদলাতে অনুমোদন লাগবে) | ✅ |
 | S0.6 | আসল printer-এ পরীক্ষা: passport photo, ID copy, M08 template প্রিন্ট; ক্যাশবুক ও রিপোর্টের বাংলা PDF | মাপ ও বাংলা ফন্ট কাগজে ঠিক | ⬜ 🔒 |
 
 ## Stage 1 — P0 / MVP শেষ করা (Phase 1–3)
@@ -118,4 +118,4 @@
 
 ## শুরুর নির্দেশ
 
-পরের কাজ **S0.1**: M08 commit করে CI-তে SQLite ও MySQL 8.4 চালানো। commit ও push করার আগে আমি আপনার অনুমতি চাইব।
+পরের কাজ **S0.3**: platform দোকান স্থগিত ফর্মের ব্রাউজার check।
