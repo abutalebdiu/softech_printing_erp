@@ -13,7 +13,7 @@ export const shopCopy = {
         },
         items: {
             today: 'আজকের কাজ', photoStudio: 'পাসপোর্ট ছবি', photoResize: 'ছবি ছোট করুন', signatureResize: 'সই ছোট করুন', idCopy: 'আইডি কপি', scanner: 'ডকুমেন্ট স্ক্যান',
-            pdfTools: 'PDF টুলস', codes: 'QR ও বারকোড', banglaTools: 'বাংলা টুলস', newJob: 'নতুন কাজ', jobs: 'কাজের তালিকা', fileTransfer: 'QR দিয়ে ফাইল নিন',
+            pdfTools: 'PDF টুলস', codes: 'QR ও বারকোড', banglaTools: 'বাংলা টুলস', cvBuilder: 'সিভি ও বায়োডাটা', newJob: 'নতুন কাজ', jobs: 'কাজের তালিকা', fileTransfer: 'QR দিয়ে ফাইল নিন',
             printers: 'প্রিন্টার প্রোফাইল', printCost: 'প্রিন্টের খরচ', printQuotes: 'সেভ করা কোটেশন', printPrices: 'প্রিন্টের দাম', templates: 'ডকুমেন্ট টেমপ্লেট', customers: 'গ্রাহক', counter: 'বিল করুন', invoices: 'বিল', expenses: 'দোকানের খরচ',
             cashbook: 'ক্যাশবুক', cashShifts: 'ক্যাশ শিফট', bankReconciliation: 'ব্যাংক হিসাব মেলান', inventory: 'স্টক',
             incomeExpense: 'আয়-ব্যয়ের রিপোর্ট', management: 'শাখা ও কর্মী', shopSettings: 'দোকানের তথ্য', catalog: 'সার্ভিস ও দাম', subscription: 'দোকানের প্ল্যান', support: 'সহায়তা',
@@ -35,7 +35,7 @@ export const shopCopy = {
         },
         items: {
             today: 'Today', photoStudio: 'Passport photo', photoResize: 'Resize photo', signatureResize: 'Resize signature', idCopy: 'ID copy', scanner: 'Document scanner',
-            pdfTools: 'PDF tools', codes: 'QR and barcode', banglaTools: 'Bangla tools', newJob: 'New job', jobs: 'Jobs', fileTransfer: 'Receive files by QR',
+            pdfTools: 'PDF tools', codes: 'QR and barcode', banglaTools: 'Bangla tools', cvBuilder: 'CV and biodata', newJob: 'New job', jobs: 'Jobs', fileTransfer: 'Receive files by QR',
             printers: 'Printer profiles', printCost: 'Print cost', printQuotes: 'Saved quotes', printPrices: 'Print prices', templates: 'Document templates', customers: 'Customers', counter: 'New bill', invoices: 'Invoices', expenses: 'Shop expenses',
             cashbook: 'Cashbook', cashShifts: 'Cash shifts', bankReconciliation: 'Bank reconciliation', inventory: 'Stock',
             incomeExpense: 'Income and expenses', management: 'Branches and staff', shopSettings: 'Shop details', catalog: 'Services and pricing', subscription: 'Shop plans', support: 'Help and support',

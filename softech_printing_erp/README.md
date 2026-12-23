@@ -196,6 +196,18 @@ In a shop with **Bangla language tools (M20)**, owners, managers and operators o
 
 Built: FR-20-10 (number to words), FR-20-11 (date conversion) and FR-20-13 (phonetic typing). Not built: Bijoy and Unicode conversion and font mapping (20-01, 20-02, 20-12, which need a verified mapping source), spell check (20-03, which needs dictionary data), the optional AI and voice tools (20-04, 20-05, 20-06, 20-08, 20-09) and OCR (20-07). The Hijri calendar is left out.
 
+## CV and biodata
+
+Open `/tools/cv` to write a CV, an ATS CV, a biodata, a marriage biodata, a cover letter or a job application, in Bangla or English, and save it as an A4 PDF. The document is written and kept in the browser: the text, the photo and the kept versions are never sent to the server or stored there, and leaving or closing the page clears them. The language printed on the paper is chosen separately from the language of the page.
+
+A **CV** has three layouts (classic, modern with a side column, compact) and takes a photo, which is cropped from the middle to 3:4 and made small in the browser. An **ATS CV** has no photo and one column so that screening software reads it in order. A **biodata** and a **marriage biodata** start with a list of rows to fill in (the person may rename, remove or add rows), and only rows with a value are printed. A **cover letter** and a **job application** have a letter form and a sample text to start from. A job advertisement can be pasted in to see which of its most repeated words appear in the document; this is a plain word count, not AI, and it does not promise a result.
+
+**Keep the current version** stores up to ten versions while the page stays open, and **Save to a file** and **Open a file** keep a document as a `.json` file, photo included, which is refused unless it is one of ours and within the size limits. **Make a PDF** uses the browser's print window on a named A4 page with 12 mm margins: choose "Save as PDF", A4, and turn off headers and footers. On a phone the paper is shown scaled down, with a switch to view it at full size.
+
+In a shop with **CV and Resume Builder (M07)**, owners, managers and operators open the same page at `/app/tools/cv` from the **Documents & PDF** menu group. The model, the keyword count, the file format and its checks are in `resources/js/cv`, and `npm run test:js` tests them. This page is also the public CV maker of FR-36-09.
+
+Built: FR-07-01 to 07-08 and 07-10. Partly built: version history (07-09) lasts only while the page is open, because a saved CV holds personal data and the computers in a shop are shared, so a file is the way to keep one; and the PDF export (07-12) has no Word file. Not built: optional writing assistance (07-11).
+
 ## Receive files by QR
 
 After selecting an accessible branch with **QR file transfer (M11)**, an owner, manager or operator can open **Receive files by QR**. Create a link, share its QR or URL, and give the customer the six-digit PIN separately. The link is valid for 30 minutes. Reopen the studio page from the shop URL that the customer's phone can reach before generating the QR. The initial screen displays the link and PIN together once.
@@ -290,9 +302,9 @@ After a branch is chosen, **/app** shows today's sales, jobs waiting and money d
 
 ## Public site
 
-`/bn` and `/en` hold the landing page, with pricing at `/bn/pricing` and `/en/pricing` and help at `/bn/help` and `/en/help`. `/` shows the landing page in the visitor's saved language and points search engines at the language address. The pages are server-rendered Blade views in `resources/views/site`, so crawlers get complete HTML, and the copy lives in `lang/bn/site.php` and `lang/en/site.php`. Every page has a title, description, canonical address, `hreflang` links and Open Graph tags. The landing and help pages add FAQ structured data built from the questions they show. Pricing lists active plans from the same catalogue shops subscribe from, and says so when none is published. `/sitemap.xml` lists each page with its twin and the six free tools, and `/robots.txt` keeps crawlers out of `/app`, `/admin`, `/login` and one-time `/receive/` links.
+`/bn` and `/en` hold the landing page, with pricing at `/bn/pricing` and `/en/pricing` and help at `/bn/help` and `/en/help`. `/` shows the landing page in the visitor's saved language and points search engines at the language address. The pages are server-rendered Blade views in `resources/views/site`, so crawlers get complete HTML, and the copy lives in `lang/bn/site.php` and `lang/en/site.php`. Every page has a title, description, canonical address, `hreflang` links and Open Graph tags. The landing and help pages add FAQ structured data built from the questions they show. Pricing lists active plans from the same catalogue shops subscribe from, and says so when none is published. `/sitemap.xml` lists each page with its twin and the free tools, and `/robots.txt` keeps crawlers out of `/app`, `/admin`, `/login` and one-time `/receive/` links.
 
-Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the eight free tools that exist today; the other tools listed under M36 were not part of this work.
+Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the nine free tools that exist today; the other tools listed under M36 were not part of this work.
 
 ## Checks
 

@@ -4,7 +4,7 @@
 
 **নিয়ম: একটি ধাপ শেষ না হলে পরের ধাপ শুরু নয়।** ধাপ শেষ হলে নিচের ⬜ বদলে ✅ করুন এবং "বর্তমান ধাপ" লাইনটি এগিয়ে দিন। ক্রমটি প্রস্তাবিত, বদলাতে চাইলে বদলান।
 
-**বর্তমান ধাপ: S2.7** (S2.4 ও তার উপর নির্ভরশীল S2.5 সিদ্ধান্তের অপেক্ষায়, S2.1 আংশিক শেষ, বাকি অংশ 🔒; S1.12d ও S1.13 আপনার সিদ্ধান্তের অপেক্ষায়, S1.14 provider-এর অপেক্ষায়)**।** S1.10 (OCR dependency) এড়িয়ে যাওয়া হচ্ছে। S1.5 (M11) ও S1.6-এর 03-06 আপনার সিদ্ধান্তের অপেক্ষায়। S0.6 (আপনার হাতে) এবং S1.1–S1.3 (আপনার সিদ্ধান্ত দরকার, নিচে 🔒) অপেক্ষায় রেখে পরের কাজ এগোনো হচ্ছে। S1.2 পরে করতে হবে S1.1-এর পর।
+**বর্তমান ধাপ: S2.6** (S2.7 আংশিক শেষ, বাকি অংশ 🔒; S2.4 ও তার উপর নির্ভরশীল S2.5 সিদ্ধান্তের অপেক্ষায়, S2.1 আংশিক শেষ, বাকি অংশ 🔒; S1.12d ও S1.13 আপনার সিদ্ধান্তের অপেক্ষায়, S1.14 provider-এর অপেক্ষায়)**।** S1.10 (OCR dependency) এড়িয়ে যাওয়া হচ্ছে। S1.5 (M11) ও S1.6-এর 03-06 আপনার সিদ্ধান্তের অপেক্ষায়। S0.6 (আপনার হাতে) এবং S1.1–S1.3 (আপনার সিদ্ধান্ত দরকার, নিচে 🔒) অপেক্ষায় রেখে পরের কাজ এগোনো হচ্ছে। S1.2 পরে করতে হবে S1.1-এর পর।
 
 ## অবস্থা এক নজরে
 
@@ -79,11 +79,11 @@
 | S2.4 | M14 Printer Management — বাকি | preview, copies, grayscale, queue, retry, cost, health (14-06…12); Bluetooth ও desktop agent ঐচ্ছিক, feature flag-এর পেছনে | S2.3 (✅ শেষ); 🔒 SRS-এ শুধু শিরোনাম, আর ব্রাউজারে ছাপার কাজের সীমা থেকে কয়েকটি সিদ্ধান্ত দরকার: (ক) **queue ও retry:** আজ সব ছাপা ব্রাউজারের `window.print()` দিয়ে, আর ফাইল সার্ভারে রাখা হয় না (M15 নেই), তাই সার্ভারের queue শুধু "কে, কোন প্রিন্টারে, কত কপি, কী অবস্থা" লিখে রাখতে পারে; retry কেবল ট্যাব খোলা থাকা অবস্থায় সম্ভব। বিকল্প: ১) শুধু লগ ও কর্মীর নিশ্চিত করা অবস্থা (আমার প্রস্তাব), ২) S2.6 (ফাইল সংরক্ষণ)-এর পরে করা যাতে queue-র কাজের ফাইল থাকে ও retry সবসময় চলে, ৩) desktop agent (14-13) যা আসল নীরব ছাপা ও অবস্থা জানাতে পারে। (খ) **health:** ব্রাউজার প্রিন্টারের অবস্থা (কাগজ, কালি, অফলাইন) জানতে পারে না; বিকল্প: লগ থেকে হিসাব (ব্যর্থ কাজ, শেষ সফল কাজ) অথবা agent-এর অপেক্ষা। (গ) **cost (14-11):** গ্রাহকের কাছ থেকে নেওয়া দাম (M23-এ আছে) নাকি দোকানের নিজের খরচ (কালি ও কাগজ প্রতি পাতায়, লাভ হিসাবের জন্য, যার জন্য প্রিন্টার-পিছু খরচের ঘর লাগবে)? (ঘ) **grayscale (14-08):** ব্রাউজার থেকে ড্রাইভারের রং-মোড জোর করে বদলানো যায় না; CSS ফিল্টার শুধু পাতায় যা আঁকা হয় তা সাদাকালো করে। প্রিন্টার প্রোফাইলে ডিফল্ট কপি ও রং-মোড আগে থেকেই আছে। (ঙ) Bluetooth (14-05) ও agent (14-13): আসল ডিভাইসে পরীক্ষা ছাড়া শেষ বলা যাবে না। | ⬜ 🔒 |
 | S2.5 | M24 Advanced Printing Engine | booklet, n-up, card imposition, poster tiling, crop mark, preflight (24-01…12) | S2.4 | ⬜ |
 | S2.6 | M15 Storage and Backup | private file, customer folder, quota, backup/restore, expiry, recycle bin (15-01…13) | restore আসলে পরীক্ষা | ⬜ |
-| S2.7 | M07 CV and Resume Builder | বাংলা ও English CV, ATS, biodata, cover letter, Word/PDF export (07-01…12) | M08-এর template engine | ⬜ |
+| S2.7 | M07 CV and Resume Builder | বাংলা ও English CV, ATS, biodata, marriage biodata, cover letter, job application, তিনটি সাজানো, বিজ্ঞপ্তির তালিকা (07-01…08, 10) — ✅ আংশিক: সংস্করণ ইতিহাস (07-09) শুধু পাতা খোলা থাকা পর্যন্ত + ফাইল; PDF (07-12) প্রিন্ট উইন্ডো দিয়ে। বাকি: Word ফাইল (07-12), লেখার সহায়তা (07-11) | M08-এর template engine ব্যবহার হয়নি (সবকিছু ব্রাউজারে, নিজস্ব সাজানো); 🔒 (ক) Word ফাইল: সত্যিকারের `.docx`-এর জন্য নতুন dependency অনুমোদন, নয়তো HTML-এর `.doc` (খ) সংস্করণ স্থায়ীভাবে রাখা হবে কি না (ব্যক্তিগত তথ্য ও ভাগ করা কম্পিউটারের ঝুঁকি) (গ) ঐচ্ছিক AI সহায়তা (ঘ) নমুনা চিঠি, লেবেল ও বিবাহের বায়োডাটার সারির তালিকা বাংলা ভাষাভাষী কাউকে দিয়ে পড়ানো | 🟡 আংশিক |
 | S2.8 | M08 Templates — বাকি | invoice, quotation, receipt (08-03…05); bulk Excel merge (08-15) | 🔒 S1.1, M27; Excel-র নতুন dependency অনুমোদন | ⬜ |
 | S2.9 | M22 Customer Portal | storefront, guest order, OTP login, file upload, price estimate, online payment, tracking, reorder (22-01…12) | S1.14, S2.3, S2.6; 🔒 OTP provider | ⬜ |
 | S2.10 | M17 Bangladesh Online Services | গাইড, checklist, fee, application tracking (17-01…17) | 🔒 অফিসিয়াল লিংক ও ফির তথ্য যাচাই | ⬜ |
-| S2.11 | M36 Public Tools — বাকি | compression, Bangla OCR, Bijoy, CV maker, background removal, analytics, usage limit, contact ও privacy পাতা (36-03, 06, 07, 09, 10, 13, 18, 19) | S1.10, S2.1, S2.7; 🔒 contact ও privacy-র তথ্য | ⬜ |
+| S2.11 | M36 Public Tools — বাকি | compression, Bangla OCR, Bijoy, background removal, analytics, usage limit, contact ও privacy পাতা (36-03, 06, 07, 10, 13, 18, 19); CV maker (36-09) S2.7-এর ফ্রি পাতা `/tools/cv` দিয়ে ✅ | S1.10, S2.1, S2.7; 🔒 contact ও privacy-র তথ্য | ⬜ |
 | **Gate 2** | **১০টি দোকানে পাইলট** | customer ownership, report-এর মোট, বাংলা PDF; ১০টি দোকানের acceptance | S2.1–S2.11 | ⬜ 🔒 |
 
 ## Stage 3 — P2 / Advanced (Phase 5–7)
@@ -117,6 +117,7 @@
 | ভাড়ার চুক্তি ও authorized certificate (08-08, 08-12) — আইনি ও জালিয়াতির ঝুঁকিতে এখনো করা হয়নি | S2.8-এর বাইরে, আলাদা সিদ্ধান্ত |
 | Feature flag, device licensing ও remote config Phase 1-এ কতটুকু | S1.13 |
 | Retention মেয়াদ, AI budget, hosting | S2.6, S3.7, S3.9, S3.12 |
+| M07: Word ফাইলের dependency (নাকি HTML `.doc`), সংস্করণ স্থায়ীভাবে রাখা, ঐচ্ছিক AI সহায়তা, বাংলা লেখা পড়ানো | S2.7-এর বাকি অংশ |
 | আইনি অনুমোদন (voter slip) | S3.1 |
 
 ## শুরুর নির্দেশ

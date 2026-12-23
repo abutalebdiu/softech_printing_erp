@@ -33,6 +33,7 @@ final class PublicSite
             ['key' => 'pdf', 'route' => 'pdf.free', 'icon' => 'file'],
             ['key' => 'codes', 'route' => 'codes.free', 'icon' => 'qr'],
             ['key' => 'bangla', 'route' => 'bangla.free', 'icon' => 'pen'],
+            ['key' => 'cv', 'route' => 'cv.free', 'icon' => 'cv'],
         ];
     }
 

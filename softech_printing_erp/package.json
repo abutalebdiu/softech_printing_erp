@@ -6,7 +6,7 @@
         "build": "node ./node_modules/vite/bin/vite.js build",
         "dev": "node ./node_modules/vite/bin/vite.js",
         "typecheck": "node ./node_modules/typescript/bin/tsc",
-        "test:js": "node --test resources/js/bangla/*.test.ts"
+        "test:js": "node --test resources/js/bangla/*.test.ts resources/js/cv/*.test.ts"
     },
     "devDependencies": {
         "@inertiajs/react": "^3.11.0",

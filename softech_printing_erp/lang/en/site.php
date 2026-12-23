@@ -58,6 +58,7 @@ return [
         'pdf' => ['name' => 'PDF tools', 'text' => 'Arrange, split and combine PDFs and images.'],
         'codes' => ['name' => 'QR and barcode', 'text' => 'Make QR, Code 128 and EAN-13 codes as PNG.'],
         'bangla' => ['name' => 'Bangla tools', 'text' => 'Numbers in words, Bangla and English dates, and Bangla typed in Roman letters.'],
+        'cv' => ['name' => 'CV and biodata', 'text' => 'Write a Bangla or English CV, biodata, cover letter or application and save it as an A4 PDF.'],
     ],
     'pricing' => [
         'meta_title' => 'Plans and pricing — Digital Studio',

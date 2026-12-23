@@ -9,6 +9,7 @@ use App\Http\Controllers\CashShiftController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CodeGeneratorController;
 use App\Http\Controllers\CustomerProfileController;
+use App\Http\Controllers\CvBuilderController;
 use App\Http\Controllers\DocumentScannerController;
 use App\Http\Controllers\FileTransferController;
 use App\Http\Controllers\IdCopyController;
@@ -81,6 +82,8 @@ Route::get('/tools/qr-barcode', [CodeGeneratorController::class, 'freeTool'])
     ->middleware(EncryptHistory::class)->name('codes.free');
 Route::get('/tools/bangla', [BanglaToolsController::class, 'freeTool'])
     ->middleware(EncryptHistory::class)->name('bangla.free');
+Route::get('/tools/cv', [CvBuilderController::class, 'freeTool'])
+    ->middleware(EncryptHistory::class)->name('cv.free');
 
 Route::prefix('receive/{token}')->where(['token' => '[A-Za-z0-9]{48}'])
     ->middleware(EncryptHistory::class)->name('transfer.public.')->group(function (): void {
@@ -120,6 +123,8 @@ Route::middleware('auth')->group(function (): void {
             ->middleware(EncryptHistory::class)->name('codes.studio');
         Route::get('/app/tools/bangla', [BanglaToolsController::class, 'studio'])
             ->middleware(EncryptHistory::class)->name('bangla.studio');
+        Route::get('/app/tools/cv', [CvBuilderController::class, 'studio'])
+            ->middleware(EncryptHistory::class)->name('cv.studio');
         Route::prefix('app/customers')->where(['customer' => '[1-9][0-9]{0,17}'])
             ->middleware([EncryptHistory::class, EnsureCustomerAccess::class])->name('customers.')->group(function (): void {
                 Route::get('/', [CustomerProfileController::class, 'index'])->name('index');

@@ -49,6 +49,7 @@ class WorkspaceController extends Controller
         $hasPdfTools = SubscriptionAccess::hasModule($term, 'M06');
         $hasCodeGenerator = SubscriptionAccess::hasModule($term, 'M10');
         $hasBanglaTools = SubscriptionAccess::hasModule($term, 'M20');
+        $hasCvBuilder = SubscriptionAccess::hasModule($term, 'M07');
         $hasFileTransfer = SubscriptionAccess::hasModule($term, 'M11');
         $hasCustomers = SubscriptionAccess::hasModule($term, 'M12');
         $hasPrinters = SubscriptionAccess::hasModule($term, 'M14');
@@ -58,7 +59,7 @@ class WorkspaceController extends Controller
         $salesRole = $workspace !== null && SalesInvoices::canAccess($request->user(), $workspace->tenant_id, $term);
         $canManageSales = $salesRole && ShopExpenses::canManage($request->user(), $workspace->tenant_id);
         $documentRole = $workspace !== null
-            && ($hasPhoto || $hasIdCopy || $hasSignatureResize || $hasScanner || $hasPdfTools || $hasCodeGenerator || $hasBanglaTools || $hasFileTransfer || $hasCustomers || $hasPrinters || $hasTemplates)
+            && ($hasPhoto || $hasIdCopy || $hasSignatureResize || $hasScanner || $hasPdfTools || $hasCodeGenerator || $hasBanglaTools || $hasCvBuilder || $hasFileTransfer || $hasCustomers || $hasPrinters || $hasTemplates)
             && TenantRoles::canUseDocumentTools($request->user(), $workspace->tenant_id);
         $canWorkOnJobs = $hasCustomers && $documentRole;
         $invitations = DB::table('memberships')->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
@@ -102,6 +103,7 @@ class WorkspaceController extends Controller
             'pdfToolsUrl' => $hasPdfTools && $documentRole ? route('pdf.studio') : null,
             'codeGeneratorUrl' => $hasCodeGenerator && $documentRole ? route('codes.studio') : null,
             'banglaToolsUrl' => $hasBanglaTools && $documentRole ? route('bangla.studio') : null,
+            'cvBuilderUrl' => $hasCvBuilder && $documentRole ? route('cv.studio') : null,
             'fileTransferUrl' => $hasFileTransfer && $documentRole ? route('transfer.studio') : null,
             'customersUrl' => $hasCustomers && $documentRole ? route('customers.index') : null,
             'jobsUrl' => $canWorkOnJobs ? route('jobs.index') : null,

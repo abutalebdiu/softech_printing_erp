@@ -70,7 +70,7 @@ class PublicSiteTest extends TestCase
             $page->assertSee('href="'.route($tool['route']).'"', false)->assertSee(trans('site.tools.'.$tool['key'].'.name', [], 'en'));
         }
         $page->assertSee('href="'.route('register').'"', false)->assertSee('href="'.route('login').'"', false);
-        $this->assertCount(8, PublicSite::tools());
+        $this->assertCount(9, PublicSite::tools());
     }
 
     public function test_a_signed_in_visitor_is_sent_to_the_workspace_instead_of_registration(): void
@@ -192,7 +192,7 @@ class PublicSiteTest extends TestCase
         }
         $this->assertCount(count(array_unique($locations)), $locations, 'each address is listed once');
         $this->assertCount(2, $xml->xpath('//s:url[s:loc="'.route('site.pricing', 'bn').'"]/x:link'));
-        $this->assertCount(2 * 3 + 8, $locations, 'two languages of three pages, plus the eight free tools');
+        $this->assertCount(2 * 3 + 9, $locations, 'two languages of three pages, plus the nine free tools');
         $this->assertSame(
             [route('site.pricing', 'bn'), route('site.pricing', 'en')],
             array_map('strval', $xml->xpath('//s:url[s:loc="'.route('site.pricing', 'en').'"]/x:link/@href')),

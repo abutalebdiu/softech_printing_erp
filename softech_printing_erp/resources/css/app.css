@@ -7,3 +7,33 @@
     --font-sans: 'Noto Sans Bengali', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* The CV builder prints only its A4 page, on a named page so that no other page is changed. */
+@page cv {
+    size: A4;
+    margin: 12mm;
+}
+
+@media print {
+    .cv-box {
+        height: auto !important;
+        overflow: visible !important;
+        border: 0 !important;
+        background: none !important;
+        border-radius: 0 !important;
+    }
+
+    .cv-fit {
+        width: auto !important;
+        transform: none !important;
+    }
+
+    .cv-page {
+        page: cv;
+        width: auto !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}
