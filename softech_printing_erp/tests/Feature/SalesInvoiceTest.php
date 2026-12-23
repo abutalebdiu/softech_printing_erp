@@ -8,8 +8,10 @@ use App\TenantRoles;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
 use Tests\TestCase;
 
 class SalesInvoiceTest extends TestCase
@@ -444,6 +446,40 @@ class SalesInvoiceTest extends TestCase
         $this->post(route('invoices.counter.post'), $this->counterInput($branch, $service))->assertSessionHasNoErrors();
         $this->assertSame(['INV-00000001', 'INV-00000002'], DB::table('invoices')->where('tenant_id', $tenant)->orderBy('id')->pluck('invoice_no')->all());
         $this->assertDatabaseCount('service_jobs', 1);
+    }
+
+    public function test_the_first_sales_migration_will_not_roll_back_over_invoices(): void
+    {
+        [, $tenant, $branch] = $this->shop('invoice-down-guard');
+        $this->issueInvoice($tenant, $branch);
+
+        try {
+            $this->firstSalesMigration()->down();
+            $this->fail('The rollback should have stopped while invoices exist.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Invoices or journal entries exist', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('invoice_items', 1);
+        $this->assertDatabaseCount('journal_entries', 1);
+        foreach (['invoices', 'invoice_items', 'journal_entries', 'journal_lines', 'accounts'] as $table) {
+            $this->assertTrue(Schema::hasTable($table), $table.' must survive the refused rollback');
+        }
+    }
+
+    public function test_the_first_sales_migration_still_rolls_back_when_nothing_was_sold(): void
+    {
+        $this->firstSalesMigration()->down();
+
+        foreach (['invoices', 'invoice_items', 'journal_entries', 'journal_lines', 'accounts'] as $table) {
+            $this->assertFalse(Schema::hasTable($table), $table.' should be gone after a rollback with no data');
+        }
+    }
+
+    private function firstSalesMigration(): object
+    {
+        return require database_path('migrations/2026_12_18_171442_create_sales_invoice_tables.php');
     }
 
     private function counterInput(int $branch, int $service): array

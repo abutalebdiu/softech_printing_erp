@@ -116,6 +116,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::table('invoices')->exists() || DB::table('journal_entries')->exists()) {
+            throw new RuntimeException('Invoices or journal entries exist. Rolling back this migration would delete the shop\'s sales records and ledger.');
+        }
+
         Schema::dropIfExists('journal_lines');
         Schema::dropIfExists('journal_entries');
         Schema::dropIfExists('accounts');
