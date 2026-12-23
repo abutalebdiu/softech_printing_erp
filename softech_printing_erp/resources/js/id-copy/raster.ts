@@ -51,7 +51,89 @@ function perspective([tl, tr, br, bl]: Quad) {
     };
 }
 
-export function renderCard(canvas: HTMLCanvasElement, source: ImageData, size: Dimensions, edits: CardEdits, grayscale: boolean) {
+/**
+ * Evens out uneven light across a straightened card. The light level is the brightest value within a wide
+ * window (about 60% of the short side), smoothed, and each pixel is brightened by the ratio between the
+ * brightest area and its own level, up to 1.8 times. Dark areas that are smaller than the window, such as
+ * the portrait, keep their relative tone.
+ */
+export function evenOutLight(image: ImageData) {
+    const { width, height, data } = image;
+    const cell = Math.max(2, Math.round(Math.max(width, height) / 64));
+    const columns = Math.ceil(width / cell);
+    const rows = Math.ceil(height / cell);
+    const level = new Float32Array(columns * rows);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const at = (y * width + x) * 4;
+            const light = 0.2126 * data[at] + 0.7152 * data[at + 1] + 0.0722 * data[at + 2];
+            const index = Math.floor(y / cell) * columns + Math.floor(x / cell);
+            if (light > level[index]) level[index] = light;
+        }
+    }
+    const reach = Math.max(1, Math.round(Math.min(width, height) * 0.3 / cell));
+    const widen = (input: Float32Array, across: boolean): Float32Array => {
+        const output = new Float32Array(input.length);
+        for (let row = 0; row < rows; row++) {
+            for (let column = 0; column < columns; column++) {
+                let best = 0;
+                for (let offset = -reach; offset <= reach; offset++) {
+                    const x = across ? Math.min(columns - 1, Math.max(0, column + offset)) : column;
+                    const y = across ? row : Math.min(rows - 1, Math.max(0, row + offset));
+                    best = Math.max(best, input[y * columns + x]);
+                }
+                output[row * columns + column] = best;
+            }
+        }
+        return output;
+    };
+    let field = widen(widen(level, true), false);
+    for (let pass = 0; pass < 2; pass++) {
+        const smooth = new Float32Array(field.length);
+        for (let row = 0; row < rows; row++) {
+            for (let column = 0; column < columns; column++) {
+                let sum = 0;
+                let count = 0;
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const x = column + dx;
+                        const y = row + dy;
+                        if (x < 0 || y < 0 || x >= columns || y >= rows) continue;
+                        sum += field[y * columns + x];
+                        count++;
+                    }
+                }
+                smooth[row * columns + column] = sum / count;
+            }
+        }
+        field = smooth;
+    }
+    const target = Math.max(...field);
+    if (target < 60) return;
+
+    for (let y = 0; y < height; y++) {
+        const vertical = Math.max(0, Math.min(rows - 1, y / cell - 0.5));
+        const top = Math.floor(vertical);
+        const bottom = Math.min(rows - 1, top + 1);
+        for (let x = 0; x < width; x++) {
+            const horizontal = Math.max(0, Math.min(columns - 1, x / cell - 0.5));
+            const left = Math.floor(horizontal);
+            const right = Math.min(columns - 1, left + 1);
+            const dx = horizontal - left;
+            const dy = vertical - top;
+            const above = field[top * columns + left] * (1 - dx) + field[top * columns + right] * dx;
+            const below = field[bottom * columns + left] * (1 - dx) + field[bottom * columns + right] * dx;
+            const gain = Math.max(1, Math.min(1.8, target / Math.max(60, above * (1 - dy) + below * dy)));
+            if (gain === 1) continue;
+            const at = (y * width + x) * 4;
+            data[at] = Math.min(255, data[at] * gain);
+            data[at + 1] = Math.min(255, data[at + 1] * gain);
+            data[at + 2] = Math.min(255, data[at + 2] * gain);
+        }
+    }
+}
+
+export function renderCard(canvas: HTMLCanvasElement, source: ImageData, size: Dimensions, edits: CardEdits, grayscale: boolean, shadows = false) {
     if (!validCorners(edits.corners)) throw new Error('corners');
     canvas.width = size.width;
     canvas.height = size.height;
@@ -86,11 +168,14 @@ export function renderCard(canvas: HTMLCanvasElement, source: ImageData, size: D
                 const below = data[bottomLeft + channel] * (1 - horizontal) + data[bottomRight + channel] * horizontal;
                 output.data[target + channel] = above * (1 - vertical) + below * vertical;
             }
-            if (grayscale) {
-                const light = 0.2126 * output.data[target] + 0.7152 * output.data[target + 1] + 0.0722 * output.data[target + 2];
-                output.data.fill(Math.round(light), target, target + 3);
-            }
             output.data[target + 3] = 255;
+        }
+    }
+    if (shadows) evenOutLight(output);
+    if (grayscale) {
+        for (let target = 0; target < output.data.length; target += 4) {
+            const light = 0.2126 * output.data[target] + 0.7152 * output.data[target + 1] + 0.0722 * output.data[target + 2];
+            output.data.fill(Math.round(light), target, target + 3);
         }
     }
     ctx.putImageData(output, 0, 0);

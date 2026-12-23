@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LocalImageError, type LocalImageErrorCode } from '../photo/localImage';
+import { detectCardCorners } from './detect';
 import { cardCorners } from './layout';
 import { loadCard, releaseCard, type CardEdits, type CardImage } from './raster';
 
@@ -12,6 +13,7 @@ export function useCardSide() {
     const [edits, setEdits] = useState<CardEdits>(initialEdits);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<LocalImageErrorCode | null>(null);
+    const [detected, setDetected] = useState<'found' | 'missing' | null>(null);
 
     function release() {
         revision.current++;
@@ -25,6 +27,7 @@ export function useCardSide() {
         setEdits(initialEdits);
         setLoading(false);
         setError(null);
+        setDetected(null);
     }
 
     useEffect(() => {
@@ -35,7 +38,13 @@ export function useCardSide() {
         };
     }, []);
 
-    async function load(file: File) {
+    function detect(landscape: boolean) {
+        const corners = current.current ? detectCardCorners(current.current.samples, landscape) : null;
+        if (corners) setEdits((before) => ({ ...before, corners, rotation: 0 }));
+        setDetected(corners ? 'found' : 'missing');
+    }
+
+    async function load(file: File, landscape = true) {
         const request = ++revision.current;
         setLoading(true);
         setError(null);
@@ -47,7 +56,9 @@ export function useCardSide() {
             }
             releaseCard(current.current);
             current.current = loaded;
-            setEdits(initialEdits);
+            const corners = detectCardCorners(loaded.samples, landscape);
+            setEdits(corners ? { ...initialEdits, corners } : initialEdits);
+            setDetected(corners ? 'found' : 'missing');
             setImage(loaded);
         } catch (failure) {
             if (request === revision.current) setError(failure instanceof LocalImageError ? failure.code : 'invalidImage');
@@ -60,7 +71,7 @@ export function useCardSide() {
         setEdits((before) => ({ ...before, ...changes }));
     }
 
-    return { image, edits, loading, error, load, clear, edit };
+    return { image, edits, loading, error, detected, load, detect, clear, edit };
 }
 
 export type CardSideState = ReturnType<typeof useCardSide>;

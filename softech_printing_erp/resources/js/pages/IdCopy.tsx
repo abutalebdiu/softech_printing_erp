@@ -2,7 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import CardEditor, { idButton, idInput } from '../id-copy/CardEditor';
 import { idCopy } from '../id-copy/copy';
-import { a4, cardSheet, cardSize, measuredMm, type Arrangement, type Side } from '../id-copy/layout';
+import { a4, cardPresets, cardSheet, cardSize, measuredMm, type Arrangement, type CardPreset, type Side } from '../id-copy/layout';
 import { renderCard } from '../id-copy/raster';
 import { useCardSide, type CardSideState } from '../id-copy/source';
 import { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
@@ -12,7 +12,7 @@ import { pixels, type Dimensions } from '../photo/geometry';
 
 const sideOptions: Side[] = ['front', 'back'];
 
-function useCardPreview(card: CardSideState, size: Dimensions, gray: boolean) {
+function useCardPreview(card: CardSideState, size: Dimensions, gray: boolean, shadows: boolean) {
     const [preview, setPreview] = useState<string | null>(null);
     const [failed, setFailed] = useState(false);
     const { image, edits } = card;
@@ -26,14 +26,14 @@ function useCardPreview(card: CardSideState, size: Dimensions, gray: boolean) {
         try {
             const canvas = document.createElement('canvas');
             const scale = 460 / Math.max(width, height);
-            renderCard(canvas, image.samples, { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }, edits, gray);
+            renderCard(canvas, image.samples, { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }, edits, gray, shadows);
             setPreview(canvas.toDataURL('image/jpeg', 0.9));
             setFailed(false);
         } catch {
             setPreview(null);
             setFailed(true);
         }
-    }, [edits, gray, height, image, width]);
+    }, [edits, gray, height, image, shadows, width]);
 
     return { preview: image ? preview : null, failed };
 }
@@ -47,7 +47,8 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
     const cards = { front, back };
     const [selected, setSelected] = useState<Side>('front');
     const [gray, setGray] = useState(false);
-    const [preset, setPreset] = useState('standard');
+    const [preset, setPreset] = useState<CardPreset | 'custom'>('standard');
+    const [shadows, setShadows] = useState(false);
     const [width, setWidth] = useState('85.60');
     const [height, setHeight] = useState('53.98');
     const [arrangement, setArrangement] = useState<Arrangement>('side-by-side');
@@ -58,10 +59,11 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
     const request = useRef(0);
     const measuredWidth = measuredMm(width, 190);
     const measuredHeight = measuredMm(height, 277);
-    const valid = preset === 'standard' || (measuredWidth !== null && measuredHeight !== null);
-    const size = preset === 'standard' ? cardSize : { width: measuredWidth ?? cardSize.width, height: measuredHeight ?? cardSize.height };
-    const previewFront = useCardPreview(front, size, gray);
-    const previewBack = useCardPreview(back, size, gray);
+    const valid = preset !== 'custom' || (measuredWidth !== null && measuredHeight !== null);
+    const size = preset !== 'custom' ? cardPresets[preset] : { width: measuredWidth ?? cardSize.width, height: measuredHeight ?? cardSize.height };
+    const landscape = size.width >= size.height;
+    const previewFront = useCardPreview(front, size, gray, shadows);
+    const previewBack = useCardPreview(back, size, gray, shadows);
     const previews = { front: previewFront.preview, back: previewBack.preview };
     const sides = sideOptions.filter((side) => cards[side].image !== null);
     const sheet = cardSheet(size, sides, arrangement, shop ? copies : 1);
@@ -79,6 +81,11 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
             invalidate();
         };
     }, []);
+
+    function choosePreset(next: CardPreset | 'custom') {
+        setPreset(next);
+        setArrangement(next === 'passport' || next === 'birth' ? 'stacked' : 'side-by-side');
+    }
 
     function chooseSide(side: Side) {
         setSelected(side);
@@ -105,7 +112,7 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
                 const card = cards[side];
                 const canvas = document.createElement('canvas');
                 if (!card.image) throw new Error('missing image');
-                renderCard(canvas, card.image.samples, pixelSize, card.edits, gray);
+                renderCard(canvas, card.image.samples, pixelSize, card.edits, gray, shadows);
                 return { blob: await canvasBlob(canvas, 'image/jpeg', 0.98), boxes: sheet.boxes[side] };
             });
             const images = await Promise.all(files);
@@ -149,7 +156,7 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
                                 </button>)}
                             </div>
                             <CardEditor key={selected} side={selected} card={cards[selected]} preview={previews[selected]} labels={copy}
-                                editingMask={editingMask} setEditingMask={setEditingMask} />
+                                editingMask={editingMask} setEditingMask={setEditingMask} landscape={landscape} />
                             {(sides.length > 0 || loading) && <button type="button" className={idButton + ' mt-4'} onClick={clear}>{copy.clear}</button>}
                         </fieldset>
                     </section>
@@ -158,11 +165,14 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
                             <h2 className="text-lg font-semibold" id="id-settings">{copy.settings}</h2>
                             <fieldset disabled={working} className="mt-3 min-w-0 space-y-3">
                                 <label className="block font-medium">{copy.size}
-                                    <select id="id-size" value={preset} className={idInput} onChange={(event) => setPreset(event.target.value)}>
+                                    <select id="id-size" value={preset} className={idInput} onChange={(event) => choosePreset(event.target.value as CardPreset | 'custom')}>
                                         <option value="standard">{copy.usual} · {dimensions(cardSize)}</option>
+                                        <option value="passport">{copy.passport} · {dimensions(cardPresets.passport)}</option>
+                                        <option value="birth">{copy.birth} · {dimensions(cardPresets.birth)}</option>
                                         <option value="custom">{copy.custom}</option>
                                     </select>
                                 </label>
+                                {preset === 'birth' && <p id="id-birth-hint" className="text-sm text-slate-700">{copy.birthHint}</p>}
                                 {preset === 'custom' && <div className="grid grid-cols-2 gap-3">
                                     <label className="block font-medium">{copy.width}
                                         <input id="id-width" inputMode="decimal" className={idInput} value={width} maxLength={6}
@@ -182,6 +192,9 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
                                 </label>}
                                 <label className="flex min-h-11 items-center gap-2 font-medium">
                                     <input id="id-grayscale" type="checkbox" className="size-5 accent-blue-700" checked={gray} onChange={(event) => setGray(event.target.checked)} />{copy.grayscale}
+                                </label>
+                                <label className="flex min-h-11 items-center gap-2 font-medium">
+                                    <input id="id-shadows" type="checkbox" className="size-5 accent-blue-700" checked={shadows} onChange={(event) => setShadows(event.target.checked)} />{copy.shadows}
                                 </label>
                                 {shop && sheet.capacity > 1 && <label className="block font-medium">{copy.copies} · {localeNumber.format(sheet.copies)}
                                     <input id="id-copies" type="range" className="block min-h-11 w-full accent-blue-700" min={1} max={sheet.capacity}

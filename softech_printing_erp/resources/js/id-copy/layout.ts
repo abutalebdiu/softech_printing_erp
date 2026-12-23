@@ -7,6 +7,13 @@ export type Quad = [Point, Point, Point, Point];
 export type CardSheet = { capacity: number; copies: number; boxes: Record<Side, ImageBox[]> };
 
 export const cardSize = { width: 85.60, height: 53.98 };
+// Passport data page (125 x 88 mm) and an A4 certificate shrunk to the 190 mm printable width.
+export const cardPresets = {
+    standard: cardSize,
+    passport: { width: 125, height: 88 },
+    birth: { width: 190, height: 268.71 },
+} satisfies Record<string, Dimensions>;
+export type CardPreset = keyof typeof cardPresets;
 export const a4 = papers.a4;
 export const cardCorners: Quad = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
 

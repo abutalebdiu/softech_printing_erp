@@ -21,8 +21,8 @@ function translatedInteger(raw: string): number {
     return /^[0-9]{1,3}$/.test(value) ? Number(value) : Number.NaN;
 }
 
-export default function CardEditor({ side, card, preview, labels, editingMask, setEditingMask }: {
-    side: Side; card: CardSideState; preview: string | null; labels: IdLabels; editingMask: boolean; setEditingMask: (editing: boolean) => void;
+export default function CardEditor({ side, card, preview, labels, editingMask, setEditingMask, landscape }: {
+    side: Side; card: CardSideState; preview: string | null; labels: IdLabels; editingMask: boolean; setEditingMask: (editing: boolean) => void; landscape: boolean;
 }) {
     const input = useRef<HTMLInputElement>(null);
     const sourceCanvas = useRef<HTMLCanvasElement>(null);
@@ -151,7 +151,7 @@ export default function CardEditor({ side, card, preview, labels, editingMask, s
                         event.currentTarget.value = '';
                         if (file) {
                             resetInteraction();
-                            void card.load(file);
+                            void card.load(file, landscape);
                         }
                     }} />
                 <button type="button" className={primaryButton} onClick={() => input.current?.click()}>{card.image ? labels.replace : labels.choose}</button>
@@ -183,6 +183,9 @@ export default function CardEditor({ side, card, preview, labels, editingMask, s
                                 </div>
                             </div>
                             <p className="text-sm text-slate-700">{locked ? labels.maskGuard : labels.corners}</p>
+                            {card.detected && <p id={'id-detected-' + side} role="status" className={'mt-1 text-sm font-medium ' + (card.detected === 'found' ? 'text-emerald-800' : 'text-amber-800')}>
+                                {card.detected === 'found' ? labels.detectedFound : labels.detectedMissing}
+                            </p>}
                         </section>
                         <section className="rounded-xl border border-slate-200 bg-slate-100 p-3" aria-label={labels.corrected}>
                             <h3 className="font-semibold">{labels.corrected}</h3>
@@ -200,6 +203,7 @@ export default function CardEditor({ side, card, preview, labels, editingMask, s
                         </section>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={locked} className={idButton} onClick={() => { setNotice(null); card.detect(landscape); }}>{labels.detectAgain}</button>
                         <button type="button" disabled={locked} className={idButton} onClick={() => applyCorners(cardCorners)}>{labels.resetCorners}</button>
                         <button type="button" disabled={locked} className={idButton} onClick={() => card.edit({ rotation: (card.edits.rotation + 1) % 4 })}>{labels.rotate}</button>
                         <button type="button" disabled={!preview || card.edits.masks.length >= 20} className={idButton}

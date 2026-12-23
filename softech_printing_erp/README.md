@@ -102,6 +102,12 @@ In a shop that also has **QR file transfer (M11)**, the studio shows **Photos se
 
 Open `/tools/id-copy` to lay out one copy set on A4. Add the front, back, or both as local JPG, PNG, or WebP files. Place the four handles on the edges of each card to correct its angle and perspective. Set the measured card dimensions if the standard 85.60 × 53.98 mm size differs from the source. Arrange both sides side by side or stacked. [ISO/IEC ID-1 nominal dimensions](https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso-iec%3A7810%3Aed-3%3Av1%3Aen)
 
+When a photo opens, the editor tries to find the card's four corners on its own. It reads the surface colour from the photo's border, takes the largest area that differs from it, and uses that area's extreme points as corners. No model or upload is involved. It only reports a result when the border is one even colour and the shape is card-like, and otherwise says the edges were not found and leaves the handles on the frame. **Find edges again** repeats the search, and the handles always remain adjustable. A photo of a white card on white paper, a busy table, or a card that fills the whole frame is not detected.
+
+The size list also offers **Passport (data page)** at 125 × 88 mm, the ICAO Doc 9303 Part 4 data page size, and **Birth certificate (A4 paper)**. An A4 certificate cannot print edge to edge, so the second option scales it to the 190 mm printable width (190 × 268.71 mm, about 90%). It is a fit-to-page copy, not an actual-size one, and the page says so. Choosing either preset stacks two sides vertically, because two do not fit side by side.
+
+**Reduce shadows and even out the light** brightens the dim side of a card by up to 1.8 times, relative to the brightest area. It follows broad changes in light across the card and keeps small dark areas such as the portrait dark. It does not remove a sharp cast shadow, such as a finger.
+
 Turn on grayscale or use **Cover private details** before exporting. Covered areas are drawn into the copy itself. Use **Clear all images** when finished. The editable images stay in browser memory for the session. The downloaded file and printer queue are managed by the device.
 
 In an active shop with **NID and ID printing (M04)**, the owner, manager, or operator selects an accessible branch and opens **ID copy** to repeat copy sets on one sheet. Choose A4 and **Actual size** or **100%** when printing.
