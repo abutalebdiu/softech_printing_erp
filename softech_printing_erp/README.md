@@ -144,7 +144,15 @@ Open `/tools/pdf` and add PDF, JPG, PNG, or WebP files. Use the page list to cha
 
 The workspace accepts up to 100 pages, including up to 20 images, and 40 MB of PDF input in total. Use image files up to 20 MiB each. Input and edits stay in browser memory. Use **Remove all files** to clear the workspace. PDF editing loads `pdf-lib` on demand. Use unprotected PDFs and keep the originals when they contain signatures, fillable forms, bookmarks or internal links. A page export creates a new PDF and may omit these document features. [PDF-LIB page copying API](https://pdf-lib.js.org/docs/api/classes/pdfdocument#copypages)
 
-In a shop with **PDF management (M06)**, an owner, manager, or operator can select an accessible branch and open **PDF tools**. Compression, PDF-to-image or Office conversion, and advanced document features are outside this slice.
+Under **Before you download** the page offers three finishing options that apply to the selected pages:
+
+- **Add a watermark**: diagonal text across every page, in light, medium, or strong tone.
+- **Add page numbers**: bottom left, centre, or right, with or without the total ("1 / 5"). Digits follow the chosen language.
+- **Make the file smaller**: re-encodes the JPEG images inside the PDF to at most 1,600 px (medium, quality 70%) or 1,100 px (strong, quality 50%). Only JPEG images with 8-bit RGB, grey, or ICC colour are touched. Images with transparency, masks, or other formats are left alone, an image that would not shrink by at least 10% keeps its original, and the page shows the size before and after and how many images changed. Text and vector content are not changed.
+
+The watermark and page numbers are drawn with the page's own font and placed as pictures, so Bangla text and digits come out correctly, but they cannot be selected or searched as text in the PDF. They are positioned as the page is displayed, including rotated pages and pages whose box does not start at zero.
+
+In a shop with **PDF management (M06)**, an owner, manager, or operator can select an accessible branch and open **PDF tools**. PDF-to-image and Office conversion, password protection, repair, comparison, redaction and fillable forms are not built. Rendering a PDF page needs a PDF renderer, and none is installed.
 
 ## QR and barcode
 

@@ -2,12 +2,20 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import { pdfCopy } from '../pdf/copy';
+import { finishPdf, type CompressLevel, type FinishOptions, type FinishResult, type NumberPosition, type WatermarkStrength } from '../pdf/finish';
 import { exportPdf, loadImageEntry, loadPdfEntries, PdfInputError, pdfLimits, type PageEntry, type PdfIssue } from '../pdf/pages';
 import { downloadPhoto } from '../photo/exports';
 import { LocalImageError } from '../photo/localImage';
 
 const button = 'min-h-11 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
+const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900';
 type Issue = { name: string; reason: PdfIssue };
+
+function formatBytes(bytes: number, locale: 'bn' | 'en'): string {
+    const format = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { maximumFractionDigits: 1 });
+
+    return bytes >= 1_000_000 ? format.format(bytes / 1_000_000) + ' MB' : format.format(Math.max(0.1, bytes / 1000)) + ' KB';
+}
 
 function ImageThumbnail({ blob, rotation }: { blob: Blob; rotation: number }) {
     const [url, setUrl] = useState('');
@@ -30,15 +38,26 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
     const [issues, setIssues] = useState<Issue[]>([]);
     const [activity, setActivity] = useState<'reading' | 'exporting' | null>(null);
     const [notice, setNotice] = useState<'downloaded' | 'exportError' | null>(null);
+    const [watermarkOn, setWatermarkOn] = useState(false);
+    const [watermarkText, setWatermarkText] = useState('');
+    const [strength, setStrength] = useState<WatermarkStrength>('medium');
+    const [numbersOn, setNumbersOn] = useState(false);
+    const [position, setPosition] = useState<NumberPosition>('center');
+    const [withTotal, setWithTotal] = useState(false);
+    const [compress, setCompress] = useState<CompressLevel>('none');
+    const [result, setResult] = useState<FinishResult | null>(null);
     const nextId = useRef(1);
     const operation = useRef(0);
     const leave = useDraftConfirmation(pages.length > 0 || activity === 'reading', copy.leave);
     const selected = pages.filter((page) => page.included);
     const busy = activity !== null;
 
+    const watermarkMissing = watermarkOn && watermarkText.trim() === '';
+
     function reset() {
         operation.current++;
         setPages([]);
+        setResult(null);
         setIssues([]);
         setActivity(null);
         setNotice(null);
@@ -116,14 +135,21 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
     }
 
     async function download() {
-        if (!selected.length || busy) return;
+        if (!selected.length || busy || watermarkMissing) return;
         const current = ++operation.current;
         setNotice(null);
+        setResult(null);
         setActivity('exporting');
         try {
-            const blob = await exportPdf(selected);
+            const options: FinishOptions = {
+                watermark: watermarkOn ? { text: watermarkText.trim(), strength } : null,
+                numbers: numbersOn ? { position, withTotal, locale } : null,
+                compress,
+            };
+            const finished = await finishPdf(await exportPdf(selected), options);
             if (current !== operation.current) return;
-            downloadPhoto(blob, selected.every((entry) => entry.kind === 'image') ? 'images-a4.pdf' : 'selected-pages.pdf');
+            downloadPhoto(finished.blob, selected.every((entry) => entry.kind === 'image') ? 'images-a4.pdf' : 'selected-pages.pdf');
+            setResult(compress !== 'none' ? finished : null);
             setNotice('downloaded');
         } catch {
             if (current === operation.current) setNotice('exportError');
@@ -216,13 +242,57 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                             </li>;
                         })}
                     </ol>
+                    <fieldset disabled={busy} className="min-w-0 space-y-3 rounded-xl border border-slate-200 p-3">
+                        <legend className="px-1 font-semibold text-slate-900">{copy.finishing}</legend>
+                        <label className="flex min-h-11 items-center gap-2 font-medium">
+                            <input id="pdf-watermark" type="checkbox" className="size-5 accent-blue-700" checked={watermarkOn}
+                                onChange={(event) => { setWatermarkOn(event.target.checked); setNotice(null); }} />{copy.watermark}
+                        </label>
+                        {watermarkOn && <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="block text-sm font-medium">{copy.watermarkText}
+                                <input id="pdf-watermark-text" className={control} maxLength={40} value={watermarkText} aria-invalid={watermarkMissing}
+                                    onChange={(event) => { setWatermarkText(event.target.value); setNotice(null); }} />
+                            </label>
+                            <label className="block text-sm font-medium">{copy.watermarkStrength}
+                                <select id="pdf-watermark-strength" className={control} value={strength} onChange={(event) => setStrength(event.target.value as WatermarkStrength)}>
+                                    <option value="light">{copy.light}</option><option value="medium">{copy.medium}</option><option value="strong">{copy.strong}</option>
+                                </select>
+                            </label>
+                            {watermarkMissing && <p id="pdf-watermark-error" role="alert" className="text-sm text-red-800 sm:col-span-2">{copy.watermarkEmpty}</p>}
+                        </div>}
+                        <label className="flex min-h-11 items-center gap-2 font-medium">
+                            <input id="pdf-numbers" type="checkbox" className="size-5 accent-blue-700" checked={numbersOn}
+                                onChange={(event) => { setNumbersOn(event.target.checked); setNotice(null); }} />{copy.numbers}
+                        </label>
+                        {numbersOn && <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="block text-sm font-medium">{copy.numberPosition}
+                                <select id="pdf-number-position" className={control} value={position} onChange={(event) => setPosition(event.target.value as NumberPosition)}>
+                                    <option value="left">{copy.left}</option><option value="center">{copy.center}</option><option value="right">{copy.right}</option>
+                                </select>
+                            </label>
+                            <label className="flex min-h-11 items-center gap-2 self-end text-sm font-medium">
+                                <input id="pdf-number-total" type="checkbox" className="size-5 accent-blue-700" checked={withTotal} onChange={(event) => setWithTotal(event.target.checked)} />{copy.numberTotal}
+                            </label>
+                        </div>}
+                        <label className="block font-medium">{copy.compress}
+                            <select id="pdf-compress" className={control} value={compress} onChange={(event) => { setCompress(event.target.value as CompressLevel); setNotice(null); }}>
+                                <option value="none">{copy.compressNone}</option><option value="medium">{copy.compressMedium}</option><option value="strong">{copy.compressStrong}</option>
+                            </select>
+                        </label>
+                        {compress !== 'none' && <p className="text-sm text-slate-700">{copy.compressHint}</p>}
+                        {(watermarkOn || numbersOn) && <p className="text-sm text-slate-700">{copy.finishingNote}</p>}
+                    </fieldset>
                     <div className="flex flex-wrap items-center gap-3">
-                        <button type="button" className={primaryButton} disabled={busy || !selected.length} onClick={() => void download()}>{copy.download}</button>
+                        <button type="button" className={primaryButton} disabled={busy || !selected.length || watermarkMissing} onClick={() => void download()}>{copy.download}</button>
                         <p aria-live="polite" className="text-sm text-slate-700">{copy.selection} · {numbers.format(selected.length)} / {numbers.format(pages.length)}</p>
                     </div>
                 </section>}
                 <p role="status" className="text-sm text-slate-700">{activity ? copy[activity] : notice === 'downloaded' ? copy.downloaded : ''}</p>
                 {notice === 'exportError' && <p role="alert" className="text-sm text-red-800">{copy.exportError}</p>}
+                {result && <p id="pdf-size-result" role="status" className="text-sm font-medium text-slate-800">
+                    {copy.sizeResult} · {copy.sizeBefore}: {formatBytes(result.before, locale)} → {copy.sizeAfter}: {formatBytes(result.after, locale)}
+                    {result.recompressed > 0 ? ' · ' + copy.compressedCount + ': ' + numbers.format(result.recompressed) : ' · ' + copy.compressNothing}
+                </p>}
             </main>
         </>
     );
