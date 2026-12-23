@@ -6,6 +6,8 @@ export const photoSizes = {
     '35x45': { width: 35, height: 45 },
     '2x2': { width: 50.8, height: 50.8 },
     '30x40': { width: 30, height: 40 },
+    '45x55': { width: 45, height: 55 },
+    '35x50': { width: 35, height: 50 },
 } satisfies Record<string, Dimensions>;
 
 export const papers = {

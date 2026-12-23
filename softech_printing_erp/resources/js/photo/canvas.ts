@@ -1,11 +1,12 @@
+import { replacePlainBackground, type BackgroundResult } from './background';
 import { cropFrame, type Dimensions } from './geometry';
 
 export type Adjustments = {
     rotation: number; zoom: number; panX: number; panY: number;
-    brightness: number; contrast: number; background: string;
+    brightness: number; contrast: number; background: string; replaceBackground: boolean; tolerance: number;
 };
 
-export function renderPhoto(canvas: HTMLCanvasElement, source: ImageBitmap, size: Dimensions, settings: Adjustments) {
+export function renderPhoto(canvas: HTMLCanvasElement, source: ImageBitmap, size: Dimensions, settings: Adjustments): BackgroundResult | null {
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext('2d');
@@ -41,10 +42,15 @@ export function renderPhoto(canvas: HTMLCanvasElement, source: ImageBitmap, size
         ctx.putImageData(pixels, 0, 0);
     }
 
+    const replaced = settings.replaceBackground
+        ? replacePlainBackground(ctx, width, height, settings.background, settings.tolerance)
+        : null;
     ctx.globalCompositeOperation = 'destination-over';
     ctx.fillStyle = settings.background;
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'source-over';
+
+    return replaced;
 }
 
 export function canvasBlob(canvas: HTMLCanvasElement, type: 'image/jpeg' | 'image/png', quality: number): Promise<Blob> {

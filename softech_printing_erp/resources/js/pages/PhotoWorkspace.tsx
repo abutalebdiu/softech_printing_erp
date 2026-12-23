@@ -1,6 +1,7 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useReducer, useRef, useState, type PointerEvent } from 'react';
 import { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import type { BackgroundResult } from '../photo/background';
 import { canvasBlob, renderPhoto, type Adjustments } from '../photo/canvas';
 import { photoCopy } from '../photo/copy';
 import { downloadPhoto, printPhotoSheet, sheetPdf, withDensity } from '../photo/exports';
@@ -20,10 +21,14 @@ type Drag = { id: number; x: number; y: number; scaleX: number; scaleY: number; 
 
 const defaults: Options = {
     size: '35x45', width: '35', height: '45', dpi: 300, quality: 92,
-    rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff',
+    rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff', replaceBackground: false, tolerance: 40,
     paper: 'a4', copies: 4, marks: false,
 };
-const editDefaults = { rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff' };
+const editDefaults = {
+    rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff', replaceBackground: false, tolerance: 40,
+};
+const countrySizes = ['35x45', '2x2', '45x55', '35x50'] as const;
+const sizeNotes = { '35x45': 'note3545', '2x2': 'note22', '45x55': 'note4555', '35x50': 'note3550' } as const;
 const formControl = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-950';
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 
@@ -45,7 +50,11 @@ function clampPan(value: number): number {
     return Math.max(-100, Math.min(100, Math.round(value)));
 }
 
-export default function PhotoWorkspace({ shop, printSheets }: { shop: { name_bn: string; name_en: string | null } | null; printSheets: boolean }) {
+type Received = { id: number; name: string; bytes: number; previewUrl: string };
+
+export default function PhotoWorkspace({ shop, printSheets, transferUrl, received }: {
+    shop: { name_bn: string; name_en: string | null } | null; printSheets: boolean; transferUrl: string | null; received: Received[] | null;
+}) {
     const { locale, links } = usePage<SharedProps>().props;
     const copy = photoCopy[locale];
     const title = printSheets ? copy.studio : copy.title;
@@ -53,8 +62,11 @@ export default function PhotoWorkspace({ shop, printSheets }: { shop: { name_bn:
     const [guides, setGuides] = useState(true);
     const [dragPan, setDragPan] = useState<Pan | null>(null);
     const [thumbnail, setThumbnail] = useState('');
+    const [background, setBackground] = useState<BackgroundResult | null>(null);
     const [working, setWorking] = useState(false);
     const [notice, setNotice] = useState<'saved' | 'exportError' | null>(null);
+    const [receivedError, setReceivedError] = useState(false);
+    const [fetching, setFetching] = useState<number | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
     const preview = useRef<HTMLCanvasElement>(null);
     const drag = useRef<Drag | null>(null);
@@ -83,7 +95,7 @@ export default function PhotoWorkspace({ shop, printSheets }: { shop: { name_bn:
     useEffect(() => {
         if (!source || !preview.current || camera) return;
         try {
-            renderPhoto(preview.current, source, { width: previewWidth, height: previewHeight }, { ...settings, ...dragPan });
+            setBackground(renderPhoto(preview.current, source, { width: previewWidth, height: previewHeight }, { ...settings, ...dragPan }));
             if (printSheets) setThumbnail(preview.current.toDataURL('image/jpeg', 0.85));
         } catch {
             setNotice('exportError');
@@ -114,6 +126,22 @@ export default function PhotoWorkspace({ shop, printSheets }: { shop: { name_bn:
         if (event.type === 'pointerup') edit(drag.current.latest);
         drag.current = null;
         setDragPan(null);
+    }
+
+    async function useReceived(item: Received) {
+        if (fetching !== null) return;
+        setReceivedError(false);
+        setFetching(item.id);
+        try {
+            const response = await fetch(item.previewUrl, { credentials: 'same-origin', headers: { Accept: 'image/*' } });
+            const blob = await response.blob();
+            if (!response.ok || !['image/jpeg', 'image/png', 'image/webp'].includes(blob.type)) throw new Error('received');
+            await decode(new File([blob], item.name, { type: blob.type }));
+        } catch {
+            setReceivedError(true);
+        } finally {
+            setFetching(null);
+        }
     }
 
     async function output(mode: WorkMode) {
@@ -194,6 +222,20 @@ export default function PhotoWorkspace({ shop, printSheets }: { shop: { name_bn:
                             {source && !camera && <p className="text-sm text-slate-700">{copy.dragHint}</p>}
                             {loading && <p role="status" className="font-medium text-blue-800">{copy.loading}</p>}
                             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy[error]}</p>}
+                            {received && <div id="photo-received" className="space-y-2 border-t border-slate-200 pt-3">
+                                <h2 className="font-semibold">{copy.receivedTitle}</h2>
+                                {received.length === 0 ? <p className="text-sm text-slate-700">{copy.receivedEmpty}</p> : <ul className="space-y-2">
+                                    {received.map((item) => <li key={item.id} data-received={item.id} className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="min-w-0 break-all text-sm font-medium">{item.name}</span>
+                                        <button type="button" disabled={working || fetching !== null} className={secondaryButton} onClick={() => void useReceived(item)}>{copy.receivedUse}</button>
+                                    </li>)}
+                                </ul>}
+                                {receivedError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy.receivedError}</p>}
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="button" className={secondaryButton} onClick={() => router.reload({ only: ['received'] })}>{copy.receivedRefresh}</button>
+                                    {transferUrl && <Link href={transferUrl} onBefore={leave} className={secondaryButton}>{copy.receivedOpen}</Link>}
+                                </div>
+                            </div>}
                         </div>
                     </section>
                     <div className="min-w-0 space-y-5">
@@ -201,11 +243,17 @@ export default function PhotoWorkspace({ shop, printSheets }: { shop: { name_bn:
                             <h2 className="text-lg font-semibold" id="photo-adjust">{copy.adjusting}</h2>
                             <label className="block font-medium" htmlFor="photo-size">{copy.size}</label>
                             <select id="photo-size" className={formControl} value={settings.size} onChange={(event) => edit({ size: event.target.value as Options['size'] })}>
-                                <option value="35x45">{dimensions(35, 45, copy.mm)}</option>
-                                <option value="2x2">{dimensions(2, 2, copy.in)} · {dimensions(50.8, 50.8, copy.mm)}</option>
-                                <option value="30x40">{dimensions(30, 40, copy.mm)}</option>
-                                <option value="custom">{copy.custom}</option>
+                                <optgroup label={copy.sizeGroupCountry}>
+                                    {countrySizes.map((id) => <option key={id} value={id}>
+                                        {id === '2x2' ? dimensions(2, 2, copy.in) + ' · ' + dimensions(50.8, 50.8, copy.mm) : dimensions(photoSizes[id].width, photoSizes[id].height, copy.mm)} · {copy[sizeNotes[id]]}
+                                    </option>)}
+                                </optgroup>
+                                <optgroup label={copy.sizeGroupCommon}>
+                                    <option value="30x40">{dimensions(30, 40, copy.mm)}</option>
+                                    <option value="custom">{copy.custom}</option>
+                                </optgroup>
                             </select>
+                            {settings.size !== 'custom' && settings.size in sizeNotes && <p id="photo-size-warning" className="text-sm text-slate-700">{copy.sizeWarning}</p>}
                             {settings.size === 'custom' && <div className="grid grid-cols-2 gap-3">
                                 {(['width', 'height'] as const).map((field) => <label className="block font-medium" key={field}>
                                     {copy[field]}
@@ -234,17 +282,35 @@ export default function PhotoWorkspace({ shop, printSheets }: { shop: { name_bn:
                                     <input type="checkbox" checked={guides} className="size-5 accent-blue-700" onChange={(event) => setGuides(event.target.checked)} />{copy.guide}
                                 </label>
                             </>}
+                            <div className="space-y-3 border-t border-slate-200 pt-3">
+                                <label className="block font-medium" htmlFor="photo-background">{copy.background}</label>
+                                <select id="photo-background" className={formControl} value={settings.background} onChange={(event) => edit({ background: event.target.value })}>
+                                    <option value="#ffffff">{copy.white}</option><option value="#e0f2fe">{copy.blue}</option><option value="#e5e7eb">{copy.gray}</option>
+                                </select>
+                                {source && <>
+                                    <label className="flex min-h-11 items-center gap-2 font-medium">
+                                        <input id="photo-replace" type="checkbox" checked={settings.replaceBackground} className="size-5 accent-blue-700"
+                                            onChange={(event) => edit({ replaceBackground: event.target.checked })} />{copy.replaceBackground}
+                                    </label>
+                                    {settings.replaceBackground && <div className="space-y-2">
+                                        <label className="block text-sm font-medium">
+                                            {copy.tolerance} · {number.format(settings.tolerance)}
+                                            <input id="photo-tolerance" type="range" min={10} max={120} value={settings.tolerance} className="block min-h-11 w-full accent-blue-700"
+                                                onChange={(event) => edit({ tolerance: Number(event.target.value) })} />
+                                        </label>
+                                        <p className="text-sm text-slate-700">{copy.backgroundHint}</p>
+                                        {background && !background.plain && <p id="photo-background-note" role="status" className="text-sm font-medium text-amber-800">{copy.backgroundBusy}</p>}
+                                        {background && background.coverage > 0.85 && <p role="status" className="text-sm font-medium text-amber-800">{copy.backgroundLeak}</p>}
+                                        {background && background.coverage < 0.02 && <p role="status" className="text-sm font-medium text-amber-800">{copy.backgroundNone}</p>}
+                                    </div>}
+                                </>}
+                            </div>
                             <details className="border-t border-slate-200 pt-1">
                                 <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue-900">{copy.advanced}</summary>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <label className="block text-sm font-medium">{copy.resolution}
                                         <select id="photo-dpi" value={settings.dpi} className={formControl + ' mt-1'} onChange={(event) => edit({ dpi: Number(event.target.value) })}>
                                             {[150, 300, 600].map((dpi) => <option key={dpi} value={dpi}>{number.format(dpi)}</option>)}
-                                        </select>
-                                    </label>
-                                    <label className="block text-sm font-medium">{copy.background}
-                                        <select className={formControl + ' mt-1'} value={settings.background} onChange={(event) => edit({ background: event.target.value })}>
-                                            <option value="#ffffff">{copy.white}</option><option value="#e0f2fe">{copy.blue}</option><option value="#e5e7eb">{copy.gray}</option>
                                         </select>
                                     </label>
                                     <label className="block text-sm font-medium">{copy.quality}
