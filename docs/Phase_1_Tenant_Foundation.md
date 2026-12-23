@@ -154,3 +154,23 @@ A request creates a pending subscription with a copy of the published plan. Pend
 An approval starts the purchased term immediately when the shop has zero current coverage. Otherwise it schedules one paid term at the current coverage cutoff and preserves the current trial or paid days. The quoted price, term, and modules remain fixed even when the published plan changes. Branch and staff limits are rechecked during approval, and a scheduled term constrains capacity increases before rollover. Rejection preserves the request in history and leaves the shop's coverage as it was. The audit entries record internal identifiers and outcomes. [Local billing setup](../softech_printing_erp/README.md#subscription-payments)
 
 All 70 tests and 1,025 assertions passed on SQLite and MySQL 8.4.13. MySQL migration, rollback, and re-migration preserved a prior account and trial, with the new capability defaulting off. Playwright at 360 pixels covered the bilingual payment form, authenticator, mismatched amount, immediate activation, and queued renewal. The working SQLite database received both migrations after a verified backup. The rollback drops payment history and the reviewer capability. Use a forward fix when paid terms already depend on that history.
+
+### Platform dashboard and shop lifecycle
+
+This slice covers **FR-01-03** and **FR-01-04** and adds no migration. It reuses `tenants.status`, `memberships` and `audit_logs`.
+
+Any platform account with a granted capability and a current authenticator session can open `/admin`. The dashboard shows only the figures the account's capabilities allow. Shop reviewers see shop counts by status, registrations in the last 30 days and the ten most recent lifecycle events. Plan managers see the active plan count and the trial, paid and expiring subscription counts. Billing reviewers see the pending payment count and the amount collected this month. The dashboard uses aggregate queries and does not read customers, jobs or invoices.
+
+A shop reviewer can change a shop's state with a written reason of 5 to 500 characters. The allowed transitions are fixed in `ShopLifecycle`.
+
+| Action | From | To | Audit event |
+| --- | --- | --- | --- |
+| Suspend | `active` | `suspended` | `tenant.suspended` |
+| Reactivate | `suspended` | `active` | `tenant.reactivated` |
+| Archive | `suspended` | `archived` | `tenant.archived` |
+
+Each change locks the tenant row and appends its event, with the previous state, new state and reason, in the same transaction. Repeating a change that has already happened is accepted without a second event. A change from any other state is refused with `409`. A reviewer who holds an active or suspended membership in the shop cannot decide its state. An invitation alone does not count, so an owner cannot shield a shop by inviting every reviewer.
+
+Suspension removes workspace access and closes the shop's upload links on the next request. Subscription days keep counting while a shop is suspended. Reactivation returns the shop to `active`, and its subscription then decides which modules it can use. [Platform review guide](../softech_printing_erp/README.md#platform-shop-review), [Lifecycle rules](../softech_printing_erp/app/ShopLifecycle.php), [Lifecycle tests](../softech_printing_erp/tests/Feature/ShopLifecycleTest.php), [Dashboard tests](../softech_printing_erp/tests/Feature/PlatformDashboardTest.php)
+
+Verified on 23 December 2026: the full suite passes on SQLite in memory. A MySQL 8.4 run and a browser check of the suspension forms are not yet recorded for this slice.

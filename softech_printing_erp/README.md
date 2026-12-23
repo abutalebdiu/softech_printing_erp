@@ -156,6 +156,58 @@ Owners and managers can use **Assign worker** on an unfinished job. Search by na
 
 Open **Job board** from **Jobs**. Move a card by dragging it to the next stage or selecting its **Move to** button. Both actions use the normal status history and branch permissions. Each column is paginated. [Laravel pagination](https://laravel.com/php/docs/13.x/pagination#multiple-paginator-instances-per-page)
 
+## Invoices and counter sales
+
+Select a branch in a shop with **Sales and accounting (M13)**. Owners, managers, cashiers and accountants see **Invoices**, **New sale**, **Cash shifts** and **Cashbook** in the workspace. Open **Invoices**, choose a job and issue its invoice. The invoice copies the job's saved service lines, and issuing it again returns the same invoice. Jobs with a discount or tax rate are refused until a pricing workflow exists.
+
+In **New sale**, look up catalog services, enter quantities and optionally choose a customer. The server recalculates the total from the current catalog price and unit. If either changed after the lookup, remove the line and add it again. Submitting the same sale twice returns the same invoice, and a changed resubmission is refused. Invoices use the number `INV-` and eight digits, are in BDT with two decimal places, and cannot be edited or deleted.
+
+## Payments and refunds
+
+On an invoice, record a receipt by **cash**, **bKash**, **Nagad** or **bank**. Partial payments are allowed, and the amount cannot exceed what is due. A digital method needs the payment's reference, which is uppercase letters, digits, and `.`, `_`, `/` or `-`. Each provider and reference can be used once. A cash receipt has no reference. Repeating a submission with the same key returns the same receipt, and changing its details is refused. Receipts are numbered `RCT-` and refunds `RFD-`.
+
+Owners, managers and accountants can refund part or all of a receipt. A refund cannot exceed the receipt's remaining refundable amount. A cash refund has no reference, and a digital refund needs one. Receipts and refunds post to the shop's ledger and cannot be edited.
+
+## Expenses and cashbook
+
+Owners, managers and accountants open **Shop expenses** and **Record expense**. Choose a category (supplies, rent, utilities, transport, repairs or other), the date, a description, the amount and how it was paid. The date cannot be in the future. Expenses cannot be edited or deleted after posting. **Cashbook** shows the cash received and spent on a chosen day, with the opening and closing balance in Dhaka time. Digital payments appear in the ledger and income report, not in the cashbook.
+
+## Cash shifts
+
+Open a shift with the opening cash amount. A branch can have one open shift. Cash receipts, cash refunds and cash expenses attach to the open shift of their date. A cash entry is refused when that date's cash day is finalized, when an earlier day's shift is still open, or when the date already has shifts and none is open. A date with no shifts accepts cash entries without one. A cashier can close their own shift. Owners, managers and accountants can close any shift. Enter the counted cash after reviewing the expected amount. If cash moved while counting, the page asks for a new count.
+
+After the day's last shift is closed, an owner, manager or accountant finalizes the cash day. A finalized day locks further cash entries for that date.
+
+## Bank reconciliation
+
+Owners, managers and accountants open **Bank reconciliation** to match recorded bank-transfer receipts and refunds with the bank statement. Enter the statement's reference, amount, direction and date. The reference, amount and direction must equal the recorded transfer. A transfer can be matched once, and repeating the same match changes nothing.
+
+## Purchases and stock
+
+Owners, managers and accountants open **Stock**. Add suppliers and products first. A product has a code, Bangla and optional English name, a stock unit and a low-stock threshold. Its unit is fixed after the first movement. Archive a supplier or restore it from the supplier list. Record a received purchase by choosing the supplier, arrival date, optional reference, and each product's quantity and unit cost. Receiving a purchase increases the branch's stock. Repeating a submission returns the same receipt.
+
+Use a product's stock page to record an **issue** or a **count**. An issue cannot exceed the stock on hand. A count sets the balance to the counted quantity and saves the difference with an optional reason. If stock changed after the page opened, check the balance and count again. A branch's stock is the sum of its movement history.
+
+## Income and expense report
+
+Owners, managers and accountants open **Income and expenses**, choose a start and end date, and see income and expense totals by account with the net result for the selected branch. Dates use Asia/Dhaka and the stored times are UTC.
+
+## Printer profiles
+
+In a shop with **Printer management (M14)**, an owner, manager or operator can view **Printer profiles** for a selected branch. An owner, or a user allowed to edit branches, can add, edit, archive and restore profiles. A profile has a code, a name, a type, paper sizes, a default paper size, default copies from 1 to 99 and a colour mode. Document printers support A4, A3 and A5, photo printers support 4R, A4, A3 and A5, and thermal printers support 58 mm and 80 mm in grayscale. A profile edit that started before another change is refused so the newer settings are not overwritten.
+
+Profiles only store printer settings. The print queue, retries, cost calculation, health checks and the optional desktop print agent are future work.
+
+## Shop dashboard
+
+After a branch is chosen, **/app** shows today's sales, jobs waiting and money due, six quick tasks, and the five most recent jobs. Sales today are posted invoices issued today (Asia/Dhaka) for the selected branch. Money due is posted invoice totals minus receipts net of refunds. Waiting jobs are received, processing or ready. Each figure and task appears only when the viewer's role and the shop's plan allow it, and nothing from another shop or branch is counted. The left menu is a source-controlled two-level manifest in `resources/js/shop/menu.ts`; an item with no address for the viewer is hidden, and so is a section left empty.
+
+## Public site
+
+`/bn` and `/en` hold the landing page, with pricing at `/bn/pricing` and `/en/pricing` and help at `/bn/help` and `/en/help`. `/` shows the landing page in the visitor's saved language and points search engines at the language address. The pages are server-rendered Blade views in `resources/views/site`, so crawlers get complete HTML, and the copy lives in `lang/bn/site.php` and `lang/en/site.php`. Every page has a title, description, canonical address, `hreflang` links and Open Graph tags. The landing and help pages add FAQ structured data built from the questions they show. Pricing lists active plans from the same catalogue shops subscribe from, and says so when none is published. `/sitemap.xml` lists each page with its twin and the six free tools, and `/robots.txt` keeps crawlers out of `/app`, `/admin`, `/login` and one-time `/receive/` links.
+
+Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the six free tools that exist today; the other tools listed under M36 were not part of this work.
+
 ## Checks
 
 Run the project checks locally from `softech_printing_erp` after setup.
@@ -164,7 +216,7 @@ Run the project checks locally from `softech_printing_erp` after setup.
 composer check
 ```
 
-This validates Composer, runs Pint and TypeScript checks, builds the frontend, and runs PHPUnit against in-memory SQLite. For MySQL-specific verification, use a disposable local MySQL 8.4 database. The integration tests rebuild their test schema.
+This validates Composer, runs Pint and TypeScript checks, builds the frontend, and runs PHPUnit against in-memory SQLite. The suite includes a translation parity test: the Bangla and English language files and the frontend copy must have the same keys and placeholders, Bangla text must be Bangla, and every key used in PHP or Blade must exist in both languages. For MySQL-specific verification, use a disposable local MySQL 8.4 database. The integration tests rebuild their test schema.
 
 ## Deployment
 
