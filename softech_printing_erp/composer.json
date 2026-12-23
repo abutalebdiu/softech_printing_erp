@@ -54,6 +54,7 @@
             "@composer validate --strict --no-check-publish",
             "@php vendor/bin/pint --test",
             "npm run typecheck",
+            "npm run test:js",
             "npm run build",
             "@putenv DB_CONNECTION=sqlite",
             "@putenv DB_DATABASE=:memory:",

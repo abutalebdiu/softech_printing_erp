@@ -32,6 +32,7 @@ final class PublicSite
             ['key' => 'scanner', 'route' => 'scanner.free', 'icon' => 'scan'],
             ['key' => 'pdf', 'route' => 'pdf.free', 'icon' => 'file'],
             ['key' => 'codes', 'route' => 'codes.free', 'icon' => 'qr'],
+            ['key' => 'bangla', 'route' => 'bangla.free', 'icon' => 'pen'],
         ];
     }
 

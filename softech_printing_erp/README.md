@@ -188,6 +188,14 @@ Open `/tools/qr-barcode` to generate and download a PNG. Use **QR code** for lin
 
 Select **Generate code**, check the preview, and download the PNG. Retain the white border when placing the image on labels or print layouts. Input, previews and PNG rendering stay in browser memory. In a shop with **Graphic design (M10)**, owners, managers and operators can open the tool after selecting an accessible branch.
 
+## Bangla tools
+
+Open `/tools/bangla` for three tools that work in the browser; nothing typed is sent to the server or saved. **Number in words** writes a number or a taka amount in Bangla and English words with lakh and crore (up to 13 digits; the amount form adds taka, poisha and "only"). **Bangla and English dates** converts both ways using the national calendar of Bangladesh in use since 2019: the year starts on 14 April, the first six months have 31 days, Falgun has 29 days (30 in a leap year) and the other months have 30. Printed calendars from before 2019 differ by a day in some months, and the page says so. Dates run from 1900 to 2100. **Type Bangla in Roman letters** turns text such as `ami bhalO achi` into আমি ভালো আছি by a simple scheme of our own, listed on the page, and not a copy of Avro or any other keyboard. Each result has a copy button, and a warning appears before leaving the page with text still in the box.
+
+In a shop with **Bangla language tools (M20)**, owners, managers and operators open the same page at `/app/tools/bangla` from the **Documents & PDF** menu group. The conversions are in `resources/js/bangla`, and `npm run test:js` runs their tests with Node's built-in test runner, including a check of every day from 1900 to 2100 in both directions.
+
+Built: FR-20-10 (number to words), FR-20-11 (date conversion) and FR-20-13 (phonetic typing). Not built: Bijoy and Unicode conversion and font mapping (20-01, 20-02, 20-12, which need a verified mapping source), spell check (20-03, which needs dictionary data), the optional AI and voice tools (20-04, 20-05, 20-06, 20-08, 20-09) and OCR (20-07). The Hijri calendar is left out.
+
 ## Receive files by QR
 
 After selecting an accessible branch with **QR file transfer (M11)**, an owner, manager or operator can open **Receive files by QR**. Create a link, share its QR or URL, and give the customer the six-digit PIN separately. The link is valid for 30 minutes. Reopen the studio page from the shop URL that the customer's phone can reach before generating the QR. The initial screen displays the link and PIN together once.
@@ -274,7 +282,7 @@ After a branch is chosen, **/app** shows today's sales, jobs waiting and money d
 
 `/bn` and `/en` hold the landing page, with pricing at `/bn/pricing` and `/en/pricing` and help at `/bn/help` and `/en/help`. `/` shows the landing page in the visitor's saved language and points search engines at the language address. The pages are server-rendered Blade views in `resources/views/site`, so crawlers get complete HTML, and the copy lives in `lang/bn/site.php` and `lang/en/site.php`. Every page has a title, description, canonical address, `hreflang` links and Open Graph tags. The landing and help pages add FAQ structured data built from the questions they show. Pricing lists active plans from the same catalogue shops subscribe from, and says so when none is published. `/sitemap.xml` lists each page with its twin and the six free tools, and `/robots.txt` keeps crawlers out of `/app`, `/admin`, `/login` and one-time `/receive/` links.
 
-Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the seven free tools that exist today; the other tools listed under M36 were not part of this work.
+Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the eight free tools that exist today; the other tools listed under M36 were not part of this work.
 
 ## Checks
 
@@ -284,7 +292,7 @@ Run the project checks locally from `softech_printing_erp` after setup.
 composer check
 ```
 
-This validates Composer, runs Pint and TypeScript checks, builds the frontend, and runs PHPUnit against in-memory SQLite. The suite includes a translation parity test: the Bangla and English language files and the frontend copy must have the same keys and placeholders, Bangla text must be Bangla, and every key used in PHP or Blade must exist in both languages. For MySQL-specific verification, use a disposable local MySQL 8.4 database. The integration tests rebuild their test schema.
+This validates Composer, runs Pint and TypeScript checks, runs the browser-side logic tests (`npm run test:js`), builds the frontend, and runs PHPUnit against in-memory SQLite. The suite includes a translation parity test: the Bangla and English language files and the frontend copy must have the same keys and placeholders, Bangla text must be Bangla, and every key used in PHP or Blade must exist in both languages. For MySQL-specific verification, use a disposable local MySQL 8.4 database. The integration tests rebuild their test schema.
 
 ## Deployment
 

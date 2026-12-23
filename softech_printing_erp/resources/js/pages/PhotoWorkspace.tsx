@@ -183,7 +183,7 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
             <Head title={title} />
             <header className="border-b border-slate-200 bg-white">
                 <nav className="mx-auto flex min-h-17 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-                    <Link href={shop ? links.dashboard : links.home} onBefore={leave} className={textLink}>{shop ? copy.workspace : copy.home}</Link>
+                    {shop ? <Link href={links.dashboard} onBefore={leave} className={textLink}>{copy.workspace}</Link> : <a href={links.home} className={textLink}>{copy.home}</a>}
                     <LanguageSwitch />
                 </nav>
             </header>

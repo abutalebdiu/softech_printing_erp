@@ -2,6 +2,7 @@
 
 use App\CatalogEntity;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\BanglaToolsController;
 use App\Http\Controllers\BankReconciliationController;
 use App\Http\Controllers\BranchManagementController;
 use App\Http\Controllers\CashShiftController;
@@ -76,6 +77,8 @@ Route::get('/tools/pdf', [PdfToolsController::class, 'freeTool'])
     ->middleware(EncryptHistory::class)->name('pdf.free');
 Route::get('/tools/qr-barcode', [CodeGeneratorController::class, 'freeTool'])
     ->middleware(EncryptHistory::class)->name('codes.free');
+Route::get('/tools/bangla', [BanglaToolsController::class, 'freeTool'])
+    ->middleware(EncryptHistory::class)->name('bangla.free');
 
 Route::prefix('receive/{token}')->where(['token' => '[A-Za-z0-9]{48}'])
     ->middleware(EncryptHistory::class)->name('transfer.public.')->group(function (): void {
@@ -113,6 +116,8 @@ Route::middleware('auth')->group(function (): void {
             ->middleware(EncryptHistory::class)->name('pdf.studio');
         Route::get('/app/tools/qr-barcode', [CodeGeneratorController::class, 'studio'])
             ->middleware(EncryptHistory::class)->name('codes.studio');
+        Route::get('/app/tools/bangla', [BanglaToolsController::class, 'studio'])
+            ->middleware(EncryptHistory::class)->name('bangla.studio');
         Route::prefix('app/customers')->where(['customer' => '[1-9][0-9]{0,17}'])
             ->middleware([EncryptHistory::class, EnsureCustomerAccess::class])->name('customers.')->group(function (): void {
                 Route::get('/', [CustomerProfileController::class, 'index'])->name('index');
