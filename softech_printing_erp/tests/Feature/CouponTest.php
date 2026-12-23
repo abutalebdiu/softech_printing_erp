@@ -91,7 +91,9 @@ class CouponTest extends TestCase
         $changed = DB::table('coupons')->find($coupon->id);
         $this->assertSame([$coupon->code, $coupon->discount_type, $coupon->value, $coupon->starts_at, null], [$changed->code, $changed->discount_type, $changed->value, $changed->starts_at, $changed->tenant_id]);
         $this->assertSame([3, 0, $end.' 23:59:59'], [$changed->max_uses, $changed->active, Carbon::parse($changed->ends_at, 'UTC')->setTimezone('Asia/Dhaka')->format('Y-m-d H:i:s')]);
-        $this->assertSame(['code', 'max_uses', 'ends_at', 'active'], array_keys(json_decode(DB::table('audit_logs')->where('event_code', 'coupon.updated')->value('changes'), true)));
+        $logged = array_keys(json_decode(DB::table('audit_logs')->where('event_code', 'coupon.updated')->value('changes'), true));
+        sort($logged);
+        $this->assertSame(['active', 'code', 'ends_at', 'max_uses'], $logged);
 
         $this->put($update, ['ends_on' => $end, 'max_uses' => '3', 'active' => false])->assertRedirect();
         $this->assertSame(1, DB::table('audit_logs')->where('event_code', 'coupon.updated')->count());
