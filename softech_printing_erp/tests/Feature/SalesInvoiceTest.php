@@ -470,6 +470,12 @@ class SalesInvoiceTest extends TestCase
 
     public function test_the_first_sales_migration_still_rolls_back_when_nothing_was_sold(): void
     {
+        // SQLite undoes DDL with the test transaction and ignores the foreign keys later migrations add. MySQL does neither,
+        // so there this would drop real tables out of order; the CI job's migrate:rollback covers it in the right order.
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Dropping tables is only safe to test on SQLite.');
+        }
+
         $this->firstSalesMigration()->down();
 
         foreach (['invoices', 'invoice_items', 'journal_entries', 'journal_lines', 'accounts'] as $table) {
