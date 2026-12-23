@@ -15,6 +15,7 @@ final class UsageLog
     /** Every metric that is written today, with the module that owns it. */
     public const METRICS = [
         'coupon_redeemed' => 'M01',
+        'voter_slip_printed' => 'M09',
     ];
 
     public static function record(int $tenantId, ?int $subscriptionId, string $metric, string $eventKey, string $units = '1', ?CarbonInterface $at = null): void

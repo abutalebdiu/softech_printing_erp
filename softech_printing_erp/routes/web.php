@@ -26,6 +26,7 @@ use App\Http\Controllers\PlatformPlanController;
 use App\Http\Controllers\PlatformShopController;
 use App\Http\Controllers\PlatformSupportController;
 use App\Http\Controllers\PlatformTwoFactorController;
+use App\Http\Controllers\PlatformVoterSlipController;
 use App\Http\Controllers\PrintCostController;
 use App\Http\Controllers\PrinterProfileController;
 use App\Http\Controllers\PublicSiteController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TemplateLibraryController;
 use App\Http\Controllers\TransferUploadController;
+use App\Http\Controllers\VoterSlipController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureCatalogAccess;
@@ -55,6 +57,7 @@ use App\Http\Middleware\EnsurePrintCostAccess;
 use App\Http\Middleware\EnsurePrinterAccess;
 use App\Http\Middleware\EnsureSalesInvoiceAccess;
 use App\Http\Middleware\EnsureTemplateAccess;
+use App\Http\Middleware\EnsureVoterSlipAccess;
 use App\ShopLifecycle;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware\EncryptHistory;
@@ -169,6 +172,12 @@ Route::middleware('auth')->group(function (): void {
                 Route::post('/quotes', [PrintCostController::class, 'store'])->name('quotes.store');
                 Route::get('/prices', [PrintCostController::class, 'rates'])->name('rates');
                 Route::put('/prices', [PrintCostController::class, 'saveRates'])->name('rates.save');
+            });
+        Route::prefix('app/voter-slips')->name('voter-slips.')
+            ->middleware([EncryptHistory::class, EnsureVoterSlipAccess::class])->group(function (): void {
+                Route::get('/', [VoterSlipController::class, 'show'])->name('show');
+                Route::post('/printed', [VoterSlipController::class, 'printed'])->middleware('throttle:30,1,voter-slip-printed:')->name('printed');
+                Route::post('/dataset', [VoterSlipController::class, 'dataset'])->middleware('throttle:20,1,voter-slip-dataset:')->name('dataset');
             });
         Route::prefix('app/templates')->name('templates.')->where(['template' => '[1-9][0-9]{0,17}'])
             ->middleware([EncryptHistory::class, EnsureTemplateAccess::class])->group(function (): void {
@@ -325,6 +334,9 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/shops', [PlatformShopController::class, 'index'])->name('shops.index');
                 Route::get('/shops/{shop}', [PlatformShopController::class, 'show'])->name('shops.show');
                 Route::post('/shops/{shop}/verify', [PlatformShopController::class, 'verify'])->name('shops.verify');
+                Route::get('/shops/{shop}/voter-slips', [PlatformVoterSlipController::class, 'show'])->name('voter-slips.show');
+                Route::post('/shops/{shop}/voter-slips', [PlatformVoterSlipController::class, 'record'])->name('voter-slips.record');
+                Route::post('/shops/{shop}/voter-slips/revoke', [PlatformVoterSlipController::class, 'revoke'])->name('voter-slips.revoke');
                 Route::post('/shops/{shop}/state/{action}', [PlatformShopController::class, 'state'])
                     ->whereIn('action', array_keys(ShopLifecycle::ACTIONS))->name('shops.state');
 

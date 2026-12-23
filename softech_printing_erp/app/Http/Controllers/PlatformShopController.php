@@ -84,6 +84,7 @@ class PlatformShopController extends Controller
                 'branch_en' => $details->branch_en,
                 'registrant_email' => $registrantEmail,
                 'verifyUrl' => route('admin.shops.verify', $shop),
+                'voterSlipUrl' => route('admin.voter-slips.show', $shop),
                 'insider' => $insider,
                 'actions' => $insider ? [] : array_map(fn (string $action): array => [
                     'name' => $action,

@@ -10,6 +10,7 @@ use App\ShopExpenses;
 use App\ShopSettings;
 use App\SubscriptionAccess;
 use App\TenantRoles;
+use App\VoterSlips;
 use App\WorkspaceAccess;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,7 @@ class WorkspaceController extends Controller
         $documentRole = $workspace !== null
             && ($hasPhoto || $hasIdCopy || $hasSignatureResize || $hasScanner || $hasPdfTools || $hasCodeGenerator || $hasBanglaTools || $hasCvBuilder || $hasFileTransfer || $hasCustomers || $hasPrinters || $hasTemplates)
             && TenantRoles::canUseDocumentTools($request->user(), $workspace->tenant_id);
+        $voterSlipAccess = $workspace !== null && VoterSlips::authorization($workspace->tenant_id) !== null && VoterSlips::canUse($request->user(), $workspace->tenant_id);
         $canWorkOnJobs = $hasCustomers && $documentRole;
         $invitations = DB::table('memberships')->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
             ->leftJoin('branches', function (JoinClause $join): void {
@@ -104,6 +106,7 @@ class WorkspaceController extends Controller
             'codeGeneratorUrl' => $hasCodeGenerator && $documentRole ? route('codes.studio') : null,
             'banglaToolsUrl' => $hasBanglaTools && $documentRole ? route('bangla.studio') : null,
             'cvBuilderUrl' => $hasCvBuilder && $documentRole ? route('cv.studio') : null,
+            'voterSlipUrl' => $voterSlipAccess ? route('voter-slips.show') : null,
             'fileTransferUrl' => $hasFileTransfer && $documentRole ? route('transfer.studio') : null,
             'customersUrl' => $hasCustomers && $documentRole ? route('customers.index') : null,
             'jobsUrl' => $canWorkOnJobs ? route('jobs.index') : null,

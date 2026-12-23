@@ -1,0 +1,340 @@
+/**
+ * M09 voter slip: the list, its checks and the lookup. Everything here runs in the browser of one computer. The
+ * list is never sent anywhere. Only these five fields are ever kept, because they are all a slip shows.
+ */
+export type Voter = { serial: string; name: string; voterNo: string; centre: string; area: string };
+export type Field = keyof Voter;
+export const FIELDS: Field[] = ['serial', 'name', 'voterNo', 'centre', 'area'];
+/** Fields a row cannot be kept without. */
+export const REQUIRED: Field[] = ['name', 'voterNo', 'centre'];
+
+export const LIMITS = {
+    serial: 10, name: 120, centre: 150, area: 120,
+    voterNo: { min: 4, max: 20 },
+    rows: 50_000, batch: 500, results: 10, shown: 50,
+    /** Letters needed before a name search answers, and digits before a number search answers. */
+    nameChars: 3, numberDigits: 6,
+    passphrase: 10, file: 25 * 1024 * 1024,
+};
+
+const BENGALI_ZERO = 0x09e6;
+
+export function toLatinDigits(text: string): string {
+    return text.replace(/[\u09e6-\u09ef]/g, (digit) => String(digit.charCodeAt(0) - BENGALI_ZERO));
+}
+
+export function toBanglaDigits(text: string): string {
+    return text.replace(/[0-9]/g, (digit) => String.fromCharCode(BENGALI_ZERO + Number(digit)));
+}
+
+/** Composed form, no control characters or hidden marks, one space between words. Joiners stay: Bangla needs them. */
+export function cleanText(text: string): string {
+    return text.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028\u2029\ufeff]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function parseDelimited(text: string): string[][] {
+    const source = text.replace(/^\ufeff/, '');
+    const firstLine = source.split(/\r\n|\n|\r/, 1)[0] ?? '';
+    const delimiter = [',', '\t', ';', '|'].map((mark) => ({ mark, count: firstLine.split(mark).length - 1 })).sort((a, b) => b.count - a.count)[0];
+    const separator = delimiter.count > 0 ? delimiter.mark : ',';
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let cell = '';
+    let quoted = false;
+
+    const endCell = () => {
+        row.push(cell);
+        cell = '';
+    };
+    const endRow = () => {
+        endCell();
+        if (row.some((value) => value.trim() !== '')) rows.push(row);
+        row = [];
+    };
+
+    for (let at = 0; at < source.length; at++) {
+        const char = source[at];
+        if (quoted) {
+            if (char === '"' && source[at + 1] === '"') {
+                cell += '"';
+                at++;
+            } else if (char === '"') {
+                quoted = false;
+            } else {
+                cell += char;
+            }
+        } else if (char === '"' && cell === '') {
+            quoted = true;
+        } else if (char === separator) {
+            endCell();
+        } else if (char === '\n' || char === '\r') {
+            if (char === '\r' && source[at + 1] === '\n') at++;
+            endRow();
+        } else {
+            cell += char;
+        }
+    }
+    if (cell !== '' || row.length > 0) endRow();
+
+    return rows;
+}
+
+const aliases: Record<Field, string[]> = {
+    serial: ['serial', 'serialno', 'serialnumber', 'sl', 'slno', 'srl', 'ক্রমিক', 'ক্রমিকনং', 'ক্রমিকনম্বর', 'ক্রমিকনাম্বার', 'ক্রম'],
+    name: ['name', 'votername', 'fullname', 'নাম', 'ভোটারেরনাম'],
+    voterNo: ['voterno', 'voternumber', 'voterid', 'votersno', 'ভোটারনং', 'ভোটারনম্বর', 'ভোটারনাম্বার', 'ভোটারআইডি'],
+    centre: ['centre', 'center', 'pollingcentre', 'pollingcenter', 'votecentre', 'votecenter', 'ভোটকেন্দ্র', 'কেন্দ্র', 'কেন্দ্রেরনাম'],
+    area: ['area', 'ward', 'union', 'এলাকা', 'ওয়ার্ড', 'ইউনিয়ন'],
+};
+
+function headerKey(text: string): string {
+    return cleanText(text).toLowerCase().replace(/[\s_\-.:()/]+/g, '');
+}
+
+export type Mapping = Partial<Record<Field, number>>;
+
+/** Which column holds which field, judged only from the heading words. A person confirms or changes every choice. */
+export function guessColumns(header: string[]): Mapping {
+    const mapping: Mapping = {};
+    const used = new Set<number>();
+    for (const field of FIELDS) {
+        const column = header.findIndex((text, index) => !used.has(index) && aliases[field].includes(headerKey(text)));
+        if (column >= 0) {
+            mapping[field] = column;
+            used.add(column);
+        }
+    }
+
+    return mapping;
+}
+
+export type Table = { header: string[] | null; rows: string[][]; mapping: Mapping; columns: number };
+
+/** Reads a file's text. A first line that names the name and voter number columns is a heading; otherwise there is none. */
+export function readTable(text: string): Table {
+    const all = parseDelimited(text);
+    const guess = all.length > 0 ? guessColumns(all[0]) : {};
+    const hasHeader = guess.name !== undefined && guess.voterNo !== undefined;
+
+    return {
+        header: hasHeader ? all[0] : null,
+        rows: hasHeader ? all.slice(1) : all,
+        mapping: hasHeader ? guess : {},
+        columns: all.reduce((most, row) => Math.max(most, row.length), 0),
+    };
+}
+
+export type IssueCode = 'missingName' | 'missingNumber' | 'badNumber' | 'badSerial' | 'missingCentre' | 'tooLong' | 'duplicateNumber';
+export type Issue = { line: number; code: IssueCode };
+export type Checked = {
+    voters: Voter[];
+    rowsRead: number;
+    issues: Issue[];
+    counts: Record<IssueCode, number>;
+    tooMany: boolean;
+};
+
+const emptyCounts = (): Record<IssueCode, number> => ({
+    missingName: 0, missingNumber: 0, badNumber: 0, badSerial: 0, missingCentre: 0, tooLong: 0, duplicateNumber: 0,
+});
+
+/**
+ * Checks every row against the five-field layout and keeps the good ones (FR-09-06). A voter number seen twice is
+ * kept once, the first time (FR-09-07). Rows that fail are left out and counted: nothing is guessed or repaired.
+ * `firstLine` is the line number in the file of the first row given, so a message can point at the right line.
+ */
+export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1): Checked {
+    const result: Checked = { voters: [], rowsRead: rows.length, issues: [], counts: emptyCounts(), tooMany: rows.length > LIMITS.rows };
+    if (result.tooMany) return result;
+
+    const seen = new Set<string>();
+    const fail = (line: number, code: IssueCode) => {
+        result.counts[code]++;
+        if (result.issues.length < LIMITS.shown) result.issues.push({ line, code });
+    };
+    const cell = (row: string[], field: Field) => {
+        const column = mapping[field];
+
+        return column === undefined ? '' : cleanText(row[column] ?? '');
+    };
+
+    rows.forEach((row, index) => {
+        const line = firstLine + index;
+        const name = cell(row, 'name');
+        const voterNo = toLatinDigits(cell(row, 'voterNo')).replace(/\s/g, '');
+        const serial = toLatinDigits(cell(row, 'serial')).replace(/\s/g, '');
+        const centre = cell(row, 'centre');
+        const area = cell(row, 'area');
+
+        if (name === '') return fail(line, 'missingName');
+        if (voterNo === '') return fail(line, 'missingNumber');
+        if (!new RegExp('^[0-9]{' + LIMITS.voterNo.min + ',' + LIMITS.voterNo.max + '}$').test(voterNo)) return fail(line, 'badNumber');
+        if (serial !== '' && !/^[0-9]+$/.test(serial)) return fail(line, 'badSerial');
+        if (centre === '') return fail(line, 'missingCentre');
+        if (name.length > LIMITS.name || centre.length > LIMITS.centre || area.length > LIMITS.area || serial.length > LIMITS.serial) return fail(line, 'tooLong');
+        if (seen.has(voterNo)) return fail(line, 'duplicateNumber');
+
+        seen.add(voterNo);
+        result.voters.push({ serial, name, voterNo, centre, area });
+    });
+
+    return result;
+}
+
+export type Place = { centre: string; area: string; count: number };
+
+/** The polling centres in the list, with their areas and how many voters each has (FR-09-03, 09-04). */
+export function centres(voters: Voter[]): Place[] {
+    const places = new Map<string, Place>();
+    for (const voter of voters) {
+        const key = voter.area + '\u0000' + voter.centre;
+        const place = places.get(key);
+        if (place) place.count++;
+        else places.set(key, { centre: voter.centre, area: voter.area, count: 1 });
+    }
+
+    return [...places.values()].sort((a, b) => a.area.localeCompare(b.area) || a.centre.localeCompare(b.centre));
+}
+
+export type Lookup =
+    | { kind: 'idle' }
+    | { kind: 'short' }
+    | { kind: 'needCentre' }
+    | { kind: 'found'; voters: Voter[]; more: boolean };
+
+/**
+ * One voter at a time (FR-09-08). A name needs three letters and a voter number six digits, and a shorter number is a
+ * serial number inside one chosen centre. At most ten answers come back; when there are more, the person is asked to
+ * be more exact and the rest is not shown. There is no way to list or export the whole list.
+ */
+export function lookup(voters: Voter[], query: string, centre: string | null): Lookup {
+    const text = cleanText(query);
+    if (text === '') return { kind: 'idle' };
+
+    const digits = toLatinDigits(text).replace(/\s/g, '');
+    const inCentre = (voter: Voter) => centre === null || voter.centre === centre;
+    let matches: (voter: Voter) => boolean;
+
+    if (/^[0-9]+$/.test(digits)) {
+        if (digits.length >= LIMITS.numberDigits) {
+            matches = (voter) => voter.voterNo.startsWith(digits) && inCentre(voter);
+        } else if (centre === null) {
+            return { kind: 'needCentre' };
+        } else {
+            matches = (voter) => voter.serial === digits && voter.centre === centre;
+        }
+    } else {
+        const letters = text.toLowerCase();
+        if ([...letters].length < LIMITS.nameChars) return { kind: 'short' };
+        matches = (voter) => voter.name.toLowerCase().includes(letters) && inCentre(voter);
+    }
+
+    const found: Voter[] = [];
+    let more = false;
+    for (const voter of voters) {
+        if (!matches(voter)) continue;
+        if (found.length === LIMITS.results) {
+            more = true;
+            break;
+        }
+        found.push(voter);
+    }
+
+    return { kind: 'found', voters: found, more };
+}
+
+/** A print batch holds each voter once and at most 500 slips. */
+export function addToBatch(batch: Voter[], voter: Voter): Voter[] {
+    if (batch.length >= LIMITS.batch || batch.some((entry) => entry.voterNo === voter.voterNo)) return batch;
+
+    return [...batch, voter];
+}
+
+/** How many days from `today` (both yyyy-mm-dd) until `day`; negative when it has passed. */
+export function daysUntil(day: string, today: string): number {
+    return Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86_400_000);
+}
+
+export function addDays(day: string, days: number): string {
+    return new Date(Date.parse(day + 'T00:00:00Z') + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The last day a list may be kept: the sooner of the days the reviewer allowed and the end of the authorization. */
+export function latestExpiry(today: string, validTo: string, retentionDays: number): string {
+    const byDays = addDays(today, retentionDays);
+
+    return byDays < validTo ? byDays : validTo;
+}
+
+/** Invented people for tests and the sample file. None of these is a real person or a real voter number. */
+export function sampleVoters(count: number): Voter[] {
+    const centres = [
+        { centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
+        { centre: 'নমুনা কেন্দ্র খ', area: 'নমুনা ওয়ার্ড ২' },
+    ];
+
+    return Array.from({ length: count }, (_, index) => {
+        const place = centres[index % centres.length];
+
+        return {
+            serial: String(Math.floor(index / centres.length) + 1),
+            name: 'নমুনা ভোটার ' + toBanglaDigits(String(index + 1).padStart(3, '0')),
+            voterNo: '99999' + String(index + 1).padStart(5, '0'),
+            centre: place.centre,
+            area: place.area,
+        };
+    });
+}
+
+export function sampleCsv(): string {
+    return ['serial,name,voter_no,centre,area', ...sampleVoters(6).map((voter) => [voter.serial, voter.name, voter.voterNo, voter.centre, voter.area].join(','))].join('\r\n') + '\r\n';
+}
+
+export type SlipLang = 'bn' | 'en';
+
+/** What a slip may say. A plain information slip: no symbol, candidate, party, photograph or appeal for a vote. */
+export const slipWords = {
+    bn: {
+        heading: 'ভোটার স্লিপ', serial: 'ক্রমিক নং', name: 'নাম', voterNo: 'ভোটার নম্বর', centre: 'ভোট কেন্দ্র', area: 'এলাকা', date: 'তারিখ',
+        note: 'এই স্লিপ শুধু তথ্যের জন্য। এটি ভোটের কার্ড নয়।',
+    },
+    en: {
+        heading: 'Voter slip', serial: 'Serial no.', name: 'Name', voterNo: 'Voter number', centre: 'Polling centre', area: 'Area', date: 'Date',
+        note: 'This slip is for information only. It is not a voter card.',
+    },
+} as const;
+
+export type SlipContent = { heading: string; subheading: string; rows: { label: string; value: string }[]; note: string };
+
+/** The words printed on one slip, in order. A blank serial, area or date leaves out that line. */
+export function slipContent(voter: Voter, lang: SlipLang, election: string, date: string): SlipContent {
+    const words = slipWords[lang];
+    const digits = (text: string) => (lang === 'bn' ? toBanglaDigits(text) : text);
+    const rows = [
+        { label: words.serial, value: digits(voter.serial) },
+        { label: words.name, value: voter.name },
+        { label: words.voterNo, value: digits(voter.voterNo) },
+        { label: words.centre, value: voter.centre },
+        { label: words.area, value: voter.area },
+        { label: words.date, value: digits(date) },
+    ].filter((row) => row.value !== '');
+
+    return { heading: words.heading, subheading: election, rows, note: words.note };
+}
+
+/** The size of one slip and where each of the eight on an A4 sheet goes, in millimetres from the top left. */
+export const SLIP = { width: 90, height: 60 };
+export const SHEET = { width: 210, height: 297, columns: 2, rows: 4, gap: 10 };
+export const PER_SHEET = SHEET.columns * SHEET.rows;
+
+export function slotOf(index: number): { x: number; y: number; width: number; height: number } {
+    const at = index % PER_SHEET;
+    const left = (SHEET.width - (SHEET.columns * SLIP.width + (SHEET.columns - 1) * SHEET.gap)) / 2;
+    const top = (SHEET.height - (SHEET.rows * SLIP.height + (SHEET.rows - 1) * SHEET.gap)) / 2;
+
+    return {
+        x: left + (at % SHEET.columns) * (SLIP.width + SHEET.gap),
+        y: top + Math.floor(at / SHEET.columns) * (SLIP.height + SHEET.gap),
+        ...SLIP,
+    };
+}

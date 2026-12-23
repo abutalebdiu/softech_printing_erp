@@ -16,6 +16,7 @@ type Review = Shop & {
     branch_en: string | null;
     registrant_email: string | null;
     verifyUrl: string;
+    voterSlipUrl: string;
     insider: boolean;
     actions: Action[];
     history: { event: ShopEvent; reason: string | null; actor: string | null; at: string }[];
@@ -28,7 +29,7 @@ const copy = {
         empty: 'এই তালিকায় কোনো দোকান নেই।', type: 'দোকানের ধরন', link: 'লিংকের নাম', branch: 'প্রথম শাখা', email: 'আবেদনকারীর ইমেইল',
         confirmed: 'দোকানের তথ্য আমি যাচাই করেছি।', submit: 'যাচাই সম্পন্ন করুন', back: 'দোকানের তালিকা', other: 'অন্যান্য',
         manage: 'দোকান চালু বা বন্ধ করুন', reason: 'কারণ লিখুন', reasonHelp: 'কারণটি শুধু প্ল্যাটফর্ম পরিচালকরা দেখবেন।',
-        insider: 'আপনি এই দোকানের সদস্য, তাই এর অবস্থা বদলাতে পারবেন না।', history: 'আগের পরিবর্তন',
+        insider: 'আপনি এই দোকানের সদস্য, তাই এর অবস্থা বদলাতে পারবেন না।', history: 'আগের পরিবর্তন', voterSlip: 'ভোটার স্লিপের অনুমোদন',
         actions: { suspend: 'সাময়িক বন্ধ করুন', reactivate: 'আবার চালু করুন', archive: 'স্থায়ীভাবে বন্ধ করুন' },
         confirm: {
             suspend: 'দোকানটি সাময়িক বন্ধ করবেন? মালিক ও কর্মীরা দোকানে ঢুকতে পারবেন না।',
@@ -42,7 +43,7 @@ const copy = {
         empty: 'There are no shops in this list.', type: 'Business type', link: 'Shop link name', branch: 'First branch', email: 'Registrant email',
         confirmed: 'I have reviewed the shop details.', submit: 'Verify shop', back: 'Shop list', other: 'Other',
         manage: 'Open or close the shop', reason: 'Reason', reasonHelp: 'Only platform administrators can see the reason.',
-        insider: 'You are a member of this shop, so you cannot change its status.', history: 'Past changes',
+        insider: 'You are a member of this shop, so you cannot change its status.', history: 'Past changes', voterSlip: 'Voter slip authorization',
         actions: { suspend: 'Suspend shop', reactivate: 'Reactivate shop', archive: 'Archive shop' },
         confirm: {
             suspend: 'Suspend this shop? Its owner and staff will lose access.',
@@ -192,6 +193,7 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
                     </ol>
                 </section>
             )}
+            {shop.status === 'active' && <div className="mt-3"><Link href={shop.voterSlipUrl} className={textLink}>{labels.voterSlip}</Link></div>}
             <Link href={links.platformShops} data={{ status: shop.status }} className={`${textLink} mt-3`}>{labels.back}</Link>
         </PlatformLayout>
     );

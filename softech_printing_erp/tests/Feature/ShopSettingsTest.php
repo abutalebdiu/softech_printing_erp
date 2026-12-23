@@ -241,7 +241,8 @@ class ShopSettingsTest extends TestCase
 
             return count(DB::getQueryLog());
         };
-        $this->assertLessThanOrEqual(8, $count(route('dashboard')));
+        // One of these nine is the voter slip authorization lookup (M09), which decides whether the menu shows that page.
+        $this->assertLessThanOrEqual(9, $count(route('dashboard')));
         $this->assertLessThanOrEqual(6, $count(route('manage.settings.edit', 'count-shop')));
         DB::table('service_categories')->insert([
             'tenant_id' => DB::table('tenants')->where('slug', 'count-shop')->value('id'), 'code' => 'extra', 'name_bn' => 'অতিরিক্ত', 'sort_order' => 1,
