@@ -7,6 +7,7 @@ import { LocalImageError, type LocalImageErrorCode } from '../photo/localImage';
 import { signatureCopy } from '../signature/copy';
 import { cropBetween, encodeSignature, fullCrop, inkCrop, integerIn, loadSignature, pointOn, releaseSignature, renderSignature,
     signatureSizes, type Crop, type OutputSettings, type SignatureFormat } from '../signature/raster';
+import { Notice } from '../layouts/ui';
 
 type Options = {
     preset: keyof typeof signatureSizes | 'custom'; width: string; height: string;
@@ -218,7 +219,7 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                             {(source || loading) && <button type="button" onClick={clear} className={secondaryButton}>{copy.clear}</button>}
                         </div>
                         {loading && <p role="status" className="font-medium text-blue-800">{copy.opening}</p>}
-                        {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{copy[error]}</p>}
+                        {error && <Notice tone="error">{copy[error]}</Notice>}
                         {!source ? <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-700">{copy.empty}</p> : (
                             <>
                                 <div className="rounded-xl border border-slate-200 bg-slate-100 p-4">
@@ -327,7 +328,7 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                                     <p id="signature-metrics" className="text-sm font-medium text-slate-800">
                                         {formatDimensions(ready.job.settings.width, ready.job.settings.height)} · {numbers.format(ready.blob.size / 1000)} KB · {numbers.format(ready.blob.size)} {copy.bytes}
                                     </p>
-                                    {!ready.fits && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{copy.overLimit}</p>}
+                                    {!ready.fits && <Notice tone="error" className="text-sm">{copy.overLimit}</Notice>}
                                     {(ready.lowInk || ready.enlarged || (ready.quality !== null && ready.quality < 55)) && <ul className="space-y-1 text-sm text-slate-700">
                                         {ready.enlarged && <li>{copy.enlarged}</li>}
                                         {ready.lowInk && <li>{copy.faint}</li>}

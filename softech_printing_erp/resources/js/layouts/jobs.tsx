@@ -2,8 +2,10 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from './AccountLayout';
 import ShopManagementLayout, { type Names } from './ShopManagementLayout';
+import type { BadgeTone } from './ui';
 
 export type JobStatus = 'received' | 'processing' | 'ready' | 'delivered' | 'cancelled';
+export const jobStatusTone: Record<JobStatus, BadgeTone> = { received: 'neutral', processing: 'info', ready: 'success', delivered: 'muted', cancelled: 'danger' };
 export type Priority = 'normal' | 'urgent';
 export type JobShop = Names & { branch_bn: string; branch_en: string | null };
 export type Assignee = { id: number; name: string; eligible: boolean };

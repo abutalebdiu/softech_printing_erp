@@ -4,6 +4,7 @@ import AccountLayout, { primaryButton, textLink, useDraftConfirmation, type Shar
 import { billingAmount, billingCopy, billingDate, billingInput, TermPeriod, type Payment, type PaymentState, type TermDates } from '../layouts/BillingDetails';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
+import { Notice } from '../layouts/ui';
 
 type Props = {
     shop: { name_bn: string; name_en: string | null };
@@ -40,7 +41,7 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
     return (
         <AccountLayout title={copy.title}>
             <p className="mb-4 font-medium text-slate-800">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>
-            {status && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-900">{status}</p>}
+            {status && <Notice tone="success" spaced>{status}</Notice>}
             {pending && <p className="mb-4 rounded-lg bg-blue-50 p-3 text-blue-950">{copy.pendingNote}</p>}
             {scheduled && <section className="mb-5 rounded-lg border border-slate-200 p-4">
                 <p className="mb-2 font-semibold text-blue-950">{copy.next}</p>

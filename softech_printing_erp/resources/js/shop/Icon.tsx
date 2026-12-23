@@ -1,0 +1,30 @@
+const circle = (x: number, y: number) => `M${x + 2} ${y}a2 2 0 1 1-4 0 2 2 0 0 1 4 0z`;
+
+const paths = {
+    home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    idCard: `M3 6h18v12H3zM6 16c.6-2.2 5.4-2.2 6 0M14 10h4M14 14h4${circle(9, 11)}`,
+    pen: 'M4 20h16M5 16l9-9 3 3-9 9H5z',
+    file: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+    clipboard: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M12 11v6M9 14h6',
+    receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+    users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.5 3-5 6-5s6 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M17 15c2.5 0 4 1.3 4 4',
+    wallet: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-3v3M16 14h3',
+    chart: 'M4 20h16M7 20v-8M12 20V6M17 20v-5',
+    sliders: `M4 6h5M13 6h7M4 12h9M17 12h3M4 18h3M11 18h9${circle(11, 6)}${circle(15, 12)}${circle(9, 18)}`,
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+    menu: 'M4 6h16M4 12h16M4 18h16',
+    close: 'M6 6l12 12M18 6L6 18',
+    chevron: 'M6 9l6 6 6-6',
+    logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+} as const;
+
+export type IconName = keyof typeof paths;
+
+export default function Icon({ name, className = 'size-5' }: { name: IconName; className?: string }) {
+    return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={className}>
+            <path d={paths[name]} />
+        </svg>
+    );
+}

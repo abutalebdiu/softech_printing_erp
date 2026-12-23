@@ -9,6 +9,7 @@ import { scannerCopy } from '../scanner/copy';
 import { pageLimit, useScanPages } from '../scanner/pages';
 import { disposeScan, renderScan } from '../scanner/raster';
 import ScanPreview, { scanButton, scanInput } from '../scanner/ScanPreview';
+import { Notice } from '../layouts/ui';
 
 export default function DocumentScanner({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
     const { locale, links } = usePage<SharedProps>().props;
@@ -133,8 +134,8 @@ export default function DocumentScanner({ shop }: { shop: { name_bn: string; nam
                     {!pages.length && !loading && !camera.open && <p className="text-slate-700">{copy.empty}</p>}
                     {pages.length >= pageLimit && !scans.error && <p className="text-sm text-slate-700">{copy.pageLimit}</p>}
                     {loading && <p role="status" className="font-medium text-blue-800">{copy.opening}</p>}
-                    {scans.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{copy[scans.error]}</p>}
-                    {camera.failed && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{copy.cameraError}</p>}
+                    {scans.error && <Notice tone="error">{copy[scans.error]}</Notice>}
+                    {camera.failed && <Notice tone="error">{copy.cameraError}</Notice>}
                 </section>
                 {page && <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(10.5rem,0.6fr)_minmax(0,2.15fr)]">
                     <aside className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="scan-pages-title">

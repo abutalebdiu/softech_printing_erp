@@ -191,7 +191,7 @@ final class InvoicePayments
             ->selectRaw('COALESCE(SUM('.self::minorUnits('refunds.amount').'), 0)');
     }
 
-    private static function minorUnits(string $column): string
+    public static function minorUnits(string $column): string
     {
         // Both database drivers store these amounts with two decimal places. Sum integers to keep SQLite exact.
         return "CAST(REPLACE($column, '.', '') AS DECIMAL(18, 0))";

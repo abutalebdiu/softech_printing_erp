@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AccountLayout, { textLink, type SharedProps } from './AccountLayout';
+import { Notice } from './ui';
 
 export type Names = { name_bn: string; name_en: string | null };
 export type StaffRole = 'manager' | 'operator' | 'cashier' | 'accountant';
@@ -74,8 +75,8 @@ export default function ShopManagementLayout({ title, shop, wide, children, erro
     return (
         <AccountLayout title={title} wide={wide}>
             <p className="mb-4 text-sm font-medium text-slate-700">{shopName(shop, locale)}</p>
-            {status && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-900">{status}</p>}
-            {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
+            {status && <Notice tone="success" spaced>{status}</Notice>}
+            {error && <Notice tone="error" spaced>{error}</Notice>}
             {children}
         </AccountLayout>
     );

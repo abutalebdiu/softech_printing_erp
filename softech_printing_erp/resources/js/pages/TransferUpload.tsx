@@ -3,6 +3,7 @@ import { useRef, type FormEvent } from 'react';
 import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { type TransferShop } from '../layouts/TransferLayout';
+import { Notice } from '../layouts/ui';
 
 type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; received: boolean; available: boolean };
 
@@ -35,9 +36,9 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, receiv
     return (
         <TransferLayout shop={shop} languageAction={action ?? undefined}>
             {received && <p role="status" className="rounded-lg bg-green-50 p-3 font-medium text-green-900">{copy.success}</p>}
-            {!action ? <p role="status" className="rounded-lg bg-slate-100 p-3">{copy.unavailable}</p>
-                : !remaining ? <p role="status" className="rounded-lg bg-slate-100 p-3">{copy.full}</p>
-                : !available ? <p role="status" className="rounded-lg bg-slate-100 p-3">{copy.scanUnavailable}</p>
+            {!action ? <Notice tone="neutral">{copy.unavailable}</Notice>
+                : !remaining ? <Notice tone="neutral">{copy.full}</Notice>
+                : !available ? <Notice tone="neutral">{copy.scanUnavailable}</Notice>
                 : <form onSubmit={send} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                     <p className="text-slate-700">{copy.privacy}</p>
                     <div className="space-y-1">

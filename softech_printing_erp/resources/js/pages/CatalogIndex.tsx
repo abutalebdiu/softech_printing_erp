@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import CatalogLayout, { catalogCopy, control, localizedName, type Entity, type Entry, type Names } from '../layouts/CatalogLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { Notice } from '../layouts/ui';
 
 type CatalogRow = Entry & { category: Names | null; editUrl: string; archiveUrl: string; restoreUrl: string };
 type State = 'current' | 'active' | 'inactive' | 'archived';
@@ -38,8 +39,8 @@ export default function CatalogIndex({ entity, shop, entries, filters, categoryU
                 </nav>
                 <Link href={createUrl} className={'inline-flex items-center ' + primaryButton}>{isCategory ? labels.categoryCreate : labels.serviceCreate}</Link>
             </div>
-            {status && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-900">{status}</p>}
-            {errors.entry && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-800">{errors.entry}</p>}
+            {status && <Notice tone="success" spaced>{status}</Notice>}
+            {errors.entry && <Notice tone="error" spaced>{errors.entry}</Notice>}
             <form onSubmit={search} className="mb-4 flex flex-wrap items-end gap-3">
                 <label className="min-w-48 flex-1 font-medium" htmlFor="catalog-search">
                     {labels.searchLabel}

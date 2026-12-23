@@ -1,0 +1,46 @@
+export const shopCopy = {
+    bn: {
+        brand: 'ডিজিটাল স্টুডিও', menu: 'মেনু', closeMenu: 'মেনু বন্ধ করুন', skip: 'মূল অংশে যান', nav: 'দোকানের মেনু', signOut: 'লগআউট',
+        title: 'দোকানের কাজের পাতা', today: 'আজকের হিসাব', salesToday: 'আজকের বিক্রি', waitingJobs: 'অপেক্ষমাণ কাজ', due: 'বাকি টাকা',
+        quick: 'দ্রুত কাজ', recent: 'সাম্প্রতিক কাজ', recentEmpty: 'এখনো কোনো কাজ নেই। নতুন কাজ শুরু করুন।', startJob: 'নতুন কাজ শুরু করুন',
+        openJob: 'খুলুন', allJobs: 'সব কাজ দেখুন', walkIn: 'সরাসরি গ্রাহক', moreServices: 'আরও {count}টি সার্ভিস', urgent: 'জরুরি',
+        chooseBranch: 'শাখা বাছুন', selectPlaceholder: 'একটি শাখা বাছুন', selectBranch: 'শাখা নির্বাচন করুন', changeBranch: 'শাখা বদলান',
+        noBranch: 'আপনার অ্যাকাউন্টে এখনো কোনো শাখা যুক্ত করা হয়নি।', pickBranchFirst: 'কাজ শুরু করতে একটি শাখা বাছুন।',
+        blocked: 'এই দোকানে এখন কাজ করা যাবে না। প্ল্যাটফর্ম কর্তৃপক্ষের সাথে যোগাযোগ করুন।',
+        sections: {
+            home: 'প্রথম পাতা', photo: 'ছবি ও সই', documents: 'কাগজ ও PDF', jobs: 'কাজ ও প্রিন্ট', customers: 'গ্রাহক',
+            money: 'টাকা-পয়সা', reports: 'রিপোর্ট', settings: 'দোকানের সেটিং', platform: 'প্ল্যাটফর্ম',
+        },
+        items: {
+            today: 'আজকের কাজ', photoStudio: 'পাসপোর্ট ছবি', signatureResize: 'সই ছোট করুন', idCopy: 'আইডি কপি', scanner: 'ডকুমেন্ট স্ক্যান',
+            pdfTools: 'PDF টুলস', codes: 'QR ও বারকোড', newJob: 'নতুন কাজ', jobs: 'কাজের তালিকা', fileTransfer: 'QR দিয়ে ফাইল নিন',
+            printers: 'প্রিন্টার প্রোফাইল', customers: 'গ্রাহক', counter: 'বিল করুন', invoices: 'বিল', expenses: 'দোকানের খরচ',
+            cashbook: 'ক্যাশবুক', cashShifts: 'ক্যাশ শিফট', bankReconciliation: 'ব্যাংক হিসাব মেলান', inventory: 'স্টক',
+            incomeExpense: 'আয়-ব্যয়ের রিপোর্ট', management: 'শাখা ও কর্মী', catalog: 'সার্ভিস ও দাম', subscription: 'দোকানের প্ল্যান',
+            newShop: 'দোকান নিবন্ধন', platformHome: 'প্ল্যাটফর্ম ড্যাশবোর্ড', platformShops: 'দোকান যাচাই', platformPlans: 'প্ল্যান পরিচালনা',
+            platformBilling: 'পেমেন্ট যাচাই',
+        },
+    },
+    en: {
+        brand: 'Digital Studio', menu: 'Menu', closeMenu: 'Close menu', skip: 'Skip to main content', nav: 'Shop menu', signOut: 'Sign out',
+        title: 'Shop workspace', today: 'Today', salesToday: 'Sales today', waitingJobs: 'Waiting jobs', due: 'Money due',
+        quick: 'Quick tasks', recent: 'Recent jobs', recentEmpty: 'No jobs yet. Start a new job.', startJob: 'Start a new job',
+        openJob: 'Open', allJobs: 'See all jobs', walkIn: 'Walk-in customer', moreServices: '+{count} more', urgent: 'Urgent',
+        chooseBranch: 'Choose a branch', selectPlaceholder: 'Select a branch', selectBranch: 'Select branch', changeBranch: 'Change branch',
+        noBranch: 'Your account has no assigned branch yet.', pickBranchFirst: 'Choose a branch to start working.',
+        blocked: 'You cannot work in this shop now. Contact the platform team.',
+        sections: {
+            home: 'Home', photo: 'Photo & signature', documents: 'Documents & PDF', jobs: 'Jobs & print', customers: 'Customers',
+            money: 'Money', reports: 'Reports', settings: 'Shop settings', platform: 'Platform',
+        },
+        items: {
+            today: 'Today', photoStudio: 'Passport photo', signatureResize: 'Resize signature', idCopy: 'ID copy', scanner: 'Document scanner',
+            pdfTools: 'PDF tools', codes: 'QR and barcode', newJob: 'New job', jobs: 'Jobs', fileTransfer: 'Receive files by QR',
+            printers: 'Printer profiles', customers: 'Customers', counter: 'New bill', invoices: 'Invoices', expenses: 'Shop expenses',
+            cashbook: 'Cashbook', cashShifts: 'Cash shifts', bankReconciliation: 'Bank reconciliation', inventory: 'Stock',
+            incomeExpense: 'Income and expenses', management: 'Branches and staff', catalog: 'Services and pricing', subscription: 'Shop plans',
+            newShop: 'Shop registration', platformHome: 'Platform dashboard', platformShops: 'Shop verification', platformPlans: 'Manage plans',
+            platformBilling: 'Payment review',
+        },
+    },
+};

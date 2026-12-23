@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\CatalogEntity;
 use App\SalesInvoices;
+use App\ShopDashboard;
 use App\ShopExpenses;
 use App\SubscriptionAccess;
 use App\TenantRoles;
@@ -53,6 +54,7 @@ class WorkspaceController extends Controller
         $documentRole = $workspace !== null
             && ($hasPhoto || $hasIdCopy || $hasSignatureResize || $hasScanner || $hasPdfTools || $hasCodeGenerator || $hasFileTransfer || $hasCustomers || $hasPrinters)
             && TenantRoles::canUseDocumentTools($request->user(), $workspace->tenant_id);
+        $canWorkOnJobs = $hasCustomers && $documentRole;
         $invitations = DB::table('memberships')->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
             ->leftJoin('branches', function (JoinClause $join): void {
                 $join->on('branches.id', '=', 'memberships.branch_id')->on('branches.tenant_id', '=', 'memberships.tenant_id');
@@ -90,7 +92,8 @@ class WorkspaceController extends Controller
             'codeGeneratorUrl' => $hasCodeGenerator && $documentRole ? route('codes.studio') : null,
             'fileTransferUrl' => $hasFileTransfer && $documentRole ? route('transfer.studio') : null,
             'customersUrl' => $hasCustomers && $documentRole ? route('customers.index') : null,
-            'jobsUrl' => $hasCustomers && $documentRole ? route('jobs.index') : null,
+            'jobsUrl' => $canWorkOnJobs ? route('jobs.index') : null,
+            'newJobUrl' => $canWorkOnJobs ? route('jobs.create') : null,
             'printersUrl' => $hasPrinters && $documentRole ? route('printers.index') : null,
             'invoicesUrl' => $salesRole ? route('invoices.index') : null,
             'counterUrl' => $salesRole ? route('invoices.counter') : null,
@@ -100,6 +103,8 @@ class WorkspaceController extends Controller
             'incomeExpenseUrl' => $canManageSales ? route('reports.income-expense') : null,
             'expensesUrl' => $canManageSales ? route('expenses.index') : null,
             'inventoryUrl' => $canManageSales ? route('inventory.stock') : null,
+            'today' => $salesRole || $canWorkOnJobs ? ShopDashboard::today($workspace, $salesRole, $canWorkOnJobs) : null,
+            'recentJobs' => $canWorkOnJobs ? ShopDashboard::recentJobs($workspace) : [],
             'invitations' => $invitations,
         ]);
     }

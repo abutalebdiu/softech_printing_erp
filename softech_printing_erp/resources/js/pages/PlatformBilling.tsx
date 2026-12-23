@@ -4,6 +4,7 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import { billingAmount, billingCopy, billingDate, billingInput, TermPeriod, type Locale, type Payment, type PaymentState } from '../layouts/BillingDetails';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
+import { Notice } from '../layouts/ui';
 
 type ReviewPayment = Payment & { name_bn: string; name_en: string | null; shop_code: string; approveUrl: string | null; rejectUrl: string | null };
 const states: PaymentState[] = ['pending', 'paid', 'rejected'];
@@ -61,8 +62,8 @@ export default function PlatformBilling({ state, payments }: { state: PaymentSta
                 {states.map((key) => <Link key={key} href={links.platformBilling} data={{ state: key }} aria-current={state === key ? 'page' : undefined}
                     className={textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4'}>{labels[key]}</Link>)}
             </nav>
-            {status && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-900">{status}</p>}
-            {errors.payment && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-800">{errors.payment}</p>}
+            {status && <Notice tone="success" spaced>{status}</Notice>}
+            {errors.payment && <Notice tone="error" spaced>{errors.payment}</Notice>}
             {payments.data.length === 0 && <p className="rounded-lg border border-slate-200 bg-white p-4 text-slate-700">{labels.noPayments}</p>}
             <ul className="space-y-3">
                 {payments.data.map((payment) => <li key={payment.id} className="rounded-xl border border-slate-200 bg-white p-4">

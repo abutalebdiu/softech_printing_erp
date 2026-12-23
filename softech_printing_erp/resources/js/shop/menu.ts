@@ -1,0 +1,81 @@
+import type { IconName } from './Icon';
+import { shopCopy } from './copy';
+
+/**
+ * The shop menu is defined here in source control. The server decides who may open each page: it sends a
+ * URL only for pages the signed-in person can use, and every route checks access again. Items without a
+ * URL are hidden, and a section with no visible item is hidden.
+ */
+export type LinkKey =
+    | 'today' | 'photoStudio' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'newJob' | 'jobs' | 'fileTransfer'
+    | 'printers' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
+    | 'incomeExpense' | 'management' | 'catalog' | 'subscription' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
+    | 'platformBilling';
+
+export type SectionId = keyof typeof shopCopy.bn.sections;
+
+export type MenuSection = { id: SectionId; icon: IconName; items: LinkKey[] };
+
+export const shopMenu: MenuSection[] = [
+    { id: 'home', icon: 'home', items: ['today'] },
+    { id: 'photo', icon: 'camera', items: ['photoStudio', 'signatureResize'] },
+    { id: 'documents', icon: 'file', items: ['idCopy', 'scanner', 'pdfTools', 'codes'] },
+    { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printers'] },
+    { id: 'customers', icon: 'users', items: ['customers'] },
+    { id: 'money', icon: 'wallet', items: ['counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
+    { id: 'reports', icon: 'chart', items: ['incomeExpense'] },
+    { id: 'settings', icon: 'sliders', items: ['management', 'catalog', 'subscription', 'newShop'] },
+    { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformPlans', 'platformBilling'] },
+];
+
+/** The six tasks shown as large cards, in this order. A card appears only when its page is available. */
+export const quickTasks: { id: LinkKey; icon: IconName }[] = [
+    { id: 'photoStudio', icon: 'camera' },
+    { id: 'idCopy', icon: 'idCard' },
+    { id: 'signatureResize', icon: 'pen' },
+    { id: 'pdfTools', icon: 'file' },
+    { id: 'newJob', icon: 'clipboard' },
+    { id: 'counter', icon: 'receipt' },
+];
+
+export type MenuUrls = Partial<Record<LinkKey, string | null>>;
+export type ResolvedSection = { id: SectionId; icon: IconName; items: { id: LinkKey; href: string }[] };
+
+export function resolveMenu(urls: MenuUrls): ResolvedSection[] {
+    return shopMenu
+        .map((section) => ({
+            id: section.id,
+            icon: section.icon,
+            items: section.items.flatMap((id) => {
+                const href = urls[id];
+
+                return href ? [{ id, href }] : [];
+            }),
+        }))
+        .filter((section) => section.items.length > 0);
+}
+
+export function pathOf(url: string): string {
+    try {
+        return new URL(url, 'http://localhost').pathname.replace(/\/+$/, '') || '/';
+    } catch {
+        return url;
+    }
+}
+
+/** Finds the menu item that matches the current page. The longest matching path wins. */
+export function activeItem(sections: ResolvedSection[], currentUrl: string): LinkKey | null {
+    const current = pathOf(currentUrl);
+    let best: { id: LinkKey; length: number } | null = null;
+    for (const section of sections) {
+        for (const item of section.items) {
+            const path = pathOf(item.href);
+            const matches = current === path || (item.id !== 'today' && current.startsWith(path + '/'));
+            if (matches && (best === null || path.length > best.length)) {
+                best = { id: item.id, length: path.length };
+            }
+        }
+    }
+
+    return best?.id ?? null;
+}
