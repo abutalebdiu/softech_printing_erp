@@ -92,6 +92,12 @@ The owner opens **Shop details** (in the *Shop settings* menu, or from the Branc
 
 The details live in the existing `tenants.settings` JSON column, so there is no new table or migration. The logo is re-encoded as a PNG of at most 256 pixels (JPG, PNG or WebP in, SVG refused, GD required), stored on the private `shop-assets` disk and recorded in `files` without an upload session. Only signed-in members of that shop can load it. Once something is saved, the workspace shows a coloured band with the logo, the phone number and "Open now" or "Closed now". Opening hours cover a single day (no hours that run past midnight) and a shop that saves nothing sees the workspace as before.
 
+## Support requests
+
+A shop owner opens **Help and support** (in the *Shop settings* menu) to write to the platform team: a subject, the details, and whether it is normal or urgent. Answers appear in the same thread, the workspace shows a notice when the team has answered, and either side can close a request. A closed request cannot be reopened; open a new one. Up to five requests can be open at a time, and messages are plain text (no HTML, no attachments).
+
+People with shop-review access (and a confirmed authenticator code) answer from **Platform → Support**: three lists (waiting, answered, closed; urgent first, then oldest first), taking or releasing a request, changing its priority, replying and closing. The shop owner never sees the name of the person who answered, only "Support team". Audit entries record who did what, never the message text. Tables: `support_tickets` and `ticket_messages`.
+
 ## Passport photo
 
 Open `/tools/passport-photo` to use the free editor. Choose a JPG, PNG, or WebP photo, or allow browser camera access on HTTPS or localhost. Adjust the crop with the pointer or sliders. The editor supports rotation, centering guides, brightness and contrast, undo and redo, standard dimensions, and custom millimetres. **More options** includes 150, 300, and 600 DPI. JPG and PNG downloads include pixel dimensions and density metadata. Photos are processed in the browser with no image upload or saved draft. [Browser camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)

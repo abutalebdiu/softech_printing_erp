@@ -19,6 +19,7 @@ use App\Http\Controllers\PlatformBillingController;
 use App\Http\Controllers\PlatformDashboardController;
 use App\Http\Controllers\PlatformPlanController;
 use App\Http\Controllers\PlatformShopController;
+use App\Http\Controllers\PlatformSupportController;
 use App\Http\Controllers\PlatformTwoFactorController;
 use App\Http\Controllers\PrinterProfileController;
 use App\Http\Controllers\PublicSiteController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\SignatureResizeController;
 use App\Http\Controllers\StaffManagementController;
 use App\Http\Controllers\SubscriptionBillingController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TemplateLibraryController;
 use App\Http\Controllers\TransferUploadController;
 use App\Http\Controllers\WorkspaceController;
@@ -233,6 +235,17 @@ Route::middleware('auth')->group(function (): void {
 
         Route::get('/app/manage/{shop}/logo', [ShopSettingsController::class, 'logo'])->name('manage.logo');
 
+        Route::prefix('app/support/{shop}')->name('support.')->middleware(EncryptHistory::class)
+            ->where(['ticket' => '[1-9][0-9]{0,17}'])
+            ->group(function (): void {
+                Route::get('/', [SupportController::class, 'index'])->name('index');
+                Route::get('/new', [SupportController::class, 'create'])->name('create');
+                Route::post('/', [SupportController::class, 'store'])->middleware('throttle:10,1,support-ticket:')->name('store');
+                Route::get('/{ticket}', [SupportController::class, 'show'])->name('show');
+                Route::post('/{ticket}/reply', [SupportController::class, 'reply'])->middleware('throttle:30,1,support-reply:')->name('reply');
+                Route::post('/{ticket}/close', [SupportController::class, 'close'])->name('close');
+            });
+
         Route::prefix('app/manage/{shop}')->name('manage.')->middleware(EncryptHistory::class)
             ->where(['branch' => '[1-9][0-9]{0,17}', 'membership' => '[1-9][0-9]{0,17}'])
             ->group(function (): void {
@@ -288,6 +301,15 @@ Route::middleware('auth')->group(function (): void {
                 Route::post('/shops/{shop}/verify', [PlatformShopController::class, 'verify'])->name('shops.verify');
                 Route::post('/shops/{shop}/state/{action}', [PlatformShopController::class, 'state'])
                     ->whereIn('action', array_keys(ShopLifecycle::ACTIONS))->name('shops.state');
+
+                Route::prefix('support')->name('support.')->where(['ticket' => '[1-9][0-9]{0,17}'])->group(function (): void {
+                    Route::get('/', [PlatformSupportController::class, 'index'])->name('index');
+                    Route::get('/{ticket}', [PlatformSupportController::class, 'show'])->name('show');
+                    Route::post('/{ticket}/reply', [PlatformSupportController::class, 'reply'])->middleware('throttle:60,1,platform-support-reply:')->name('reply');
+                    Route::post('/{ticket}/close', [PlatformSupportController::class, 'close'])->name('close');
+                    Route::post('/{ticket}/assign/{action}', [PlatformSupportController::class, 'assign'])->whereIn('action', ['take', 'release'])->name('assign');
+                    Route::post('/{ticket}/priority', [PlatformSupportController::class, 'priority'])->name('priority');
+                });
             });
 
             Route::middleware([EnsurePlatformPlanManager::class, EnsurePlatformSecondFactor::class])->group(function (): void {

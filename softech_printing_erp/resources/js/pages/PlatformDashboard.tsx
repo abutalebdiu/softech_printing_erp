@@ -7,6 +7,7 @@ import { platformDate, shopEventCopy, shopStatusCopy, type ShopEvent, type ShopS
 
 type Props = {
     shops: { statuses: Record<ShopStatus, number>; registeredRecently: number } | null;
+    support: { waiting: number; urgent: number; answered: number } | null;
     events: { id: number; event: ShopEvent; at: string; slug: string; name_bn: string; name_en: string | null }[] | null;
     subscriptions: { activePlans: number; onTrial: number; paid: number; endingSoon: number } | null;
     billing: { pending: number; collectedThisMonth: string } | null;
@@ -15,12 +16,12 @@ type Props = {
 const copy = {
     bn: {
         title: 'ড্যাশবোর্ড', shops: 'দোকান', recent: 'গত ৩০ দিনে নিবন্ধন', plans: 'প্ল্যান ও সাবস্ক্রিপশন', activePlans: 'চালু প্ল্যান',
-        onTrial: 'ট্রায়ালে থাকা দোকান', paid: 'পেইড প্ল্যানের দোকান', endingSoon: '৭ দিনের মধ্যে মেয়াদ শেষ', billing: 'পেমেন্ট',
+        onTrial: 'ট্রায়ালে থাকা দোকান', paid: 'পেইড প্ল্যানের দোকান', endingSoon: '৭ দিনের মধ্যে মেয়াদ শেষ', billing: 'পেমেন্ট', support: 'সহায়তা', waiting: 'উত্তরের অপেক্ষায় অনুরোধ', urgent: 'তার মধ্যে জরুরি', answered: 'উত্তর দেওয়া, শোনার অপেক্ষায়',
         pending: 'যাচাই বাকি পেমেন্ট', collected: 'এই মাসে আদায়', events: 'দোকানের সাম্প্রতিক ঘটনা', none: 'এখনো কোনো ঘটনা নেই।',
     },
     en: {
         title: 'Dashboard', shops: 'Shops', recent: 'Registered in the last 30 days', plans: 'Plans and subscriptions', activePlans: 'Published plans',
-        onTrial: 'Shops on trial', paid: 'Shops on a paid plan', endingSoon: 'Ending within 7 days', billing: 'Payments',
+        onTrial: 'Shops on trial', paid: 'Shops on a paid plan', endingSoon: 'Ending within 7 days', billing: 'Payments', support: 'Support', waiting: 'Requests waiting for an answer', urgent: 'Of these, urgent', answered: 'Answered, waiting for the shop',
         pending: 'Payments to review', collected: 'Collected this month', events: 'Recent shop activity', none: 'No activity yet.',
     },
 };
@@ -37,7 +38,7 @@ function Stat({ label, value, href, data }: { label: string; value: ReactNode; h
     return href ? <Link href={href} data={data} className={style + ' hover:border-blue-700'}>{body}</Link> : <div className={style}>{body}</div>;
 }
 
-export default function PlatformDashboard({ shops, events, subscriptions, billing }: Props) {
+export default function PlatformDashboard({ shops, support, events, subscriptions, billing }: Props) {
     const { locale, links } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
@@ -72,6 +73,16 @@ export default function PlatformDashboard({ shops, events, subscriptions, billin
                     <div className="grid gap-3 sm:grid-cols-2">
                         <Stat label={labels.pending} value={number.format(billing.pending)} href={links.platformBilling} />
                         <Stat label={labels.collected} value={<bdi>{taka(billing.collectedThisMonth, locale)}</bdi>} />
+                    </div>
+                </section>
+            )}
+            {support && (
+                <section className="mb-6">
+                    <h2 className="mb-2 font-semibold text-slate-950">{labels.support}</h2>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <Stat label={labels.waiting} value={number.format(support.waiting)} href={links.platformSupport} data={{ state: 'open' }} />
+                        <Stat label={labels.urgent} value={number.format(support.urgent)} />
+                        <Stat label={labels.answered} value={number.format(support.answered)} href={links.platformSupport} data={{ state: 'answered' }} />
                     </div>
                 </section>
             )}

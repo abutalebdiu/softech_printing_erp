@@ -20,7 +20,7 @@ export const settingsCopy = {
         starterAdd: 'ক্যাটাগরি যোগ করুন', starterHave: 'যোগ করা আছে', starterAllDone: 'সব ক্যাটাগরি যোগ করা আছে।',
         starterChangeType: 'ধরন বদলালে আগে সেভ করুন, তারপর ক্যাটাগরি যোগ করুন।', catalog: 'সার্ভিস ও দাম',
         branches: 'শাখা ও কর্মী', workspace: 'কাজের পাতায় ফিরুন',
-        openNow: 'এখন খোলা', closedNow: 'এখন বন্ধ', todayHours: 'আজ {open} থেকে {close}', closedToday: 'আজ বন্ধ', call: 'ফোন', editShop: 'দোকানের তথ্য বদলান',
+        supportAnswered: 'সহায়তা দল আপনার {count} টি অনুরোধের উত্তর দিয়েছে।', supportOpen: 'উত্তর দেখুন', openNow: 'এখন খোলা', closedNow: 'এখন বন্ধ', todayHours: 'আজ {open} থেকে {close}', closedToday: 'আজ বন্ধ', call: 'ফোন', editShop: 'দোকানের তথ্য বদলান',
     },
     en: {
         title: 'Shop details and look', intro: 'Set the shop name, address, logo, colour, opening hours, and the cards on the workspace. Only the owner can change these.',
@@ -42,7 +42,7 @@ export const settingsCopy = {
         starterAdd: 'Add categories', starterHave: 'Already added', starterAllDone: 'All categories are already added.',
         starterChangeType: 'If you change the type of shop, save first and then add the categories.', catalog: 'Services and pricing',
         branches: 'Branches and staff', workspace: 'Back to workspace',
-        openNow: 'Open now', closedNow: 'Closed now', todayHours: 'Today {open} to {close}', closedToday: 'Closed today', call: 'Phone', editShop: 'Edit shop details',
+        supportAnswered: 'The support team has answered {count} of your requests.', supportOpen: 'See the answers', openNow: 'Open now', closedNow: 'Closed now', todayHours: 'Today {open} to {close}', closedToday: 'Closed today', call: 'Phone', editShop: 'Edit shop details',
     },
 };
 

@@ -86,6 +86,8 @@ class WorkspaceController extends Controller
                 ? CatalogEntity::Category->url('index', $workspace->slug)
                 : null,
             'managementUrl' => $hasManagement ? route('manage.branches.index', $workspace->slug) : null,
+            'supportUrl' => $isOwner ? route('support.index', $workspace->slug) : null,
+            'supportAnswered' => $isOwner ? DB::table('support_tickets')->where('tenant_id', $workspace->tenant_id)->where('state', 'answered')->count() : null,
             'shopSettingsUrl' => $hasManagement && $isOwner ? route('manage.settings.edit', $workspace->slug) : null,
             'shopOverview' => $workspace === null ? null : ShopSettings::overview($workspace),
             'photoStudioUrl' => $hasPhoto && $documentRole ? route('photo.studio') : null,

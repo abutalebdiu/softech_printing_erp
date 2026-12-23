@@ -40,6 +40,8 @@ type Props = {
     catalogUrl: string | null;
     managementUrl: string | null;
     shopSettingsUrl: string | null;
+    supportUrl: string | null;
+    supportAnswered: number | null;
     shopOverview: Overview | null;
     photoStudioUrl: string | null;
     idCopyUrl: string | null;
@@ -86,7 +88,7 @@ export default function Workspace(props: Props) {
         fileTransfer: props.fileTransferUrl, printers: props.printersUrl, templates: props.templatesUrl, customers: props.customersUrl, counter: props.counterUrl,
         invoices: props.invoicesUrl, expenses: props.expensesUrl, cashbook: props.cashbookUrl, cashShifts: props.cashShiftsUrl,
         bankReconciliation: props.bankReconciliationUrl, inventory: props.inventoryUrl, incomeExpense: props.incomeExpenseUrl,
-        management: props.managementUrl, shopSettings: props.shopSettingsUrl, catalog: props.catalogUrl, subscription: props.canManageSubscription ? links.subscription : null,
+        management: props.managementUrl, shopSettings: props.shopSettingsUrl, catalog: props.catalogUrl, subscription: props.canManageSubscription ? links.subscription : null, support: props.supportUrl,
         newShop: links.shopRegistration, platformHome: platform ? links.platformHome : null,
         platformShops: canReviewShops ? links.platformShops : null, platformPlans: canManagePlans ? links.platformPlans : null,
         platformBilling: canReviewBilling ? links.platformBilling : null,
@@ -130,6 +132,12 @@ export default function Workspace(props: Props) {
         <ShopLayout title={copy.title} heading={currentBranch ? branchName(currentBranch) : null} menu={menu}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {errors.invitation && <Notice tone="error" spaced>{errors.invitation}</Notice>}
+            {props.supportUrl && (props.supportAnswered ?? 0) > 0 && (
+                <Notice tone="neutral" spaced>
+                    {settingsCopy[locale].supportAnswered.replace('{count}', numbers.format(props.supportAnswered ?? 0))}{' '}
+                    <Link href={props.supportUrl} className="font-semibold text-blue-800 underline">{settingsCopy[locale].supportOpen}</Link>
+                </Notice>
+            )}
             {blockedShops.map((shop) => (
                 <p key={shop.slug} role="alert" className="mb-4 rounded-lg bg-amber-50 p-3 text-amber-950">
                     <span className="font-semibold">{shopName(shop, locale)} · {shopStatusCopy[locale][shop.status]}</span><br />

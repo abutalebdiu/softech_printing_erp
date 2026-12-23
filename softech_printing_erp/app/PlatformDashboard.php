@@ -24,6 +24,18 @@ final class PlatformDashboard
         ];
     }
 
+    /** @return array{waiting: int, urgent: int, answered: int} */
+    public static function support(): array
+    {
+        $counts = DB::table('support_tickets')->where('state', '!=', 'closed')->groupBy('state', 'priority')->selectRaw('state, priority, COUNT(*) as total')->get();
+
+        return [
+            'waiting' => (int) $counts->where('state', 'open')->sum('total'),
+            'urgent' => (int) $counts->where('state', 'open')->where('priority', 'urgent')->sum('total'),
+            'answered' => (int) $counts->where('state', 'answered')->sum('total'),
+        ];
+    }
+
     /** @return Collection<int, object> */
     public static function recentShopEvents(): Collection
     {

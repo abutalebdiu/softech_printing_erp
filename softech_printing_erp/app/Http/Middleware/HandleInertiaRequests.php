@@ -57,6 +57,7 @@ class HandleInertiaRequests extends Middleware
                 'platformChallenge' => route('admin.two-factor.show'),
                 'platformPlans' => route('admin.plans.index'),
                 'platformBilling' => route('admin.billing.index'),
+                'platformSupport' => route('admin.support.index'),
                 'subscription' => route('subscription.show'),
             ],
         ];

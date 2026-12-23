@@ -18,6 +18,7 @@ export default function PlatformLayout({ title, children }: { title: string; chi
                         <Link href={links.platformHome} className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'ড্যাশবোর্ড' : 'Dashboard'}</Link>
                         {canManagePlans && <Link href={links.platformPlans} className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'প্ল্যান' : 'Plans'}</Link>}
                         {canReviewShops && <Link href={links.platformShops} className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'দোকান' : 'Shops'}</Link>}
+                        {canReviewShops && <Link href={links.platformSupport} className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'সহায়তা' : 'Support'}</Link>}
                         {canReviewBilling && <Link href={links.platformBilling} className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-blue-800 hover:underline">{bangla ? 'পেমেন্ট যাচাই' : 'Payment review'}</Link>}
                         <Link href={links.dashboard} onBefore={() => router.clearHistory()} className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-blue-800 hover:underline">
                             {bangla ? 'কাজের পাতা' : 'Workspace'}
