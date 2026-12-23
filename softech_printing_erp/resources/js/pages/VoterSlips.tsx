@@ -8,6 +8,7 @@ import {
     type Field, type Ignored, type Mapping, type SlipLang, type Table, type Voter,
 } from '../voterslip/model';
 import { batchPdf } from '../voterslip/pdf';
+import { readCommissionList } from '../voterslip/commission';
 import { PdfReadError, readPdf } from '../voterslip/pdfRead';
 import { browserStore, destroy, isExpired, open, readMeta, seal, VaultError, type VaultMeta, type VaultStore } from '../voterslip/vault';
 
@@ -289,6 +290,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     const [fromPdf, setFromPdf] = useState(false);
     const [ignored, setIgnored] = useState<Ignored | null>(null);
     const [pages, setPages] = useState(0);
+    const [commission, setCommission] = useState<{ unread: number } | null>(null);
     const [reading, setReading] = useState<{ page: number; pages: number } | null>(null);
     const [fixed, setFixed] = useState({ centre: '', area: '' });
     const readId = useRef(0);
@@ -329,6 +331,20 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             if (readId.current !== id) return;
             setReading(null);
             if (result.truncated) return refuse(text.pdfTruncated);
+            const listed = readCommissionList(result.layout);
+            if (listed) {
+                if (listed.rows.length === 0) return refuse(text.empty);
+                const names = text.columnNames;
+                const found: Table = { header: [names.serial, names.name, names.voterNo, names.area], rows: listed.rows, mapping: { serial: 0, name: 1, voterNo: 2, area: 3 }, columns: 4 };
+                setTable(found);
+                setMapping(found.mapping);
+                setIgnored(null);
+                setCommission({ unread: listed.unread });
+                setPages(result.pages);
+                setFromPdf(true);
+
+                return;
+            }
             if (looksGarbled(result.lines)) return refuse(text.pdfGarbled);
             const read = readPdfRows(result.lines);
             if (read.table.rows.length === 0) return refuse(result.pieces <= result.pages * 4 ? text.pdfNoText : text.empty);
@@ -349,6 +365,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
         setFileProblem(null);
         setTable(null);
         setIgnored(null);
+        setCommission(null);
         setFromPdf(false);
         setReading(null);
         setFixed({ centre: '', area: '' });
@@ -463,6 +480,8 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
                             {(mapping.centre === undefined || mapping.area === undefined) && <p id="fixed-hint" className="text-sm text-slate-600">{text.fixedHint}</p>}
                             {(table.header === null || fromPdf) && (
                                 <div className="min-w-0">
+                                    {commission && <Message tone="info">{text.commissionNote}</Message>}
+                                    {commission && commission.unread > 0 && <Message tone="problem">{number.format(commission.unread)} {text.commissionUnread}</Message>}
                                     {fromPdf && <Message tone="info">{text.pdfCheck}</Message>}
                                     <p className="text-sm font-medium text-slate-700">{text.sampleRows}</p>
                                     <div className="overflow-x-auto"><table className="min-w-full border-collapse text-sm">

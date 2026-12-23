@@ -4,7 +4,7 @@
  * script runs, no image is decoded and no network request is made by the reader.
  */
 import { LIMITS } from './model';
-import { rowsFromItems, type PdfItem } from './pdfRows';
+import { layoutFromItems, type Line, type PdfItem } from './pdfRows';
 
 export type PdfFailure = 'password' | 'damaged' | 'noText' | 'stopped';
 
@@ -19,6 +19,8 @@ export class PdfReadError extends Error {
 
 export type PdfLines = {
     lines: string[][];
+    /** The same lines with the place of each cell, page by page, for lists that are not a plain table. */
+    layout: Line[][];
     pages: number;
     /** How many pieces of text the whole PDF held. A scan with only a page number on each page holds about one per page. */
     pieces: number;
@@ -52,6 +54,7 @@ export async function readPdf(file: File, progress: (page: number, pages: number
     try {
         const document = await task.promise;
         const lines: string[][] = [];
+        const layout: Line[][] = [];
         let pieces = 0;
         let truncated = false;
         for (let number = 1; number <= document.numPages; number++) {
@@ -71,7 +74,9 @@ export async function readPdf(file: File, progress: (page: number, pages: number
                 });
             }
             pieces += items.length;
-            for (const row of rowsFromItems(items)) lines.push(row);
+            const found = layoutFromItems(items);
+            layout.push(found);
+            for (const line of found) lines.push(line.cells.map((cell) => cell.text));
             page.cleanup();
             if (lines.length > LINE_LIMIT) {
                 truncated = number < document.numPages;
@@ -80,7 +85,7 @@ export async function readPdf(file: File, progress: (page: number, pages: number
         }
         if (pieces === 0) throw new PdfReadError('noText');
 
-        return { lines, pages: document.numPages, pieces, truncated };
+        return { lines, layout, pages: document.numPages, pieces, truncated };
     } catch (error) {
         if (error instanceof PdfReadError) throw error;
         throw new PdfReadError((error as { name?: string })?.name === 'PasswordException' ? 'password' : 'damaged');

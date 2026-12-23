@@ -13,11 +13,16 @@ const CELL_GAP = 1;
 
 const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim();
 
+/** One cell of a line: its text and where it starts on the page. */
+export type Cell = { text: string; x: number };
+/** One line of a page: the height it sits at (larger is higher up) and its cells, left to right. */
+export type Line = { y: number; cells: Cell[] };
+
 /**
- * Rows of cells for one page, top to bottom. A row is the pieces on one line, split into cells where the gap between
- * two pieces is wide. Pieces are put in order by position, because many PDFs write a whole column before the next.
+ * The lines of one page, top to bottom, each split into cells where the gap between two pieces is wide. Pieces are put
+ * in order by position, because many PDFs write a whole column before the next.
  */
-export function rowsFromItems(items: PdfItem[]): string[][] {
+export function layoutFromItems(items: PdfItem[]): Line[] {
     const pieces = items.filter((item) => item.text.trim() !== '' && Number.isFinite(item.x) && Number.isFinite(item.y));
     if (pieces.length === 0) return [];
 
@@ -29,30 +34,38 @@ export function rowsFromItems(items: PdfItem[]): string[][] {
         else lines.push([item]);
     }
 
-    const rows: string[][] = [];
+    const found: Line[] = [];
     for (const line of lines) {
-        const cells: string[] = [];
-        let cell = '';
+        const cells: Cell[] = [];
+        let text = '';
+        let start = 0;
         let previous: PdfItem | null = null;
         for (const item of [...line].sort((a, b) => a.x - b.x)) {
             if (previous === null) {
-                cell = item.text;
+                text = item.text;
+                start = item.x;
             } else {
                 const gap = item.x - (previous.x + previous.width);
                 const size = Math.max(heightOf(previous), heightOf(item));
                 if (gap > CELL_GAP * size) {
-                    cells.push(cell);
-                    cell = item.text;
+                    cells.push({ text, x: start });
+                    text = item.text;
+                    start = item.x;
                 } else {
-                    cell += (gap > SPACE_GAP * size ? ' ' : '') + item.text;
+                    text += (gap > SPACE_GAP * size ? ' ' : '') + item.text;
                 }
             }
             previous = item;
         }
-        cells.push(cell);
-        const kept = cells.map(squeeze).filter((value) => value !== '');
-        if (kept.length > 0) rows.push(kept);
+        cells.push({ text, x: start });
+        const kept = cells.map((cell) => ({ text: squeeze(cell.text), x: cell.x })).filter((cell) => cell.text !== '');
+        if (kept.length > 0) found.push({ y: line[0].y, cells: kept });
     }
 
-    return rows;
+    return found;
+}
+
+/** Rows of cells for one page, top to bottom: the text of `layoutFromItems`. */
+export function rowsFromItems(items: PdfItem[]): string[][] {
+    return layoutFromItems(items).map((line) => line.cells.map((cell) => cell.text));
 }
