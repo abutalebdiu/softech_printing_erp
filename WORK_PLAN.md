@@ -4,7 +4,7 @@
 
 **নিয়ম: একটি ধাপ শেষ না হলে পরের ধাপ শুরু নয়।** ধাপ শেষ হলে নিচের ⬜ বদলে ✅ করুন এবং "বর্তমান ধাপ" লাইনটি এগিয়ে দিন। ক্রমটি প্রস্তাবিত, বদলাতে চাইলে বদলান।
 
-**বর্তমান ধাপ: S2.11** (S2.6 সিদ্ধান্তের অপেক্ষায় (নিচে 🔒), S2.7 আংশিক শেষ, বাকি অংশ 🔒; S2.4 ও তার উপর নির্ভরশীল S2.5 সিদ্ধান্তের অপেক্ষায়, S2.1 আংশিক শেষ, বাকি অংশ 🔒; S1.12d ও S1.13 আপনার সিদ্ধান্তের অপেক্ষায়, S1.14 provider-এর অপেক্ষায়)**।** S1.10 (OCR dependency) এড়িয়ে যাওয়া হচ্ছে। S1.5 (M11) ও S1.6-এর 03-06 আপনার সিদ্ধান্তের অপেক্ষায়। S0.6 (আপনার হাতে) এবং S1.1–S1.3 (আপনার সিদ্ধান্ত দরকার, নিচে 🔒) অপেক্ষায় রেখে পরের কাজ এগোনো হচ্ছে। S1.2 পরে করতে হবে S1.1-এর পর।
+**বর্তমান ধাপ: আপনার সিদ্ধান্তের অপেক্ষা।** সিদ্ধান্ত ছাড়া যা করা যায় তার সবই শেষ (বা আংশিক শেষ, বাকিটা 🔒)। খোলা ধাপগুলো সবই আটকে আছে হয় আপনার সিদ্ধান্তে (S1.1, S1.3, S1.5, S1.12d, S1.13, S2.4, S2.6, S2.7-এর বাকি, S2.10), নতুন dependency অনুমোদনে (S1.10 OCR, S1.6-এর 03-06, S2.8-এর Excel, S2.1-এর Bijoy ও বানান), provider-এ (S1.14), আসল ডিভাইসে (S0.6), অথবা আগের ধাপে (S1.2 ← S1.1; S2.2, S2.8, S2.9 ← S1.1/S1.14/S2.6; S2.5 ← S2.4)। S2.11-এর বাকি অংশও 🔒 (OCR, Bijoy, ব্যাকগ্রাউন্ড মোছা, analytics ও ব্যবহারের সীমা, contact ও privacy পাতার তথ্য)। Stage 3 প্রতিটির আলাদা লিখিত অনুমোদন লাগবে। কোনো শাখা `main`-এ merge হয়নি।
 
 ## অবস্থা এক নজরে
 
@@ -83,7 +83,7 @@
 | S2.8 | M08 Templates — বাকি | invoice, quotation, receipt (08-03…05); bulk Excel merge (08-15) | 🔒 S1.1, M27; Excel-র নতুন dependency অনুমোদন | ⬜ |
 | S2.9 | M22 Customer Portal | storefront, guest order, OTP login, file upload, price estimate, online payment, tracking, reorder (22-01…12) | S1.14, S2.3, S2.6; 🔒 OTP provider | ⬜ |
 | S2.10 | M17 Bangladesh Online Services | গাইড, checklist, fee, application tracking (17-01…17) | 🔒 অফিসিয়াল লিংক ও ফির তথ্য যাচাই | ⬜ |
-| S2.11 | M36 Public Tools — বাকি | Bangla OCR, Bijoy, background removal, analytics, usage limit, contact ও privacy পাতা (36-06, 07, 10, 13, 18, 19); CV maker (36-09) S2.7-এর ফ্রি পাতা `/tools/cv` দিয়ে ✅; image compression (36-03) `/tools/image-compress` দিয়ে ✅ | S1.10, S2.1, S2.7; 🔒 contact ও privacy-র তথ্য | ⬜ |
+| S2.11 | M36 Public Tools — বাকি | Bangla OCR, Bijoy, background removal, analytics, usage limit, contact ও privacy পাতা (36-06, 07, 10, 13, 18, 19); CV maker (36-09) S2.7-এর ফ্রি পাতা `/tools/cv` দিয়ে ✅; image compression (36-03) `/tools/image-compress` দিয়ে ✅ | S1.10, S2.1, S2.7; 🔒 contact ও privacy-র তথ্য | 🟡 আংশিক |
 | **Gate 2** | **১০টি দোকানে পাইলট** | customer ownership, report-এর মোট, বাংলা PDF; ১০টি দোকানের acceptance | S2.1–S2.11 | ⬜ 🔒 |
 
 ## Stage 3 — P2 / Advanced (Phase 5–7)
