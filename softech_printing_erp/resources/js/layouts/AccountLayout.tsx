@@ -12,7 +12,7 @@ export type SharedProps = {
 };
 
 export const primaryButton = 'min-h-11 rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60';
-export const textLink = 'inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline';
+export const textLink = 'inline-flex min-h-11 min-w-11 items-center font-semibold text-blue-800 hover:underline';
 
 export function useDraftConfirmation(dirty: boolean, message: string) {
     useEffect(() => {
