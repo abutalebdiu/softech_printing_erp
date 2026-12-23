@@ -34,6 +34,7 @@ final class PublicSite
             ['key' => 'codes', 'route' => 'codes.free', 'icon' => 'qr'],
             ['key' => 'bangla', 'route' => 'bangla.free', 'icon' => 'pen'],
             ['key' => 'cv', 'route' => 'cv.free', 'icon' => 'cv'],
+            ['key' => 'compress', 'route' => 'compress.free', 'icon' => 'image'],
         ];
     }
 

@@ -13,6 +13,7 @@ use App\Http\Controllers\CvBuilderController;
 use App\Http\Controllers\DocumentScannerController;
 use App\Http\Controllers\FileTransferController;
 use App\Http\Controllers\IdCopyController;
+use App\Http\Controllers\ImageCompressController;
 use App\Http\Controllers\IncomeExpenseReportController;
 use App\Http\Controllers\PdfToolsController;
 use App\Http\Controllers\PhotoResizeController;
@@ -84,6 +85,8 @@ Route::get('/tools/bangla', [BanglaToolsController::class, 'freeTool'])
     ->middleware(EncryptHistory::class)->name('bangla.free');
 Route::get('/tools/cv', [CvBuilderController::class, 'freeTool'])
     ->middleware(EncryptHistory::class)->name('cv.free');
+Route::get('/tools/image-compress', [ImageCompressController::class, 'freeTool'])
+    ->middleware(EncryptHistory::class)->name('compress.free');
 
 Route::prefix('receive/{token}')->where(['token' => '[A-Za-z0-9]{48}'])
     ->middleware(EncryptHistory::class)->name('transfer.public.')->group(function (): void {

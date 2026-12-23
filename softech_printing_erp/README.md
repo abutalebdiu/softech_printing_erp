@@ -208,6 +208,12 @@ In a shop with **CV and Resume Builder (M07)**, owners, managers and operators o
 
 Built: FR-07-01 to 07-08 and 07-10. Partly built: version history (07-09) lasts only while the page is open, because a saved CV holds personal data and the computers in a shop are shared, so a file is the way to keep one; and the PDF export (07-12) has no Word file. Not built: optional writing assistance (07-11).
 
+## Compress images
+
+Open `/tools/image-compress` and choose up to 20 JPG, PNG or WebP photos. Nothing is uploaded; the photos stay in browser memory until you use **Remove all photos** or leave the page. Make them smaller **by picture quality** (a slider from 30 to 95, 75 to start) or **to a file size** (10 to 20,000 KB; the highest quality that fits is found, and if quality alone cannot reach the size the picture itself is made smaller by a fifth, up to five times). A **longest side** of 4000, 3000, 2000, 1600, 1200 or 800 pixels can also be set; a picture is never enlarged. Each photo shows its size before and now, the percentage saved, its dimensions and the quality used, and says so plainly when the result is not smaller than the original or is still over the limit, in which case it cannot be downloaded.
+
+Every photo is saved as a JPG and transparent parts turn white. Because each photo is drawn again and encoded by the browser, camera and location details (EXIF) are not kept; the page says so. The size search and the naming are in `resources/js/compress/plan.ts` and tested with `npm run test:js`. Built: FR-36-03. No shop module owns this tool, so there is a public page and no studio page; shops use the same page.
+
 ## Receive files by QR
 
 After selecting an accessible branch with **QR file transfer (M11)**, an owner, manager or operator can open **Receive files by QR**. Create a link, share its QR or URL, and give the customer the six-digit PIN separately. The link is valid for 30 minutes. Reopen the studio page from the shop URL that the customer's phone can reach before generating the QR. The initial screen displays the link and PIN together once.
@@ -304,7 +310,7 @@ After a branch is chosen, **/app** shows today's sales, jobs waiting and money d
 
 `/bn` and `/en` hold the landing page, with pricing at `/bn/pricing` and `/en/pricing` and help at `/bn/help` and `/en/help`. `/` shows the landing page in the visitor's saved language and points search engines at the language address. The pages are server-rendered Blade views in `resources/views/site`, so crawlers get complete HTML, and the copy lives in `lang/bn/site.php` and `lang/en/site.php`. Every page has a title, description, canonical address, `hreflang` links and Open Graph tags. The landing and help pages add FAQ structured data built from the questions they show. Pricing lists active plans from the same catalogue shops subscribe from, and says so when none is published. `/sitemap.xml` lists each page with its twin and the free tools, and `/robots.txt` keeps crawlers out of `/app`, `/admin`, `/login` and one-time `/receive/` links.
 
-Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the nine free tools that exist today; the other tools listed under M36 were not part of this work.
+Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the ten free tools that exist today; the other tools listed under M36 were not part of this work.
 
 ## Checks
 
