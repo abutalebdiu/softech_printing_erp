@@ -20,6 +20,7 @@ use App\Http\Controllers\PlatformPlanController;
 use App\Http\Controllers\PlatformShopController;
 use App\Http\Controllers\PlatformTwoFactorController;
 use App\Http\Controllers\PrinterProfileController;
+use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\PurchaseInventoryController;
 use App\Http\Controllers\SalesInvoiceController;
 use App\Http\Controllers\ServiceJobController;
@@ -45,7 +46,14 @@ use App\ShopLifecycle;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware\EncryptHistory;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', [PublicSiteController::class, 'home'])->name('home');
+Route::get('/robots.txt', [PublicSiteController::class, 'robots'])->name('site.robots');
+Route::get('/sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('site.sitemap');
+Route::prefix('{locale}')->whereIn('locale', ['bn', 'en'])->name('site.')->group(function (): void {
+    Route::get('/', [PublicSiteController::class, 'home'])->name('home');
+    Route::get('/pricing', [PublicSiteController::class, 'pricing'])->name('pricing');
+    Route::get('/help', [PublicSiteController::class, 'help'])->name('help');
+});
 Route::put('/language', [AccountController::class, 'language'])->name('language');
 Route::get('/tools/passport-photo', [PhotoWorkspaceController::class, 'freeTool'])->name('photo.free');
 Route::get('/tools/id-copy', [IdCopyController::class, 'freeTool'])->middleware(EncryptHistory::class)->name('id-copy.free');

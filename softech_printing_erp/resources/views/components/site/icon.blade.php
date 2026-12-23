@@ -1,0 +1,18 @@
+@props(['name'])
+@php
+    $circle = fn (int $x, int $y): string => 'M'.($x + 2).' '.$y.'a2 2 0 1 1-4 0 2 2 0 0 1 4 0z';
+    $paths = [
+        'camera' => 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+        'idCard' => 'M3 6h18v12H3zM6 16c.6-2.2 5.4-2.2 6 0M14 10h4M14 14h4'.$circle(9, 11),
+        'pen' => 'M4 20h16M5 16l9-9 3 3-9 9H5z',
+        'file' => 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+        'scan' => 'M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M7 12h10',
+        'qr' => 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z',
+        'check' => 'M5 12.5l4.5 4.5L19 7.5',
+        'chevron' => 'M6 9l6 6 6-6',
+        'arrow' => 'M5 12h14M13 6l6 6-6 6',
+        'menu' => 'M4 6h16M4 12h16M4 18h16',
+        'close' => 'M6 6l12 12M18 6L6 18',
+    ];
+@endphp
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" {{ $attributes->class(['size-5']) }}><path d="{{ $paths[$name] }}"/></svg>
