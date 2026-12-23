@@ -4,8 +4,9 @@ import { LanguageSwitch, textLink, type SharedProps } from '../layouts/AccountLa
 import { downloadPhoto } from '../photo/exports';
 import { slipCopy, type SlipCopy } from '../voterslip/copy';
 import {
-    addToBatch, centres, checkRows, daysUntil, FIELDS, latestExpiry, LIMITS, lookup, looksGarbled, readPdfRows, readTable, REQUIRED, sampleCsv, toBanglaDigits,
-    type Field, type Ignored, type Mapping, type SlipLang, type Table, type Voter,
+    addToBatch, areasOf, centres, checkRows, daysUntil, FIELDS, latestExpiry, LIMITS, lookup, looksGarbled, partsOf, PER_SHEET_CHOICES, readPdfRows, readTable, REQUIRED,
+    sampleCsv, toBanglaDigits, votersAt, withCentres,
+    type Field, type Ignored, type Mapping, type PerSheet, type SlipLang, type Table, type Voter,
 } from '../voterslip/model';
 import { batchPdf } from '../voterslip/pdf';
 import { readCommissionList } from '../voterslip/commission';
@@ -290,8 +291,9 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     const [fromPdf, setFromPdf] = useState(false);
     const [ignored, setIgnored] = useState<Ignored | null>(null);
     const [pages, setPages] = useState(0);
-    const [commission, setCommission] = useState<{ unread: number } | null>(null);
-    const [reading, setReading] = useState<{ page: number; pages: number } | null>(null);
+    const [commission, setCommission] = useState<{ unread: number; files: number } | null>(null);
+    const [centreFor, setCentreFor] = useState<Record<string, string>>({});
+    const [reading, setReading] = useState<{ page: number; pages: number; file: number; files: number } | null>(null);
     const [fixed, setFixed] = useState({ centre: '', area: '' });
     const readId = useRef(0);
     const fileInput = useRef<HTMLInputElement>(null);
@@ -303,8 +305,20 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     const [problems, setProblems] = useState<Record<string, string>>({});
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
     const latest = latestExpiry(today, authorization.valid_to ?? today, authorization.retention_days ?? 0);
-    const checked = useMemo(() => (table ? checkRows(table.rows, mapping, fromPdf ? 1 : table.header ? 2 : 1, fixed) : null), [table, mapping, fromPdf, fixed]);
-    const columnName = (index: number) => (table?.header?.[index] ? table.header[index] : text.column + ' ' + number.format(index + 1));
+    /** For a Commission list the rows get one more cell, the centre typed for the row's area; any other list is shown as it was read. */
+    const areas = useMemo(() => (commission && table ? areasOf(table.rows, 3) : []), [commission, table]);
+    const view = useMemo<Table | null>(() => {
+        if (!table || !commission) return table;
+        const names = text.columnNames;
+
+        return {
+            header: [names.serial, names.name, names.voterNo, names.area, names.centre], rows: withCentres(table.rows, 3, centreFor),
+            mapping: { serial: 0, name: 1, voterNo: 2, area: 3, centre: 4 }, columns: 5,
+        };
+    }, [table, commission, centreFor, text]);
+    const activeMapping = commission && view ? view.mapping : mapping;
+    const checked = useMemo(() => (view ? checkRows(view.rows, activeMapping, fromPdf ? 1 : view.header ? 2 : 1, fixed) : null), [view, activeMapping, fromPdf, fixed]);
+    const columnName = (index: number) => (view?.header?.[index] ? view.header[index] : text.column + ' ' + number.format(index + 1));
 
     useEffect(() => () => {
         readId.current++;
@@ -322,11 +336,30 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
         refuse(text.stopped);
     }
 
+    function explain(error: unknown): string {
+        const code = error instanceof PdfReadError ? error.code : 'damaged';
+
+        return code === 'password' ? text.pdfPassword : code === 'noText' ? text.pdfNoText : code === 'stopped' ? text.stopped : text.pdfDamaged;
+    }
+
+    /** Takes the rows of one or more Commission lists: serial, name, voter number and area. The centre is typed per area. */
+    function takeCommission(rows: string[][], unread: number, files: number, total: number) {
+        const names = text.columnNames;
+        const found: Table = { header: [names.serial, names.name, names.voterNo, names.area], rows, mapping: { serial: 0, name: 1, voterNo: 2, area: 3 }, columns: 4 };
+        setTable(found);
+        setMapping(found.mapping);
+        setIgnored(null);
+        setCommission({ unread, files });
+        setCentreFor({});
+        setPages(total);
+        setFromPdf(true);
+    }
+
     async function readFromPdf(file: File, id: number) {
-        setReading({ page: 0, pages: 0 });
+        setReading({ page: 0, pages: 0, file: 1, files: 1 });
         try {
             const result = await readPdf(file, (page, total) => {
-                if (readId.current === id) setReading({ page, pages: total });
+                if (readId.current === id) setReading({ page, pages: total, file: 1, files: 1 });
             }, () => readId.current !== id);
             if (readId.current !== id) return;
             setReading(null);
@@ -334,16 +367,8 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             const listed = readCommissionList(result.layout);
             if (listed) {
                 if (listed.rows.length === 0) return refuse(text.empty);
-                const names = text.columnNames;
-                const found: Table = { header: [names.serial, names.name, names.voterNo, names.area], rows: listed.rows, mapping: { serial: 0, name: 1, voterNo: 2, area: 3 }, columns: 4 };
-                setTable(found);
-                setMapping(found.mapping);
-                setIgnored(null);
-                setCommission({ unread: listed.unread });
-                setPages(result.pages);
-                setFromPdf(true);
 
-                return;
+                return takeCommission(listed.rows, listed.unread, 1, result.pages);
             }
             if (looksGarbled(result.lines)) return refuse(text.pdfGarbled);
             const read = readPdfRows(result.lines);
@@ -355,24 +380,65 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             setFromPdf(true);
         } catch (error) {
             if (readId.current !== id) return;
-            const code = error instanceof PdfReadError ? error.code : 'damaged';
-            refuse(code === 'password' ? text.pdfPassword : code === 'noText' ? text.pdfNoText : code === 'stopped' ? text.stopped : text.pdfDamaged);
+            refuse(explain(error));
         }
     }
 
-    async function pick(file: File | undefined) {
+    /** Several Commission PDFs at once, one after the other. Each must be a Commission list; the first that is not stops the reading. */
+    async function readFromPdfs(files: File[], id: number) {
+        const rows: string[][] = [];
+        let unread = 0;
+        let total = 0;
+        for (const [index, file] of files.entries()) {
+            if (readId.current !== id) return;
+            if (file.size > LIMITS.file) return refuse(file.name + ': ' + text.tooBig);
+            setReading({ page: 0, pages: 0, file: index + 1, files: files.length });
+            let result: Awaited<ReturnType<typeof readPdf>>;
+            try {
+                result = await readPdf(file, (page, pages) => {
+                    if (readId.current === id) setReading({ page, pages, file: index + 1, files: files.length });
+                }, () => readId.current !== id);
+            } catch (error) {
+                if (readId.current !== id) return;
+
+                return refuse(file.name + ': ' + explain(error));
+            }
+            if (readId.current !== id) return;
+            if (result.truncated) return refuse(file.name + ': ' + text.pdfTruncated);
+            const listed = readCommissionList(result.layout);
+            if (!listed || listed.rows.length === 0) return refuse(file.name + ': ' + text.notCommission);
+            for (const row of listed.rows) rows.push(row);
+            unread += listed.unread;
+            total += result.pages;
+            if (rows.length > LIMITS.rows) return refuse(text.tooMany);
+        }
+        setReading(null);
+        takeCommission(rows, unread, files.length, total);
+    }
+
+    async function pick(chosen: FileList | null) {
+        const files = chosen ? [...chosen] : [];
         const id = ++readId.current;
         setFileProblem(null);
         setTable(null);
         setIgnored(null);
         setCommission(null);
+        setCentreFor({});
         setFromPdf(false);
         setReading(null);
         setFixed({ centre: '', area: '' });
         setProblems({});
+        const isPdf = (file: File) => /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+        if (files.length > 1) {
+            if (files.length > LIMITS.files) return refuse(text.tooManyFiles);
+            if (!files.every(isPdf)) return refuse(text.mixedFiles);
+
+            return readFromPdfs(files, id);
+        }
+        const file = files[0];
         if (!file) return;
         if (file.size > LIMITS.file) return refuse(text.tooBig);
-        if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') return readFromPdf(file, id);
+        if (isPdf(file)) return readFromPdf(file, id);
         let content: string;
         try {
             content = await file.text();
@@ -397,10 +463,11 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
         else if (passphrase !== again) found.again = text.passDiffer;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today || until > latest) found.until = text.untilBad;
         if (!agree) found.agree = text.agree;
-        if (checked.voters.length === 0 || checked.tooMany || REQUIRED.some((field) => mapping[field] === undefined && !(field === 'centre' && fixed.centre.trim() !== ''))) found.columns = checked.tooMany ? text.tooMany : text.nothingKept;
+        if (commission && areas.some((area) => (centreFor[area] ?? '').trim() === '')) found.centres = text.centresNeeded;
+        if (checked.voters.length === 0 || checked.tooMany || REQUIRED.some((field) => activeMapping[field] === undefined && !(field === 'centre' && fixed.centre.trim() !== ''))) found.columns = checked.tooMany ? text.tooMany : text.nothingKept;
         setProblems(found);
         const first = Object.keys(found)[0];
-        if (first) return void document.getElementById('load-' + first)?.focus();
+        if (first) return void document.getElementById(first === 'centres' ? 'centre-0' : 'load-' + first)?.focus();
 
         setWorking(true);
         const refused = await send(datasetUrl, { event: 'imported', rows: checked.voters.length, expires_on: until });
@@ -428,12 +495,13 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             <form onSubmit={submit} className="space-y-5" noValidate>
                 <div className="space-y-1.5">
                     <label htmlFor="load-file" className="block font-semibold text-slate-900">{text.file}</label>
-                    <input id="load-file" ref={fileInput} type="file" accept=".csv,.tsv,.txt,.pdf,text/csv,text/plain,application/pdf" className={control + ' py-2'} aria-describedby="load-file-hint" onChange={(event) => void pick(event.currentTarget.files?.[0])} />
+                    <input id="load-file" ref={fileInput} type="file" multiple accept=".csv,.tsv,.txt,.pdf,text/csv,text/plain,application/pdf" className={control + ' py-2'} aria-describedby="load-file-hint" onChange={(event) => void pick(event.currentTarget.files)} />
                     <p id="load-file-hint" className="text-sm text-slate-600">{text.fileHint}</p>
                     {fileProblem && <p role="alert" className="text-sm font-medium text-red-800">{fileProblem}</p>}
                     {reading && (
                         <div className="flex flex-wrap items-center gap-3 text-sm text-slate-800">
                             <p role="status" className="font-medium">{text.reading}</p>
+                            {reading.files > 1 && <p aria-hidden="true">{text.readingFile} {number.format(reading.file)} / {number.format(reading.files)}</p>}
                             {reading.pages > 0 && <p aria-hidden="true">{text.readingPage} {number.format(reading.page)} / {number.format(reading.pages)}</p>}
                             <button type="button" className={secondaryButton} onClick={stopReading}>{text.stopReading}</button>
                         </div>
@@ -442,51 +510,72 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
                     <button type="button" className={secondaryButton} onClick={sample}>{text.sample}</button>
                 </div>
 
-                {table && checked && (
+                {view && checked && (
                     <>
                         <fieldset className="min-w-0 space-y-3">
-                            <legend className="font-semibold text-slate-900">{text.columns}</legend>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                {FIELDS.map((field: Field) => (
-                                    <div key={field} className="min-w-0 space-y-1.5">
-                                        <label htmlFor={'map-' + field} className="block font-medium text-slate-900">{text.fields[field]}</label>
-                                        <select id={'map-' + field} className={control} value={mapping[field] ?? ''}
-                                            onChange={(event) => {
-                                                const chosen = event.currentTarget.value;
-                                                setMapping((current) => {
-                                                    const next = { ...current };
-                                                    if (chosen === '') delete next[field];
-                                                    else next[field] = Number(chosen);
-
-                                                    return next;
-                                                });
-                                            }}>
-                                            <option value="">{text.noColumn}</option>
-                                            {Array.from({ length: table.columns }, (_, index) => <option key={index} value={index}>{columnName(index)}</option>)}
-                                        </select>
-                                        {(field === 'centre' || field === 'area') && mapping[field] === undefined && (
-                                            <>
-                                                <label htmlFor={'fixed-' + field} className="block text-sm font-medium text-slate-800">{text.fixed}</label>
-                                                <input id={'fixed-' + field} type="text" maxLength={field === 'centre' ? LIMITS.centre : LIMITS.area} className={control} value={fixed[field]}
-                                                    aria-describedby="fixed-hint" onChange={(event) => {
+                            <legend className="font-semibold text-slate-900">{commission ? text.centresTitle : text.columns}</legend>
+                            {commission ? (
+                                <>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        {areas.map((area, index) => (
+                                            <div key={area} className="min-w-0 space-y-1.5">
+                                                <label htmlFor={'centre-' + index} className="block font-medium text-slate-900 wrap-anywhere">{text.centreFor}: {area === '' ? text.noArea : area}</label>
+                                                <input id={'centre-' + index} type="text" maxLength={LIMITS.centre} className={control} value={centreFor[area] ?? ''} aria-describedby="centres-hint"
+                                                    aria-invalid={problems.centres !== undefined && (centreFor[area] ?? '').trim() === ''} onChange={(event) => {
                                                         const typed = event.currentTarget.value;
-                                                        setFixed((current) => ({ ...current, [field]: typed }));
+                                                        setCentreFor((current) => ({ ...current, [area]: typed }));
                                                     }} />
-                                            </>
-                                        )}
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                            {(mapping.centre === undefined || mapping.area === undefined) && <p id="fixed-hint" className="text-sm text-slate-600">{text.fixedHint}</p>}
-                            {(table.header === null || fromPdf) && (
+                                    <p id="centres-hint" className="text-sm text-slate-600">{text.centresHint}</p>
+                                    {problems.centres && <p role="alert" className="text-sm font-medium text-red-800">{problems.centres}</p>}
+                                </>
+                            ) : (
+                                <>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        {FIELDS.map((field: Field) => (
+                                            <div key={field} className="min-w-0 space-y-1.5">
+                                                <label htmlFor={'map-' + field} className="block font-medium text-slate-900">{text.fields[field]}</label>
+                                                <select id={'map-' + field} className={control} value={mapping[field] ?? ''}
+                                                    onChange={(event) => {
+                                                        const chosen = event.currentTarget.value;
+                                                        setMapping((current) => {
+                                                            const next = { ...current };
+                                                            if (chosen === '') delete next[field];
+                                                            else next[field] = Number(chosen);
+
+                                                            return next;
+                                                        });
+                                                    }}>
+                                                    <option value="">{text.noColumn}</option>
+                                                    {Array.from({ length: view.columns }, (_, index) => <option key={index} value={index}>{columnName(index)}</option>)}
+                                                </select>
+                                                {(field === 'centre' || field === 'area') && mapping[field] === undefined && (
+                                                    <>
+                                                        <label htmlFor={'fixed-' + field} className="block text-sm font-medium text-slate-800">{text.fixed}</label>
+                                                        <input id={'fixed-' + field} type="text" maxLength={field === 'centre' ? LIMITS.centre : LIMITS.area} className={control} value={fixed[field]}
+                                                            aria-describedby="fixed-hint" onChange={(event) => {
+                                                                const typed = event.currentTarget.value;
+                                                                setFixed((current) => ({ ...current, [field]: typed }));
+                                                            }} />
+                                                    </>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    {(mapping.centre === undefined || mapping.area === undefined) && <p id="fixed-hint" className="text-sm text-slate-600">{text.fixedHint}</p>}
+                                </>
+                            )}
+                            {(view.header === null || fromPdf) && (
                                 <div className="min-w-0">
                                     {commission && <Message tone="info">{text.commissionNote}</Message>}
                                     {commission && commission.unread > 0 && <Message tone="problem">{number.format(commission.unread)} {text.commissionUnread}</Message>}
                                     {fromPdf && <Message tone="info">{text.pdfCheck}</Message>}
                                     <p className="text-sm font-medium text-slate-700">{text.sampleRows}</p>
                                     <div className="overflow-x-auto"><table className="min-w-full border-collapse text-sm">
-                                        <thead><tr>{Array.from({ length: table.columns }, (_, index) => <th key={index} scope="col" className="border border-slate-200 px-2 py-1 text-start">{columnName(index)}</th>)}</tr></thead>
-                                        <tbody>{table.rows.slice(0, fromPdf ? 3 : 2).map((row, at) => <tr key={at}>{Array.from({ length: table.columns }, (_, index) => <td key={index} className="border border-slate-200 px-2 py-1">{row[index]}</td>)}</tr>)}</tbody>
+                                        <thead><tr>{Array.from({ length: view.columns }, (_, index) => <th key={index} scope="col" className="border border-slate-200 px-2 py-1 text-start">{columnName(index)}</th>)}</tr></thead>
+                                        <tbody>{view.rows.slice(0, fromPdf ? 3 : 2).map((row, at) => <tr key={at}>{Array.from({ length: view.columns }, (_, index) => <td key={index} className="border border-slate-200 px-2 py-1">{row[index]}</td>)}</tr>)}</tbody>
                                     </table></div>
                                 </div>
                             )}
@@ -494,7 +583,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
 
                         <div id="load-columns" tabIndex={-1} className="space-y-2" aria-live="polite">
                             <p className="font-medium text-slate-900">
-                                {fromPdf && number.format(pages) + ' ' + text.pdfPages + ' · '}{text.summary}: {number.format(checked.rowsRead)} · {text.kept}: {number.format(checked.voters.length)} · {text.skipped}: {number.format(checked.rowsRead - checked.voters.length)}
+                                {commission && commission.files > 1 && number.format(commission.files) + text.filesRead + ' · '}{fromPdf && number.format(pages) + ' ' + text.pdfPages + ' · '}{text.summary}: {number.format(checked.rowsRead)} · {text.kept}: {number.format(checked.voters.length)} · {text.skipped}: {number.format(checked.rowsRead - checked.voters.length)}
                             </p>
                             {checked.tooMany && <Message tone="problem">{text.tooMany}</Message>}
                             {!checked.tooMany && checked.voters.length === 0 && <Message tone="problem">{text.nothingKept}</Message>}
@@ -572,9 +661,14 @@ function Desk({ copy, locale, voters, election, today, printedUrl }: {
     const [batch, setBatch] = useState<Voter[]>([]);
     const [lang, setLang] = useState<SlipLang>(locale);
     const [date, setDate] = useState('');
+    const [perSheet, setPerSheet] = useState<PerSheet>(8);
     const [making, setMaking] = useState(false);
     const [result, setResult] = useState<{ text: string; problem: boolean } | null>(null);
+    const [placeAt, setPlaceAt] = useState('');
+    const [areaResult, setAreaResult] = useState<{ text: string; problem: boolean } | null>(null);
     const places = useMemo(() => centres(voters), [voters]);
+    const place = placeAt === '' ? null : places[Number(placeAt)] ?? null;
+    const parts = useMemo(() => (place ? partsOf(votersAt(voters, place.area, place.centre)) : []), [voters, place]);
     const answer = useMemo(() => lookup(voters, query, centre === '' ? null : centre), [voters, query, centre]);
     const number = useMemo(() => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD'), [locale]);
     const digits = (value: string) => (locale === 'bn' ? toBanglaDigits(value) : value);
@@ -584,13 +678,31 @@ function Desk({ copy, locale, voters, election, today, printedUrl }: {
         setMaking(true);
         setResult(null);
         try {
-            const pdf = await batchPdf(batch, lang, election, date);
+            const pdf = await batchPdf(batch, lang, election, date, perSheet);
             downloadPhoto(pdf, 'voter-slips-' + today + '-' + batch.length + '.pdf');
             const refused = await send(printedUrl, { batch: crypto.randomUUID(), count: batch.length });
             setBatch([]);
             setResult(refused === null ? { text: copy.batch.done, problem: false } : { text: refused === 'error' ? copy.batch.failed : refused, problem: true });
         } catch {
             setResult({ text: copy.batch.failed, problem: true });
+        } finally {
+            setMaking(false);
+        }
+    }
+
+    /** The slips of one place, one part at a time (at most 500 to a PDF). Each PDF is counted like any other batch. */
+    async function makePart(index: number) {
+        const part = parts[index];
+        if (!part || making) return;
+        setMaking(true);
+        setAreaResult(null);
+        try {
+            const pdf = await batchPdf(part, lang, election, date, perSheet);
+            downloadPhoto(pdf, 'voter-slips-' + today + '-area-' + (index + 1) + 'of' + parts.length + '.pdf');
+            const refused = await send(printedUrl, { batch: crypto.randomUUID(), count: part.length });
+            setAreaResult(refused === null ? { text: copy.area.done, problem: false } : { text: refused === 'error' ? copy.batch.failed : refused, problem: true });
+        } catch {
+            setAreaResult({ text: copy.batch.failed, problem: true });
         } finally {
             setMaking(false);
         }
@@ -667,6 +779,17 @@ function Desk({ copy, locale, voters, election, today, printedUrl }: {
                         ))}
                     </div>
                 </fieldset>
+                <fieldset className="space-y-2">
+                    <legend className="font-semibold text-slate-900">{copy.batch.perSheet}</legend>
+                    <div className="flex flex-wrap gap-3">
+                        {PER_SHEET_CHOICES.map((option) => (
+                            <label key={option} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-slate-300 px-3 has-[:checked]:border-blue-700 has-[:checked]:bg-blue-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue-700">
+                                <input type="radio" name="slip-per-sheet" className="size-5" checked={perSheet === option} onChange={() => setPerSheet(option)} />
+                                {digits(String(option))}{copy.batch.perSheetUnit}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
                 <div className="max-w-xs space-y-1.5">
                     <label htmlFor="slip-date" className="block font-semibold text-slate-900">{copy.batch.date}</label>
                     <input id="slip-date" type="date" className={control} value={date} aria-describedby="slip-date-hint" onChange={(event) => setDate(event.currentTarget.value)} />
@@ -680,6 +803,35 @@ function Desk({ copy, locale, voters, election, today, printedUrl }: {
                     <button type="button" className={secondaryButton} disabled={batch.length === 0 || making} onClick={() => setBatch([])}>{copy.batch.clear}</button>
                 </div>
             </Card>
+
+            <div className="lg:col-span-2">
+                <Card id="area-title" title={copy.area.title}>
+                    <p className="text-sm text-slate-700">{copy.area.help}</p>
+                    <div className="max-w-xl space-y-1.5">
+                        <label htmlFor="area-place" className="block font-semibold text-slate-900">{copy.area.place}</label>
+                        <select id="area-place" className={control} value={placeAt} onChange={(event) => { setPlaceAt(event.currentTarget.value); setAreaResult(null); }}>
+                            <option value="">{copy.area.choose}</option>
+                            {places.map((entry, index) => (
+                                <option key={index} value={index}>{(entry.area === '' ? copy.area.noArea : entry.area) + ' · ' + entry.centre + ' (' + number.format(entry.count) + ' ' + copy.area.people + ')'}</option>
+                            ))}
+                        </select>
+                    </div>
+                    {place && (
+                        <div className="space-y-3">
+                            <p className="font-semibold text-slate-900">{number.format(parts.reduce((total, part) => total + part.length, 0))} {copy.area.people} · {number.format(parts.length)} {copy.area.parts}</p>
+                            <div className="flex flex-wrap gap-3">
+                                {parts.map((part, index) => (
+                                    <button key={index} type="button" className={secondaryButton} disabled={making} onClick={() => void makePart(index)}>
+                                        {making ? copy.area.making : copy.area.part + ' ' + number.format(index + 1) + ' · ' + number.format(part.length) + ' ' + copy.area.slips}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="text-sm text-slate-600">{copy.batch.deleteAfter}</p>
+                        </div>
+                    )}
+                    {areaResult && <Message tone={areaResult.problem ? 'problem' : 'info'}>{areaResult.text}</Message>}
+                </Card>
+            </div>
         </div>
     );
 }

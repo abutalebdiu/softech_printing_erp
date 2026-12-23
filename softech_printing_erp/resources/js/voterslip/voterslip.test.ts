@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    addDays, addToBatch, centres, checkRows, daysUntil, guessColumns, latestExpiry, LIMITS, lookup, parseDelimited, PER_SHEET, readTable,
-    sampleCsv, sampleVoters, SHEET, SLIP, slipContent, slotOf, toBanglaDigits, toLatinDigits, type Mapping,
+    addDays, addToBatch, areasOf, centres, checkRows, daysUntil, guessColumns, latestExpiry, LAYOUTS, LIMITS, lookup, PAPER, parseDelimited, partsOf,
+    PER_SHEET_CHOICES, readTable, sampleCsv, sampleVoters, slipContent, slotOf, toBanglaDigits, toLatinDigits, votersAt, withCentres, type Mapping, type Voter,
 } from './model.ts';
 import { destroy, isExpired, memoryStore, open, readMeta, seal, VaultError } from './vault.ts';
 
@@ -210,21 +210,58 @@ test('a slip carries only the neutral fields, in the chosen language and digits,
     }
 });
 
-test('eight slips fit on an A4 sheet inside its margins, apart from one another', () => {
-    const slots = Array.from({ length: PER_SHEET }, (_, index) => slotOf(index));
-    assert.equal(PER_SHEET, 8);
-    for (const slot of slots) {
-        assert.ok(slot.x >= 10 && slot.y >= 10);
-        assert.ok(slot.x + slot.width <= SHEET.width - 10 && slot.y + slot.height <= SHEET.height - 10);
-        assert.deepEqual([slot.width, slot.height], [SLIP.width, SLIP.height]);
-    }
-    for (const [i, a] of slots.entries()) {
-        for (const b of slots.slice(i + 1)) {
-            const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-            assert.ok(apart, 'slips overlap');
+test('four, six or eight slips fit on an A4 sheet inside its margins, apart from one another', () => {
+    assert.deepEqual(PER_SHEET_CHOICES, [4, 6, 8]);
+    for (const perSheet of PER_SHEET_CHOICES) {
+        const layout = LAYOUTS[perSheet];
+        assert.equal(layout.columns * layout.rows, perSheet);
+        const slots = Array.from({ length: perSheet }, (_, index) => slotOf(index, perSheet));
+        for (const slot of slots) {
+            assert.ok(slot.x >= 10 && slot.y >= 10, perSheet + ' per sheet: too near the edge');
+            assert.ok(slot.x + slot.width <= PAPER.width - 10 && slot.y + slot.height <= PAPER.height - 10, perSheet + ' per sheet: past the margin');
+            assert.deepEqual([slot.width, slot.height], [layout.width, layout.height]);
         }
+        for (const [i, a] of slots.entries()) {
+            for (const b of slots.slice(i + 1)) {
+                const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+                assert.ok(apart, perSheet + ' per sheet: slips overlap');
+            }
+        }
+        assert.deepEqual(slotOf(perSheet, perSheet), slotOf(0, perSheet), 'the next sheet starts again at the first place');
     }
-    assert.deepEqual(slotOf(8), slotOf(0), 'the next sheet starts again at the first place');
+    assert.deepEqual(slotOf(3), slotOf(3, 8), 'eight to a sheet is still the default');
+    assert.ok(LAYOUTS[4].width * LAYOUTS[4].height > LAYOUTS[6].width * LAYOUTS[6].height && LAYOUTS[6].width * LAYOUTS[6].height > LAYOUTS[8].width * LAYOUTS[8].height, 'fewer to a sheet means bigger slips');
+});
+
+test('the voters of one place come out in serial order and are cut into batches of at most 500', () => {
+    const voters: Voter[] = [
+        { serial: '10', name: 'নমুনা ক', voterNo: '9999900010', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
+        { serial: '', name: 'নমুনা খ', voterNo: '9999900011', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
+        { serial: '002', name: 'নমুনা গ', voterNo: '9999900012', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
+        { serial: '1', name: 'নমুনা ঘ', voterNo: '9999900013', centre: 'নমুনা কেন্দ্র খ', area: 'নমুনা ওয়ার্ড ১' },
+        { serial: '1', name: 'নমুনা ঙ', voterNo: '9999900014', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ২' },
+    ];
+    assert.deepEqual(votersAt(voters, 'নমুনা ওয়ার্ড ১', 'নমুনা কেন্দ্র ক').map((voter) => voter.voterNo), ['9999900012', '9999900010', '9999900011']);
+    assert.deepEqual(votersAt(voters, 'নমুনা ওয়ার্ড ১', 'অন্য কেন্দ্র'), []);
+    assert.deepEqual(votersAt(voters, 'নমুনা ওয়ার্ড ২', 'নমুনা কেন্দ্র খ'), [], 'a place needs both its area and its centre');
+
+    const many = sampleVoters(1203);
+    const parts = partsOf(many);
+    assert.deepEqual(parts.map((part) => part.length), [500, 500, 203]);
+    assert.deepEqual(parts.flat(), many, 'nobody is lost or repeated between parts');
+    assert.deepEqual(partsOf([]), []);
+    assert.deepEqual(partsOf(many.slice(0, 500)).map((part) => part.length), [500]);
+});
+
+test('the areas of a list are found once each, and a centre typed for an area is added to its rows', () => {
+    const rows = [['1', 'নমুনা ক', '9999900001', 'নমুনা এলাকা ক'], ['2', 'নমুনা খ', '9999900002', 'নমুনা এলাকা খ'], ['3', 'নমুনা গ', '9999900003', 'নমুনা এলাকা ক']];
+    assert.deepEqual(areasOf(rows, 3), ['নমুনা এলাকা ক', 'নমুনা এলাকা খ']);
+    const withCentre = withCentres(rows, 3, { 'নমুনা এলাকা ক': 'নমুনা কেন্দ্র ১' });
+    assert.deepEqual(withCentre.map((row) => row[4]), ['নমুনা কেন্দ্র ১', '', 'নমুনা কেন্দ্র ১']);
+    assert.equal(rows[0].length, 4, 'the rows given are not changed');
+    const checked = checkRows(withCentre, { serial: 0, name: 1, voterNo: 2, area: 3, centre: 4 });
+    assert.equal(checked.voters.length, 2);
+    assert.equal(checked.counts.missingCentre, 1, 'an area with no centre typed is counted, not guessed');
 });
 
 test('a stored list comes back whole with the right passphrase and its details stay readable without it', async () => {

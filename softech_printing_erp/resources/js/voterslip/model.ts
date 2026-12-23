@@ -11,7 +11,7 @@ export const REQUIRED: Field[] = ['name', 'voterNo', 'centre'];
 export const LIMITS = {
     serial: 10, name: 120, centre: 150, area: 120,
     voterNo: { min: 4, max: 20 },
-    rows: 50_000, batch: 500, results: 10, shown: 50,
+    rows: 50_000, batch: 500, results: 10, shown: 50, files: 40,
     /** Letters needed before a name search answers, and digits before a number search answers. */
     nameChars: 3, numberDigits: 6,
     passphrase: 10, file: 25 * 1024 * 1024,
@@ -434,19 +434,59 @@ export function slipContent(voter: Voter, lang: SlipLang, election: string, date
     return { heading: words.heading, subheading: election, rows, note: words.note };
 }
 
-/** The size of one slip and where each of the eight on an A4 sheet goes, in millimetres from the top left. */
-export const SLIP = { width: 90, height: 60 };
-export const SHEET = { width: 210, height: 297, columns: 2, rows: 4, gap: 10 };
-export const PER_SHEET = SHEET.columns * SHEET.rows;
+/**
+ * The paper and the three ways a sheet is cut into slips: four, six or eight to an A4 sheet. Every layout keeps at
+ * least 10 mm clear of the paper's edge and the slips apart from one another. Measures are in millimetres.
+ */
+export type PerSheet = 4 | 6 | 8;
+export const PER_SHEET_CHOICES: PerSheet[] = [4, 6, 8];
+export const PAPER = { width: 210, height: 297 };
+export const LAYOUTS: Record<PerSheet, { columns: number; rows: number; width: number; height: number; gap: number }> = {
+    8: { columns: 2, rows: 4, width: 90, height: 60, gap: 10 },
+    6: { columns: 2, rows: 3, width: 91, height: 85, gap: 8 },
+    4: { columns: 2, rows: 2, width: 92, height: 133, gap: 6 },
+};
 
-export function slotOf(index: number): { x: number; y: number; width: number; height: number } {
-    const at = index % PER_SHEET;
-    const left = (SHEET.width - (SHEET.columns * SLIP.width + (SHEET.columns - 1) * SHEET.gap)) / 2;
-    const top = (SHEET.height - (SHEET.rows * SLIP.height + (SHEET.rows - 1) * SHEET.gap)) / 2;
+/** Where slip number `index` goes on its sheet, in millimetres from the top left; the next sheet starts again. */
+export function slotOf(index: number, perSheet: PerSheet = 8): { x: number; y: number; width: number; height: number } {
+    const layout = LAYOUTS[perSheet];
+    const at = index % perSheet;
+    const left = (PAPER.width - (layout.columns * layout.width + (layout.columns - 1) * layout.gap)) / 2;
+    const top = (PAPER.height - (layout.rows * layout.height + (layout.rows - 1) * layout.gap)) / 2;
 
     return {
-        x: left + (at % SHEET.columns) * (SLIP.width + SHEET.gap),
-        y: top + Math.floor(at / SHEET.columns) * (SLIP.height + SHEET.gap),
-        ...SLIP,
+        x: left + (at % layout.columns) * (layout.width + layout.gap),
+        y: top + Math.floor(at / layout.columns) * (layout.height + layout.gap),
+        width: layout.width,
+        height: layout.height,
     };
+}
+
+/** The voters of one place (an area and a centre) in serial order. A voter with no serial goes last; equals keep the list order. */
+export function votersAt(voters: Voter[], area: string, centre: string): Voter[] {
+    const serial = (voter: Voter) => (voter.serial === '' ? Number.MAX_SAFE_INTEGER : Number(voter.serial));
+
+    return voters
+        .filter((voter) => voter.area === area && voter.centre === centre)
+        .map((voter, index) => ({ voter, index }))
+        .sort((a, b) => serial(a.voter) - serial(b.voter) || a.index - b.index)
+        .map((entry) => entry.voter);
+}
+
+/** Cuts a list into parts of at most `size` (a print batch holds at most 500 slips). */
+export function partsOf(voters: Voter[], size: number = LIMITS.batch): Voter[][] {
+    const parts: Voter[][] = [];
+    for (let first = 0; first < voters.length; first += size) parts.push(voters.slice(first, first + size));
+
+    return parts;
+}
+
+/** The different values in one column, in the order they first appear. */
+export function areasOf(rows: string[][], column: number): string[] {
+    return [...new Set(rows.map((row) => row[column] ?? ''))];
+}
+
+/** Adds one cell to every row: the polling centre typed for the row's area (empty when none was typed yet). */
+export function withCentres(rows: string[][], areaColumn: number, centreFor: Record<string, string>): string[][] {
+    return rows.map((row) => [...row, centreFor[row[areaColumn] ?? ''] ?? '']);
 }
