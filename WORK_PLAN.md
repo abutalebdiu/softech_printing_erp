@@ -54,7 +54,7 @@
 | S1.2 | M12 Customer and Job | delivery (12-11), payment status (12-12), reprint (12-14) | S1.1 | ⬜ |
 | S1.3 | M12 SMS | SMS বিজ্ঞপ্তি (12-13) | 🔒 SMS provider | ⬜ |
 | S1.4 | M18 Photo and Signature Resizer | চাকরি, ভিসা, ভর্তির preset (18-03, 05, 06); batch resize (18-08); M36-এর job photo (36-11) | — | ✅ |
-| S1.5 | M11 QR File Transfer | স্থায়ী দোকানের QR (11-01); LAN mode (11-09); PDF preview (11-07) | — | ⬜ |
+| S1.5 | M11 QR File Transfer | স্থায়ী দোকানের QR (11-01); LAN mode (11-09); PDF preview (11-07) | 🔒 তিনটিতেই আপনার সিদ্ধান্ত: ১১-০১ — "Shop QR" বলতে স্থায়ী QR বোঝালে PIN ছাড়া পাবলিক আপলোডের ঝুঁকি (সংরক্ষণ-খরচ, ম্যালওয়্যার), তাই কীভাবে নিয়ন্ত্রণ হবে ঠিক করতে হবে (যেমন দোকানের অনুমোদনসহ অস্থায়ী সেশন)। ১১-০৭ — PDF দেখতে হলে PDF.js (নতুন dependency, SRS-এর তালিকায় আছে) অথবা ব্রাউজারের নিজস্ব viewer (শুধু ডেস্কটপে চলে, বর্তমান sandbox শিথিল করতে হয়)। ১১-০৯ — সার্ভার ক্লাউডে থাকলে LAN মোড কী বোঝায় (দোকানের নিজস্ব সার্ভার?) তা স্পষ্ট নয়। | ⬜ |
 | S1.6 | M03 Passport Photo | দেশভিত্তিক preset (03-10); background রং পূর্ণ (03-07); QR থেকে ছবি (03-03, S1.5-এর পরে); auto background removal (03-06) | 🔒 background removal-এর dependency অনুমোদন | ⬜ |
 | S1.7 | M04 NID and ID Printing | edge detection (04-02); shadow removal (04-05); passport ও জন্মসনদ layout (04-11) | — | ⬜ |
 | S1.8 | M06 PDF — প্রথম অংশ | compress (06-05); PDF→image (06-07); watermark (06-10); page number (06-11) | — | ⬜ |
