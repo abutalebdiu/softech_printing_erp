@@ -4,10 +4,11 @@ import { LanguageSwitch, textLink, type SharedProps } from '../layouts/AccountLa
 import { downloadPhoto } from '../photo/exports';
 import { slipCopy, type SlipCopy } from '../voterslip/copy';
 import {
-    addToBatch, centres, checkRows, daysUntil, FIELDS, latestExpiry, LIMITS, lookup, readTable, REQUIRED, sampleCsv, toBanglaDigits,
-    type Field, type Mapping, type SlipLang, type Table, type Voter,
+    addToBatch, centres, checkRows, daysUntil, FIELDS, latestExpiry, LIMITS, lookup, looksGarbled, readPdfRows, readTable, REQUIRED, sampleCsv, toBanglaDigits,
+    type Field, type Ignored, type Mapping, type SlipLang, type Table, type Voter,
 } from '../voterslip/model';
 import { batchPdf } from '../voterslip/pdf';
+import { PdfReadError, readPdf } from '../voterslip/pdfRead';
 import { browserStore, destroy, isExpired, open, readMeta, seal, VaultError, type VaultMeta, type VaultStore } from '../voterslip/vault';
 
 type State = 'active' | 'scheduled' | 'expired' | 'revoked';
@@ -285,6 +286,13 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     const [table, setTable] = useState<Table | null>(null);
     const [mapping, setMapping] = useState<Mapping>({});
     const [fileProblem, setFileProblem] = useState<string | null>(null);
+    const [fromPdf, setFromPdf] = useState(false);
+    const [ignored, setIgnored] = useState<Ignored | null>(null);
+    const [pages, setPages] = useState(0);
+    const [reading, setReading] = useState<{ page: number; pages: number } | null>(null);
+    const [fixed, setFixed] = useState({ centre: '', area: '' });
+    const readId = useRef(0);
+    const fileInput = useRef<HTMLInputElement>(null);
     const [passphrase, setPassphrase] = useState('');
     const [again, setAgain] = useState('');
     const [until, setUntil] = useState('');
@@ -293,23 +301,69 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     const [problems, setProblems] = useState<Record<string, string>>({});
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
     const latest = latestExpiry(today, authorization.valid_to ?? today, authorization.retention_days ?? 0);
-    const checked = useMemo(() => (table ? checkRows(table.rows, mapping, table.header ? 2 : 1) : null), [table, mapping]);
+    const checked = useMemo(() => (table ? checkRows(table.rows, mapping, fromPdf ? 1 : table.header ? 2 : 1, fixed) : null), [table, mapping, fromPdf, fixed]);
     const columnName = (index: number) => (table?.header?.[index] ? table.header[index] : text.column + ' ' + number.format(index + 1));
 
+    useEffect(() => () => {
+        readId.current++;
+    }, []);
+
+    /** Shows why a file was not taken. The chosen file is forgotten, so choosing the same file again starts a new reading. */
+    function refuse(message: string) {
+        setReading(null);
+        setFileProblem(message);
+        if (fileInput.current) fileInput.current.value = '';
+    }
+
+    function stopReading() {
+        readId.current++;
+        refuse(text.stopped);
+    }
+
+    async function readFromPdf(file: File, id: number) {
+        setReading({ page: 0, pages: 0 });
+        try {
+            const result = await readPdf(file, (page, total) => {
+                if (readId.current === id) setReading({ page, pages: total });
+            }, () => readId.current !== id);
+            if (readId.current !== id) return;
+            setReading(null);
+            if (result.truncated) return refuse(text.pdfTruncated);
+            if (looksGarbled(result.lines)) return refuse(text.pdfGarbled);
+            const read = readPdfRows(result.lines);
+            if (read.table.rows.length === 0) return refuse(result.pieces <= result.pages * 4 ? text.pdfNoText : text.empty);
+            setTable(read.table);
+            setMapping(read.table.mapping);
+            setIgnored(read.ignored);
+            setPages(result.pages);
+            setFromPdf(true);
+        } catch (error) {
+            if (readId.current !== id) return;
+            const code = error instanceof PdfReadError ? error.code : 'damaged';
+            refuse(code === 'password' ? text.pdfPassword : code === 'noText' ? text.pdfNoText : code === 'stopped' ? text.stopped : text.pdfDamaged);
+        }
+    }
+
     async function pick(file: File | undefined) {
+        const id = ++readId.current;
         setFileProblem(null);
         setTable(null);
+        setIgnored(null);
+        setFromPdf(false);
+        setReading(null);
+        setFixed({ centre: '', area: '' });
+        setProblems({});
         if (!file) return;
-        if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') return setFileProblem(text.pdf);
-        if (file.size > LIMITS.file) return setFileProblem(text.tooBig);
+        if (file.size > LIMITS.file) return refuse(text.tooBig);
+        if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') return readFromPdf(file, id);
         let content: string;
         try {
             content = await file.text();
         } catch {
-            return setFileProblem(text.unreadable);
+            return refuse(text.unreadable);
         }
         const read = readTable(content);
-        if (read.rows.length === 0) return setFileProblem(text.empty);
+        if (read.rows.length === 0) return refuse(text.empty);
         setTable(read);
         setMapping(read.mapping);
     }
@@ -326,7 +380,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
         else if (passphrase !== again) found.again = text.passDiffer;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today || until > latest) found.until = text.untilBad;
         if (!agree) found.agree = text.agree;
-        if (checked.voters.length === 0 || checked.tooMany || REQUIRED.some((field) => mapping[field] === undefined)) found.columns = checked.tooMany ? text.tooMany : text.nothingKept;
+        if (checked.voters.length === 0 || checked.tooMany || REQUIRED.some((field) => mapping[field] === undefined && !(field === 'centre' && fixed.centre.trim() !== ''))) found.columns = checked.tooMany ? text.tooMany : text.nothingKept;
         setProblems(found);
         const first = Object.keys(found)[0];
         if (first) return void document.getElementById('load-' + first)?.focus();
@@ -357,41 +411,63 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             <form onSubmit={submit} className="space-y-5" noValidate>
                 <div className="space-y-1.5">
                     <label htmlFor="load-file" className="block font-semibold text-slate-900">{text.file}</label>
-                    <input id="load-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className={control + ' py-2'} aria-describedby="load-file-hint" onChange={(event) => void pick(event.currentTarget.files?.[0])} />
+                    <input id="load-file" ref={fileInput} type="file" accept=".csv,.tsv,.txt,.pdf,text/csv,text/plain,application/pdf" className={control + ' py-2'} aria-describedby="load-file-hint" onChange={(event) => void pick(event.currentTarget.files?.[0])} />
                     <p id="load-file-hint" className="text-sm text-slate-600">{text.fileHint}</p>
                     {fileProblem && <p role="alert" className="text-sm font-medium text-red-800">{fileProblem}</p>}
+                    {reading && (
+                        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-800">
+                            <p role="status" className="font-medium">{text.reading}</p>
+                            {reading.pages > 0 && <p aria-hidden="true">{text.readingPage} {number.format(reading.page)} / {number.format(reading.pages)}</p>}
+                            <button type="button" className={secondaryButton} onClick={stopReading}>{text.stopReading}</button>
+                        </div>
+                    )}
                     <p className="text-sm text-slate-600">{text.sampleHint}</p>
                     <button type="button" className={secondaryButton} onClick={sample}>{text.sample}</button>
                 </div>
 
                 {table && checked && (
                     <>
-                        <fieldset className="space-y-3">
+                        <fieldset className="min-w-0 space-y-3">
                             <legend className="font-semibold text-slate-900">{text.columns}</legend>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {FIELDS.map((field: Field) => (
-                                    <div key={field} className="space-y-1.5">
+                                    <div key={field} className="min-w-0 space-y-1.5">
                                         <label htmlFor={'map-' + field} className="block font-medium text-slate-900">{text.fields[field]}</label>
                                         <select id={'map-' + field} className={control} value={mapping[field] ?? ''}
-                                            onChange={(event) => setMapping((current) => {
-                                                const next = { ...current };
-                                                if (event.currentTarget.value === '') delete next[field];
-                                                else next[field] = Number(event.currentTarget.value);
+                                            onChange={(event) => {
+                                                const chosen = event.currentTarget.value;
+                                                setMapping((current) => {
+                                                    const next = { ...current };
+                                                    if (chosen === '') delete next[field];
+                                                    else next[field] = Number(chosen);
 
-                                                return next;
-                                            })}>
+                                                    return next;
+                                                });
+                                            }}>
                                             <option value="">{text.noColumn}</option>
                                             {Array.from({ length: table.columns }, (_, index) => <option key={index} value={index}>{columnName(index)}</option>)}
                                         </select>
+                                        {(field === 'centre' || field === 'area') && mapping[field] === undefined && (
+                                            <>
+                                                <label htmlFor={'fixed-' + field} className="block text-sm font-medium text-slate-800">{text.fixed}</label>
+                                                <input id={'fixed-' + field} type="text" maxLength={field === 'centre' ? LIMITS.centre : LIMITS.area} className={control} value={fixed[field]}
+                                                    aria-describedby="fixed-hint" onChange={(event) => {
+                                                        const typed = event.currentTarget.value;
+                                                        setFixed((current) => ({ ...current, [field]: typed }));
+                                                    }} />
+                                            </>
+                                        )}
                                     </div>
                                 ))}
                             </div>
-                            {table.header === null && (
+                            {(mapping.centre === undefined || mapping.area === undefined) && <p id="fixed-hint" className="text-sm text-slate-600">{text.fixedHint}</p>}
+                            {(table.header === null || fromPdf) && (
                                 <div className="min-w-0">
+                                    {fromPdf && <Message tone="info">{text.pdfCheck}</Message>}
                                     <p className="text-sm font-medium text-slate-700">{text.sampleRows}</p>
                                     <div className="overflow-x-auto"><table className="min-w-full border-collapse text-sm">
                                         <thead><tr>{Array.from({ length: table.columns }, (_, index) => <th key={index} scope="col" className="border border-slate-200 px-2 py-1 text-start">{columnName(index)}</th>)}</tr></thead>
-                                        <tbody>{table.rows.slice(0, 2).map((row, at) => <tr key={at}>{Array.from({ length: table.columns }, (_, index) => <td key={index} className="border border-slate-200 px-2 py-1">{row[index]}</td>)}</tr>)}</tbody>
+                                        <tbody>{table.rows.slice(0, fromPdf ? 3 : 2).map((row, at) => <tr key={at}>{Array.from({ length: table.columns }, (_, index) => <td key={index} className="border border-slate-200 px-2 py-1">{row[index]}</td>)}</tr>)}</tbody>
                                     </table></div>
                                 </div>
                             )}
@@ -399,7 +475,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
 
                         <div id="load-columns" tabIndex={-1} className="space-y-2" aria-live="polite">
                             <p className="font-medium text-slate-900">
-                                {text.summary}: {number.format(checked.rowsRead)} · {text.kept}: {number.format(checked.voters.length)} · {text.skipped}: {number.format(checked.rowsRead - checked.voters.length)}
+                                {fromPdf && number.format(pages) + ' ' + text.pdfPages + ' · '}{text.summary}: {number.format(checked.rowsRead)} · {text.kept}: {number.format(checked.voters.length)} · {text.skipped}: {number.format(checked.rowsRead - checked.voters.length)}
                             </p>
                             {checked.tooMany && <Message tone="problem">{text.tooMany}</Message>}
                             {!checked.tooMany && checked.voters.length === 0 && <Message tone="problem">{text.nothingKept}</Message>}
@@ -413,7 +489,17 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
                                         ))}
                                     </ul>
                                     <ul className="mt-2 space-y-0.5 text-sm text-slate-700">
-                                        {checked.issues.map((issue, index) => <li key={index}>{text.line} {number.format(issue.line)}: {text.issues[issue.code]}</li>)}
+                                        {checked.issues.map((issue, index) => <li key={index}>{fromPdf ? text.row : text.line} {number.format(issue.line)}: {text.issues[issue.code]}</li>)}
+                                    </ul>
+                                </details>
+                            )}
+                            {ignored && ignored.rowLike > 0 && <Message tone="problem">{number.format(ignored.rowLike)} {text.rowLike}</Message>}
+                            {ignored && ignored.count > 0 && (
+                                <details className="rounded-lg border border-slate-200 p-3" open={ignored.rowLike > 0}>
+                                    <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-slate-900">{text.ignoredTitle}: {number.format(ignored.count)} {text.ignoredLines}</summary>
+                                    <p className="mt-2 text-sm text-slate-700">{text.ignoredHelp}</p>
+                                    <ul className="mt-2 space-y-0.5 text-sm text-slate-800">
+                                        {ignored.samples.map((sample, index) => <li key={index}>{sample}</li>)}
                                     </ul>
                                 </details>
                             )}

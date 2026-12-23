@@ -63,7 +63,7 @@ test('every bad row is left out and counted by its reason, and nothing is repair
     const result = checkRows(rows, mapping, 2);
 
     assert.deepEqual(result.voters.map((voter) => voter.name), ['Ok One', 'Ok Two']);
-    assert.deepEqual(result.counts, { missingName: 1, missingNumber: 1, badNumber: 2, badSerial: 1, missingCentre: 1, tooLong: 1, duplicateNumber: 1 });
+    assert.deepEqual(result.counts, { missingName: 1, missingNumber: 1, badNumber: 2, badSerial: 1, missingCentre: 1, brokenText: 0, tooLong: 1, duplicateNumber: 1 });
     assert.deepEqual(result.issues.map((issue) => [issue.line, issue.code]), [
         [3, 'missingName'], [4, 'missingNumber'], [5, 'badNumber'], [6, 'badNumber'], [7, 'badSerial'], [8, 'missingCentre'], [9, 'tooLong'], [10, 'duplicateNumber'],
     ]);

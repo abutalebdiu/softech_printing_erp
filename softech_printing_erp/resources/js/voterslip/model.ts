@@ -32,6 +32,61 @@ export function cleanText(text: string): string {
     return text.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028\u2029\ufeff]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const brokenMarks = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\ufffd\ue000-\uf8ff]/;
+const isSign = (code: number) => (code >= 0x09be && code <= 0x09cc) || code === 0x09d7;
+const isConsonant = (code: number) => (code >= 0x0995 && code <= 0x09b9) || code === 0x09ce || code === 0x09dc || code === 0x09dd || code === 0x09df;
+
+/**
+ * True when text carries the marks of a failed reading: control or missing-character marks, or a Bangla vowel sign in
+ * a place it cannot be (at the start of a word, or after another vowel sign). A PDF that stores letters in the order
+ * they are drawn gives the second kind. Good Bangla never does. It does not catch a sign that merely sits one
+ * consonant too early, which is why a reading from a PDF is also shown to a person before it is kept.
+ */
+export function brokenText(text: string): boolean {
+    if (brokenMarks.test(text)) return true;
+    const codes = Array.from(text, (char) => char.codePointAt(0) ?? 0);
+    for (let at = 0; at < codes.length; at++) {
+        if (!isSign(codes[at])) continue;
+        const before = at > 0 ? codes[at - 1] : 0;
+        const fits = isConsonant(before) || (before >= 0x0985 && before <= 0x0994) || before === 0x09bc || (before === 0x09c7 && (codes[at] === 0x09be || codes[at] === 0x09d7));
+        if (!fits) return true;
+    }
+
+    return false;
+}
+
+/** Characters that old Bangla fonts turn into when a PDF has no proper text mapping: accented Latin, curly marks, private-use or missing marks. */
+function isOdd(code: number): boolean {
+    return (code >= 0x80 && code <= 0xff) || (code >= 0x2018 && code <= 0x203a) || (code >= 0xe000 && code <= 0xf8ff)
+        || code === 0xfffd || [0x152, 0x153, 0x160, 0x161, 0x178, 0x17d, 0x17e, 0x192, 0x2c6, 0x2dc, 0x2122].includes(code);
+}
+
+/**
+ * True when the text read from a PDF looks like font leftovers and not names: many odd characters, or more than one
+ * cell in twenty with the marks of a failed reading. A few such cells are left out one by one as rows (brokenText).
+ * It cannot catch an old font that maps to plain letters. That is why the first rows are always shown to a person.
+ */
+export function looksGarbled(lines: string[][]): boolean {
+    let letters = 0;
+    let odd = 0;
+    let cells = 0;
+    let broken = 0;
+    for (const row of lines) {
+        for (const cell of row) {
+            if (/^[\s0-9\u09e6-\u09ef.,:;()\-/]*$/.test(cell)) continue;
+            cells++;
+            if (brokenText(cell)) broken++;
+            for (const char of cell) {
+                if (/[\s0-9\u09e6-\u09ef.,:;()\-/]/.test(char)) continue;
+                letters++;
+                if (isOdd(char.codePointAt(0) ?? 0)) odd++;
+            }
+        }
+    }
+
+    return (letters >= 20 && odd / letters > 0.1) || (cells >= 5 && broken / cells > 0.05);
+}
+
 export function parseDelimited(text: string): string[][] {
     const source = text.replace(/^\ufeff/, '');
     const firstLine = source.split(/\r\n|\n|\r/, 1)[0] ?? '';
@@ -124,7 +179,62 @@ export function readTable(text: string): Table {
     };
 }
 
-export type IssueCode = 'missingName' | 'missingNumber' | 'badNumber' | 'badSerial' | 'missingCentre' | 'tooLong' | 'duplicateNumber';
+/**
+ * Lines of a PDF that were not read as rows: how many, and a few different ones so a person can see what they were.
+ * `rowLike` counts those with two or more cells. They look like voters but their cell count differs from the rest
+ * (an empty cell is the usual cause), so those voters are not in the list.
+ */
+export type Ignored = { count: number; samples: string[]; rowLike: number };
+
+const pageNumber = /^[0-9\u09e6-\u09ef]{1,4}$/;
+
+/**
+ * Rows of a table read from a PDF, each line already split into cells (pdfRows.ts). A line that names the name and voter
+ * number columns is a heading, and the same heading repeated on later pages is dropped. Rows are the lines with the
+ * usual number of cells. Every other line is left out and reported, because a centre name or a wrapped name can hide there.
+ */
+export function readPdfRows(lines: string[][]): { table: Table; ignored: Ignored } {
+    const isHeading = lines.map((line) => {
+        const guess = guessColumns(line);
+
+        return guess.name !== undefined && guess.voterNo !== undefined;
+    });
+    const firstHeading = isHeading.indexOf(true);
+    const candidates = lines.filter((line, index) => index >= Math.max(firstHeading, 0) && !isHeading[index] && line.length >= 2);
+
+    const tally = new Map<number, number>();
+    for (const line of candidates) tally.set(line.length, (tally.get(line.length) ?? 0) + 1);
+    let columns = 0;
+    let most = 0;
+    for (const [width, count] of tally) {
+        if (count > most || (count === most && width > columns)) {
+            columns = width;
+            most = count;
+        }
+    }
+
+    const rows = candidates.filter((line) => line.length === columns);
+    const used = new Set(rows);
+    const left = lines.filter((line, index) => !isHeading[index] && !used.has(line));
+    const header = firstHeading >= 0 && lines[firstHeading].length === columns ? lines[firstHeading] : null;
+
+    const seen = new Set<string>();
+    const samples: string[] = [];
+    for (const line of left) {
+        const text = line.join(' | ');
+        const key = text.replace(/[0-9\u09e6-\u09ef]+/g, '#');
+        if ((line.length === 1 && pageNumber.test(line[0])) || seen.has(key)) continue;
+        seen.add(key);
+        if (samples.length < 5) samples.push(text.length > 120 ? text.slice(0, 120) + '…' : text);
+    }
+
+    return {
+        table: { header, rows, mapping: header ? guessColumns(header) : {}, columns },
+        ignored: { count: left.length, samples, rowLike: left.filter((line) => line.length >= 2).length },
+    };
+}
+
+export type IssueCode = 'missingName' | 'missingNumber' | 'badNumber' | 'badSerial' | 'missingCentre' | 'brokenText' | 'tooLong' | 'duplicateNumber';
 export type Issue = { line: number; code: IssueCode };
 export type Checked = {
     voters: Voter[];
@@ -135,15 +245,16 @@ export type Checked = {
 };
 
 const emptyCounts = (): Record<IssueCode, number> => ({
-    missingName: 0, missingNumber: 0, badNumber: 0, badSerial: 0, missingCentre: 0, tooLong: 0, duplicateNumber: 0,
+    missingName: 0, missingNumber: 0, badNumber: 0, badSerial: 0, missingCentre: 0, brokenText: 0, tooLong: 0, duplicateNumber: 0,
 });
 
 /**
  * Checks every row against the five-field layout and keeps the good ones (FR-09-06). A voter number seen twice is
  * kept once, the first time (FR-09-07). Rows that fail are left out and counted: nothing is guessed or repaired.
  * `firstLine` is the line number in the file of the first row given, so a message can point at the right line.
+ * `fixed` is a value for a field that has no column: every row gets it. A field with a column always uses the column.
  */
-export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1): Checked {
+export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1, fixed: Partial<Record<Field, string>> = {}): Checked {
     const result: Checked = { voters: [], rowsRead: rows.length, issues: [], counts: emptyCounts(), tooMany: rows.length > LIMITS.rows };
     if (result.tooMany) return result;
 
@@ -155,7 +266,7 @@ export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1): Ch
     const cell = (row: string[], field: Field) => {
         const column = mapping[field];
 
-        return column === undefined ? '' : cleanText(row[column] ?? '');
+        return column === undefined ? cleanText(fixed[field] ?? '') : cleanText(row[column] ?? '');
     };
 
     rows.forEach((row, index) => {
@@ -171,6 +282,7 @@ export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1): Ch
         if (!new RegExp('^[0-9]{' + LIMITS.voterNo.min + ',' + LIMITS.voterNo.max + '}$').test(voterNo)) return fail(line, 'badNumber');
         if (serial !== '' && !/^[0-9]+$/.test(serial)) return fail(line, 'badSerial');
         if (centre === '') return fail(line, 'missingCentre');
+        if ((['name', 'centre', 'area'] as Field[]).some((field) => mapping[field] !== undefined && brokenText(row[mapping[field] as number] ?? ''))) return fail(line, 'brokenText');
         if (name.length > LIMITS.name || centre.length > LIMITS.centre || area.length > LIMITS.area || serial.length > LIMITS.serial) return fail(line, 'tooLong');
         if (seen.has(voterNo)) return fail(line, 'duplicateNumber');
 
