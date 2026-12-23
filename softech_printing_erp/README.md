@@ -152,7 +152,9 @@ Under **Before you download** the page offers three finishing options that apply
 
 The watermark and page numbers are drawn with the page's own font and placed as pictures, so Bangla text and digits come out correctly, but they cannot be selected or searched as text in the PDF. They are positioned as the page is displayed, including rotated pages and pages whose box does not start at zero.
 
-In a shop with **PDF management (M06)**, an owner, manager, or operator can select an accessible branch and open **PDF tools**. PDF-to-image and Office conversion, password protection, repair, comparison, redaction and fillable forms are not built. Rendering a PDF page needs a PDF renderer, and none is installed.
+A damaged PDF is repaired as a side effect of reading and exporting it: `pdf-lib` rebuilds the cross-reference table when it saves. A wrong `startxref` offset, a zeroed cross-reference table, text before the `%PDF` header, stray bytes between objects and a missing `%%EOF` were each read and exported as a clean three-page file. A truncated file cannot be recovered. It is refused with a message that the file may be incomplete. This is not a salvage tool and it cannot show what a recovered page looks like.
+
+In a shop with **PDF management (M06)**, an owner, manager, or operator can select an accessible branch and open **PDF tools**. PDF-to-image and Office conversion, password protection, comparison, redaction and fillable forms are not built. Each needs either a PDF renderer or a library that writes encrypted or filled documents, and none is installed. Rendering a PDF page needs a PDF renderer, and none is installed.
 
 ## QR and barcode
 
