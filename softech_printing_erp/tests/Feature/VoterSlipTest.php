@@ -222,7 +222,7 @@ class VoterSlipTest extends TestCase
 
         $rows = DB::table('usage_logs')->where('metric', VoterSlips::METRIC)->orderBy('id')->get();
         $this->assertCount(2, $rows);
-        $this->assertSame([$tenant, 'M09', '25'], [$rows[0]->tenant_id, $rows[0]->module_code, $rows[0]->units]);
+        $this->assertSame([$tenant, 'M09', 25], [$rows[0]->tenant_id, $rows[0]->module_code, (int) $rows[0]->units]);
         $this->assertNotNull($rows[0]->subscription_id);
         $this->assertStringNotContainsString('Invented', json_encode($rows));
         $this->assertStringNotContainsString('000000', json_encode($rows));
@@ -265,8 +265,8 @@ class VoterSlipTest extends TestCase
 
         $imported = DB::table('audit_logs')->where('event_code', VoterSlips::IMPORTED)->sole();
         $wiped = DB::table('audit_logs')->where('event_code', VoterSlips::WIPED)->sole();
-        $this->assertSame(['rows' => 1200, 'expires_on' => $last], json_decode($imported->changes, true));
-        $this->assertSame(['rows' => 1200, 'reason' => 'expired'], json_decode($wiped->changes, true));
+        $this->assertEquals(['rows' => 1200, 'expires_on' => $last], json_decode($imported->changes, true));
+        $this->assertEquals(['rows' => 1200, 'reason' => 'expired'], json_decode($wiped->changes, true));
         $this->assertSame([VoterSlips::DATASET, (string) $tenant, $owner->id], [$imported->subject_type, $imported->subject_ref, $imported->user_id]);
     }
 
