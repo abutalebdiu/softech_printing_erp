@@ -1,23 +1,37 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import InvoicePaymentPanel, { type Payment } from '../layouts/InvoicePaymentPanel';
+import InvoicePaymentPanel, { type Payment, type Transaction } from '../layouts/InvoicePaymentPanel';
+import { PrintableBill, PrintableReceipt, printCopy, type Letterhead } from '../layouts/InvoicePrint';
 import { jobButton, jobCopy, jobDate, taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
 
 type Item = { name_bn: string; name_en: string | null; unit: string | null; quantity: string; price: string; total: string };
 type Props = {
     shop: JobShop; number: string | null; jobNumber: string | null; customer: string | null; issuedAt: string | null;
-    items: Item[]; total: string; backUrl: string; postUrl: string | null; payment: Payment | null; counterUrl: string | null;
+    items: Item[]; total: string; backUrl: string; postUrl: string | null; payment: Payment | null; counterUrl: string | null; letterhead: Letterhead | null;
 };
 
-export default function SalesInvoiceDetails({ shop, number, jobNumber, customer, issuedAt, items, total, backUrl, postUrl, payment, counterUrl }: Props) {
+export default function SalesInvoiceDetails({ shop, number, jobNumber, customer, issuedAt, items, total, backUrl, postUrl, payment, counterUrl, letterhead }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const jobs = jobCopy[locale];
     const form = useForm({});
     const [confirming, setConfirming] = useState(false);
+    const [receipt, setReceipt] = useState<Transaction | null>(null);
+    const printing = printCopy[locale];
     const quantity = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { maximumFractionDigits: 3 });
+
+    useEffect(() => {
+        if (receipt) window.print();
+    }, [receipt]);
+
+    useEffect(() => {
+        const done = () => setReceipt(null);
+        window.addEventListener('afterprint', done);
+
+        return () => window.removeEventListener('afterprint', done);
+    }, []);
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -29,6 +43,7 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
             <div className="flex flex-wrap gap-x-4">
                 <Link href={backUrl} className={textLink}>{number ? copy.invoices : copy.jobs}</Link>
                 {counterUrl && <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>}
+                {letterhead && number && <button type="button" className={textLink} onClick={() => window.print()}>{printing.printBill}</button>}
             </div>
             <div className="my-3 space-y-1">
                 <p className="break-words font-semibold">{customer ?? jobs.walkIn}</p>
@@ -63,7 +78,11 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
                     </div>
                 </form>
             ) : <button type="button" className={primaryButton} onClick={() => setConfirming(true)}>{copy.issue}</button>)}
-            {payment && <InvoicePaymentPanel payment={payment} locale={locale} />}
+            {payment && <InvoicePaymentPanel payment={payment} locale={locale} onPrint={letterhead && number ? setReceipt : undefined} />}
+            {letterhead && number && payment && (receipt
+                ? <PrintableReceipt shop={shop} letterhead={letterhead} invoiceNumber={number} payment={receipt} due={payment.due} locale={locale} />
+                : <PrintableBill shop={shop} letterhead={letterhead} number={number} customer={customer} jobNumber={jobNumber} issuedAt={issuedAt}
+                    items={items} total={total} received={payment.received} due={payment.due} locale={locale} />)}
         </SalesInvoiceLayout>
     );
 }

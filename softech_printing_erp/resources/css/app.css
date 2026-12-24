@@ -37,3 +37,10 @@
         -webkit-print-color-adjust: exact;
     }
 }
+
+/* A page that prints its own document (a bill or a receipt, see InvoicePrint) prints only that document. */
+@media print {
+    body[data-print='document'] > #app {
+        display: none !important;
+    }
+}

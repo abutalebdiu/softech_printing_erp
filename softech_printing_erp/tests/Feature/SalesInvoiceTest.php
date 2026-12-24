@@ -448,6 +448,24 @@ class SalesInvoiceTest extends TestCase
         $this->assertDatabaseCount('service_jobs', 1);
     }
 
+    public function test_a_posted_invoice_carries_the_shop_details_for_printing_and_a_preview_does_not(): void
+    {
+        [, $tenant, $branch] = $this->shop('invoice-print');
+        DB::table('tenants')->where('id', $tenant)->update(['settings' => json_encode(['profile' => [
+            'phone' => '01711000000', 'address_bn' => 'মিরপুর, ঢাকা', 'address_en' => 'Mirpur, Dhaka',
+        ], 'branding' => ['color' => 'blue']])]);
+        $job = $this->createJob($tenant, $branch);
+
+        $this->get(route('invoices.preview', $job))->assertInertia(fn (AssertableInertia $page) => $page->where('letterhead', null));
+
+        $this->post(route('invoices.post', $job))->assertSessionHasNoErrors();
+        $invoice = DB::table('invoices')->value('id');
+        $this->get(route('invoices.show', $invoice))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('letterhead.phone', '01711000000')->where('letterhead.address_bn', 'মিরপুর, ঢাকা')
+            ->where('letterhead.address_en', 'Mirpur, Dhaka')->where('letterhead.logoUrl', null)
+            ->where('shop.branch_bn', 'প্রধান শাখা')->has('payment.history'));
+    }
+
     public function test_the_first_sales_migration_will_not_roll_back_over_invoices(): void
     {
         [, $tenant, $branch] = $this->shop('invoice-down-guard');

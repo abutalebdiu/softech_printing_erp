@@ -268,6 +268,12 @@ Select a branch in a shop with **Sales and accounting (M13)**. Owners, managers,
 
 In **New sale**, look up catalog services, enter quantities and optionally choose a customer. The server recalculates the total from the current catalog price and unit. If either changed after the lookup, remove the line and add it again. Submitting the same sale twice returns the same invoice, and a changed resubmission is refused. Invoices use the number `INV-` and eight digits, are in BDT with two decimal places, and cannot be edited or deleted.
 
+### Printing a bill or a receipt
+
+A posted invoice has a **Print invoice** button, and every line of its payment list has **Print receipt** (a refund prints as a refund receipt). Ctrl+P on the invoice prints the bill too. The printed page holds only the document: the shop's name, branch, address and phone from **Shop details** (and its logo, when one is set), the invoice number and date, the customer, each service with quantity, price and line total, the total, the net amount received and what is still due. A receipt shows its number, the invoice number, date, payment method and reference, the amount, and what is still due on the invoice at the time of printing. Black on white, no fixed page size: the layout fills whatever paper the print dialog chooses, so the same page works on an 80 mm roll, A5 and A4. It prints in the language the person is using. It is not a tax invoice: there is no VAT or discount line, because the shop's tax policy has not been decided.
+
+Not done: job tokens, a QR code or barcode on the bill, the branch's own address (only the shop's saved address is used), and a fixed paper size. Not verified: a real printer, a thermal roll's own margins, and a Bangla speaker's review of the printed wording.
+
 ## Payments and refunds
 
 On an invoice, record a receipt by **cash**, **bKash**, **Nagad** or **bank**. Partial payments are allowed, and the amount cannot exceed what is due. A digital method needs the payment's reference, which is uppercase letters, digits, and `.`, `_`, `/` or `-`. Each provider and reference can be used once. A cash receipt has no reference. Repeating a submission with the same key returns the same receipt, and changing its details is refused. Receipts are numbered `RCT-` and refunds `RFD-`.

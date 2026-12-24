@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from './AccountLayout';
 import { jobButton, jobDate, taka } from './jobs';
 import Pagination, { type Page } from './Pagination';
+import { printCopy } from './InvoicePrint';
 import { paymentMethods, salesCopy, type PaymentMethod } from './SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField } from './ShopManagementLayout';
 
@@ -26,7 +27,7 @@ const paymentCopy = {
     },
 };
 
-export default function InvoicePaymentPanel({ payment, locale }: { payment: Payment; locale: Locale }) {
+export default function InvoicePaymentPanel({ payment, locale, onPrint }: { payment: Payment; locale: Locale; onPrint?: (entry: Transaction) => void }) {
     const copy = paymentCopy[locale];
 
     return (
@@ -53,6 +54,7 @@ export default function InvoicePaymentPanel({ payment, locale }: { payment: Paym
                             </div>
                             <div className="flex flex-col items-start gap-1">
                                 <bdi className="font-semibold">{taka(entry.direction === 'refund' ? '-' + entry.amount : entry.amount, locale)}</bdi>
+                                {onPrint && <button type="button" className={textLink} onClick={() => onPrint(entry)}>{printCopy[locale].printReceipt}</button>}
                                 {entry.refundUrl && <Link href={entry.refundUrl} className={textLink}>{copy.refund}</Link>}
                             </div>
                         </li>)}
@@ -120,4 +122,4 @@ function ReceivePaymentForm({ locale, due, url, submission }: { locale: Locale; 
     );
 }
 
-export type { Payment };
+export type { Payment, Transaction };

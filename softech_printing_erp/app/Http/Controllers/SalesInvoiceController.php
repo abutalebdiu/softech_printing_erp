@@ -11,6 +11,7 @@ use App\SalesInvoices;
 use App\ServiceJobs;
 use App\ServiceSelection;
 use App\ShopExpenses;
+use App\ShopSettings;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\JsonResponse;
@@ -116,7 +117,7 @@ class SalesInvoiceController extends Controller
             'shop' => $this->shop($workspace), 'number' => null, 'issuedAt' => null, 'jobNumber' => $source->job_no,
             'customer' => $source->customer, 'items' => array_map(fn (array $line): array => $this->item((object) $line), $snapshot['items']),
             'total' => $snapshot['total'], 'postUrl' => route('invoices.post', $job), 'backUrl' => route('invoices.jobs'), 'payment' => null,
-            'counterUrl' => null,
+            'counterUrl' => null, 'letterhead' => null,
         ]);
     }
 
@@ -162,6 +163,7 @@ class SalesInvoiceController extends Controller
             'jobNumber' => $record->job_no, 'customer' => $record->customer, 'items' => $items,
             'total' => Money::decimal((string) $record->total), 'postUrl' => null, 'backUrl' => route('invoices.index'),
             'counterUrl' => $record->counter_key !== null ? route('invoices.counter') : null,
+            'letterhead' => $record->state === 'posted' ? ShopSettings::letterhead($workspace) : null,
             'payment' => [
                 ...$balance, 'history' => $history, 'postUrl' => $receivable ? route('invoices.receive', $invoice) : null,
                 'submission' => $receivable ? Str::uuid()->toString() : null,

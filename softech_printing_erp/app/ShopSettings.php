@@ -132,6 +132,25 @@ final class ShopSettings
     }
 
     /**
+     * The shop's own details for the top of a printed bill or receipt.
+     *
+     * @return array{phone: ?string, address_bn: ?string, address_en: ?string, logoUrl: ?string}
+     */
+    public static function letterhead(object $workspace): array
+    {
+        $settings = self::decode(DB::table('tenants')->where('id', $workspace->tenant_id)->value('settings'));
+        $profile = $settings['profile'] ?? [];
+        $logo = $settings['branding']['logo_file_id'] ?? null;
+
+        return [
+            'phone' => $profile['phone'] ?? null,
+            'address_bn' => $profile['address_bn'] ?? null,
+            'address_en' => $profile['address_en'] ?? null,
+            'logoUrl' => is_int($logo) ? route('manage.logo', $workspace->slug).'?v='.$logo : null,
+        ];
+    }
+
+    /**
      * The quick tasks the owner wants on the workspace, in order.
      *
      * @param  array<string, mixed>  $settings
