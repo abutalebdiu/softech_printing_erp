@@ -48,6 +48,8 @@ class HandleInertiaRequests extends Middleware
                 'home' => route('home'),
                 'login' => route('login'),
                 'register' => route('register'),
+                'forgot' => route('password.request'),
+                'reset' => route('password.update'),
                 'language' => route('language'),
                 'logout' => route('logout'),
                 'resend' => route('verification.send'),

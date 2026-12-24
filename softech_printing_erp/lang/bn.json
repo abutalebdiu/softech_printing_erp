@@ -13,5 +13,11 @@
     "This plan code is already in use.": "এই প্ল্যানের কোডটি আগে থেকেই ব্যবহার হচ্ছে।",
     "This shop already has a plan or has used its trial.": "এই দোকানে একটি প্ল্যান চালু আছে অথবা ট্রায়াল আগেই নেওয়া হয়েছে।",
     "This plan has no available trial.": "এই প্ল্যানের ট্রায়াল এখন পাওয়া যাচ্ছে না।",
-    "This plan does not cover the current branches or staff.": "এই প্ল্যানে দোকানের বর্তমান শাখা বা কর্মীর সংখ্যা রাখা যাবে না।"
+    "This plan does not cover the current branches or staff.": "এই প্ল্যানে দোকানের বর্তমান শাখা বা কর্মীর সংখ্যা রাখা যাবে না।",
+    "Reset your password": "পাসওয়ার্ড বদলান",
+    "You are receiving this email because we received a password reset request for your account.": "আপনার অ্যাকাউন্টের পাসওয়ার্ড বদলানোর অনুরোধ এসেছে, তাই এই ইমেইল পাঠানো হয়েছে।",
+    "Reset Password": "পাসওয়ার্ড বদলান",
+    "This password reset link will expire in :count minutes.": "এই লিংক :count মিনিট পর্যন্ত কাজ করবে।",
+    "If you did not request a password reset, no further action is required.": "আপনি অনুরোধ না করে থাকলে কিছু করতে হবে না।",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "\":actionText\" বোতামে চাপ না পড়লে নিচের ঠিকানাটি কপি করে ব্রাউজারে বসান:"
 }

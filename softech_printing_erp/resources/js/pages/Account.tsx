@@ -8,28 +8,44 @@ const copy = {
         name: 'নাম', email: 'ইমেইল', password: 'পাসওয়ার্ড', confirm: 'পাসওয়ার্ড আবার লিখুন',
         logout: 'লগআউট', resend: 'আবার ইমেইল পাঠান', sent: 'যাচাইয়ের লিংক আবার পাঠানো হয়েছে।',
         verifyHelp: 'আপনার ইনবক্সে পাঠানো লিংকে চাপ দিন। তারপর দোকানের কাজের পাতায় যেতে পারবেন।',
+        forgot: 'পাসওয়ার্ড ভুলে গেছেন?', forgotHelp: 'আপনার ইমেইল লিখুন। সেই ঠিকানায় একটি লিংক যাবে, তাতে চেপে নতুন পাসওয়ার্ড দিন।',
+        sendLink: 'লিংক পাঠান', linkSent: 'এই ইমেইল দিয়ে অ্যাকাউন্ট থাকলে একটি লিংক পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন। লিংকটি এক ঘণ্টা কাজ করবে।',
+        reset: 'নতুন পাসওয়ার্ড দিন', newPassword: 'নতুন পাসওয়ার্ড', hint: 'কমপক্ষে ১২ অক্ষর।', change: 'পাসওয়ার্ড বদলান',
+        changed: 'পাসওয়ার্ড বদলানো হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।', askNew: 'নতুন লিংক চান',
     },
     en: {
         login: 'Sign in', register: 'Create an account', verify: 'Verify your email',
         name: 'Name', email: 'Email', password: 'Password', confirm: 'Confirm password',
         logout: 'Sign out', resend: 'Resend email', sent: 'A new verification link was sent.',
         verifyHelp: 'Open the link we sent to your inbox to continue to the shop workspace.',
+        forgot: 'Forgot your password?', forgotHelp: 'Enter your email. We will send a link to that address where you can choose a new password.',
+        sendLink: 'Send link', linkSent: 'If an account uses this email, we sent it a link. Check your inbox and spam folder. The link works for one hour.',
+        reset: 'Choose a new password', newPassword: 'New password', hint: 'At least 12 characters.', change: 'Change password',
+        changed: 'Your password was changed. Sign in with the new password.', askNew: 'Ask for a new link',
     },
 };
 
 const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-700 focus:outline-2 focus:outline-blue-700 aria-invalid:border-red-600';
+const linkClass = 'inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline';
 
-export default function Account({ mode }: { mode: 'login' | 'register' | 'verify' }) {
+type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
+
+export default function Account({ mode, token = '', email = '' }: { mode: Mode; token?: string; email?: string }) {
     const { locale, links, status } = usePage<SharedProps>().props;
     const labels = copy[locale];
-    const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
+    const form = useForm({ name: '', email, password: '', password_confirmation: '' });
     const registration = mode === 'register';
+    const choosing = registration || mode === 'reset';
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.post(registration ? links.register : links.login, {
-            onFinish: () => form.reset('password', 'password_confirmation'),
+        const target = { login: links.login, register: links.register, forgot: links.forgot, reset: links.reset }[mode as 'login' | 'register' | 'forgot' | 'reset'];
+        form.transform((data) => {
+            if (mode === 'forgot') return { email: data.email };
+            if (mode === 'reset') return { token, email: data.email, password: data.password, password_confirmation: data.password_confirmation };
+            return data;
         });
+        form.post(target, { onFinish: () => form.reset('password', 'password_confirmation') });
     }
 
     if (mode === 'verify') {
@@ -45,8 +61,19 @@ export default function Account({ mode }: { mode: 'login' | 'register' | 'verify
         );
     }
 
+    const title = { login: labels.login, register: labels.register, forgot: labels.forgot, reset: labels.reset }[mode];
+    const submitLabel = { login: labels.login, register: labels.register, forgot: labels.sendLink, reset: labels.change }[mode];
+
     return (
-        <AccountLayout title={labels[mode]}>
+        <AccountLayout title={title}>
+            {mode === 'login' && status === 'password-reset' && <p role="status" className="mb-4 text-green-800">{labels.changed}</p>}
+            {mode === 'forgot' && <p className="mb-4 text-slate-700">{labels.forgotHelp}</p>}
+            {mode === 'forgot' && status === 'reset-link-sent' && <p role="status" className="mb-4 text-green-800">{labels.linkSent}</p>}
+            {mode === 'reset' && form.errors.email && (
+                <p role="alert" className="mb-4 text-red-700">
+                    {form.errors.email} <Link href={links.forgot} className="font-semibold text-blue-800 underline">{labels.askNew}</Link>
+                </p>
+            )}
             <form onSubmit={submit} className="space-y-4">
                 {registration && (
                     <div>
@@ -57,25 +84,31 @@ export default function Account({ mode }: { mode: 'login' | 'register' | 'verify
                 )}
                 <div>
                     <label htmlFor="email" className="font-medium">{labels.email}</label>
-                    <input id="email" name="email" type="email" autoComplete="email" required maxLength={registration ? 191 : 255} value={form.data.email} onChange={(event) => form.setData('email', event.target.value)} className={inputClass} aria-invalid={!!form.errors.email} aria-describedby={form.errors.email ? 'email-error' : undefined} />
-                    {form.errors.email && <p id="email-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.email}</p>}
+                    <input id="email" name="email" type="email" autoComplete="email" required readOnly={mode === 'reset'} maxLength={registration ? 191 : 255} value={form.data.email} onChange={(event) => form.setData('email', event.target.value)} className={inputClass} aria-invalid={!!form.errors.email} aria-describedby={form.errors.email && mode !== 'reset' ? 'email-error' : undefined} />
+                    {form.errors.email && mode !== 'reset' && <p id="email-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.email}</p>}
                 </div>
-                <div>
-                    <label htmlFor="password" className="font-medium">{labels.password}</label>
-                    <input id="password" name="password" type="password" autoComplete={registration ? 'new-password' : 'current-password'} minLength={registration ? 12 : undefined} required value={form.data.password} onChange={(event) => form.setData('password', event.target.value)} className={inputClass} aria-invalid={!!form.errors.password} aria-describedby={form.errors.password ? 'password-error' : undefined} />
-                    {form.errors.password && <p id="password-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.password}</p>}
-                </div>
-                {registration && (
+                {mode !== 'forgot' && (
+                    <div>
+                        <label htmlFor="password" className="font-medium">{mode === 'reset' ? labels.newPassword : labels.password}</label>
+                        <input id="password" name="password" type="password" autoComplete={choosing ? 'new-password' : 'current-password'} minLength={choosing ? 12 : undefined} maxLength={choosing ? 72 : undefined} required value={form.data.password} onChange={(event) => form.setData('password', event.target.value)} className={inputClass} aria-invalid={!!form.errors.password} aria-describedby={[choosing ? 'password-hint' : null, form.errors.password ? 'password-error' : null].filter(Boolean).join(' ') || undefined} />
+                        {choosing && <p id="password-hint" className="mt-1 text-sm text-slate-700">{labels.hint}</p>}
+                        {form.errors.password && <p id="password-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.password}</p>}
+                    </div>
+                )}
+                {choosing && (
                     <div>
                         <label htmlFor="password_confirmation" className="font-medium">{labels.confirm}</label>
                         <input id="password_confirmation" name="password_confirmation" type="password" autoComplete="new-password" required value={form.data.password_confirmation} onChange={(event) => form.setData('password_confirmation', event.target.value)} className={inputClass} />
                     </div>
                 )}
-                <button type="submit" className={`${primaryButton} w-full`} disabled={form.processing}>{labels[mode]}</button>
+                <button type="submit" className={`${primaryButton} w-full`} disabled={form.processing}>{submitLabel}</button>
             </form>
-            <Link href={registration ? links.login : links.register} className="mt-4 inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline">
-                {registration ? labels.login : labels.register}
-            </Link>
+            <div className="mt-4 flex flex-wrap gap-x-6">
+                {mode === 'login' && <Link href={links.forgot} className={linkClass}>{labels.forgot}</Link>}
+                <Link href={registration ? links.login : mode === 'login' ? links.register : links.login} className={linkClass}>
+                    {registration || mode === 'forgot' || mode === 'reset' ? labels.login : labels.register}
+                </Link>
+            </div>
         </AccountLayout>
     );
 }

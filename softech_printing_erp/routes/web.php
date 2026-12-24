@@ -15,6 +15,7 @@ use App\Http\Controllers\FileTransferController;
 use App\Http\Controllers\IdCopyController;
 use App\Http\Controllers\ImageCompressController;
 use App\Http\Controllers\IncomeExpenseReportController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PdfToolsController;
 use App\Http\Controllers\PhotoResizeController;
 use App\Http\Controllers\PhotoWorkspaceController;
@@ -104,6 +105,11 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:login');
     Route::get('/register', [AccountController::class, 'registrationForm'])->name('register');
     Route::post('/register', [AccountController::class, 'register'])->middleware('throttle:6,1,register:');
+    Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:6,1,forgot:')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->where('token', '[A-Fa-f0-9]{64}')
+        ->middleware(EncryptHistory::class)->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:6,1,reset:')->name('password.update');
 });
 
 Route::middleware('auth')->group(function (): void {
