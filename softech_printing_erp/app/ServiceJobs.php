@@ -23,6 +23,11 @@ final class ServiceJobs
 
     public const PRIORITIES = ['normal', 'urgent'];
 
+    /** New jobs are numbered JOB-1001, JOB-1002 and so on, counting separately for each shop. The look of the number is set only here. */
+    public const NUMBER_PREFIX = 'JOB-';
+
+    public const FIRST_NUMBER = 1001;
+
     public static function query(object $workspace): Builder
     {
         return DB::table('service_jobs')->where('service_jobs.tenant_id', $workspace->tenant_id)
@@ -92,7 +97,7 @@ final class ServiceJobs
             $deadline = isset($input['due_at']) ? CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $input['due_at'], 'Asia/Dhaka')->utc() : null;
             $id = DB::table('service_jobs')->insertGetId([
                 'tenant_id' => $workspace->tenant_id, 'branch_id' => $workspace->branch_id, 'customer_id' => $customer,
-                'job_no' => 'JOB-'.strtoupper(substr($reference, 0, 20)), 'public_ref' => $reference,
+                'job_no' => self::nextNumber((int) $workspace->tenant_id), 'public_ref' => $reference,
                 'source' => 'counter', 'status' => 'received', 'priority' => $input['priority'],
                 'notes' => $input['notes'] ?? null, 'due_at' => $deadline,
                 'created_at' => $now, 'updated_at' => $now,
@@ -131,6 +136,24 @@ final class ServiceJobs
             ]);
             self::record($workspace, $actor->getKey(), $id, $job->status, $target, $note);
         }, 3);
+    }
+
+    /**
+     * The shop's next short job number. The shop's counter row is locked until the surrounding transaction ends, so
+     * the number is given out once; if the job is not saved, the counter goes back with it.
+     */
+    private static function nextNumber(int $tenant): string
+    {
+        $counter = fn (): mixed => DB::table('service_job_sequences')->where('tenant_id', $tenant)->lockForUpdate()->value('last_serial');
+        $last = $counter();
+        if ($last === null) {
+            DB::table('service_job_sequences')->insertOrIgnore(['tenant_id' => $tenant, 'last_serial' => self::FIRST_NUMBER - 1]);
+            $last = $counter();
+        }
+        $next = (int) $last + 1;
+        DB::table('service_job_sequences')->where('tenant_id', $tenant)->update(['last_serial' => $next]);
+
+        return self::NUMBER_PREFIX.$next;
     }
 
     public static function amount(string $price, string $quantity): BigDecimal

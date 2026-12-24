@@ -137,6 +137,38 @@ class ServiceJobTest extends TestCase
         DB::table('job_status_logs')->insert(['tenant_id' => $otherTenant, 'service_job_id' => $id, 'to_status' => 'ready', 'created_at' => now()]);
     }
 
+    public function test_new_jobs_get_short_numbers_counted_separately_for_each_shop(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-numbers');
+        $service = $this->service($tenant);
+        DB::table('service_jobs')->insert([
+            'tenant_id' => $tenant, 'branch_id' => $branch, 'job_no' => 'JOB-6CDF93EA5EC17F1C9AE5', 'public_ref' => hash('sha256', 'older'),
+            'source' => 'counter', 'status' => 'received', 'priority' => 'normal', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $numbers = fn (int $shop): array => DB::table('service_jobs')->where('tenant_id', $shop)->orderBy('id')->pluck('job_no')->all();
+        $this->withSession(['workspace_branch' => $branch]);
+
+        $first = $this->draft($branch, $service);
+        $this->post(route('jobs.store'), $first)->assertSessionHasNoErrors();
+        $this->post(route('jobs.store'), $first)->assertSessionHasNoErrors();
+        $this->post(route('jobs.store'), [...$this->draft($branch, $service), 'items' => [['service_id' => $service, 'quantity' => '1', 'quoted_price' => '0.00']]])
+            ->assertSessionHasErrors('items.0.service_id');
+        $this->post(route('jobs.store'), $this->draft($branch, $service))->assertSessionHasNoErrors();
+        $this->assertSame(['JOB-6CDF93EA5EC17F1C9AE5', 'JOB-1001', 'JOB-1002'], $numbers($tenant));
+
+        $second = DB::table('branches')->insertGetId([
+            'tenant_id' => $tenant, 'code' => 'OTHER', 'name_bn' => 'দ্বিতীয় শাখা', 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->withSession(['workspace_branch' => $second])->post(route('jobs.store'), $this->draft($second, $service))->assertSessionHasNoErrors();
+        $this->assertSame('JOB-1003', DB::table('service_jobs')->where('branch_id', $second)->value('job_no'));
+        $this->assertSame(1003, DB::table('service_job_sequences')->where('tenant_id', $tenant)->value('last_serial'));
+
+        [, $other, $otherBranch] = $this->shop('jobs-numbers-other');
+        $this->withSession(['workspace_branch' => $otherBranch])->post(route('jobs.store'), $this->draft($otherBranch, $this->service($other)))->assertSessionHasNoErrors();
+        $this->assertSame(['JOB-1001'], $numbers($other));
+        $this->assertSame(1003, DB::table('service_job_sequences')->where('tenant_id', $tenant)->value('last_serial'));
+    }
+
     public function test_the_job_directory_reads_jobs_in_one_query_as_the_list_grows(): void
     {
         [, $tenant, $branch] = $this->shop('jobs-query');
