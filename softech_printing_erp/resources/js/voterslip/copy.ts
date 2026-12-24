@@ -2,7 +2,7 @@ import type { Field, IssueCode } from './model';
 
 export const slipCopy = {
     bn: {
-        title: 'ভোটার স্লিপ', workspace: 'কাজের পাতা', skip: 'মূল অংশে যান',
+        title: 'ভোটার স্লিপ', workspace: 'কাজের পাতা',
         lead: 'অনুমোদিত তালিকা থেকে ভোটারদের জন্য সাদামাটা তথ্য-স্লিপ ছাপুন। তালিকা শুধু এই কম্পিউটারে, এনক্রিপ্ট করে থাকে। সার্ভারে যায় না।',
         rulesTitle: 'নিয়ম',
         rules: [
@@ -99,7 +99,7 @@ export const slipCopy = {
         history: { title: 'ছাপার ইতিহাস', help: 'শুধু কতগুলো স্লিপ বানানো হয়েছে তার সংখ্যা ও সময়। কার স্লিপ, তা কোথাও লেখা হয় না।', empty: 'এখনো কোনো স্লিপ বানানো হয়নি।', slips: 'টি স্লিপ' },
     },
     en: {
-        title: 'Voter slips', workspace: 'Workspace', skip: 'Skip to main content',
+        title: 'Voter slips', workspace: 'Workspace',
         lead: 'Print plain information slips for voters from an authorized list. The list stays on this computer only, encrypted. It never goes to the server.',
         rulesTitle: 'Rules',
         rules: [

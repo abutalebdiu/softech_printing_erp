@@ -17,7 +17,7 @@ type Props = {
 };
 
 export default function ShopBranches({ shop, branches, createUrl, indexUrl, staffUrl, settingsUrl, archivedUrl, archived, remaining }: Props) {
-    const { locale, links, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = managementCopy[locale];
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
 
@@ -52,7 +52,6 @@ export default function ShopBranches({ shop, branches, createUrl, indexUrl, staf
                 })}
             </ul>
             <Pagination page={branches} locale={locale} />
-            <Link href={links.dashboard} className={textLink + ' mt-3'}>{copy.workspace}</Link>
         </ShopManagementLayout>
     );
 }

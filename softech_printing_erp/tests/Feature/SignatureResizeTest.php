@@ -34,13 +34,13 @@ class SignatureResizeTest extends TestCase
         $this->get($studio)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertForbidden();
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('idCopyUrl', route('id-copy.studio'))->where('signatureResizeUrl', null));
+            ->where('shopMenu.urls.idCopy', route('id-copy.studio'))->where('shopMenu.urls.signatureResize', null));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M18']])]);
         $this->get($studio)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('SignatureResize', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান'));
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('idCopyUrl', null)->where('signatureResizeUrl', $studio));
+            ->where('shopMenu.urls.idCopy', null)->where('shopMenu.urls.signatureResize', $studio));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->get($studio)->assertForbidden();
     }
@@ -56,7 +56,7 @@ class SignatureResizeTest extends TestCase
         $studio = route('signature-resize.studio');
         $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($studio)->assertOk();
         $this->withSession(['workspace_branch' => $otherBranch])->get($studio)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('signatureResizeUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.signatureResize', null));
         DB::table('memberships')->where('tenant_id', $tenant)->where('user_id', $staff->id)->update(['status' => 'suspended']);
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertNotFound();
     }

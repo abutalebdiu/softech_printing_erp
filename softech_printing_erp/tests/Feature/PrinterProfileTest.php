@@ -25,7 +25,7 @@ class PrinterProfileTest extends TestCase
         [, $tenant, $branch] = $this->shop('printer-profile');
         $index = route('printers.index');
         $archive = route('printers.index', ['archived' => '1']);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('printersUrl', $index));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.printers', $index));
         $this->get(route('printers.create'))->assertInertia(fn (AssertableInertia $page) => $page->component('PrinterProfileForm')
             ->where('paperSizes.document', ['A4', 'A3', 'A5'])->where('paperSizes.photo.0', '4R'));
         $input = [...$this->profile($branch), 'paper_sizes' => ['A5', 'A4'], 'default_paper' => 'A5', 'copies' => '১২'];
@@ -109,7 +109,7 @@ class PrinterProfileTest extends TestCase
         $this->actingAs($manager)->put($update, [...$this->profile($branch), 'copies' => '2', 'version' => 1])->assertSessionHasNoErrors();
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M13']])]);
         $this->actingAs($owner)->get($index)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('printersUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.printers', null));
         $this->assertDatabaseCount('equipment', 2);
     }
 

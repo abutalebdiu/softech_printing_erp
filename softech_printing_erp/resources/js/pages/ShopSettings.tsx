@@ -52,7 +52,7 @@ function focusFirst(errors: Record<string, string>) {
 }
 
 export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, logoSaveUrl, logoRemoveUrl, starter, starterUrl, saveUrl, branchUrl, catalogUrl }: Props) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = settingsCopy[locale];
     const items = shopCopy[locale].items as Record<string, string>;
     const form = useForm({
@@ -263,7 +263,6 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
             </div>
             <div className="mt-4 flex flex-wrap gap-x-4">
                 <Link href={branchUrl} onBefore={leave} className={textLink}>{copy.branches}</Link>
-                <Link href={links.dashboard} onBefore={leave} className={textLink}>{copy.workspace}</Link>
             </div>
         </ShopManagementLayout>
     );

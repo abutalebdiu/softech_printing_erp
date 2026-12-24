@@ -1,10 +1,11 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import { banglaCopy } from '../bangla/copy';
 import { FIRST_YEAR, GREGORIAN_MONTHS, LAST_YEAR, MONTHS, WEEKDAYS, isGregorianDate, toBangla, toGregorian, weekday } from '../bangla/calendar';
 import { amountToWords, numberToWords } from '../bangla/numberWords';
 import { CONSONANTS, MARKS, VOWELS, transliterate } from '../bangla/phonetic';
-import { LanguageSwitch, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import ToolFrame from '../layouts/ToolFrame';
 
 type Locale = 'bn' | 'en';
 
@@ -237,10 +238,10 @@ function Phonetic({ locale, text, setText }: { locale: Locale; text: string; set
 }
 
 export default function BanglaTools({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = banglaCopy[locale];
     const [phoneticText, setPhoneticText] = useState('');
-    const leave = useDraftConfirmation(phoneticText !== '', copy.leave);
+    useDraftConfirmation(phoneticText !== '', copy.leave);
 
     useEffect(() => {
         const clear = () => setPhoneticText('');
@@ -250,24 +251,15 @@ export default function BanglaTools({ shop }: { shop: { name_bn: string; name_en
     }, []);
 
     return (
-        <>
-            <Head title={copy.title} />
-            <header className="border-b border-slate-200 bg-white">
-                <nav className="mx-auto flex min-h-17 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-                    {shop ? <Link href={links.dashboard} onBefore={leave} className={textLink}>{copy.workspace}</Link> : <a href={links.home} className={textLink}>{copy.home}</a>}
-                    <LanguageSwitch />
-                </nav>
-            </header>
-            <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6 lg:py-9">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
-                    {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
-                    <p className="mt-2 text-slate-700">{copy.privacy}</p>
-                </div>
-                <NumberWords locale={locale} />
-                <Dates locale={locale} />
-                <Phonetic locale={locale} text={phoneticText} setText={setPhoneticText} />
-            </main>
-        </>
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-5xl" className="space-y-5">
+            <div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+                {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
+                <p className="mt-2 text-slate-700">{copy.privacy}</p>
+            </div>
+            <NumberWords locale={locale} />
+            <Dates locale={locale} />
+            <Phonetic locale={locale} text={phoneticText} setText={setPhoneticText} />
+        </ToolFrame>
     );
 }

@@ -1,6 +1,6 @@
 export const banglaCopy = {
     bn: {
-        title: 'বাংলা টুলস', home: 'প্রচ্ছদে ফিরুন', workspace: 'স্টুডিওতে ফিরুন',
+        title: 'বাংলা টুলস', home: 'প্রচ্ছদে ফিরুন',
         privacy: 'আপনার লেখা ও ফল এই ব্রাউজারেই থাকে, কিছু সার্ভারে যায় না বা সংরক্ষণ হয় না।',
         copy: 'কপি করুন', copied: 'কপি হয়েছে', copyFailed: 'কপি করা যায়নি। লেখাটি বেছে নিয়ে কপি করুন।', clear: 'মুছুন', leave: 'এই পৃষ্ঠা ছাড়লে লেখা মুছে যাবে। বের হবেন?',
         numberTitle: 'সংখ্যা কথায়', numberIntro: 'চেক বা বিলে লেখার জন্য সংখ্যা বা টাকার অঙ্ক বাংলা ও ইংরেজি কথায় দেখুন। লক্ষ ও কোটির হিসাবে।',
@@ -27,7 +27,7 @@ export const banglaCopy = {
         ],
     },
     en: {
-        title: 'Bangla tools', home: 'Back to home', workspace: 'Back to studio',
+        title: 'Bangla tools', home: 'Back to home',
         privacy: 'Your text and results stay in this browser. Nothing is sent to a server or saved.',
         copy: 'Copy', copied: 'Copied', copyFailed: 'Could not copy. Select the text and copy it.', clear: 'Clear', leave: 'Leaving this page clears your text. Leave now?',
         numberTitle: 'Number in words', numberIntro: 'Write a number or an amount in Bangla and English words for a cheque or a bill, in lakh and crore.',

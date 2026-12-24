@@ -19,7 +19,7 @@ export type Entry = Names & {
 export const catalogCopy = {
     bn: {
         categories: 'ক্যাটাগরি', services: 'সার্ভিস ও দাম', navigation: 'সার্ভিস তালিকা',
-        workspace: 'কাজের পাতায় ফিরুন', categoryCreate: 'ক্যাটাগরি যোগ করুন', serviceCreate: 'সার্ভিস যোগ করুন',
+        categoryCreate: 'ক্যাটাগরি যোগ করুন', serviceCreate: 'সার্ভিস যোগ করুন',
         categoryEdit: 'ক্যাটাগরি সম্পাদনা', serviceEdit: 'সার্ভিস সম্পাদনা', edit: 'সম্পাদনা', archive: 'সংরক্ষণে পাঠান',
         restore: 'তালিকায় ফেরান', archiveTitle: 'সংরক্ষিত তালিকায় পাঠাবেন?', search: 'খুঁজুন',
         searchLabel: 'সার্ভিস বা ক্যাটাগরি খুঁজুন', state: 'অবস্থা', current: 'সব চলতি রেকর্ড', active: 'চালু',
@@ -33,7 +33,7 @@ export const catalogCopy = {
     },
     en: {
         categories: 'Categories', services: 'Services and pricing', navigation: 'Service catalog',
-        workspace: 'Back to workspace', categoryCreate: 'Add category', serviceCreate: 'Add service',
+        categoryCreate: 'Add category', serviceCreate: 'Add service',
         categoryEdit: 'Edit category', serviceEdit: 'Edit service', edit: 'Edit', archive: 'Archive',
         restore: 'Restore', archiveTitle: 'Move this to the archive?', search: 'Search',
         searchLabel: 'Search services or categories', state: 'Status', current: 'All current records', active: 'Active',

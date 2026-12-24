@@ -1,6 +1,6 @@
 export const signatureCopy = {
     bn: {
-        title: 'স্বাক্ষর রিসাইজ', home: 'প্রথম পাতা', workspace: 'কাজের পাতায় ফিরুন',
+        title: 'স্বাক্ষর রিসাইজ', home: 'প্রথম পাতা',
         privacy: 'স্বাক্ষরের ছবি এই ব্রাউজারেই থাকে।', source: 'মূল ছবি', choose: 'স্বাক্ষরের ছবি বাছুন',
         replace: 'অন্য ছবি বাছুন', clear: 'ছবি সরান', empty: 'শুরু করতে JPG, PNG বা WebP ছবি বাছুন।',
         opening: 'ছবি খোলা হচ্ছে…', cropHint: 'স্বাক্ষরের চারপাশে টেনে ক্রপ করুন অথবা নিজে মাপ দিন।',
@@ -24,7 +24,7 @@ export const signatureCopy = {
         leave: 'পাতা ছাড়লে স্বাক্ষরের ছবিটি সরিয়ে দেওয়া হবে। বের হবেন?',
     },
     en: {
-        title: 'Resize signature', home: 'Home', workspace: 'Back to workspace',
+        title: 'Resize signature', home: 'Home',
         privacy: 'Your signature image stays in this browser.', source: 'Original image', choose: 'Choose signature image',
         replace: 'Choose another image', clear: 'Clear image', empty: 'Choose a JPG, PNG, or WebP image to start.',
         opening: 'Opening image…', cropHint: 'Drag around the signature or enter the crop dimensions.',

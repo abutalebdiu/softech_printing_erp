@@ -8,7 +8,7 @@ export const shopCopy = {
         noBranch: 'আপনার অ্যাকাউন্টে এখনো কোনো শাখা যুক্ত করা হয়নি।', pickBranchFirst: 'কাজ শুরু করতে একটি শাখা বাছুন।',
         blocked: 'এই দোকানে এখন কাজ করা যাবে না। প্ল্যাটফর্ম কর্তৃপক্ষের সাথে যোগাযোগ করুন।',
         sections: {
-            home: 'প্রথম পাতা', photo: 'ছবি ও সই', documents: 'কাগজ ও PDF', jobs: 'কাজ ও প্রিন্ট', customers: 'গ্রাহক',
+            home: 'প্রথম পাতা', photo: 'ছবি ও সই', documents: 'কাগজ ও PDF', write: 'লিখুন ও ডিজাইন', jobs: 'কাজ ও প্রিন্ট', online: 'অনলাইন সেবা', customers: 'গ্রাহক ও অর্ডার',
             money: 'টাকা-পয়সা', reports: 'রিপোর্ট', settings: 'দোকানের সেটিং', platform: 'প্ল্যাটফর্ম',
         },
         items: {
@@ -30,7 +30,7 @@ export const shopCopy = {
         noBranch: 'Your account has no assigned branch yet.', pickBranchFirst: 'Choose a branch to start working.',
         blocked: 'You cannot work in this shop now. Contact the platform team.',
         sections: {
-            home: 'Home', photo: 'Photo & signature', documents: 'Documents & PDF', jobs: 'Jobs & print', customers: 'Customers',
+            home: 'Home', photo: 'Photo & signature', documents: 'Documents & PDF', write: 'Writing & design', jobs: 'Jobs & print', online: 'Online services', customers: 'Customers & orders',
             money: 'Money', reports: 'Reports', settings: 'Shop settings', platform: 'Platform',
         },
         items: {

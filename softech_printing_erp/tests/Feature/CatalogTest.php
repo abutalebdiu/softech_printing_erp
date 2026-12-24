@@ -21,7 +21,7 @@ class CatalogTest extends TestCase
         [$owner, $tenant, $branch] = $this->shop('demo-shop');
         $this->withSession(['workspace_branch' => $branch]);
         $categories = route('catalog.categories.index', 'demo-shop');
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('catalogUrl', $categories));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.catalog', $categories));
         $this->post($categories, [...$this->category(), 'sort_order' => '৩', 'tenant_id' => 999, 'archived_at' => now()->toDateTimeString()])
             ->assertRedirect($categories)->assertSessionHas('status', 'পরিবর্তন সেভ হয়েছে।');
 
@@ -76,7 +76,7 @@ class CatalogTest extends TestCase
         $this->get($url)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
         $this->post($url, $this->category())->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('catalogUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.catalog', null));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M02']])]);
         $this->get($url)->assertOk();

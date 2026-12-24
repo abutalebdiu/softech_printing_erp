@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from './AccountLayout';
 import { taka, type JobShop } from './jobs';
-import ShopManagementLayout, { managementCopy } from './ShopManagementLayout';
+import ShopManagementLayout from './ShopManagementLayout';
 
 export type Locale = 'bn' | 'en';
 export type SizeRates = { bw: string | null; color: string | null; papers: { gsm: number; price: string }[]; lamination: { matt: string | null; gloss: string | null } };
@@ -128,7 +128,7 @@ export function Breakdown({ result, locale }: { result: Result; locale: Locale }
 export function PrintCostLayout({ shop, title, nav, current, children, error }: {
     shop: JobShop; title: string; nav: Nav; current: 'calculator' | 'quotes' | 'rates'; children: ReactNode; error?: string;
 }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = printCostCopy[locale];
     const item = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
 
@@ -139,7 +139,6 @@ export function PrintCostLayout({ shop, title, nav, current, children, error }: 
                 <Link href={nav.calculator} className={item} aria-current={current === 'calculator' ? 'page' : undefined}>{copy.calculator}</Link>
                 <Link href={nav.quotes} className={item} aria-current={current === 'quotes' ? 'page' : undefined}>{copy.quotes}</Link>
                 {nav.rates && <Link href={nav.rates} className={item} aria-current={current === 'rates' ? 'page' : undefined}>{copy.prices}</Link>}
-                <Link href={links.dashboard} className={textLink}>{managementCopy[locale].workspace}</Link>
             </nav>
             {children}
         </ShopManagementLayout>

@@ -1,5 +1,5 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import AccountLayout, { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
 
@@ -28,7 +28,7 @@ const copy = {
 };
 
 export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvailable, subscription, plans, moduleNames }: Props) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const form = useForm({ plan_code: '' });
     const formatter = new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' });
@@ -64,7 +64,6 @@ export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvai
                     <Pagination page={plans} locale={locale} />
                 </section>
             )}
-            <Link href={links.dashboard} className={textLink + ' mt-4'}>{labels.back}</Link>
         </AccountLayout>
     );
 }

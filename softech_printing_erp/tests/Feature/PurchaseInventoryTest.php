@@ -104,7 +104,7 @@ class PurchaseInventoryTest extends TestCase
         $this->get($stock)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($stock)->assertForbidden();
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M13']])]);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('inventoryUrl', $stock));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.inventory', $stock));
         $supplier = $this->supplier($tenant, $branch);
         $product = $this->product($tenant, $branch);
         $cashier = User::factory()->create();

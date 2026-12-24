@@ -1,10 +1,11 @@
 import type { IconName } from './Icon';
-import { shopCopy } from './copy';
+import type { shopCopy } from './copy';
 
 /**
- * The shop menu is defined here in source control. The server decides who may open each page: it sends a
- * URL only for pages the signed-in person can use, and every route checks access again. Items without a
- * URL are hidden, and a section with no visible item is hidden.
+ * The shop menu is defined here in source control; its sections follow the menu table in docs/UI_Menu_and_CRUD_V4.md
+ * (section 2.3). A page that is not built yet is not listed. The server decides who may open each page (`ShopMenu`
+ * in PHP): it sends a URL only for pages the signed-in person can use, and every route checks access again. Items
+ * without a URL are hidden, and a section with no visible item is hidden.
  */
 export type LinkKey =
     | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterSlip' | 'newJob' | 'jobs' | 'fileTransfer'
@@ -19,8 +20,10 @@ export type MenuSection = { id: SectionId; icon: IconName; items: LinkKey[] };
 export const shopMenu: MenuSection[] = [
     { id: 'home', icon: 'home', items: ['today'] },
     { id: 'photo', icon: 'camera', items: ['photoStudio', 'photoResize', 'signatureResize'] },
-    { id: 'documents', icon: 'file', items: ['idCopy', 'scanner', 'pdfTools', 'codes', 'banglaTools', 'cvBuilder', 'templates', 'voterSlip'] },
-    { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'printCost', 'printQuotes', 'fileTransfer', 'printers', 'printPrices'] },
+    { id: 'documents', icon: 'file', items: ['idCopy', 'scanner', 'pdfTools', 'codes'] },
+    { id: 'write', icon: 'pen', items: ['cvBuilder', 'banglaTools', 'templates'] },
+    { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printCost', 'printQuotes', 'printers', 'printPrices'] },
+    { id: 'online', icon: 'globe', items: ['voterSlip'] },
     { id: 'customers', icon: 'users', items: ['customers'] },
     { id: 'money', icon: 'wallet', items: ['counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
     { id: 'reports', icon: 'chart', items: ['incomeExpense'] },

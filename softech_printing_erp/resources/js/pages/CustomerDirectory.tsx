@@ -14,7 +14,7 @@ export default function CustomerDirectory(props: Props) {
 }
 
 function Directory({ shop, customers, archived, activeUrl, archiveUrl, searchUrl, createUrl }: Props) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = customerCopy[locale];
     const search = useHttp<{ term: string; archived: boolean }, SearchResult>({ term: '', archived });
     const [result, setResult] = useState<SearchResult | null>(null);
@@ -35,7 +35,6 @@ function Directory({ shop, customers, archived, activeUrl, archiveUrl, searchUrl
     return (
         <ShopManagementLayout title={copy.title} shop={shop} wide>
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href={links.dashboard} className={textLink}>{copy.studio}</Link>
                 <Link href={createUrl} className={primaryButton + ' inline-flex items-center'}>{copy.create}</Link>
             </div>
             <nav className="mt-3 flex gap-5 border-b border-slate-200" aria-label={copy.list}>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\ShopMenu;
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -42,6 +43,7 @@ class HandleInertiaRequests extends Middleware
             'canManagePlans' => fn () => $request->user()?->canManagePlans() ?? false,
             'canReviewBilling' => fn () => $request->user()?->canReviewBilling() ?? false,
             'status' => fn () => $request->session()->get('status'),
+            'shopMenu' => fn () => ShopMenu::shared($request),
             'links' => fn () => [
                 'home' => route('home'),
                 'login' => route('login'),

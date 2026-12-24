@@ -1,6 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { textLink, type SharedProps } from './AccountLayout';
+import { type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
 import ShopManagementLayout from './ShopManagementLayout';
 
@@ -37,11 +37,10 @@ export const salesCopy = {
 export default function SalesInvoiceLayout({ shop, title, children, error }: {
     shop: JobShop; title: string; children: ReactNode; error?: string;
 }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     return (
         <ShopManagementLayout title={title} shop={shop} wide error={error}>
             <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
-            <Link href={links.dashboard} className={textLink}>{salesCopy[locale].back}</Link>
             {children}
         </ShopManagementLayout>
     );

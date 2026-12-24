@@ -1,6 +1,7 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import ToolFrame from '../layouts/ToolFrame';
 import { Notice } from '../layouts/ui';
 import { downloadPhoto } from '../photo/exports';
 import { LocalImageError, type LocalImageErrorCode } from '../photo/localImage';
@@ -29,7 +30,7 @@ function fileName(item: Item, result: Result): string {
 const pause = (milliseconds: number) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 
 export default function PhotoResize({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = resizeCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { maximumFractionDigits: 2 });
     const [options, setOptions] = useState<Options>(defaults);
@@ -44,7 +45,7 @@ export default function PhotoResize({ shop }: { shop: { name_bn: string; name_en
     const nextId = useRef(1);
     const itemsRef = useRef<Item[]>([]);
     const resultsRef = useRef<Record<number, Result>>({});
-    const leave = useDraftConfirmation(items.length > 0, copy.leave);
+    useDraftConfirmation(items.length > 0, copy.leave);
 
     const width = integerIn(options.width, 16, 4000);
     const height = integerIn(options.height, 16, 4000);
@@ -206,164 +207,155 @@ export default function PhotoResize({ shop }: { shop: { name_bn: string; name_en
     const selectedReady = selected !== null && selectedResult?.key === keyFor(selected);
 
     return (
-        <>
-            <Head title={copy.title} />
-            <header className="border-b border-slate-200 bg-white">
-                <nav className="mx-auto flex min-h-17 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-                    {shop ? <Link href={links.dashboard} onBefore={leave} className={textLink}>{copy.workspace}</Link> : <a href={links.home} className={textLink}>{copy.home}</a>}
-                    <LanguageSwitch />
-                </nav>
-            </header>
-            <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:py-9">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
-                {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
-                <p className="mt-2 text-slate-700">{copy.privacy}</p>
-                <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-                    <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="photo-files">
-                        <h2 id="photo-files" className="text-lg font-semibold">{copy.files}</h2>
-                        <div className="flex flex-wrap gap-2">
-                            <input id="photo-file" ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" hidden
-                                onChange={(event) => {
-                                    const files = Array.from(event.currentTarget.files ?? []);
-                                    event.currentTarget.value = '';
-                                    if (files.length) void addFiles(files);
-                                }} />
-                            <button type="button" onClick={() => fileRef.current?.click()} className={primaryButton}>{items.length ? copy.addMore : copy.choose}</button>
-                            {(items.length > 0 || loading) && <button type="button" onClick={clearAll} className={secondaryButton}>{copy.clearAll}</button>}
-                        </div>
-                        {loading && <p role="status" className="font-medium text-blue-800">{copy.opening}</p>}
-                        {error && <Notice tone="error">{copy[error]}</Notice>}
-                        {items.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-700">{copy.empty}</p> : (
-                            <ul className="space-y-3">
-                                {items.map((item) => {
-                                    const result = results[item.id];
-                                    const current = result?.key === keyFor(item) ? result : null;
-                                    const broken = failed[item.id] === keyFor(item);
-                                    const small = current !== null && minBytes !== null && current.blob.size < minBytes;
-                                    return (
-                                        <li key={item.id} data-photo={item.name}
-                                            className={'rounded-xl border p-3 ' + (item.id === selected?.id ? 'border-blue-700 bg-blue-50/40' : 'border-slate-200')}>
-                                            <div className="flex items-start gap-3">
-                                                <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
-                                                    {result && <img src={result.url} alt={copy.result} className="max-h-full max-w-full object-contain" />}
-                                                </div>
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="wrap-anywhere font-semibold text-slate-900">{item.name}</p>
-                                                    {!current && !broken && settings && <p role="status" className="text-sm text-blue-800">{copy.preparing}</p>}
-                                                    {broken && <p role="alert" className="text-sm text-red-800">{copy.exportError}</p>}
-                                                    {current && (
-                                                        <>
-                                                            <p className="text-sm text-slate-700" data-metrics>
-                                                                {numbers.format(current.width)} × {numbers.format(current.height)} {copy.px} · {numbers.format(current.blob.size / 1000)} KB
-                                                            </p>
-                                                            <p className={'text-sm font-semibold ' + (current.fits && !small ? 'text-green-800' : current.fits ? 'text-amber-800' : 'text-red-800')}>
-                                                                {!current.fits ? copy.over : small ? copy.under : copy.fits}
-                                                            </p>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="mt-3 flex flex-wrap gap-2">
-                                                <button type="button" className={secondaryButton} aria-pressed={item.id === selected?.id} onClick={() => setSelectedId(item.id)}>{copy.adjust}</button>
-                                                <button type="button" className={primaryButton} disabled={!current?.fits}
-                                                    onClick={() => current && downloadPhoto(current.blob, fileName(item, current))}>{copy.download}</button>
-                                                <button type="button" className={secondaryButton} onClick={() => removeItem(item.id)}>{copy.remove}</button>
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                        {downloadable.length > 1 && <div className="space-y-1">
-                            <button type="button" className={primaryButton} onClick={() => void downloadEvery()}>{copy.downloadAll}</button>
-                            <p className="text-sm text-slate-700">{copy.downloadAllHint}</p>
-                        </div>}
-                    </section>
-                    <div className="min-w-0 space-y-5">
-                        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-settings">
-                            <h2 className="text-lg font-semibold" id="photo-settings">{copy.settings}</h2>
-                            <label className="block font-medium">{copy.preset}
-                                <select id="photo-preset" className={control} value={options.preset} onChange={(event) => choosePreset(event.target.value)}>
-                                    <option value="custom">{copy.presetCustom}</option>
-                                    {presetGroups.map((group) => <optgroup key={group} label={copy.groups[group]}>
-                                        {presetsFor('photo').filter((preset) => preset.group === group).map((preset) => <option key={preset.id} value={preset.id}>{copy.presets[preset.id]}</option>)}
-                                    </optgroup>)}
-                                </select>
-                            </label>
-                            {options.preset !== 'custom' && target && <div className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm text-slate-800" data-preset-note>
-                                <p><span className="font-semibold">{copy.presetPhoto}:</span> {describe(target)}</p>
-                                <p><span className="font-semibold">{copy.presetSignature}:</span> {describe(signatureTarget)}</p>
-                                <p>{copy.sources[options.preset]}</p>
-                                <p>{copy.presetChecked}</p>
-                            </div>}
-                            <Notice tone="neutral" className="text-sm">{copy.presetWarning}</Notice>
-                            <div className="grid grid-cols-2 gap-3">
-                                {(['width', 'height'] as const).map((field) => <label key={field} className="block font-medium">
-                                    {copy[field]}
-                                    <input id={'photo-' + field} inputMode="numeric" maxLength={4} className={control} value={options[field]}
-                                        aria-invalid={(field === 'width' ? width : height) === null}
-                                        onChange={(event) => edit({ [field]: event.target.value })} />
-                                </label>)}
-                                {(width === null || height === null) && <p role="alert" className="col-span-2 text-sm text-red-800">{copy.dimensionError}</p>}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <label className="block font-medium">{copy.format}
-                                    <select id="photo-format" className={control} value={options.format} onChange={(event) => edit({ format: event.target.value as SignatureFormat })}>
-                                        <option value="image/jpeg">JPG</option>
-                                        <option value="image/png">PNG</option>
-                                    </select>
-                                </label>
-                                <label className="block font-medium">{copy.limit}
-                                    <input id="photo-limit" className={control} inputMode="numeric" maxLength={4} value={options.limit} aria-invalid={!validLimit}
-                                        onChange={(event) => edit({ limit: event.target.value })} />
-                                    {validLimit ? <span className="mt-1 block text-sm font-normal text-slate-700">{copy.optionalLimit}</span>
-                                        : <span role="alert" className="mt-1 block text-sm font-normal text-red-800">{copy.sizeError}</span>}
-                                </label>
-                            </div>
-                            <label className="block font-medium">{copy.fit}
-                                <select id="photo-fit" className={control} value={options.fit} onChange={(event) => setOptions({ ...options, fit: event.target.value as Fit })}>
-                                    <option value="fill">{copy.fitFill}</option>
-                                    <option value="contain">{copy.fitContain}</option>
-                                </select>
-                            </label>
-                            <details className="border-t border-slate-200">
-                                <summary className="min-h-11 cursor-pointer py-3 font-semibold text-blue-900">{copy.advanced}</summary>
-                                <label className="block font-medium" htmlFor="photo-dpi">{copy.dpi}</label>
-                                <select id="photo-dpi" className={control} value={options.dpi} onChange={(event) => setOptions({ ...options, dpi: Number(event.target.value) })}>
-                                    {[72, 96, 150, 300, 600].map((dpi) => <option value={dpi} key={dpi}>{numbers.format(dpi)}</option>)}
-                                </select>
-                            </details>
-                        </section>
-                        {selected && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-adjust">
-                            <h2 className="text-lg font-semibold" id="photo-adjust">{copy.adjusting}</h2>
-                            <p className="wrap-anywhere text-sm font-medium text-slate-800">{selected.name}</p>
-                            <div className="grid min-h-22 place-items-center rounded-lg border border-slate-200 bg-slate-100 p-3">
-                                {selectedResult && <img src={selectedResult.url} alt={copy.result} className="block max-h-64 max-w-full object-contain" />}
-                            </div>
-                            {options.fit === 'contain' && <p className="text-sm text-slate-700">{copy.adjustOff}</p>}
-                            <label className="block font-medium">{copy.horizontal}
-                                <input id="photo-x" type="range" min={0} max={100} step={1} className={slider} disabled={options.fit === 'contain'}
-                                    value={Math.round(selected.x * 100)} onChange={(event) => change(selected.id, { x: Number(event.target.value) / 100 })} />
-                            </label>
-                            <label className="block font-medium">{copy.vertical}
-                                <input id="photo-y" type="range" min={0} max={100} step={1} className={slider} disabled={options.fit === 'contain'}
-                                    value={Math.round(selected.y * 100)} onChange={(event) => change(selected.id, { y: Number(event.target.value) / 100 })} />
-                            </label>
-                            <label className="block font-medium">{copy.zoom}
-                                <input id="photo-zoom" type="range" min={100} max={300} step={5} className={slider} disabled={options.fit === 'contain'}
-                                    value={Math.round(selected.zoom * 100)} onChange={(event) => change(selected.id, { zoom: Number(event.target.value) / 100 })} />
-                            </label>
-                            <button type="button" className={secondaryButton} disabled={options.fit === 'contain'} onClick={() => change(selected.id, { x: 0.5, y: 0.5, zoom: 1 })}>{copy.center}</button>
-                            {selectedReady && selectedResult && <ul className="space-y-1 text-sm text-slate-700">
-                                {!selectedResult.fits && <li className="font-semibold text-red-800">{copy.overLimit}</li>}
-                                {selectedResult.fits && minBytes !== null && selectedResult.blob.size < minBytes && <li>{copy.underMin.replace('{min}', numbers.format((minBytes ?? 0) / 1000))}</li>}
-                                {selectedResult.enlarged && <li>{copy.enlarged}</li>}
-                                {selectedResult.quality !== null && selectedResult.quality < 55 && <li>{copy.lowQuality}</li>}
-                            </ul>}
-                        </section>}
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+            {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
+            <p className="mt-2 text-slate-700">{copy.privacy}</p>
+            <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="photo-files">
+                    <h2 id="photo-files" className="text-lg font-semibold">{copy.files}</h2>
+                    <div className="flex flex-wrap gap-2">
+                        <input id="photo-file" ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" hidden
+                            onChange={(event) => {
+                                const files = Array.from(event.currentTarget.files ?? []);
+                                event.currentTarget.value = '';
+                                if (files.length) void addFiles(files);
+                            }} />
+                        <button type="button" onClick={() => fileRef.current?.click()} className={primaryButton}>{items.length ? copy.addMore : copy.choose}</button>
+                        {(items.length > 0 || loading) && <button type="button" onClick={clearAll} className={secondaryButton}>{copy.clearAll}</button>}
                     </div>
+                    {loading && <p role="status" className="font-medium text-blue-800">{copy.opening}</p>}
+                    {error && <Notice tone="error">{copy[error]}</Notice>}
+                    {items.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-700">{copy.empty}</p> : (
+                        <ul className="space-y-3">
+                            {items.map((item) => {
+                                const result = results[item.id];
+                                const current = result?.key === keyFor(item) ? result : null;
+                                const broken = failed[item.id] === keyFor(item);
+                                const small = current !== null && minBytes !== null && current.blob.size < minBytes;
+                                return (
+                                    <li key={item.id} data-photo={item.name}
+                                        className={'rounded-xl border p-3 ' + (item.id === selected?.id ? 'border-blue-700 bg-blue-50/40' : 'border-slate-200')}>
+                                        <div className="flex items-start gap-3">
+                                            <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                                                {result && <img src={result.url} alt={copy.result} className="max-h-full max-w-full object-contain" />}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="wrap-anywhere font-semibold text-slate-900">{item.name}</p>
+                                                {!current && !broken && settings && <p role="status" className="text-sm text-blue-800">{copy.preparing}</p>}
+                                                {broken && <p role="alert" className="text-sm text-red-800">{copy.exportError}</p>}
+                                                {current && (
+                                                    <>
+                                                        <p className="text-sm text-slate-700" data-metrics>
+                                                            {numbers.format(current.width)} × {numbers.format(current.height)} {copy.px} · {numbers.format(current.blob.size / 1000)} KB
+                                                        </p>
+                                                        <p className={'text-sm font-semibold ' + (current.fits && !small ? 'text-green-800' : current.fits ? 'text-amber-800' : 'text-red-800')}>
+                                                            {!current.fits ? copy.over : small ? copy.under : copy.fits}
+                                                        </p>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="mt-3 flex flex-wrap gap-2">
+                                            <button type="button" className={secondaryButton} aria-pressed={item.id === selected?.id} onClick={() => setSelectedId(item.id)}>{copy.adjust}</button>
+                                            <button type="button" className={primaryButton} disabled={!current?.fits}
+                                                onClick={() => current && downloadPhoto(current.blob, fileName(item, current))}>{copy.download}</button>
+                                            <button type="button" className={secondaryButton} onClick={() => removeItem(item.id)}>{copy.remove}</button>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                    {downloadable.length > 1 && <div className="space-y-1">
+                        <button type="button" className={primaryButton} onClick={() => void downloadEvery()}>{copy.downloadAll}</button>
+                        <p className="text-sm text-slate-700">{copy.downloadAllHint}</p>
+                    </div>}
+                </section>
+                <div className="min-w-0 space-y-5">
+                    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-settings">
+                        <h2 className="text-lg font-semibold" id="photo-settings">{copy.settings}</h2>
+                        <label className="block font-medium">{copy.preset}
+                            <select id="photo-preset" className={control} value={options.preset} onChange={(event) => choosePreset(event.target.value)}>
+                                <option value="custom">{copy.presetCustom}</option>
+                                {presetGroups.map((group) => <optgroup key={group} label={copy.groups[group]}>
+                                    {presetsFor('photo').filter((preset) => preset.group === group).map((preset) => <option key={preset.id} value={preset.id}>{copy.presets[preset.id]}</option>)}
+                                </optgroup>)}
+                            </select>
+                        </label>
+                        {options.preset !== 'custom' && target && <div className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm text-slate-800" data-preset-note>
+                            <p><span className="font-semibold">{copy.presetPhoto}:</span> {describe(target)}</p>
+                            <p><span className="font-semibold">{copy.presetSignature}:</span> {describe(signatureTarget)}</p>
+                            <p>{copy.sources[options.preset]}</p>
+                            <p>{copy.presetChecked}</p>
+                        </div>}
+                        <Notice tone="neutral" className="text-sm">{copy.presetWarning}</Notice>
+                        <div className="grid grid-cols-2 gap-3">
+                            {(['width', 'height'] as const).map((field) => <label key={field} className="block font-medium">
+                                {copy[field]}
+                                <input id={'photo-' + field} inputMode="numeric" maxLength={4} className={control} value={options[field]}
+                                    aria-invalid={(field === 'width' ? width : height) === null}
+                                    onChange={(event) => edit({ [field]: event.target.value })} />
+                            </label>)}
+                            {(width === null || height === null) && <p role="alert" className="col-span-2 text-sm text-red-800">{copy.dimensionError}</p>}
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="block font-medium">{copy.format}
+                                <select id="photo-format" className={control} value={options.format} onChange={(event) => edit({ format: event.target.value as SignatureFormat })}>
+                                    <option value="image/jpeg">JPG</option>
+                                    <option value="image/png">PNG</option>
+                                </select>
+                            </label>
+                            <label className="block font-medium">{copy.limit}
+                                <input id="photo-limit" className={control} inputMode="numeric" maxLength={4} value={options.limit} aria-invalid={!validLimit}
+                                    onChange={(event) => edit({ limit: event.target.value })} />
+                                {validLimit ? <span className="mt-1 block text-sm font-normal text-slate-700">{copy.optionalLimit}</span>
+                                    : <span role="alert" className="mt-1 block text-sm font-normal text-red-800">{copy.sizeError}</span>}
+                            </label>
+                        </div>
+                        <label className="block font-medium">{copy.fit}
+                            <select id="photo-fit" className={control} value={options.fit} onChange={(event) => setOptions({ ...options, fit: event.target.value as Fit })}>
+                                <option value="fill">{copy.fitFill}</option>
+                                <option value="contain">{copy.fitContain}</option>
+                            </select>
+                        </label>
+                        <details className="border-t border-slate-200">
+                            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-blue-900">{copy.advanced}</summary>
+                            <label className="block font-medium" htmlFor="photo-dpi">{copy.dpi}</label>
+                            <select id="photo-dpi" className={control} value={options.dpi} onChange={(event) => setOptions({ ...options, dpi: Number(event.target.value) })}>
+                                {[72, 96, 150, 300, 600].map((dpi) => <option value={dpi} key={dpi}>{numbers.format(dpi)}</option>)}
+                            </select>
+                        </details>
+                    </section>
+                    {selected && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-adjust">
+                        <h2 className="text-lg font-semibold" id="photo-adjust">{copy.adjusting}</h2>
+                        <p className="wrap-anywhere text-sm font-medium text-slate-800">{selected.name}</p>
+                        <div className="grid min-h-22 place-items-center rounded-lg border border-slate-200 bg-slate-100 p-3">
+                            {selectedResult && <img src={selectedResult.url} alt={copy.result} className="block max-h-64 max-w-full object-contain" />}
+                        </div>
+                        {options.fit === 'contain' && <p className="text-sm text-slate-700">{copy.adjustOff}</p>}
+                        <label className="block font-medium">{copy.horizontal}
+                            <input id="photo-x" type="range" min={0} max={100} step={1} className={slider} disabled={options.fit === 'contain'}
+                                value={Math.round(selected.x * 100)} onChange={(event) => change(selected.id, { x: Number(event.target.value) / 100 })} />
+                        </label>
+                        <label className="block font-medium">{copy.vertical}
+                            <input id="photo-y" type="range" min={0} max={100} step={1} className={slider} disabled={options.fit === 'contain'}
+                                value={Math.round(selected.y * 100)} onChange={(event) => change(selected.id, { y: Number(event.target.value) / 100 })} />
+                        </label>
+                        <label className="block font-medium">{copy.zoom}
+                            <input id="photo-zoom" type="range" min={100} max={300} step={5} className={slider} disabled={options.fit === 'contain'}
+                                value={Math.round(selected.zoom * 100)} onChange={(event) => change(selected.id, { zoom: Number(event.target.value) / 100 })} />
+                        </label>
+                        <button type="button" className={secondaryButton} disabled={options.fit === 'contain'} onClick={() => change(selected.id, { x: 0.5, y: 0.5, zoom: 1 })}>{copy.center}</button>
+                        {selectedReady && selectedResult && <ul className="space-y-1 text-sm text-slate-700">
+                            {!selectedResult.fits && <li className="font-semibold text-red-800">{copy.overLimit}</li>}
+                            {selectedResult.fits && minBytes !== null && selectedResult.blob.size < minBytes && <li>{copy.underMin.replace('{min}', numbers.format((minBytes ?? 0) / 1000))}</li>}
+                            {selectedResult.enlarged && <li>{copy.enlarged}</li>}
+                            {selectedResult.quality !== null && selectedResult.quality < 55 && <li>{copy.lowQuality}</li>}
+                        </ul>}
+                    </section>}
                 </div>
-            </main>
-        </>
+            </div>
+        </ToolFrame>
     );
 }

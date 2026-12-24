@@ -34,13 +34,13 @@ class CodeGeneratorTest extends TestCase
         $this->get($studio)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertForbidden();
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('idCopyUrl', route('id-copy.studio'))->where('codeGeneratorUrl', null));
+            ->where('shopMenu.urls.idCopy', route('id-copy.studio'))->where('shopMenu.urls.codes', null));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M10']])]);
         $this->get($studio)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('CodeGenerator', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান'));
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('idCopyUrl', null)->where('codeGeneratorUrl', $studio));
+            ->where('shopMenu.urls.idCopy', null)->where('shopMenu.urls.codes', $studio));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->get($studio)->assertForbidden();
     }
@@ -56,7 +56,7 @@ class CodeGeneratorTest extends TestCase
         $studio = route('codes.studio');
         $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($studio)->assertOk();
         $this->withSession(['workspace_branch' => $otherBranch])->get($studio)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('codeGeneratorUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.codes', null));
         DB::table('memberships')->where('tenant_id', $tenant)->where('user_id', $staff->id)->update(['status' => 'suspended']);
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertNotFound();
     }

@@ -34,13 +34,13 @@ class DocumentScannerTest extends TestCase
         $this->get($url)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('documentScannerUrl', null)->where('idCopyUrl', route('id-copy.studio')));
+            ->where('shopMenu.urls.scanner', null)->where('shopMenu.urls.idCopy', route('id-copy.studio')));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M05']])]);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('DocumentScanner', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান'));
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('documentScannerUrl', $url)->where('idCopyUrl', null));
+            ->where('shopMenu.urls.scanner', $url)->where('shopMenu.urls.idCopy', null));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->get($url)->assertForbidden();
     }
@@ -56,7 +56,7 @@ class DocumentScannerTest extends TestCase
         $url = route('scanner.studio');
         $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($url)->assertOk();
         $this->withSession(['workspace_branch' => $otherBranch])->get($url)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('documentScannerUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.scanner', null));
         DB::table('memberships')->where('tenant_id', $tenant)->where('user_id', $staff->id)->update(['status' => 'suspended']);
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertNotFound();
     }

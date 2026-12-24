@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { shopCopy } from './copy.ts';
+import { activeItem, quickTasks, resolveMenu, shopMenu } from './menu.ts';
+
+const everyItem = shopMenu.flatMap((section) => section.items);
+
+test('every page is in exactly one section', () => {
+    assert.equal(new Set(everyItem).size, everyItem.length);
+});
+
+test('every section and page has a name in Bangla and in English', () => {
+    for (const language of ['bn', 'en'] as const) {
+        for (const section of shopMenu) assert.ok(shopCopy[language].sections[section.id], `${language} section ${section.id}`);
+        for (const item of everyItem) assert.ok(shopCopy[language].items[item], `${language} item ${item}`);
+        for (const task of quickTasks) assert.ok(shopCopy[language].items[task.id], `${language} quick task ${task.id}`);
+    }
+    assert.deepEqual(Object.keys(shopCopy.bn.sections), Object.keys(shopCopy.en.sections));
+    assert.deepEqual(Object.keys(shopCopy.bn.items), Object.keys(shopCopy.en.items));
+});
+
+test('the sections follow the order of the menu table in the UI specification', () => {
+    const order = shopMenu.map((section) => section.id);
+    assert.deepEqual(order.slice(0, 8), ['home', 'photo', 'documents', 'write', 'jobs', 'online', 'customers', 'money']);
+    assert.equal(order.at(-1), 'platform');
+});
+
+test('a page without an address is hidden and a section with no page left is hidden', () => {
+    const menu = resolveMenu({ today: '/app', idCopy: '/app/tools/id-copy', cvBuilder: null, voterSlip: '/app/voter-slips' });
+    assert.deepEqual(menu.map((section) => section.id), ['home', 'documents', 'online']);
+    assert.deepEqual(menu.find((section) => section.id === 'documents')?.items, [{ id: 'idCopy', href: '/app/tools/id-copy' }]);
+    assert.deepEqual(resolveMenu({}), []);
+});
+
+test('the page that matches the address is marked, the longest match wins, and the first page only matches itself', () => {
+    const menu = resolveMenu({ today: '/app', jobs: '/app/jobs', newJob: '/app/jobs/new', customers: '/app/customers' });
+    assert.equal(activeItem(menu, '/app'), 'today');
+    assert.equal(activeItem(menu, '/app/jobs?page=2'), 'jobs');
+    assert.equal(activeItem(menu, '/app/jobs/new'), 'newJob');
+    assert.equal(activeItem(menu, '/app/jobs/41'), 'jobs');
+    assert.equal(activeItem(menu, '/app/customers/7/edit'), 'customers');
+    assert.equal(activeItem(menu, '/app/elsewhere'), null);
+});

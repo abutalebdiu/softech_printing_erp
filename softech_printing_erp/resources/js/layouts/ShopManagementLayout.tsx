@@ -9,7 +9,7 @@ export type MembershipState = 'active' | 'invited' | 'suspended' | 'revoked';
 
 export const managementCopy = {
     bn: {
-        workspace: 'কাজের পাতায় ফিরুন', settings: 'দোকানের সেটিং', shopDetails: 'দোকানের তথ্য', branches: 'শাখা', staff: 'কর্মী',
+        settings: 'দোকানের সেটিং', shopDetails: 'দোকানের তথ্য', branches: 'শাখা', staff: 'কর্মী',
         branchAdd: 'শাখা যোগ করুন', branchEdit: 'শাখা সম্পাদনা', current: 'বর্তমান শাখা', archived: 'সংরক্ষিত শাখা',
         code: 'শাখার কোড', codeHint: 'ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন।', nameBn: 'বাংলা নাম',
         nameEn: 'ইংরেজি নাম (ঐচ্ছিক)', address: 'ঠিকানা (ঐচ্ছিক)', phone: 'ফোন (ঐচ্ছিক)', main: 'প্রধান শাখা',
@@ -27,7 +27,7 @@ export const managementCopy = {
         confirmSuspend: 'এই কর্মীর অ্যাক্সেস থামাবেন?', managerHelp: 'ম্যানেজার নির্ধারিত শাখার নাম, ঠিকানা ও ফোন বদলাতে পারেন।',
     },
     en: {
-        workspace: 'Back to workspace', settings: 'Shop settings', shopDetails: 'Shop details', branches: 'Branches', staff: 'Staff',
+        settings: 'Shop settings', shopDetails: 'Shop details', branches: 'Branches', staff: 'Staff',
         branchAdd: 'Add branch', branchEdit: 'Edit branch', current: 'Current branches', archived: 'Archived branches',
         code: 'Branch code', codeHint: 'Use English letters and numbers.', nameBn: 'Bangla name',
         nameEn: 'English name (optional)', address: 'Address (optional)', phone: 'Phone (optional)', main: 'Main branch',

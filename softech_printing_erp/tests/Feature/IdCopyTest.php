@@ -34,13 +34,13 @@ class IdCopyTest extends TestCase
         $this->get($studio)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertForbidden();
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('idCopyUrl', null)->where('photoStudioUrl', route('photo.studio')));
+            ->where('shopMenu.urls.idCopy', null)->where('shopMenu.urls.photoStudio', route('photo.studio')));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M04']])]);
         $this->get($studio)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('IdCopy', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান'));
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('idCopyUrl', $studio)->where('photoStudioUrl', null));
+            ->where('shopMenu.urls.idCopy', $studio)->where('shopMenu.urls.photoStudio', null));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->get($studio)->assertForbidden();
     }
@@ -56,7 +56,7 @@ class IdCopyTest extends TestCase
         $url = route('id-copy.studio');
         $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($url)->assertOk();
         $this->withSession(['workspace_branch' => $otherBranch])->get($url)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('idCopyUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.idCopy', null));
         DB::table('memberships')->where('tenant_id', $tenant)->where('user_id', $staff->id)->update(['status' => 'suspended']);
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertNotFound();
     }

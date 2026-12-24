@@ -142,9 +142,9 @@ class SupportTicketTest extends TestCase
 
         $this->actingAs($owner)->get(route('support.show', ['talk-shop', $id]))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('messages.1.from_platform', true)->where('messages.1.author', null)->where('ticket.state', 'answered'));
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('supportAnswered', null)->where('supportUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('supportAnswered', null)->where('shopMenu.urls.support', null));
         $this->withSession(['workspace_branch' => DB::table('branches')->where('tenant_id', $tenant)->value('id')])->get(route('dashboard'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('supportAnswered', 1)->where('supportUrl', route('support.index', 'talk-shop')));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('supportAnswered', 1)->where('shopMenu.urls.support', route('support.index', 'talk-shop')));
 
         $this->post(route('support.reply', ['talk-shop', $id]), ['body' => 'ধন্যবাদ, আমি রসিদের নম্বর পাঠাচ্ছি।'])->assertRedirect();
         $this->assertSame('open', DB::table('support_tickets')->where('id', $id)->value('state'));

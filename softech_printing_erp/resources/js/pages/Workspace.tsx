@@ -7,7 +7,7 @@ import { managementCopy, shopName, type Names } from '../layouts/ShopManagementL
 import { shopStatusCopy } from '../layouts/shopStatus';
 import { shopCopy } from '../shop/copy';
 import Icon from '../shop/Icon';
-import { quickTasks, resolveMenu, type MenuUrls } from '../shop/menu';
+import { quickTasks, type MenuUrls } from '../shop/menu';
 import { colorClasses, formatTime, settingsCopy, type ShopColor } from '../shop/settingsCopy';
 import { EmptyState, Notice, StatusBadge } from '../layouts/ui';
 
@@ -36,40 +36,8 @@ type Today = { salesToday: string | null; due: string | null; waitingJobs: numbe
 type Props = {
     branches: Branch[];
     selectedBranch: number | null;
-    canManageSubscription: boolean;
-    catalogUrl: string | null;
-    managementUrl: string | null;
-    shopSettingsUrl: string | null;
-    supportUrl: string | null;
     supportAnswered: number | null;
     shopOverview: Overview | null;
-    photoStudioUrl: string | null;
-    idCopyUrl: string | null;
-    signatureResizeUrl: string | null;
-    photoResizeUrl: string | null;
-    documentScannerUrl: string | null;
-    pdfToolsUrl: string | null;
-    codeGeneratorUrl: string | null;
-    banglaToolsUrl: string | null;
-    cvBuilderUrl: string | null;
-    voterSlipUrl: string | null;
-    fileTransferUrl: string | null;
-    customersUrl: string | null;
-    jobsUrl: string | null;
-    newJobUrl: string | null;
-    printersUrl: string | null;
-    printCostUrl: string | null;
-    printQuotesUrl: string | null;
-    printPricesUrl: string | null;
-    templatesUrl: string | null;
-    invoicesUrl: string | null;
-    counterUrl: string | null;
-    cashbookUrl: string | null;
-    cashShiftsUrl: string | null;
-    bankReconciliationUrl: string | null;
-    incomeExpenseUrl: string | null;
-    expensesUrl: string | null;
-    inventoryUrl: string | null;
     today: Today | null;
     recentJobs: RecentJob[];
     invitations: Invitation[];
@@ -77,8 +45,10 @@ type Props = {
 };
 
 export default function Workspace(props: Props) {
-    const { branches, selectedBranch, today, recentJobs, invitations, blockedShops, newJobUrl, jobsUrl } = props;
-    const { locale, links, canReviewShops, canManagePlans, canReviewBilling, status, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { branches, selectedBranch, today, recentJobs, invitations, blockedShops } = props;
+    const { locale, links, shopMenu, status, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const urls: MenuUrls = shopMenu?.urls ?? {};
+    const { newJob: newJobUrl, jobs: jobsUrl, shopSettings: shopSettingsUrl, support: supportUrl } = urls;
     const bangla = locale === 'bn';
     const copy = shopCopy[locale];
     const management = managementCopy[locale];
@@ -86,20 +56,6 @@ export default function Workspace(props: Props) {
     const numbers = new Intl.NumberFormat(bangla ? 'bn-BD' : 'en-BD');
     const form = useForm({ branch_id: selectedBranch?.toString() ?? '' });
     const currentBranch = branches.find((branch) => branch.id === selectedBranch);
-    const platform = canReviewShops || canManagePlans || canReviewBilling;
-
-    const urls: MenuUrls = {
-        today: links.dashboard, photoStudio: props.photoStudioUrl, photoResize: props.photoResizeUrl, signatureResize: props.signatureResizeUrl, idCopy: props.idCopyUrl,
-        scanner: props.documentScannerUrl, pdfTools: props.pdfToolsUrl, codes: props.codeGeneratorUrl, banglaTools: props.banglaToolsUrl, cvBuilder: props.cvBuilderUrl, voterSlip: props.voterSlipUrl, newJob: newJobUrl, jobs: jobsUrl,
-        fileTransfer: props.fileTransferUrl, printers: props.printersUrl, printCost: props.printCostUrl, printQuotes: props.printQuotesUrl, printPrices: props.printPricesUrl, templates: props.templatesUrl, customers: props.customersUrl, counter: props.counterUrl,
-        invoices: props.invoicesUrl, expenses: props.expensesUrl, cashbook: props.cashbookUrl, cashShifts: props.cashShiftsUrl,
-        bankReconciliation: props.bankReconciliationUrl, inventory: props.inventoryUrl, incomeExpense: props.incomeExpenseUrl,
-        management: props.managementUrl, shopSettings: props.shopSettingsUrl, catalog: props.catalogUrl, subscription: props.canManageSubscription ? links.subscription : null, support: props.supportUrl,
-        newShop: links.shopRegistration, platformHome: platform ? links.platformHome : null,
-        platformShops: canReviewShops ? links.platformShops : null, platformPlans: canManagePlans ? links.platformPlans : null,
-        platformBilling: canReviewBilling ? links.platformBilling : null,
-    };
-    const menu = resolveMenu(urls);
     const overview = props.shopOverview;
     const tasks = (overview ? overview.cards.flatMap((id) => quickTasks.filter((task) => task.id === id)) : quickTasks).filter((task) => urls[task.id]);
     const shopText = settingsCopy[locale];
@@ -135,13 +91,13 @@ export default function Workspace(props: Props) {
     ].filter((tile) => tile !== null);
 
     return (
-        <ShopLayout title={copy.title} heading={currentBranch ? branchName(currentBranch) : null} menu={menu}>
+        <ShopLayout title={copy.title}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {errors.invitation && <Notice tone="error" spaced>{errors.invitation}</Notice>}
-            {props.supportUrl && (props.supportAnswered ?? 0) > 0 && (
+            {supportUrl && (props.supportAnswered ?? 0) > 0 && (
                 <Notice tone="neutral" spaced>
                     {settingsCopy[locale].supportAnswered.replace('{count}', numbers.format(props.supportAnswered ?? 0))}{' '}
-                    <Link href={props.supportUrl} className="font-semibold text-blue-800 underline">{settingsCopy[locale].supportOpen}</Link>
+                    <Link href={supportUrl} className="font-semibold text-blue-800 underline">{settingsCopy[locale].supportOpen}</Link>
                 </Notice>
             )}
             {blockedShops.map((shop) => (
@@ -193,7 +149,7 @@ export default function Workspace(props: Props) {
                                 )}
                                 {overview.phone && <p>{shopText.call} · <a href={'tel:' + overview.phone.replace(/[^+0-9]/g, '')} className="font-semibold underline">{overview.phone}</a></p>}
                             </div>
-                            {props.shopSettingsUrl && <Link href={props.shopSettingsUrl} className={textLink + ' basis-full sm:basis-auto'}>{shopText.editShop}</Link>}
+                            {shopSettingsUrl && <Link href={shopSettingsUrl} className={textLink + ' basis-full sm:basis-auto'}>{shopText.editShop}</Link>}
                         </section>
                     )}
                     {tiles.length > 0 && (

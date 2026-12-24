@@ -28,9 +28,9 @@ class CustomerProfileTest extends TestCase
         [, $tenant, $branch] = $this->shop('customer-access', ['M11']);
         $this->get($url)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('customersUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.customers', null));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M12']])]);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('customersUrl', $url));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.customers', $url));
         $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
         $operator = User::factory()->create();

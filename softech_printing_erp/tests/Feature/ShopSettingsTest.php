@@ -199,7 +199,7 @@ class ShopSettingsTest extends TestCase
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
 
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopOverview', null)
-            ->where('shopSettingsUrl', route('manage.settings.edit', 'band-shop')));
+            ->where('shopMenu.urls.shopSettings', route('manage.settings.edit', 'band-shop')));
 
         $this->put(route('manage.settings.update', 'band-shop'), $this->input())->assertRedirect();
         $this->post(route('manage.settings.logo', 'band-shop'), ['logo' => UploadedFile::fake()->image('logo.png', 80, 80)])->assertRedirect();
@@ -243,12 +243,13 @@ class ShopSettingsTest extends TestCase
         };
         // One of these nine is the voter slip authorization lookup (M09), which decides whether the menu shows that page.
         $this->assertLessThanOrEqual(9, $count(route('dashboard')));
-        $this->assertLessThanOrEqual(6, $count(route('manage.settings.edit', 'count-shop')));
+        // Every shop page now also builds the shared menu (shop, plan and role lookups), so a page costs the same nine at most.
+        $this->assertLessThanOrEqual(9, $count(route('manage.settings.edit', 'count-shop')));
         DB::table('service_categories')->insert([
             'tenant_id' => DB::table('tenants')->where('slug', 'count-shop')->value('id'), 'code' => 'extra', 'name_bn' => 'অতিরিক্ত', 'sort_order' => 1,
             'active' => true, 'created_at' => now(), 'updated_at' => now(),
         ]);
-        $this->assertLessThanOrEqual(6, $count(route('manage.settings.edit', 'count-shop')));
+        $this->assertLessThanOrEqual(9, $count(route('manage.settings.edit', 'count-shop')));
     }
 
     /** @return array<string, mixed> */

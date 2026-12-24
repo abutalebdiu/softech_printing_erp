@@ -14,6 +14,7 @@ const paths = {
     chart: 'M4 20h16M7 20v-8M12 20V6M17 20v-5',
     sliders: `M4 6h5M13 6h7M4 12h9M17 12h3M4 18h3M11 18h9${circle(11, 6)}${circle(15, 12)}${circle(9, 18)}`,
     shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+    globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z',
     menu: 'M4 6h16M4 12h16M4 18h16',
     close: 'M6 6l12 12M18 6L6 18',
     chevron: 'M6 9l6 6 6-6',

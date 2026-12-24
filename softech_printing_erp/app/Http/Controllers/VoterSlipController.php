@@ -35,7 +35,6 @@ class VoterSlipController extends Controller
             'limits' => ['batch' => VoterSlips::BATCH_LIMIT, 'rows' => VoterSlips::DATASET_LIMIT],
             'printedUrl' => route('voter-slips.printed'),
             'datasetUrl' => route('voter-slips.dataset'),
-            'backUrl' => route('dashboard'),
         ]);
     }
 

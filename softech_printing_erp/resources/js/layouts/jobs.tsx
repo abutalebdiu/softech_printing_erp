@@ -77,7 +77,7 @@ export function JobLayout({ shop, title, backUrl, children, error, beforeLeave }
     return (
         <ShopManagementLayout title={title} shop={shop} wide error={error}>
             <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
-            <Link href={backUrl} onBefore={beforeLeave} className={textLink}>{backUrl === links.dashboard ? copy.back : copy.jobs}</Link>
+            {backUrl !== links.dashboard && <Link href={backUrl} onBefore={beforeLeave} className={textLink}>{copy.jobs}</Link>}
             {children}
         </ShopManagementLayout>
     );

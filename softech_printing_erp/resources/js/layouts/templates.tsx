@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
-import ShopManagementLayout, { managementCopy } from './ShopManagementLayout';
+import ShopManagementLayout from './ShopManagementLayout';
 
 export type Locale = 'bn' | 'en';
 export type FieldType = 'text' | 'textarea' | 'date' | 'number';
@@ -85,14 +85,14 @@ export function templateName(template: { title_bn: string; title_en: string | nu
 export function TemplateShell({ shop, title, backUrl, error, children }: {
     shop: JobShop; title: string; backUrl?: string; error?: string; children: ReactNode;
 }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
 
     return (
         <ShopManagementLayout title={title} shop={shop} error={error} wide>
             <div className="space-y-4">
                 <div>
                     <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
-                    <Link href={backUrl ?? links.dashboard} className={textLink}>{backUrl ? templateCopy[locale].back : managementCopy[locale].workspace}</Link>
+                    {backUrl && <Link href={backUrl} className={textLink}>{templateCopy[locale].back}</Link>}
                 </div>
                 {children}
             </div>

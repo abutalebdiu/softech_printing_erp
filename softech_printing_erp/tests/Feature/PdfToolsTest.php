@@ -34,13 +34,13 @@ class PdfToolsTest extends TestCase
         $this->get($studio)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertForbidden();
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('idCopyUrl', route('id-copy.studio'))->where('pdfToolsUrl', null));
+            ->where('shopMenu.urls.idCopy', route('id-copy.studio'))->where('shopMenu.urls.pdfTools', null));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M06']])]);
         $this->get($studio)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('PdfTools', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান'));
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('idCopyUrl', null)->where('pdfToolsUrl', $studio));
+            ->where('shopMenu.urls.idCopy', null)->where('shopMenu.urls.pdfTools', $studio));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->get($studio)->assertForbidden();
     }
@@ -56,7 +56,7 @@ class PdfToolsTest extends TestCase
         $studio = route('pdf.studio');
         $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($studio)->assertOk();
         $this->withSession(['workspace_branch' => $otherBranch])->get($studio)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('pdfToolsUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.pdfTools', null));
         DB::table('memberships')->where('tenant_id', $tenant)->where('user_id', $staff->id)->update(['status' => 'suspended']);
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertNotFound();
     }

@@ -1,6 +1,6 @@
 export const codeCopy = {
     bn: {
-        title: 'QR ও বারকোড', home: 'প্রচ্ছদে ফিরুন', workspace: 'স্টুডিওতে ফিরুন',
+        title: 'QR ও বারকোড', home: 'প্রচ্ছদে ফিরুন',
         privacy: 'লেখা ও তৈরি কোড এই ব্রাউজারেই থাকে।',
         format: 'কোডের ধরন', formats: { qr: 'QR কোড', code128: 'Code 128 বারকোড', ean13: 'EAN-13 বারকোড' },
         fields: { qr: 'লেখা বা লিংক', code128: 'বারকোডের লেখা', ean13: 'পণ্যের নম্বর' },
@@ -15,7 +15,7 @@ export const codeCopy = {
         eanCheckDigit: 'শেষের যাচাই অঙ্কটি মিলছে না। নম্বরটি মিলিয়ে আবার দিন।',
     },
     en: {
-        title: 'QR and barcode', home: 'Back to home', workspace: 'Back to studio',
+        title: 'QR and barcode', home: 'Back to home',
         privacy: 'Your input and generated codes stay in this browser.',
         format: 'Code format', formats: { qr: 'QR code', code128: 'Code 128 barcode', ean13: 'EAN-13 barcode' },
         fields: { qr: 'Text or link', code128: 'Barcode text', ean13: 'Product number' },

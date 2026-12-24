@@ -89,7 +89,7 @@ class ShopExpenseTest extends TestCase
         $this->get($book)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($book)->assertForbidden();
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M13']])]);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('expensesUrl', $index));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.expenses', $index));
         $this->post(route('expenses.post'), $this->expense($branch))->assertSessionHasNoErrors();
         $cashier = User::factory()->create();
         DB::table('memberships')->insert([
@@ -98,10 +98,10 @@ class ShopExpenseTest extends TestCase
         ]);
         TenantRoles::assign($cashier, $tenant, 'cashier');
         $this->actingAs($cashier)->get($book)->assertHeader('Cache-Control', 'no-store, private')
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('expensesUrl', null)->where('totals.spent', '10.20'));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.expenses', null)->where('totals.spent', '10.20'));
         $this->get($index)->assertForbidden();
         $this->post(route('expenses.post'), $this->expense($branch))->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('cashbookUrl', $book)->where('expensesUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.cashbook', $book)->where('shopMenu.urls.expenses', null));
         $this->withSession(['workspace_branch' => $this->otherBranch($tenant)])->get($book)->assertNotFound();
 
         [, $another] = $this->shop('expense-access-other');

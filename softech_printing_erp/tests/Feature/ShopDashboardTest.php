@@ -39,7 +39,7 @@ class ShopDashboardTest extends TestCase
             ->where('today.salesToday', '57.09')
             ->where('today.due', '99.18')
             ->where('today.waitingJobs', 5)
-            ->where('newJobUrl', route('jobs.create'))
+            ->where('shopMenu.urls.newJob', route('jobs.create'))
             ->has('recentJobs', ShopDashboard::RECENT_JOBS)
             ->where('recentJobs.0.id', $jobs[6])
             ->where('recentJobs.0.url', route('jobs.show', $jobs[6]))
@@ -79,7 +79,7 @@ class ShopDashboardTest extends TestCase
         $this->actingAs($cashier)->withSession(['workspace_branch' => $branch])->get(route('dashboard'))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('today.salesToday', '57.09')->where('today.due', '57.09')->where('today.waitingJobs', null)
-                ->where('recentJobs', [])->where('newJobUrl', null));
+                ->where('recentJobs', [])->where('shopMenu.urls.newJob', null));
 
         $operator = $this->worker($tenant, $branch, 'operator');
         $this->actingAs($operator)->withSession(['workspace_branch' => $branch])->get(route('dashboard'))

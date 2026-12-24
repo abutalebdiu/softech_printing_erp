@@ -1,6 +1,7 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { LanguageSwitch, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { type SharedProps } from '../layouts/AccountLayout';
+import ToolFrame from '../layouts/ToolFrame';
 import { downloadPhoto } from '../photo/exports';
 import { slipCopy, type SlipCopy } from '../voterslip/copy';
 import {
@@ -28,7 +29,6 @@ type Props = {
     limits: { batch: number; rows: number };
     printedUrl: string;
     datasetUrl: string;
-    backUrl: string;
 };
 type Phase = 'checking' | 'none' | 'locked' | 'open' | 'unsupported';
 type WipeReason = 'manual' | 'expired' | 'authorization_ended';
@@ -72,7 +72,7 @@ function send(url: string, data: Record<string, string | number>): Promise<strin
     });
 }
 
-export default function VoterSlips({ shop, authorization, allowed, planRunning, batches, today, printedUrl, datasetUrl, backUrl }: Props) {
+export default function VoterSlips({ shop, authorization, allowed, planRunning, batches, today, printedUrl, datasetUrl }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = slipCopy[locale];
     const store = useMemo<VaultStore>(() => browserStore(shop.id), [shop.id]);
@@ -158,91 +158,81 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
     const help = !planRunning && authorization.state === 'active' ? copy.auth.planLapsed : copy.auth.help[authorization.state];
 
     return (
-        <>
-            <Head title={copy.title} />
-            <a href="#main" className="sr-only rounded-lg bg-white px-4 py-3 font-semibold text-blue-800 focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">{copy.skip}</a>
-            <header className="border-b border-slate-200 bg-white">
-                <nav className="mx-auto flex min-h-17 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-                    <Link href={backUrl} className={textLink}>{copy.workspace}</Link>
-                    <LanguageSwitch />
-                </nav>
-            </header>
-            <main id="main" className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6 lg:py-9">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
-                    <p className="mt-1 font-medium text-blue-900">{name}</p>
-                    <p className="mt-2 max-w-3xl text-slate-700">{copy.lead}</p>
-                </div>
+        <ToolFrame title={copy.title} homeLabel={copy.workspace} width="max-w-5xl" className="space-y-5">
+            <div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+                <p className="mt-1 font-medium text-blue-900">{name}</p>
+                <p className="mt-2 max-w-3xl text-slate-700">{copy.lead}</p>
+            </div>
 
-                <Card id="rules-title" title={copy.rulesTitle}>
-                    <ul className="list-disc space-y-1 ps-5 text-slate-800">{copy.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
-                </Card>
+            <Card id="rules-title" title={copy.rulesTitle}>
+                <ul className="list-disc space-y-1 ps-5 text-slate-800">{copy.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+            </Card>
 
-                <Card id="auth-title" title={copy.auth.title}>
-                    <p className={'inline-flex rounded-lg px-3 py-1.5 font-semibold ' + stateStyle[authorization.state]}>{copy.auth.states[authorization.state]}</p>
-                    <p className="text-slate-800">{help}</p>
-                    <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[14rem_1fr]">
-                        <dt className="font-medium text-slate-700">{copy.auth.reference}</dt><dd dir="ltr" className="text-left">{authorization.reference}</dd>
-                        <dt className="font-medium text-slate-700">{copy.auth.authority}</dt><dd>{authorization.authority}</dd>
-                        <dt className="font-medium text-slate-700">{copy.auth.election}</dt><dd>{authorization.election}</dd>
-                        <dt className="font-medium text-slate-700">{copy.auth.scope}</dt><dd>{authorization.scope}</dd>
-                        <dt className="font-medium text-slate-700">{copy.auth.from}</dt><dd>{authorization.valid_from && day(authorization.valid_from)}</dd>
-                        <dt className="font-medium text-slate-700">{copy.auth.to}</dt><dd>{authorization.valid_to && day(authorization.valid_to)}</dd>
-                        <dt className="font-medium text-slate-700">{copy.auth.retention}</dt><dd>{number.format(authorization.retention_days ?? 0)} {copy.auth.days}</dd>
-                    </dl>
-                </Card>
+            <Card id="auth-title" title={copy.auth.title}>
+                <p className={'inline-flex rounded-lg px-3 py-1.5 font-semibold ' + stateStyle[authorization.state]}>{copy.auth.states[authorization.state]}</p>
+                <p className="text-slate-800">{help}</p>
+                <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[14rem_1fr]">
+                    <dt className="font-medium text-slate-700">{copy.auth.reference}</dt><dd dir="ltr" className="text-left">{authorization.reference}</dd>
+                    <dt className="font-medium text-slate-700">{copy.auth.authority}</dt><dd>{authorization.authority}</dd>
+                    <dt className="font-medium text-slate-700">{copy.auth.election}</dt><dd>{authorization.election}</dd>
+                    <dt className="font-medium text-slate-700">{copy.auth.scope}</dt><dd>{authorization.scope}</dd>
+                    <dt className="font-medium text-slate-700">{copy.auth.from}</dt><dd>{authorization.valid_from && day(authorization.valid_from)}</dd>
+                    <dt className="font-medium text-slate-700">{copy.auth.to}</dt><dd>{authorization.valid_to && day(authorization.valid_to)}</dd>
+                    <dt className="font-medium text-slate-700">{copy.auth.retention}</dt><dd>{number.format(authorization.retention_days ?? 0)} {copy.auth.days}</dd>
+                </dl>
+            </Card>
 
-                <div ref={noticeRef} tabIndex={-1} className="outline-none">{notice && <Message tone={notice.problem ? 'problem' : 'info'}>{notice.text}</Message>}</div>
+            <div ref={noticeRef} tabIndex={-1} className="outline-none">{notice && <Message tone={notice.problem ? 'problem' : 'info'}>{notice.text}</Message>}</div>
 
-                <Card id="local-title" title={copy.local.title}>
-                    {phase === 'checking' && <p className="text-slate-700">{copy.local.checking}</p>}
-                    {phase === 'unsupported' && <Message tone="problem">{copy.local.unsupported}</Message>}
-                    {phase === 'none' && <p className="text-slate-800">{copy.local.none}</p>}
-                    {(phase === 'locked' || phase === 'open') && meta && (
-                        <>
-                            <p className="font-medium text-slate-900">
-                                {number.format(meta.rows)} {copy.local.rows} · {copy.local.keepUntil} {day(meta.expiresOn)} {copy.local.until}
-                            </p>
-                            {phase === 'locked' && (
-                                <Unlock copy={copy} store={store} onOpen={(list) => { setVoters(list); setPhase('open'); setNotice(null); }} />
-                            )}
-                            <div className="flex flex-wrap gap-3">
-                                {phase === 'open' && <button type="button" className={secondaryButton} onClick={() => { setVoters(null); setPhase('locked'); }}>{copy.local.lock}</button>}
-                                <button type="button" className={dangerButton} disabled={busy}
-                                    onClick={() => window.confirm(copy.local.wipeConfirm) && void wipe('manual', meta)}>{busy ? copy.local.wiping : copy.local.wipe}</button>
-                            </div>
-                        </>
-                    )}
-                </Card>
-
-                {phase === 'none' && (
-                    allowed ? (
-                        <LoadList copy={copy} locale={locale} store={store} authorization={authorization} today={today} datasetUrl={datasetUrl}
-                            onKept={(list, kept) => { setVoters(list); setMeta(kept); setPhase('open'); setNotice(null); }} />
-                    ) : (
-                        <Card id="load-title" title={copy.load.title}><p className="text-slate-800">{copy.load.closed}</p></Card>
-                    )
+            <Card id="local-title" title={copy.local.title}>
+                {phase === 'checking' && <p className="text-slate-700">{copy.local.checking}</p>}
+                {phase === 'unsupported' && <Message tone="problem">{copy.local.unsupported}</Message>}
+                {phase === 'none' && <p className="text-slate-800">{copy.local.none}</p>}
+                {(phase === 'locked' || phase === 'open') && meta && (
+                    <>
+                        <p className="font-medium text-slate-900">
+                            {number.format(meta.rows)} {copy.local.rows} · {copy.local.keepUntil} {day(meta.expiresOn)} {copy.local.until}
+                        </p>
+                        {phase === 'locked' && (
+                            <Unlock copy={copy} store={store} onOpen={(list) => { setVoters(list); setPhase('open'); setNotice(null); }} />
+                        )}
+                        <div className="flex flex-wrap gap-3">
+                            {phase === 'open' && <button type="button" className={secondaryButton} onClick={() => { setVoters(null); setPhase('locked'); }}>{copy.local.lock}</button>}
+                            <button type="button" className={dangerButton} disabled={busy}
+                                onClick={() => window.confirm(copy.local.wipeConfirm) && void wipe('manual', meta)}>{busy ? copy.local.wiping : copy.local.wipe}</button>
+                        </div>
+                    </>
                 )}
+            </Card>
 
-                {phase === 'open' && voters && allowed && (
-                    <Desk copy={copy} locale={locale} voters={voters} election={authorization.election ?? ''} today={today} printedUrl={printedUrl} />
+            {phase === 'none' && (
+                allowed ? (
+                    <LoadList copy={copy} locale={locale} store={store} authorization={authorization} today={today} datasetUrl={datasetUrl}
+                        onKept={(list, kept) => { setVoters(list); setMeta(kept); setPhase('open'); setNotice(null); }} />
+                ) : (
+                    <Card id="load-title" title={copy.load.title}><p className="text-slate-800">{copy.load.closed}</p></Card>
+                )
+            )}
+
+            {phase === 'open' && voters && allowed && (
+                <Desk copy={copy} locale={locale} voters={voters} election={authorization.election ?? ''} today={today} printedUrl={printedUrl} />
+            )}
+
+            <Card id="history-title" title={copy.history.title}>
+                <p className="max-w-2xl text-slate-700">{copy.history.help}</p>
+                {batches.length === 0 ? <p className="text-slate-800">{copy.history.empty}</p> : (
+                    <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
+                        {batches.map((batch, index) => (
+                            <li key={index} className="flex flex-wrap justify-between gap-2 p-3">
+                                <span className="font-semibold text-slate-900">{number.format(batch.units)} {copy.history.slips}</span>
+                                <span className="text-slate-700">{new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(batch.at.replace(' ', 'T') + 'Z'))}</span>
+                            </li>
+                        ))}
+                    </ul>
                 )}
-
-                <Card id="history-title" title={copy.history.title}>
-                    <p className="max-w-2xl text-slate-700">{copy.history.help}</p>
-                    {batches.length === 0 ? <p className="text-slate-800">{copy.history.empty}</p> : (
-                        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
-                            {batches.map((batch, index) => (
-                                <li key={index} className="flex flex-wrap justify-between gap-2 p-3">
-                                    <span className="font-semibold text-slate-900">{number.format(batch.units)} {copy.history.slips}</span>
-                                    <span className="text-slate-700">{new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(batch.at.replace(' ', 'T') + 'Z'))}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </Card>
-            </main>
-        </>
+            </Card>
+        </ToolFrame>
     );
 }
 

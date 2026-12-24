@@ -35,12 +35,12 @@ class PhotoWorkspaceTest extends TestCase
         $url = route('photo.studio');
         $this->get($url)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('photoStudioUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.photoStudio', null));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M03']])]);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('PhotoWorkspace', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান')->where('printSheets', true));
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('photoStudioUrl', $url));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.photoStudio', $url));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->get($url)->assertForbidden();
     }
@@ -56,7 +56,7 @@ class PhotoWorkspaceTest extends TestCase
         $url = route('photo.studio');
         $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($url)->assertOk();
         $this->withSession(['workspace_branch' => $foreignBranch])->get($url)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('photoStudioUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.photoStudio', null));
         DB::table('memberships')->where('tenant_id', $tenant)->where('user_id', $staff->id)->update(['status' => 'suspended']);
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertNotFound();
     }

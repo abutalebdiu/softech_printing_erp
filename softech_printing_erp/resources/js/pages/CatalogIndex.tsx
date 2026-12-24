@@ -20,7 +20,7 @@ type Props = {
 const states: State[] = ['current', 'active', 'inactive', 'archived'];
 
 export default function CatalogIndex({ entity, shop, entries, filters, categoryUrl, serviceUrl, createUrl }: Props) {
-    const { locale, status, links, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { locale, status, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const labels = catalogCopy[locale];
     const isCategory = entity === 'categories';
 
@@ -87,7 +87,6 @@ export default function CatalogIndex({ entity, shop, entries, filters, categoryU
                 })}
             </ul>
             <Pagination page={entries} locale={locale} />
-            <Link href={links.dashboard} className={textLink + ' mt-3'}>{labels.workspace}</Link>
         </CatalogLayout>
     );
 }

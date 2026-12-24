@@ -1,6 +1,6 @@
 export const scannerCopy = {
     bn: {
-        title: 'ডকুমেন্ট স্ক্যানার', home: 'প্রথম পাতা', workspace: 'কাজের পাতায় ফিরুন',
+        title: 'ডকুমেন্ট স্ক্যানার', home: 'প্রথম পাতা',
         privacy: 'পাতার ছবি ও আপনার লেখা এই ব্রাউজারেই থাকে।',
         pages: 'পাতাগুলো', page: 'পাতা', add: 'পাতার ছবি যোগ করুন', openCamera: 'ক্যামেরা খুলুন', closeCamera: 'ক্যামেরা বন্ধ করুন',
         capture: 'পাতার ছবি তুলুন', camera: 'ক্যামেরার প্রিভিউ', empty: 'JPG, PNG বা WebP থেকে এক বা একাধিক পাতা যোগ করুন।',
@@ -24,7 +24,7 @@ export const scannerCopy = {
         leave: 'পাতা ছাড়লে এই নথির ছবি ও লেখা সরিয়ে দেওয়া হবে। বের হবেন?',
     },
     en: {
-        title: 'Document scanner', home: 'Home', workspace: 'Back to workspace',
+        title: 'Document scanner', home: 'Home',
         privacy: 'Page images and your text stay in this browser.',
         pages: 'Pages', page: 'Page', add: 'Add page images', openCamera: 'Open camera', closeCamera: 'Close camera',
         capture: 'Capture page', camera: 'Camera preview', empty: 'Add one or more pages from JPG, PNG, or WebP images.',

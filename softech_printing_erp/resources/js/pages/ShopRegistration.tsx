@@ -118,7 +118,6 @@ export default function ShopRegistration(props: PageProps) {
                     </ul>
                 </section>
             )}
-            <Link href={links.dashboard} className="mt-3 inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline">{labels.back}</Link>
         </AccountLayout>
     );
 }

@@ -194,13 +194,13 @@ class PrintCostTest extends TestCase
             $roles[$role] = $this->staff($tenant, $branch, $role);
         }
 
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('printCostUrl', route('print.cost'))
-            ->where('printQuotesUrl', route('print.quotes'))->where('printPricesUrl', route('print.rates')));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.printCost', route('print.cost'))
+            ->where('shopMenu.urls.printQuotes', route('print.quotes'))->where('shopMenu.urls.printPrices', route('print.rates')));
         $version = 1;
         foreach (['manager' => true, 'operator' => false, 'cashier' => false, 'accountant' => null] as $role => $prices) {
             $this->actingAs($roles[$role])->withSession(['workspace_branch' => $branch]);
-            $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('printCostUrl', $prices === null ? null : route('print.cost'))
-                ->where('printPricesUrl', $prices ? route('print.rates') : null));
+            $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.printCost', $prices === null ? null : route('print.cost'))
+                ->where('shopMenu.urls.printPrices', $prices ? route('print.rates') : null));
             if ($prices === null) {
                 foreach ([route('print.cost'), route('print.quotes'), route('print.rates')] as $url) {
                     $this->get($url)->assertForbidden();
@@ -223,7 +223,7 @@ class PrintCostTest extends TestCase
         foreach ([route('print.cost'), route('print.quotes'), route('print.rates')] as $url) {
             $this->get($url)->assertForbidden();
         }
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('printCostUrl', null)->where('printPricesUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.printCost', null)->where('shopMenu.urls.printPrices', null));
     }
 
     public function test_a_role_in_another_shop_a_missing_branch_and_a_suspended_person_are_kept_out(): void

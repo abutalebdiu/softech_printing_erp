@@ -82,9 +82,9 @@ class SalesInvoiceTest extends TestCase
         TenantRoles::assign($worker, $tenant, 'operator');
         $this->actingAs($worker)->get($index)->assertForbidden();
         $this->post(route('invoices.post', $job))->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('invoicesUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.invoices', null));
         TenantRoles::assign($worker, $tenant, 'cashier');
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('invoicesUrl', $index));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.invoices', $index));
         $this->get(route('jobs.show', $job))->assertForbidden();
         $this->post(route('invoices.post', $job))->assertSessionHasNoErrors()->assertRedirect();
 
@@ -416,7 +416,7 @@ class SalesInvoiceTest extends TestCase
         $customer = DB::table('customers')->insertGetId([
             'tenant_id' => $tenant, 'name' => 'Synthetic counter customer', 'phone' => '+8801700000001', 'created_at' => now(), 'updated_at' => now(),
         ]);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('counterUrl', $url));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.counter', $url));
         $this->postJson(route('invoices.counter.lookup'), ['type' => 'customer', 'term' => '01700000001'])->assertOk()
             ->assertJsonPath('entries.0.id', $customer)->assertJsonPath('entries.0.phone', '•••• 0001');
         $sale = [...$this->counterInput($branch, $service), 'customer_id' => $customer];

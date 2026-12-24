@@ -28,10 +28,10 @@ class ServiceJobTest extends TestCase
         [, $tenant, $branch] = $this->shop('jobs-access', ['M10']);
         $this->get($url)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('jobsUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.jobs', null));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M12']])]);
         $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('jobsUrl', $url));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.jobs', $url));
         $this->get(route('jobs.create'))->assertInertia(fn (AssertableInertia $page) => $page->where('branchId', $branch));
     }
 

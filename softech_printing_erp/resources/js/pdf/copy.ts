@@ -1,6 +1,6 @@
 export const pdfCopy = {
     bn: {
-        title: 'PDF টুলস', workspace: 'স্টুডিওতে ফিরুন', home: 'প্রচ্ছদে ফিরুন',
+        title: 'PDF টুলস', home: 'প্রচ্ছদে ফিরুন',
         privacy: 'ফাইল ও সম্পাদনা এই ব্রাউজারেই থাকে।',
         add: 'PDF বা ছবি যোগ করুন',
         limits: 'একবারে সর্বোচ্চ ১০০ পৃষ্ঠা, এর মধ্যে ২০টি JPG, PNG বা WebP ছবি। PDF ফাইলগুলোর মোট আকার ৪০ MB পর্যন্ত।',
@@ -30,7 +30,7 @@ export const pdfCopy = {
         compressedCount: 'ছোট করা ছবি',
     },
     en: {
-        title: 'PDF tools', workspace: 'Back to studio', home: 'Back to home',
+        title: 'PDF tools', home: 'Back to home',
         privacy: 'Your files and edits stay in this browser.',
         add: 'Add PDFs or images',
         limits: 'Up to 100 pages at a time, including up to 20 JPG, PNG or WebP images. PDF files can total up to 40 MB.',

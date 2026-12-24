@@ -1,6 +1,6 @@
 export const resizeCopy = {
     bn: {
-        title: 'ছবি রিসাইজ', home: 'প্রথম পাতা', workspace: 'কাজের পাতায় ফিরুন',
+        title: 'ছবি রিসাইজ', home: 'প্রথম পাতা',
         privacy: 'ছবি এই ব্রাউজারেই থাকে। কোথাও আপলোড হয় না।', files: 'আপনার ছবি',
         choose: 'ছবি বাছুন', addMore: 'আরও ছবি যোগ করুন', clearAll: 'সব ছবি সরান', remove: 'সরান',
         empty: 'শুরু করতে JPG, PNG বা WebP ছবি বাছুন। একসাথে ২০টি পর্যন্ত নেওয়া যায়।',
@@ -47,7 +47,7 @@ export const resizeCopy = {
         leave: 'পাতা ছাড়লে ছবিগুলো এই এডিটর থেকে সরে যাবে। বের হবেন?',
     },
     en: {
-        title: 'Resize photo', home: 'Home', workspace: 'Back to workspace',
+        title: 'Resize photo', home: 'Home',
         privacy: 'Your photos stay in this browser. Nothing is uploaded.', files: 'Your photos',
         choose: 'Choose photos', addMore: 'Add more photos', clearAll: 'Clear all photos', remove: 'Remove',
         empty: 'Choose JPG, PNG, or WebP photos to start. You can add up to 20 at a time.',

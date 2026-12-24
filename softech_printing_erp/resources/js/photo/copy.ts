@@ -1,6 +1,6 @@
 export const photoCopy = {
     bn: {
-        title: 'পাসপোর্ট ছবি', studio: 'পাসপোর্ট ছবি স্টুডিও', home: 'প্রথম পাতা', workspace: 'কাজের পাতায় ফিরুন',
+        title: 'পাসপোর্ট ছবি', studio: 'পাসপোর্ট ছবি স্টুডিও', home: 'প্রথম পাতা',
         privacy: 'ছবি এই ব্রাউজারেই থাকে।', choose: 'ছবি বাছুন', replace: 'অন্য ছবি বাছুন', camera: 'ক্যামেরা খুলুন',
         closeCamera: 'ক্যামেরা বন্ধ করুন', capture: 'ছবি তুলুন', cameraPreview: 'ক্যামেরার ছবি',
         preview: 'ক্রপের প্রিভিউ', empty: 'শুরু করতে JPG, PNG বা WebP ছবি বাছুন।',
@@ -25,7 +25,7 @@ export const photoCopy = {
         saved: 'ফাইল ডাউনলোড শুরু হয়েছে।', leave: 'এখান থেকে গেলে বর্তমান ছবির পরিবর্তন হারাবেন। বের হবেন?',
     },
     en: {
-        title: 'Passport photo', studio: 'Passport photo studio', home: 'Home', workspace: 'Back to workspace',
+        title: 'Passport photo', studio: 'Passport photo studio', home: 'Home',
         privacy: 'Your photo stays in this browser.', choose: 'Choose photo', replace: 'Choose another photo', camera: 'Open camera',
         closeCamera: 'Close camera', capture: 'Take photo', cameraPreview: 'Camera preview',
         preview: 'Crop preview', empty: 'Choose a JPG, PNG, or WebP photo to start.',

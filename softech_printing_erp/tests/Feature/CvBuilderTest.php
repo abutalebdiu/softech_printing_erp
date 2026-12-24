@@ -41,16 +41,16 @@ class CvBuilderTest extends TestCase
         $studio = route('cv.studio');
         $this->get($studio)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('cvBuilderUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.cvBuilder', null));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M07']])]);
         $this->get($studio)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('CvBuilder', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান'));
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('cvBuilderUrl', $studio));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.cvBuilder', $studio));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->get($studio)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('cvBuilderUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.cvBuilder', null));
     }
 
     public function test_a_role_without_document_tools_and_a_role_of_another_shop_cannot_open_it(): void
@@ -64,7 +64,7 @@ class CvBuilderTest extends TestCase
 
         $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($studio)->assertOk();
         $this->withSession(['workspace_branch' => $otherBranch])->get($studio)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('cvBuilderUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.cvBuilder', null));
         DB::table('memberships')->where('tenant_id', $tenant)->where('user_id', $staff->id)->update(['status' => 'suspended']);
         $this->withSession(['workspace_branch' => $branch])->get($studio)->assertNotFound();
     }

@@ -33,11 +33,11 @@ class FileTransferTest extends TestCase
         $url = route('transfer.studio');
         $this->get($url)->assertNotFound();
         $this->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('fileTransferUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.fileTransfer', null));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M11']])]);
         $this->mock(UploadMalwareScanner::class)->shouldReceive('available')->andReturn(true);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('fileTransferUrl', $url));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.fileTransfer', $url));
         $this->get($url)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
 
         $user = User::factory()->create();

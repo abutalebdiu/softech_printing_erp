@@ -21,7 +21,7 @@ class ShopManagementTest extends TestCase
         [, $tenant, $main] = $this->shop('branch-shop');
         $this->withSession(['workspace_branch' => $main]);
         $index = route('manage.branches.index', 'branch-shop');
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('managementUrl', $index));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.management', $index));
         $this->from($index)->post($index, [...$this->branch(), 'tenant_id' => 999, 'status' => 'inactive'])->assertRedirect($index);
         $additional = DB::table('branches')->where('tenant_id', $tenant)->where('code', 'NORTH')->firstOrFail();
         $this->assertSame('active', $additional->status);
@@ -61,7 +61,7 @@ class ShopManagementTest extends TestCase
         $accept = route('manage.invitations.respond', [$id, 'accept']);
         $this->actingAs($visitor)->post($accept)->assertNotFound();
         $this->actingAs($worker)->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('branches', 0)->where('invitations.0.acceptUrl', $accept)->where('managementUrl', null));
+            ->has('branches', 0)->where('invitations.0.acceptUrl', $accept)->where('shopMenu.urls.management', null));
         $this->post(route('workspace.select'), ['branch_id' => $main])->assertNotFound();
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->from(route('dashboard'))->post($accept)->assertSessionHasErrors('invitation');

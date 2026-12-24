@@ -168,21 +168,21 @@ class VoterSlipTest extends TestCase
         $page = route('voter-slips.show');
 
         $this->get($page)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('voterSlipUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('shopMenu.urls.voterSlip', null));
 
         $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
         $this->get($page)->assertInertia(fn (AssertableInertia $inertia) => $inertia
             ->component('VoterSlips', shouldExist: false)->where('allowed', true)->where('planRunning', true)
             ->where('authorization.state', 'active')->where('authorization.valid_to', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'))
             ->missing('authorization.reason')->where('limits.batch', 500)->where('shop.id', $tenant));
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('voterSlipUrl', $page));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('shopMenu.urls.voterSlip', $page));
         $this->get($page)->assertHeader('Cache-Control', 'no-store, private');
 
         foreach (['operator', 'cashier', 'accountant'] as $role) {
             $staff = User::factory()->create();
             $this->addStaff($staff, $tenant, $branch, $role);
             $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($page)->assertForbidden();
-            $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('voterSlipUrl', null));
+            $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('shopMenu.urls.voterSlip', null));
         }
         $manager = User::factory()->create();
         $this->addStaff($manager, $tenant, $branch, 'manager');

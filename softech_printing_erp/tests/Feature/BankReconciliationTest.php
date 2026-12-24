@@ -40,7 +40,7 @@ class BankReconciliationTest extends TestCase
         $matched = route('bank-reconciliation.index', ['matched' => '1']);
         $review = route('bank-reconciliation.review', $receipt);
         $match = route('bank-reconciliation.confirm', $receipt);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('bankReconciliationUrl', $pending));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.bankReconciliation', $pending));
         $this->get($pending)->assertInertia(fn (AssertableInertia $page) => $page->component('BankReconciliation')->where('matched', false)
             ->has('records.data', 2)->where('records.data.0.direction', 'refund')->where('records.data.1.reviewUrl', $review));
         $this->get($review)->assertInertia(fn (AssertableInertia $page) => $page->component('BankReconciliationReview')
@@ -118,7 +118,7 @@ class BankReconciliationTest extends TestCase
         ]);
         TenantRoles::assign($cashier, $tenant, 'cashier');
         $this->actingAs($cashier)->withSession(['workspace_branch' => $branch]);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('bankReconciliationUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.bankReconciliation', null));
         $this->get(route('bank-reconciliation.index'))->assertForbidden();
         $this->get($review)->assertForbidden();
         $this->post($post, $data)->assertForbidden();

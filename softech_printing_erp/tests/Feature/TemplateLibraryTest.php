@@ -232,11 +232,11 @@ class TemplateLibraryTest extends TestCase
         $this->actingAs($cashier)->withSession(['workspace_branch' => $branch]);
         $this->get($index)->assertForbidden();
         $this->get(route('templates.use', $id))->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('templatesUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.templates', null));
 
         $manager = $this->staff($tenant, $branch, 'manager');
         $this->actingAs($manager)->withSession(['workspace_branch' => $branch]);
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('templatesUrl', $index));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.templates', $index));
         $this->put(route('templates.update', $id), [...$input, 'title_bn' => 'ম্যানেজারের বদল'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('templates', ['id' => $id, 'title_bn' => 'ম্যানেজারের বদল']);
 
@@ -244,7 +244,7 @@ class TemplateLibraryTest extends TestCase
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
         $this->get($index)->assertForbidden();
         $this->post(route('templates.starters'))->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('templatesUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.templates', null));
         $this->assertDatabaseCount('templates', 1);
     }
 

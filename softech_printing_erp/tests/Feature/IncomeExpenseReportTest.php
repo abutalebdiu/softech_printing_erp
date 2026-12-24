@@ -90,7 +90,7 @@ class IncomeExpenseReportTest extends TestCase
         $this->get($url)->assertRedirect(route('login'));
         [$owner, $tenant, $branch] = $this->shop('income-expense-scope');
         $this->sale($branch, $this->service($tenant, '22.00'), '22.00');
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('incomeExpenseUrl', $url));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.incomeExpense', $url));
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('totals.income', '22.00'));
         $this->get(route('reports.income-expense', ['from' => '2026-12-18', 'to' => '2026-12-17']))
             ->assertRedirect($url)->assertSessionHasErrors(['to' => __('income_expense.date_order')]);
@@ -112,7 +112,7 @@ class IncomeExpenseReportTest extends TestCase
         ]);
         TenantRoles::assign($cashier, $tenant, 'cashier');
         $this->actingAs($cashier)->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('incomeExpenseUrl', null));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.incomeExpense', null));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => []])]);
         $this->actingAs($owner)->get($url)->assertForbidden();
     }

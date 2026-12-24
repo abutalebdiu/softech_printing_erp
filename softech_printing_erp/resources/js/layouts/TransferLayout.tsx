@@ -1,6 +1,7 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { LanguageSwitch, textLink, type SharedProps } from './AccountLayout';
+import { LanguageSwitch, type SharedProps } from './AccountLayout';
+import ToolFrame from './ToolFrame';
 import { transferCopy } from './TransferCopy';
 
 export type TransferShop = {
@@ -15,26 +16,34 @@ export const transferButton = 'inline-flex min-h-11 items-center justify-center 
 export default function TransferLayout({ shop, studio, languageAction, children }: {
     shop: TransferShop | null; studio?: boolean; languageAction?: string; children: ReactNode;
 }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const title = studio ? copy.inbox : copy.sendTitle;
     const shopName = locale === 'bn' ? shop?.name_bn : shop?.name_en ?? shop?.name_bn;
     const branchName = locale === 'bn' ? shop?.branch_bn : shop?.branch_en ?? shop?.branch_bn;
+
+    const heading = (
+        <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
+            {shop && <p className="mt-1 font-medium text-blue-900">{shopName} · {branchName}</p>}
+        </div>
+    );
+
+    if (studio) {
+        return <ToolFrame title={title} homeLabel={copy.back} className="space-y-5">{heading}{children}</ToolFrame>;
+    }
 
     return (
         <>
             <Head title={title} />
             <header className="border-b border-slate-200 bg-white">
                 <nav className="mx-auto flex min-h-17 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-                    {studio ? <Link href={links.dashboard} className={textLink}>{copy.back}</Link> : <span>{shopName}</span>}
-                    {(studio || languageAction) && <LanguageSwitch action={languageAction} />}
+                    <span>{shopName}</span>
+                    {languageAction && <LanguageSwitch action={languageAction} />}
                 </nav>
             </header>
-            <main className={'mx-auto space-y-5 p-4 sm:p-6 lg:py-9 ' + (studio ? 'max-w-5xl' : 'max-w-xl')}>
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
-                    {shop && <p className="mt-1 font-medium text-blue-900">{shopName} · {branchName}</p>}
-                </div>
+            <main className="mx-auto max-w-xl space-y-5 p-4 sm:p-6 lg:py-9">
+                {heading}
                 {children}
             </main>
         </>

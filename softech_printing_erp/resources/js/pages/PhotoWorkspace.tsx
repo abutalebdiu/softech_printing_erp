@@ -1,6 +1,7 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useReducer, useRef, useState, type PointerEvent } from 'react';
-import { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import ToolFrame from '../layouts/ToolFrame';
 import type { BackgroundResult } from '../photo/background';
 import { canvasBlob, renderPhoto, type Adjustments } from '../photo/canvas';
 import { photoCopy } from '../photo/copy';
@@ -55,7 +56,7 @@ type Received = { id: number; name: string; bytes: number; previewUrl: string };
 export default function PhotoWorkspace({ shop, printSheets, transferUrl, received }: {
     shop: { name_bn: string; name_en: string | null } | null; printSheets: boolean; transferUrl: string | null; received: Received[] | null;
 }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = photoCopy[locale];
     const title = printSheets ? copy.studio : copy.title;
     const [history, dispatch] = useReducer(photoHistory, { previous: [], current: defaults, next: [] });
@@ -179,184 +180,175 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     const dimensions = (w: number, h: number, unit: string) => number.format(w) + ' × ' + number.format(h) + ' ' + unit;
 
     return (
-        <>
-            <Head title={title} />
-            <header className="border-b border-slate-200 bg-white">
-                <nav className="mx-auto flex min-h-17 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-                    {shop ? <Link href={links.dashboard} onBefore={leave} className={textLink}>{copy.workspace}</Link> : <a href={links.home} className={textLink}>{copy.home}</a>}
-                    <LanguageSwitch />
-                </nav>
-            </header>
-            <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:py-9">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
-                {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
-                <p className="mt-2 text-slate-700">{copy.privacy}</p>
-                <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                    <section aria-label={copy.preview} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                        <div className="grid min-h-64 place-items-center bg-slate-900 p-5 sm:min-h-96">
-                            {camera ? <video ref={video} aria-label={copy.cameraPreview} autoPlay muted playsInline className="max-h-[420px] w-full rounded-lg object-contain"
-                                onLoadedData={() => setCameraReady(true)} /> : source ? (
-                                <div className="relative max-w-full overflow-hidden rounded-sm border border-white/60"
-                                    style={{ width: 'min(100%, ' + previewWidth + 'px)', aspectRatio: previewWidth / previewHeight }}>
-                                    <canvas ref={preview} aria-label={copy.preview} role="img" className="block size-full touch-none cursor-grab active:cursor-grabbing"
-                                        onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag} />
-                                    {guides && <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                                        <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-white drop-shadow-sm" />
-                                        <div className="absolute inset-x-0 top-[42%] border-t border-dashed border-white drop-shadow-sm" />
-                                    </div>}
-                                </div>
-                            ) : <div className="max-w-xs rounded-2xl border border-dashed border-slate-400 px-7 py-10 text-center text-slate-100">{copy.empty}</div>}
-                        </div>
-                        <div className="space-y-3 p-4">
-                            <input ref={fileInput} id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden
-                                onChange={(event) => {
-                                    const file = event.currentTarget.files?.[0];
-                                    event.currentTarget.value = '';
-                                    if (file) void decode(file);
-                                }} />
-                            <div className="flex flex-wrap gap-2">
-                                <button type="button" disabled={working} className={primaryButton} onClick={() => fileInput.current?.click()}>{source ? copy.replace : copy.choose}</button>
-                                <button type="button" disabled={working || loading} className={secondaryButton} onClick={() => void openCamera()}>{camera ? copy.closeCamera : copy.camera}</button>
-                                {camera && <button type="button" disabled={!cameraReady || working} onClick={takePhoto} className={secondaryButton}>{copy.capture}</button>}
+        <ToolFrame title={title} homeLabel={copy.home} width="max-w-6xl">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
+            {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
+            <p className="mt-2 text-slate-700">{copy.privacy}</p>
+            <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+                <section aria-label={copy.preview} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div className="grid min-h-64 place-items-center bg-slate-900 p-5 sm:min-h-96">
+                        {camera ? <video ref={video} aria-label={copy.cameraPreview} autoPlay muted playsInline className="max-h-[420px] w-full rounded-lg object-contain"
+                            onLoadedData={() => setCameraReady(true)} /> : source ? (
+                            <div className="relative max-w-full overflow-hidden rounded-sm border border-white/60"
+                                style={{ width: 'min(100%, ' + previewWidth + 'px)', aspectRatio: previewWidth / previewHeight }}>
+                                <canvas ref={preview} aria-label={copy.preview} role="img" className="block size-full touch-none cursor-grab active:cursor-grabbing"
+                                    onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag} />
+                                {guides && <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                                    <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-white drop-shadow-sm" />
+                                    <div className="absolute inset-x-0 top-[42%] border-t border-dashed border-white drop-shadow-sm" />
+                                </div>}
                             </div>
-                            {source && !camera && <p className="text-sm text-slate-700">{copy.dragHint}</p>}
-                            {loading && <p role="status" className="font-medium text-blue-800">{copy.loading}</p>}
-                            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy[error]}</p>}
-                            {received && <div id="photo-received" className="space-y-2 border-t border-slate-200 pt-3">
-                                <h2 className="font-semibold">{copy.receivedTitle}</h2>
-                                {received.length === 0 ? <p className="text-sm text-slate-700">{copy.receivedEmpty}</p> : <ul className="space-y-2">
-                                    {received.map((item) => <li key={item.id} data-received={item.id} className="flex flex-wrap items-center justify-between gap-2">
-                                        <span className="min-w-0 break-all text-sm font-medium">{item.name}</span>
-                                        <button type="button" disabled={working || fetching !== null} className={secondaryButton} onClick={() => void useReceived(item)}>{copy.receivedUse}</button>
-                                    </li>)}
-                                </ul>}
-                                {receivedError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy.receivedError}</p>}
-                                <div className="flex flex-wrap gap-2">
-                                    <button type="button" className={secondaryButton} onClick={() => router.reload({ only: ['received'] })}>{copy.receivedRefresh}</button>
-                                    {transferUrl && <Link href={transferUrl} onBefore={leave} className={secondaryButton}>{copy.receivedOpen}</Link>}
-                                </div>
-                            </div>}
-                        </div>
-                    </section>
-                    <div className="min-w-0 space-y-5">
-                        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-adjust">
-                            <h2 className="text-lg font-semibold" id="photo-adjust">{copy.adjusting}</h2>
-                            <label className="block font-medium" htmlFor="photo-size">{copy.size}</label>
-                            <select id="photo-size" className={formControl} value={settings.size} onChange={(event) => edit({ size: event.target.value as Options['size'] })}>
-                                <optgroup label={copy.sizeGroupCountry}>
-                                    {countrySizes.map((id) => <option key={id} value={id}>
-                                        {id === '2x2' ? dimensions(2, 2, copy.in) + ' · ' + dimensions(50.8, 50.8, copy.mm) : dimensions(photoSizes[id].width, photoSizes[id].height, copy.mm)} · {copy[sizeNotes[id]]}
-                                    </option>)}
-                                </optgroup>
-                                <optgroup label={copy.sizeGroupCommon}>
-                                    <option value="30x40">{dimensions(30, 40, copy.mm)}</option>
-                                    <option value="custom">{copy.custom}</option>
-                                </optgroup>
-                            </select>
-                            {settings.size !== 'custom' && settings.size in sizeNotes && <p id="photo-size-warning" className="text-sm text-slate-700">{copy.sizeWarning}</p>}
-                            {settings.size === 'custom' && <div className="grid grid-cols-2 gap-3">
-                                {(['width', 'height'] as const).map((field) => <label className="block font-medium" key={field}>
-                                    {copy[field]}
-                                    <input id={'photo-' + field} className={formControl + ' mt-1'} inputMode="decimal" maxLength={5} value={settings[field]}
-                                        aria-invalid={!millimetres(settings[field])} aria-describedby={validSize ? undefined : 'photo-size-error'}
-                                        onChange={(event) => edit({ [field]: event.target.value })} />
-                                </label>)}
-                                {!validSize && <p id="photo-size-error" role="alert" className="col-span-2 text-sm text-red-700">{copy.invalidSize}</p>}
-                            </div>}
-                            {validSize && <p id="photo-pixels" className="text-sm font-medium text-slate-700">{dimensions(target.width, target.height, copy.pixel)} · {number.format(settings.dpi)} DPI</p>}
-                            {source && <>
-                                <div className="flex flex-wrap gap-2">
-                                    <button type="button" className={secondaryButton} onClick={() => edit({ rotation: (settings.rotation + 90) % 360, panX: 0, panY: 0 })}>{copy.rotate}</button>
-                                    <button type="button" className={secondaryButton} disabled={history.previous.length === 0} onClick={() => dispatch('undo')}>{copy.undo}</button>
-                                    <button type="button" className={secondaryButton} disabled={history.next.length === 0} onClick={() => dispatch('redo')}>{copy.redo}</button>
-                                    <button type="button" className={secondaryButton} onClick={() => dispatch('reset')}>{copy.reset}</button>
-                                </div>
-                                <div className="grid gap-x-5 sm:grid-cols-2">
-                                    {adjustments.map(({ id, name, min, max }) => <label className="block text-sm font-medium" key={id}>
-                                        {name} · {number.format(dragPan?.[id as keyof Pan] ?? settings[id])}
-                                        <input id={id} type="range" min={min} max={max} value={dragPan?.[id as keyof Pan] ?? settings[id]} className="block min-h-11 w-full accent-blue-700"
-                                            onChange={(event) => edit({ [id]: Number(event.target.value) })} />
-                                    </label>)}
-                                </div>
-                                <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                                    <input type="checkbox" checked={guides} className="size-5 accent-blue-700" onChange={(event) => setGuides(event.target.checked)} />{copy.guide}
-                                </label>
-                            </>}
-                            <div className="space-y-3 border-t border-slate-200 pt-3">
-                                <label className="block font-medium" htmlFor="photo-background">{copy.background}</label>
-                                <select id="photo-background" className={formControl} value={settings.background} onChange={(event) => edit({ background: event.target.value })}>
-                                    <option value="#ffffff">{copy.white}</option><option value="#e0f2fe">{copy.blue}</option><option value="#e5e7eb">{copy.gray}</option>
-                                </select>
-                                {source && <>
-                                    <label className="flex min-h-11 items-center gap-2 font-medium">
-                                        <input id="photo-replace" type="checkbox" checked={settings.replaceBackground} className="size-5 accent-blue-700"
-                                            onChange={(event) => edit({ replaceBackground: event.target.checked })} />{copy.replaceBackground}
-                                    </label>
-                                    {settings.replaceBackground && <div className="space-y-2">
-                                        <label className="block text-sm font-medium">
-                                            {copy.tolerance} · {number.format(settings.tolerance)}
-                                            <input id="photo-tolerance" type="range" min={10} max={120} value={settings.tolerance} className="block min-h-11 w-full accent-blue-700"
-                                                onChange={(event) => edit({ tolerance: Number(event.target.value) })} />
-                                        </label>
-                                        <p className="text-sm text-slate-700">{copy.backgroundHint}</p>
-                                        {background && !background.plain && <p id="photo-background-note" role="status" className="text-sm font-medium text-amber-800">{copy.backgroundBusy}</p>}
-                                        {background && background.coverage > 0.85 && <p role="status" className="text-sm font-medium text-amber-800">{copy.backgroundLeak}</p>}
-                                        {background && background.coverage < 0.02 && <p role="status" className="text-sm font-medium text-amber-800">{copy.backgroundNone}</p>}
-                                    </div>}
-                                </>}
-                            </div>
-                            <details className="border-t border-slate-200 pt-1">
-                                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue-900">{copy.advanced}</summary>
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <label className="block text-sm font-medium">{copy.resolution}
-                                        <select id="photo-dpi" value={settings.dpi} className={formControl + ' mt-1'} onChange={(event) => edit({ dpi: Number(event.target.value) })}>
-                                            {[150, 300, 600].map((dpi) => <option key={dpi} value={dpi}>{number.format(dpi)}</option>)}
-                                        </select>
-                                    </label>
-                                    <label className="block text-sm font-medium">{copy.quality}
-                                        <select className={formControl + ' mt-1'} value={settings.quality} onChange={(event) => edit({ quality: Number(event.target.value) })}>
-                                            {[80, 92, 100].map((quality) => <option key={quality} value={quality}>{number.format(quality)}%</option>)}
-                                        </select>
-                                    </label>
-                                </div>
-                            </details>
-                        </section>
-                        {source && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-download">
-                            <h2 className="text-lg font-semibold" id="photo-download">{copy.download}</h2>
-                            <div className="flex flex-wrap gap-2">
-                                <button type="button" disabled={!validSize || working || loading} onClick={() => void output('jpg')} className={primaryButton}>JPG</button>
-                                <button type="button" disabled={!validSize || working || loading} onClick={() => void output('png')} className={secondaryButton}>PNG</button>
-                            </div>
-                            {working && <p role="status" className="text-sm text-blue-800">{copy.preparing}</p>}
-                            {notice && <p role={notice === 'exportError' ? 'alert' : 'status'} className={notice === 'exportError' ? 'text-red-800' : 'text-emerald-800'}>{copy[notice]}</p>}
-                        </section>}
+                        ) : <div className="max-w-xs rounded-2xl border border-dashed border-slate-400 px-7 py-10 text-center text-slate-100">{copy.empty}</div>}
                     </div>
-                </div>
-                {printSheets && source && !camera && <section className="mt-5 grid gap-5 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="photo-sheet">
-                    <div className="space-y-3">
-                        <h2 className="text-lg font-semibold" id="photo-sheet">{copy.sheet}</h2>
-                        <label className="block font-medium">{copy.paper}
-                            <select id="sheet-paper" value={settings.paper} className={formControl + ' mt-1'} onChange={(event) => edit({ paper: event.target.value as Options['paper'] })}>
-                                <option value="a4">A4 · {dimensions(210, 297, copy.mm)}</option>
-                                <option value="4r">4R · {dimensions(4, 6, copy.in)}</option>
-                            </select>
-                        </label>
-                        {sheet.capacity > 0 ? <label className="block font-medium">{copy.copies} · {number.format(sheet.positions.length)} / {number.format(sheet.capacity)}
-                            <input id="sheet-copies" type="range" min={1} max={sheet.capacity} value={sheet.positions.length}
-                                className="block min-h-11 w-full accent-blue-700" onChange={(event) => edit({ copies: Number(event.target.value) })} />
-                        </label> : <p role="status" className="text-sm text-slate-700">{copy.noFit}</p>}
-                        <label className="flex min-h-11 items-center gap-2 font-medium">
-                            <input id="sheet-marks" type="checkbox" className="size-5 accent-blue-700" checked={settings.marks} onChange={(event) => edit({ marks: event.target.checked })} />{copy.marks}
-                        </label>
+                    <div className="space-y-3 p-4">
+                        <input ref={fileInput} id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden
+                            onChange={(event) => {
+                                const file = event.currentTarget.files?.[0];
+                                event.currentTarget.value = '';
+                                if (file) void decode(file);
+                            }} />
                         <div className="flex flex-wrap gap-2">
-                            <button type="button" disabled={!validSize || !sheet.capacity || working || loading} onClick={() => void output('pdf')} className={primaryButton}>{copy.pdf}</button>
-                            <button type="button" disabled={!validSize || !sheet.capacity || working || loading} onClick={() => void output('print')} className={secondaryButton}>{copy.print}</button>
+                            <button type="button" disabled={working} className={primaryButton} onClick={() => fileInput.current?.click()}>{source ? copy.replace : copy.choose}</button>
+                            <button type="button" disabled={working || loading} className={secondaryButton} onClick={() => void openCamera()}>{camera ? copy.closeCamera : copy.camera}</button>
+                            {camera && <button type="button" disabled={!cameraReady || working} onClick={takePhoto} className={secondaryButton}>{copy.capture}</button>}
                         </div>
-                        <p className="text-sm text-slate-700">{copy.printHint}</p>
+                        {source && !camera && <p className="text-sm text-slate-700">{copy.dragHint}</p>}
+                        {loading && <p role="status" className="font-medium text-blue-800">{copy.loading}</p>}
+                        {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy[error]}</p>}
+                        {received && <div id="photo-received" className="space-y-2 border-t border-slate-200 pt-3">
+                            <h2 className="font-semibold">{copy.receivedTitle}</h2>
+                            {received.length === 0 ? <p className="text-sm text-slate-700">{copy.receivedEmpty}</p> : <ul className="space-y-2">
+                                {received.map((item) => <li key={item.id} data-received={item.id} className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="min-w-0 break-all text-sm font-medium">{item.name}</span>
+                                    <button type="button" disabled={working || fetching !== null} className={secondaryButton} onClick={() => void useReceived(item)}>{copy.receivedUse}</button>
+                                </li>)}
+                            </ul>}
+                            {receivedError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy.receivedError}</p>}
+                            <div className="flex flex-wrap gap-2">
+                                <button type="button" className={secondaryButton} onClick={() => router.reload({ only: ['received'] })}>{copy.receivedRefresh}</button>
+                                {transferUrl && <Link href={transferUrl} onBefore={leave} className={secondaryButton}>{copy.receivedOpen}</Link>}
+                            </div>
+                        </div>}
                     </div>
-                    {thumbnail && <SheetPreview sheet={sheet} thumbnail={thumbnail} marks={settings.marks} label={copy.sheet} />}
-                </section>}
-            </main>
-        </>
+                </section>
+                <div className="min-w-0 space-y-5">
+                    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-adjust">
+                        <h2 className="text-lg font-semibold" id="photo-adjust">{copy.adjusting}</h2>
+                        <label className="block font-medium" htmlFor="photo-size">{copy.size}</label>
+                        <select id="photo-size" className={formControl} value={settings.size} onChange={(event) => edit({ size: event.target.value as Options['size'] })}>
+                            <optgroup label={copy.sizeGroupCountry}>
+                                {countrySizes.map((id) => <option key={id} value={id}>
+                                    {id === '2x2' ? dimensions(2, 2, copy.in) + ' · ' + dimensions(50.8, 50.8, copy.mm) : dimensions(photoSizes[id].width, photoSizes[id].height, copy.mm)} · {copy[sizeNotes[id]]}
+                                </option>)}
+                            </optgroup>
+                            <optgroup label={copy.sizeGroupCommon}>
+                                <option value="30x40">{dimensions(30, 40, copy.mm)}</option>
+                                <option value="custom">{copy.custom}</option>
+                            </optgroup>
+                        </select>
+                        {settings.size !== 'custom' && settings.size in sizeNotes && <p id="photo-size-warning" className="text-sm text-slate-700">{copy.sizeWarning}</p>}
+                        {settings.size === 'custom' && <div className="grid grid-cols-2 gap-3">
+                            {(['width', 'height'] as const).map((field) => <label className="block font-medium" key={field}>
+                                {copy[field]}
+                                <input id={'photo-' + field} className={formControl + ' mt-1'} inputMode="decimal" maxLength={5} value={settings[field]}
+                                    aria-invalid={!millimetres(settings[field])} aria-describedby={validSize ? undefined : 'photo-size-error'}
+                                    onChange={(event) => edit({ [field]: event.target.value })} />
+                            </label>)}
+                            {!validSize && <p id="photo-size-error" role="alert" className="col-span-2 text-sm text-red-700">{copy.invalidSize}</p>}
+                        </div>}
+                        {validSize && <p id="photo-pixels" className="text-sm font-medium text-slate-700">{dimensions(target.width, target.height, copy.pixel)} · {number.format(settings.dpi)} DPI</p>}
+                        {source && <>
+                            <div className="flex flex-wrap gap-2">
+                                <button type="button" className={secondaryButton} onClick={() => edit({ rotation: (settings.rotation + 90) % 360, panX: 0, panY: 0 })}>{copy.rotate}</button>
+                                <button type="button" className={secondaryButton} disabled={history.previous.length === 0} onClick={() => dispatch('undo')}>{copy.undo}</button>
+                                <button type="button" className={secondaryButton} disabled={history.next.length === 0} onClick={() => dispatch('redo')}>{copy.redo}</button>
+                                <button type="button" className={secondaryButton} onClick={() => dispatch('reset')}>{copy.reset}</button>
+                            </div>
+                            <div className="grid gap-x-5 sm:grid-cols-2">
+                                {adjustments.map(({ id, name, min, max }) => <label className="block text-sm font-medium" key={id}>
+                                    {name} · {number.format(dragPan?.[id as keyof Pan] ?? settings[id])}
+                                    <input id={id} type="range" min={min} max={max} value={dragPan?.[id as keyof Pan] ?? settings[id]} className="block min-h-11 w-full accent-blue-700"
+                                        onChange={(event) => edit({ [id]: Number(event.target.value) })} />
+                                </label>)}
+                            </div>
+                            <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                                <input type="checkbox" checked={guides} className="size-5 accent-blue-700" onChange={(event) => setGuides(event.target.checked)} />{copy.guide}
+                            </label>
+                        </>}
+                        <div className="space-y-3 border-t border-slate-200 pt-3">
+                            <label className="block font-medium" htmlFor="photo-background">{copy.background}</label>
+                            <select id="photo-background" className={formControl} value={settings.background} onChange={(event) => edit({ background: event.target.value })}>
+                                <option value="#ffffff">{copy.white}</option><option value="#e0f2fe">{copy.blue}</option><option value="#e5e7eb">{copy.gray}</option>
+                            </select>
+                            {source && <>
+                                <label className="flex min-h-11 items-center gap-2 font-medium">
+                                    <input id="photo-replace" type="checkbox" checked={settings.replaceBackground} className="size-5 accent-blue-700"
+                                        onChange={(event) => edit({ replaceBackground: event.target.checked })} />{copy.replaceBackground}
+                                </label>
+                                {settings.replaceBackground && <div className="space-y-2">
+                                    <label className="block text-sm font-medium">
+                                        {copy.tolerance} · {number.format(settings.tolerance)}
+                                        <input id="photo-tolerance" type="range" min={10} max={120} value={settings.tolerance} className="block min-h-11 w-full accent-blue-700"
+                                            onChange={(event) => edit({ tolerance: Number(event.target.value) })} />
+                                    </label>
+                                    <p className="text-sm text-slate-700">{copy.backgroundHint}</p>
+                                    {background && !background.plain && <p id="photo-background-note" role="status" className="text-sm font-medium text-amber-800">{copy.backgroundBusy}</p>}
+                                    {background && background.coverage > 0.85 && <p role="status" className="text-sm font-medium text-amber-800">{copy.backgroundLeak}</p>}
+                                    {background && background.coverage < 0.02 && <p role="status" className="text-sm font-medium text-amber-800">{copy.backgroundNone}</p>}
+                                </div>}
+                            </>}
+                        </div>
+                        <details className="border-t border-slate-200 pt-1">
+                            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue-900">{copy.advanced}</summary>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="block text-sm font-medium">{copy.resolution}
+                                    <select id="photo-dpi" value={settings.dpi} className={formControl + ' mt-1'} onChange={(event) => edit({ dpi: Number(event.target.value) })}>
+                                        {[150, 300, 600].map((dpi) => <option key={dpi} value={dpi}>{number.format(dpi)}</option>)}
+                                    </select>
+                                </label>
+                                <label className="block text-sm font-medium">{copy.quality}
+                                    <select className={formControl + ' mt-1'} value={settings.quality} onChange={(event) => edit({ quality: Number(event.target.value) })}>
+                                        {[80, 92, 100].map((quality) => <option key={quality} value={quality}>{number.format(quality)}%</option>)}
+                                    </select>
+                                </label>
+                            </div>
+                        </details>
+                    </section>
+                    {source && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-download">
+                        <h2 className="text-lg font-semibold" id="photo-download">{copy.download}</h2>
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={!validSize || working || loading} onClick={() => void output('jpg')} className={primaryButton}>JPG</button>
+                            <button type="button" disabled={!validSize || working || loading} onClick={() => void output('png')} className={secondaryButton}>PNG</button>
+                        </div>
+                        {working && <p role="status" className="text-sm text-blue-800">{copy.preparing}</p>}
+                        {notice && <p role={notice === 'exportError' ? 'alert' : 'status'} className={notice === 'exportError' ? 'text-red-800' : 'text-emerald-800'}>{copy[notice]}</p>}
+                    </section>}
+                </div>
+            </div>
+            {printSheets && source && !camera && <section className="mt-5 grid gap-5 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="photo-sheet">
+                <div className="space-y-3">
+                    <h2 className="text-lg font-semibold" id="photo-sheet">{copy.sheet}</h2>
+                    <label className="block font-medium">{copy.paper}
+                        <select id="sheet-paper" value={settings.paper} className={formControl + ' mt-1'} onChange={(event) => edit({ paper: event.target.value as Options['paper'] })}>
+                            <option value="a4">A4 · {dimensions(210, 297, copy.mm)}</option>
+                            <option value="4r">4R · {dimensions(4, 6, copy.in)}</option>
+                        </select>
+                    </label>
+                    {sheet.capacity > 0 ? <label className="block font-medium">{copy.copies} · {number.format(sheet.positions.length)} / {number.format(sheet.capacity)}
+                        <input id="sheet-copies" type="range" min={1} max={sheet.capacity} value={sheet.positions.length}
+                            className="block min-h-11 w-full accent-blue-700" onChange={(event) => edit({ copies: Number(event.target.value) })} />
+                    </label> : <p role="status" className="text-sm text-slate-700">{copy.noFit}</p>}
+                    <label className="flex min-h-11 items-center gap-2 font-medium">
+                        <input id="sheet-marks" type="checkbox" className="size-5 accent-blue-700" checked={settings.marks} onChange={(event) => edit({ marks: event.target.checked })} />{copy.marks}
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={!validSize || !sheet.capacity || working || loading} onClick={() => void output('pdf')} className={primaryButton}>{copy.pdf}</button>
+                        <button type="button" disabled={!validSize || !sheet.capacity || working || loading} onClick={() => void output('print')} className={secondaryButton}>{copy.print}</button>
+                    </div>
+                    <p className="text-sm text-slate-700">{copy.printHint}</p>
+                </div>
+                {thumbnail && <SheetPreview sheet={sheet} thumbnail={thumbnail} marks={settings.marks} label={copy.sheet} />}
+            </section>}
+        </ToolFrame>
     );
 }

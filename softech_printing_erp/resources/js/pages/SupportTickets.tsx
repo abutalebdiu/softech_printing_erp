@@ -10,7 +10,7 @@ type Ticket = { id: number; subject: string; state: TicketState; priority: 'norm
 const tone: Record<TicketState, BadgeTone> = { open: 'info', answered: 'success', closed: 'muted' };
 
 export default function SupportTickets({ shop, tickets, createUrl }: { shop: Names; tickets: Page<Ticket>; createUrl: string }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = supportCopy[locale];
 
     return (
@@ -33,7 +33,6 @@ export default function SupportTickets({ shop, tickets, createUrl }: { shop: Nam
                 ))}
             </ul>
             <Pagination page={tickets} locale={locale} />
-            <Link href={links.dashboard} className={textLink + ' mt-3'}>{copy.workspace}</Link>
         </ShopManagementLayout>
     );
 }

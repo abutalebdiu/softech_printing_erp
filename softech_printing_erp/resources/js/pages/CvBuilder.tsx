@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { cvCopy } from '../cv/copy';
 import {
@@ -8,7 +8,8 @@ import {
 import { preparePhoto } from '../cv/photo';
 import { DocumentPage, FitPage } from '../cv/Preview';
 import { labelsFor } from '../cv/words';
-import { LanguageSwitch, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import ToolFrame from '../layouts/ToolFrame';
 
 type Locale = 'bn' | 'en';
 type ListKey = 'experience' | 'education';
@@ -111,7 +112,7 @@ function timeText(locale: Locale, at: number): string {
 }
 
 export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale } = usePage<SharedProps>().props;
     const copy = cvCopy[locale];
     const numbers = useMemo(() => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { useGrouping: false }), [locale]);
     const [doc, setDoc] = useState<Doc>(() => blankDoc('cv', locale));
@@ -121,7 +122,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
     const [position, setPosition] = useState('');
     const [fullSize, setFullSize] = useState(false);
     const [status, setStatus] = useState<{ text: string; problem: boolean }>({ text: '', problem: false });
-    const leave = useDraftConfirmation(changed, copy.leave);
+    useDraftConfirmation(changed, copy.leave);
 
     useEffect(() => {
         const clear = () => {
@@ -206,207 +207,198 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
     const checks = !(doc.kind === 'biodata' || doc.kind === 'marriage');
 
     return (
-        <>
-            <Head title={copy.title} />
-            <header className="border-b border-slate-200 bg-white print:hidden">
-                <nav className="mx-auto flex min-h-17 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-                    {shop ? <Link href={links.dashboard} onBefore={leave} className={textLink}>{copy.workspace}</Link> : <a href={links.home} className={textLink}>{copy.home}</a>}
-                    <LanguageSwitch />
-                </nav>
-            </header>
-            <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:py-9 print:max-w-none print:space-y-0 print:p-0">
-                <div className="print:hidden">
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
-                    {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
-                    <p className="mt-2 max-w-3xl text-slate-700">{copy.privacy}</p>
-                    <a href="#preview-title" className={textLink + ' lg:hidden'}>{copy.jumpPreview}</a>
-                </div>
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 print:block">
-                    <div id="cv-form" className="min-w-0 scroll-mt-4 space-y-5 lg:col-span-5 print:hidden">
-                        <Card id="start-title" title={copy.kindTitle}>
-                            <Choice<Kind> name="cv-kind" legend={copy.kindTitle} quiet value={doc.kind}
-                                options={KINDS.map((kind) => ({ value: kind, label: copy.kinds[kind].name, hint: copy.kinds[kind].hint }))}
-                                onChange={(kind) => edit((current) => switchKind(current, kind, labelsFor(kind, current.lang)))} />
-                            <Choice<DocLang> name="cv-lang" legend={copy.docLangTitle} hint={copy.docLangNote} value={doc.lang}
-                                options={(['bn', 'en'] as const).map((lang) => ({ value: lang, label: copy.docLangs[lang] }))}
-                                onChange={(lang) => edit((current) => switchLang(current, lang, labelsFor(current.kind, current.lang), labelsFor(current.kind, lang)))} />
-                            {layouts.length > 1 && (
-                                <Choice<Layout> name="cv-layout" legend={copy.layoutTitle} value={doc.layout}
-                                    options={layouts.map((layout) => ({ value: layout, label: copy.layouts[layout] }))}
-                                    onChange={(layout) => edit((current) => ({ ...current, layout }))} />
-                            )}
-                        </Card>
-
-                        {sections.map((section) => {
-                            switch (section) {
-                                case 'person':
-                                    return (
-                                        <Card key={section} id="person-title" title={copy.personTitle}>
-                                            <Field id="person-name" label={copy.name} value={doc.person.name} onChange={(value) => person('name', value)} />
-                                            {!letterKind && doc.kind !== 'marriage' && <Field id="person-headline" label={copy.headline} value={doc.person.headline} onChange={(value) => person('headline', value)} />}
-                                            <div className="grid gap-3 sm:grid-cols-2">
-                                                <Field id="person-phone" label={copy.phone} value={doc.person.phone} max={40} ltr onChange={(value) => person('phone', value)} />
-                                                <Field id="person-email" label={copy.email} value={doc.person.email} ltr onChange={(value) => person('email', value)} />
-                                            </div>
-                                            <Area id="person-address" label={copy.address} value={doc.person.address} rows={2} max={400} onChange={(value) => person('address', value)} />
-                                            {usesPhoto(doc.kind) && (
-                                                <div className="space-y-2">
-                                                    <p className="font-semibold text-slate-900">{copy.photoTitle}</p>
-                                                    {doc.person.photo && <img src={doc.person.photo} alt={copy.photoAlt} className="h-32 w-24 rounded-md border border-slate-300 object-cover" />}
-                                                    <div className="flex flex-wrap gap-3">
-                                                        <label className={fileButton}>
-                                                            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={choosePhoto} />
-                                                            {doc.person.photo ? copy.photoChange : copy.photoChoose}
-                                                        </label>
-                                                        {doc.person.photo && <button type="button" className={secondaryButton} onClick={() => edit((current) => ({ ...current, person: { ...current.person, photo: null } }))}>{copy.photoRemove}</button>}
-                                                    </div>
-                                                    <p className="text-sm text-slate-600">{copy.photoHelp}</p>
-                                                </div>
-                                            )}
-                                        </Card>
-                                    );
-                                case 'summary':
-                                    return (
-                                        <Card key={section} id="summary-title" title={summaryTitle}>
-                                            <Area id="summary-text" label={summaryTitle} quiet value={doc.summary} rows={5} onChange={(value) => edit((current) => ({ ...current, summary: value }))} />
-                                        </Card>
-                                    );
-                                case 'experience':
-                                    return (
-                                        <EntryList key={section} list="experience" rows={doc.experience} copy={copy} numbers={numbers} title={copy.experienceTitle} titleLabel={copy.jobTitle}
-                                            placeLabel={copy.company} detailsLabel={copy.details} onChange={(rows) => edit((current) => ({ ...current, experience: rows }))} />
-                                    );
-                                case 'education':
-                                    return (
-                                        <EntryList key={section} list="education" rows={doc.education} copy={copy} numbers={numbers} title={copy.educationTitle} titleLabel={copy.degree}
-                                            placeLabel={copy.school} detailsLabel={copy.resultDetails} onChange={(rows) => edit((current) => ({ ...current, education: rows }))} />
-                                    );
-                                case 'skills':
-                                    return (
-                                        <Card key={section} id="skills-title" title={copy.skillsTitle}>
-                                            <Area id="skills-text" label={copy.skillsTitle} quiet value={doc.skills} rows={4} hint={copy.skillsHelp} onChange={(value) => edit((current) => ({ ...current, skills: value }))} />
-                                        </Card>
-                                    );
-                                case 'languages':
-                                    return (
-                                        <Card key={section} id="languages-title" title={copy.languagesTitle}>
-                                            <Area id="languages-text" label={copy.languagesTitle} quiet value={doc.languages} rows={2} hint={copy.skillsHelp} onChange={(value) => edit((current) => ({ ...current, languages: value }))} />
-                                        </Card>
-                                    );
-                                case 'extras':
-                                    return (
-                                        <Card key={section} id="extras-title" title={copy.extrasTitle}>
-                                            {doc.extras.map((extra, index) => (
-                                                <div key={index} className="space-y-2 rounded-xl border border-slate-200 p-3">
-                                                    <div className="grid gap-3 sm:grid-cols-2">
-                                                    <Field id={`extra-${index}-label`} label={copy.extraLabel} value={extra.label} max={80}
-                                                        onChange={(value) => edit((current) => ({ ...current, extras: current.extras.map((row, at) => (at === index ? { ...row, label: value } : row)) }))} />
-                                                    <Field id={`extra-${index}-value`} label={copy.extraValue} value={extra.value}
-                                                        onChange={(value) => edit((current) => ({ ...current, extras: current.extras.map((row, at) => (at === index ? { ...row, value } : row)) }))} />
-                                                    </div>
-                                                    <button type="button" className={secondaryButton} onClick={() => edit((current) => ({ ...current, extras: current.extras.filter((unused, at) => at !== index) }))}>
-                                                        {copy.removeExtra} ({numbers.format(index + 1)})
-                                                    </button>
-                                                </div>
-                                            ))}
-                                            <div className="space-y-1.5">
-                                                <button type="button" className={secondaryButton} disabled={doc.extras.length >= LIMITS.extras}
-                                                    onClick={() => edit((current) => ({ ...current, extras: [...current.extras, { label: '', value: '' }] }))}>{copy.addExtra}</button>
-                                                {doc.extras.length >= LIMITS.extras && <p className="text-sm text-slate-600">{copy.extraLimit}</p>}
-                                            </div>
-                                        </Card>
-                                    );
-                                case 'letter':
-                                    return (
-                                        <Card key={section} id="letter-title" title={copy.letterTitle}>
-                                            <div className="space-y-1.5">
-                                                <Field id="letter-date" label={copy.letterDate} value={doc.letter.date} max={40} onChange={(value) => letter('date', value)} />
-                                                <button type="button" className={secondaryButton} onClick={today}>{copy.today}</button>
-                                            </div>
-                                            <Field id="letter-recipient" label={copy.recipient} value={doc.letter.recipient} onChange={(value) => letter('recipient', value)} />
-                                            <Field id="letter-organization" label={copy.organization} value={doc.letter.organization} onChange={(value) => letter('organization', value)} />
-                                            <Area id="letter-address" label={copy.recipientAddress} value={doc.letter.address} rows={2} max={400} onChange={(value) => letter('address', value)} />
-                                            <Field id="letter-subject" label={copy.subject} value={doc.letter.subject} onChange={(value) => letter('subject', value)} />
-                                            <div className="space-y-2 rounded-xl bg-slate-50 p-3">
-                                                <Field id="letter-position" label={copy.position} value={position} onChange={setPosition} />
-                                                <button type="button" className={secondaryButton} onClick={insertSample}>{copy.sample}</button>
-                                                <p className="text-sm text-slate-600">{copy.sampleNote}</p>
-                                            </div>
-                                            <Area id="letter-body" label={copy.body} value={doc.letter.body} rows={10} onChange={(value) => letter('body', value)} />
-                                            <Area id="letter-enclosures" label={copy.enclosures} value={doc.letter.enclosures} rows={3} max={600} onChange={(value) => letter('enclosures', value)} />
-                                        </Card>
-                                    );
-                            }
-                        })}
-
-                        {checks && (
-                            <Card id="check-title" title={copy.checkTitle}>
-                                <p className="text-slate-700">{copy.checkIntro}</p>
-                                <Area id="check-advert" label={copy.checkLabel} value={advert} rows={5} max={8000} onChange={setAdvert} />
-                                <div aria-live="polite" className="space-y-3">
-                                    {advert.trim() === '' ? <p className="text-slate-600">{copy.checkEmpty}</p> : keywords.length === 0 ? <p className="text-slate-600">{copy.checkNone}</p> : (
-                                        <>
-                                            {([['checkFound', matches.found], ['checkMissing', matches.missing]] as const).map(([key, words]) => (
-                                                <div key={key}>
-                                                    <p className="font-semibold text-slate-900">{copy[key]}: {numbers.format(words.length)}/{numbers.format(keywords.length)}</p>
-                                                    <ul className="mt-1 flex flex-wrap gap-2">
-                                                        {words.map((word) => <li key={word} className="rounded-md bg-slate-100 px-2.5 py-1 text-sm text-slate-800"><span aria-hidden="true">{key === 'checkFound' ? '✓ ' : '✗ '}</span>{word}</li>)}
-                                                    </ul>
-                                                </div>
-                                            ))}
-                                        </>
-                                    )}
-                                </div>
-                                <p className="text-sm text-slate-600">{copy.checkNote}</p>
-                            </Card>
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-7xl" className="space-y-5 print:max-w-none print:space-y-0 print:p-0">
+            <div className="print:hidden">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+                {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
+                <p className="mt-2 max-w-3xl text-slate-700">{copy.privacy}</p>
+                <a href="#preview-title" className={textLink + ' lg:hidden'}>{copy.jumpPreview}</a>
+            </div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 print:block">
+                <div id="cv-form" className="min-w-0 scroll-mt-4 space-y-5 lg:col-span-5 print:hidden">
+                    <Card id="start-title" title={copy.kindTitle}>
+                        <Choice<Kind> name="cv-kind" legend={copy.kindTitle} quiet value={doc.kind}
+                            options={KINDS.map((kind) => ({ value: kind, label: copy.kinds[kind].name, hint: copy.kinds[kind].hint }))}
+                            onChange={(kind) => edit((current) => switchKind(current, kind, labelsFor(kind, current.lang)))} />
+                        <Choice<DocLang> name="cv-lang" legend={copy.docLangTitle} hint={copy.docLangNote} value={doc.lang}
+                            options={(['bn', 'en'] as const).map((lang) => ({ value: lang, label: copy.docLangs[lang] }))}
+                            onChange={(lang) => edit((current) => switchLang(current, lang, labelsFor(current.kind, current.lang), labelsFor(current.kind, lang)))} />
+                        {layouts.length > 1 && (
+                            <Choice<Layout> name="cv-layout" legend={copy.layoutTitle} value={doc.layout}
+                                options={layouts.map((layout) => ({ value: layout, label: copy.layouts[layout] }))}
+                                onChange={(layout) => edit((current) => ({ ...current, layout }))} />
                         )}
+                    </Card>
 
-                        <Card id="versions-title" title={copy.versionsTitle}>
-                            <p className="text-slate-700">{copy.versionsIntro}</p>
-                            <div className="flex flex-wrap gap-3">
-                                <button type="button" className={secondaryButton} onClick={() => { setVersions((current) => addVersion(current, doc, Date.now())); say(copy.versionSaved); }}>{copy.saveVersion}</button>
-                                <button type="button" className={secondaryButton} onClick={saveFile}>{copy.saveFile}</button>
-                                <label className={fileButton}>
-                                    <input type="file" accept=".json,application/json" className="sr-only" onChange={openFile} />
-                                    {copy.openFile}
-                                </label>
+                    {sections.map((section) => {
+                        switch (section) {
+                            case 'person':
+                                return (
+                                    <Card key={section} id="person-title" title={copy.personTitle}>
+                                        <Field id="person-name" label={copy.name} value={doc.person.name} onChange={(value) => person('name', value)} />
+                                        {!letterKind && doc.kind !== 'marriage' && <Field id="person-headline" label={copy.headline} value={doc.person.headline} onChange={(value) => person('headline', value)} />}
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            <Field id="person-phone" label={copy.phone} value={doc.person.phone} max={40} ltr onChange={(value) => person('phone', value)} />
+                                            <Field id="person-email" label={copy.email} value={doc.person.email} ltr onChange={(value) => person('email', value)} />
+                                        </div>
+                                        <Area id="person-address" label={copy.address} value={doc.person.address} rows={2} max={400} onChange={(value) => person('address', value)} />
+                                        {usesPhoto(doc.kind) && (
+                                            <div className="space-y-2">
+                                                <p className="font-semibold text-slate-900">{copy.photoTitle}</p>
+                                                {doc.person.photo && <img src={doc.person.photo} alt={copy.photoAlt} className="h-32 w-24 rounded-md border border-slate-300 object-cover" />}
+                                                <div className="flex flex-wrap gap-3">
+                                                    <label className={fileButton}>
+                                                        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={choosePhoto} />
+                                                        {doc.person.photo ? copy.photoChange : copy.photoChoose}
+                                                    </label>
+                                                    {doc.person.photo && <button type="button" className={secondaryButton} onClick={() => edit((current) => ({ ...current, person: { ...current.person, photo: null } }))}>{copy.photoRemove}</button>}
+                                                </div>
+                                                <p className="text-sm text-slate-600">{copy.photoHelp}</p>
+                                            </div>
+                                        )}
+                                    </Card>
+                                );
+                            case 'summary':
+                                return (
+                                    <Card key={section} id="summary-title" title={summaryTitle}>
+                                        <Area id="summary-text" label={summaryTitle} quiet value={doc.summary} rows={5} onChange={(value) => edit((current) => ({ ...current, summary: value }))} />
+                                    </Card>
+                                );
+                            case 'experience':
+                                return (
+                                    <EntryList key={section} list="experience" rows={doc.experience} copy={copy} numbers={numbers} title={copy.experienceTitle} titleLabel={copy.jobTitle}
+                                        placeLabel={copy.company} detailsLabel={copy.details} onChange={(rows) => edit((current) => ({ ...current, experience: rows }))} />
+                                );
+                            case 'education':
+                                return (
+                                    <EntryList key={section} list="education" rows={doc.education} copy={copy} numbers={numbers} title={copy.educationTitle} titleLabel={copy.degree}
+                                        placeLabel={copy.school} detailsLabel={copy.resultDetails} onChange={(rows) => edit((current) => ({ ...current, education: rows }))} />
+                                );
+                            case 'skills':
+                                return (
+                                    <Card key={section} id="skills-title" title={copy.skillsTitle}>
+                                        <Area id="skills-text" label={copy.skillsTitle} quiet value={doc.skills} rows={4} hint={copy.skillsHelp} onChange={(value) => edit((current) => ({ ...current, skills: value }))} />
+                                    </Card>
+                                );
+                            case 'languages':
+                                return (
+                                    <Card key={section} id="languages-title" title={copy.languagesTitle}>
+                                        <Area id="languages-text" label={copy.languagesTitle} quiet value={doc.languages} rows={2} hint={copy.skillsHelp} onChange={(value) => edit((current) => ({ ...current, languages: value }))} />
+                                    </Card>
+                                );
+                            case 'extras':
+                                return (
+                                    <Card key={section} id="extras-title" title={copy.extrasTitle}>
+                                        {doc.extras.map((extra, index) => (
+                                            <div key={index} className="space-y-2 rounded-xl border border-slate-200 p-3">
+                                                <div className="grid gap-3 sm:grid-cols-2">
+                                                <Field id={`extra-${index}-label`} label={copy.extraLabel} value={extra.label} max={80}
+                                                    onChange={(value) => edit((current) => ({ ...current, extras: current.extras.map((row, at) => (at === index ? { ...row, label: value } : row)) }))} />
+                                                <Field id={`extra-${index}-value`} label={copy.extraValue} value={extra.value}
+                                                    onChange={(value) => edit((current) => ({ ...current, extras: current.extras.map((row, at) => (at === index ? { ...row, value } : row)) }))} />
+                                                </div>
+                                                <button type="button" className={secondaryButton} onClick={() => edit((current) => ({ ...current, extras: current.extras.filter((unused, at) => at !== index) }))}>
+                                                    {copy.removeExtra} ({numbers.format(index + 1)})
+                                                </button>
+                                            </div>
+                                        ))}
+                                        <div className="space-y-1.5">
+                                            <button type="button" className={secondaryButton} disabled={doc.extras.length >= LIMITS.extras}
+                                                onClick={() => edit((current) => ({ ...current, extras: [...current.extras, { label: '', value: '' }] }))}>{copy.addExtra}</button>
+                                            {doc.extras.length >= LIMITS.extras && <p className="text-sm text-slate-600">{copy.extraLimit}</p>}
+                                        </div>
+                                    </Card>
+                                );
+                            case 'letter':
+                                return (
+                                    <Card key={section} id="letter-title" title={copy.letterTitle}>
+                                        <div className="space-y-1.5">
+                                            <Field id="letter-date" label={copy.letterDate} value={doc.letter.date} max={40} onChange={(value) => letter('date', value)} />
+                                            <button type="button" className={secondaryButton} onClick={today}>{copy.today}</button>
+                                        </div>
+                                        <Field id="letter-recipient" label={copy.recipient} value={doc.letter.recipient} onChange={(value) => letter('recipient', value)} />
+                                        <Field id="letter-organization" label={copy.organization} value={doc.letter.organization} onChange={(value) => letter('organization', value)} />
+                                        <Area id="letter-address" label={copy.recipientAddress} value={doc.letter.address} rows={2} max={400} onChange={(value) => letter('address', value)} />
+                                        <Field id="letter-subject" label={copy.subject} value={doc.letter.subject} onChange={(value) => letter('subject', value)} />
+                                        <div className="space-y-2 rounded-xl bg-slate-50 p-3">
+                                            <Field id="letter-position" label={copy.position} value={position} onChange={setPosition} />
+                                            <button type="button" className={secondaryButton} onClick={insertSample}>{copy.sample}</button>
+                                            <p className="text-sm text-slate-600">{copy.sampleNote}</p>
+                                        </div>
+                                        <Area id="letter-body" label={copy.body} value={doc.letter.body} rows={10} onChange={(value) => letter('body', value)} />
+                                        <Area id="letter-enclosures" label={copy.enclosures} value={doc.letter.enclosures} rows={3} max={600} onChange={(value) => letter('enclosures', value)} />
+                                    </Card>
+                                );
+                        }
+                    })}
+
+                    {checks && (
+                        <Card id="check-title" title={copy.checkTitle}>
+                            <p className="text-slate-700">{copy.checkIntro}</p>
+                            <Area id="check-advert" label={copy.checkLabel} value={advert} rows={5} max={8000} onChange={setAdvert} />
+                            <div aria-live="polite" className="space-y-3">
+                                {advert.trim() === '' ? <p className="text-slate-600">{copy.checkEmpty}</p> : keywords.length === 0 ? <p className="text-slate-600">{copy.checkNone}</p> : (
+                                    <>
+                                        {([['checkFound', matches.found], ['checkMissing', matches.missing]] as const).map(([key, words]) => (
+                                            <div key={key}>
+                                                <p className="font-semibold text-slate-900">{copy[key]}: {numbers.format(words.length)}/{numbers.format(keywords.length)}</p>
+                                                <ul className="mt-1 flex flex-wrap gap-2">
+                                                    {words.map((word) => <li key={word} className="rounded-md bg-slate-100 px-2.5 py-1 text-sm text-slate-800"><span aria-hidden="true">{key === 'checkFound' ? '✓ ' : '✗ '}</span>{word}</li>)}
+                                                </ul>
+                                            </div>
+                                        ))}
+                                    </>
+                                )}
                             </div>
-                            <p className="text-sm text-slate-600">{copy.fileNote}</p>
-                            {versions.length === 0 ? <p className="text-slate-600">{copy.noVersions}</p> : (
-                                <ul className="space-y-2">
-                                    {versions.map((version) => (
-                                        <li key={version.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
-                                            <span className="font-medium text-slate-900">{copy.version} {numbers.format(version.id)}: {copy.kinds[version.doc.kind].name}, {timeText(locale, version.savedAt)}</span>
-                                            <span className="flex gap-2">
-                                                <button type="button" className={secondaryButton} onClick={() => { if (window.confirm(copy.restoreConfirm)) { setDoc(structuredClone(version.doc)); setChanged(true); } }}>{copy.restore}</button>
-                                                <button type="button" className={secondaryButton} onClick={() => setVersions((current) => current.filter((item) => item.id !== version.id))}>{copy.removeVersion}</button>
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                            <button type="button" className={secondaryButton} onClick={clearAll}>{copy.clearAll}</button>
-                            <p role="status" className={'min-h-6 text-sm font-medium ' + (status.problem ? 'text-red-800' : 'text-green-800')}>{status.text}</p>
+                            <p className="text-sm text-slate-600">{copy.checkNote}</p>
                         </Card>
-                    </div>
+                    )}
 
-                    <section aria-labelledby="preview-title" className="min-w-0 space-y-3 lg:col-span-7 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto print:static print:max-h-none print:overflow-visible">
-                        <div className="space-y-2 print:hidden">
-                            <h2 id="preview-title" className="text-xl font-semibold text-slate-950">{copy.previewTitle}</h2>
-                            <div className="flex flex-wrap items-center gap-3">
-                                <button type="button" className={primaryButton} onClick={() => window.print()}>{copy.print}</button>
-                                <button type="button" className={secondaryButton} aria-pressed={fullSize} onClick={() => setFullSize((current) => !current)}>{fullSize ? copy.zoomFit : copy.zoomFull}</button>
-                                <a href="#cv-form" className={textLink + ' lg:hidden'}>{copy.jumpForm}</a>
-                            </div>
-                            <p className="text-sm text-slate-700">{copy.printHelp}</p>
-                            <p className="text-sm text-slate-600">{copy.noWord}</p>
+                    <Card id="versions-title" title={copy.versionsTitle}>
+                        <p className="text-slate-700">{copy.versionsIntro}</p>
+                        <div className="flex flex-wrap gap-3">
+                            <button type="button" className={secondaryButton} onClick={() => { setVersions((current) => addVersion(current, doc, Date.now())); say(copy.versionSaved); }}>{copy.saveVersion}</button>
+                            <button type="button" className={secondaryButton} onClick={saveFile}>{copy.saveFile}</button>
+                            <label className={fileButton}>
+                                <input type="file" accept=".json,application/json" className="sr-only" onChange={openFile} />
+                                {copy.openFile}
+                            </label>
                         </div>
-                        <FitPage pagesLabel={copy.pages} full={fullSize}>
-                            <DocumentPage doc={doc} photoAlt={copy.photoAlt} />
-                        </FitPage>
-                    </section>
+                        <p className="text-sm text-slate-600">{copy.fileNote}</p>
+                        {versions.length === 0 ? <p className="text-slate-600">{copy.noVersions}</p> : (
+                            <ul className="space-y-2">
+                                {versions.map((version) => (
+                                    <li key={version.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
+                                        <span className="font-medium text-slate-900">{copy.version} {numbers.format(version.id)}: {copy.kinds[version.doc.kind].name}, {timeText(locale, version.savedAt)}</span>
+                                        <span className="flex gap-2">
+                                            <button type="button" className={secondaryButton} onClick={() => { if (window.confirm(copy.restoreConfirm)) { setDoc(structuredClone(version.doc)); setChanged(true); } }}>{copy.restore}</button>
+                                            <button type="button" className={secondaryButton} onClick={() => setVersions((current) => current.filter((item) => item.id !== version.id))}>{copy.removeVersion}</button>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        <button type="button" className={secondaryButton} onClick={clearAll}>{copy.clearAll}</button>
+                        <p role="status" className={'min-h-6 text-sm font-medium ' + (status.problem ? 'text-red-800' : 'text-green-800')}>{status.text}</p>
+                    </Card>
                 </div>
-            </main>
-        </>
+
+                <section aria-labelledby="preview-title" className="min-w-0 space-y-3 lg:col-span-7 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto print:static print:max-h-none print:overflow-visible">
+                    <div className="space-y-2 print:hidden">
+                        <h2 id="preview-title" className="text-xl font-semibold text-slate-950">{copy.previewTitle}</h2>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <button type="button" className={primaryButton} onClick={() => window.print()}>{copy.print}</button>
+                            <button type="button" className={secondaryButton} aria-pressed={fullSize} onClick={() => setFullSize((current) => !current)}>{fullSize ? copy.zoomFit : copy.zoomFull}</button>
+                            <a href="#cv-form" className={textLink + ' lg:hidden'}>{copy.jumpForm}</a>
+                        </div>
+                        <p className="text-sm text-slate-700">{copy.printHelp}</p>
+                        <p className="text-sm text-slate-600">{copy.noWord}</p>
+                    </div>
+                    <FitPage pagesLabel={copy.pages} full={fullSize}>
+                        <DocumentPage doc={doc} photoAlt={copy.photoAlt} />
+                    </FitPage>
+                </section>
+            </div>
+        </ToolFrame>
     );
 }

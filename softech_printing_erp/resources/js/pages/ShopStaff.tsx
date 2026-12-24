@@ -17,7 +17,7 @@ type Member = {
 type Props = { shop: Names; members: Page<Member>; branchUrl: string; settingsUrl: string; indexUrl: string; inviteUrl: string; remaining: number };
 
 export default function ShopStaff({ shop, members, branchUrl, settingsUrl, indexUrl, inviteUrl, remaining }: Props) {
-    const { locale, links, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = managementCopy[locale];
     const count = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(remaining);
 
@@ -47,7 +47,6 @@ export default function ShopStaff({ shop, members, branchUrl, settingsUrl, index
                 </li>)}
             </ul>
             <Pagination page={members} locale={locale} />
-            <Link href={links.dashboard} className={textLink + ' mt-3'}>{copy.workspace}</Link>
         </ShopManagementLayout>
     );
 }
