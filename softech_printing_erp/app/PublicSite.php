@@ -38,6 +38,91 @@ final class PublicSite
         ];
     }
 
+    /** The free tool that a route name belongs to (`pdf.free` is the PDF tools page), or null for any other route. */
+    public static function toolForRoute(?string $route): ?array
+    {
+        foreach (self::tools() as $tool) {
+            if ($tool['route'] === $route) {
+                return $tool;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What the first HTML of a free tool page says about itself, for search engines and link previews. The page is
+     * drawn in the browser, so without this the crawler sees an empty page. The tool pages have one address for both
+     * languages (the visitor's language is remembered), so there are no language alternates, only a canonical address.
+     *
+     * @param  array{key: string, route: string, icon: string}  $tool
+     * @return array{title: string, description: string, canonical: string, locale: string, name: string, text: string, schema: array<string, mixed>}
+     */
+    public static function toolMeta(array $tool): array
+    {
+        $name = (string) __('site.tools.'.$tool['key'].'.name');
+        $text = (string) __('site.tools.'.$tool['key'].'.text');
+        $canonical = route($tool['route']);
+
+        return [
+            'title' => __('site.tools.meta_title', ['name' => $name, 'brand' => __('site.brand')]),
+            'description' => trim($text.' '.__('site.tools.meta_suffix')),
+            'canonical' => $canonical,
+            'locale' => app()->getLocale(),
+            'name' => $name,
+            'text' => $text,
+            'schema' => [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebApplication',
+                'name' => $name,
+                'description' => $text,
+                'url' => $canonical,
+                'applicationCategory' => 'UtilitiesApplication',
+                'operatingSystem' => 'Any',
+                'inLanguage' => app()->getLocale(),
+                'isAccessibleForFree' => true,
+                'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'BDT'],
+            ],
+        ];
+    }
+
+    /**
+     * The header and footer links of the public site, already in the visitor's language, for the free tool pages
+     * (which are drawn in the browser and so cannot use the Blade layout).
+     *
+     * @return array<string, mixed>
+     */
+    public static function chrome(string $locale, bool $signedIn): array
+    {
+        $home = route('site.home', $locale);
+        $pages = array_map(fn (array $page): array => ['label' => $page['title'], 'href' => route('site.page', [$locale, $page['slug']])], SitePages::footer($locale));
+
+        return [
+            'brand' => __('site.brand'),
+            'home' => $home,
+            'navLabel' => __('site.nav.label'),
+            'skip' => __('site.nav.skip'),
+            'nav' => [
+                ['label' => __('site.nav.tools'), 'href' => $home.'#tools'],
+                ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale)],
+                ['label' => __('site.nav.help'), 'href' => route('site.help', $locale)],
+            ],
+            'account' => $signedIn
+                ? [['label' => __('site.nav.dashboard'), 'href' => route('dashboard')]]
+                : [['label' => __('site.nav.login'), 'href' => route('login')], ['label' => __('site.nav.register'), 'href' => route('register')]],
+            'toolsLabel' => __('site.nav.tools'),
+            'tools' => array_map(fn (array $tool): array => ['label' => (string) __('site.tools.'.$tool['key'].'.name'), 'href' => route($tool['route'])], self::tools()),
+            'linksLabel' => __('site.footer.links'),
+            'links' => [
+                ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale)],
+                ['label' => __('site.nav.help'), 'href' => route('site.help', $locale)],
+                ...$pages,
+            ],
+            'tagline' => __('site.footer.tagline'),
+            'copyright' => __('site.footer.copy', ['year' => self::digits((string) now()->year, $locale), 'brand' => __('site.brand')]),
+        ];
+    }
+
     /** @return list<array{q: string, a: string}> */
     public static function faq(?int $limit = null): array
     {

@@ -50,6 +50,9 @@ return [
     ],
     'tools' => [
         'open' => 'Open',
+        'meta_title' => ':name — :brand',
+        'meta_suffix' => 'Free, no account needed. Your files stay in your browser.',
+        'needs_script' => 'This tool needs JavaScript turned on in your browser.',
         'photo' => ['name' => 'Passport photo', 'text' => 'Crop a photo to size with centering guides.'],
         'id_copy' => ['name' => 'NID and ID copy', 'text' => 'Straighten a card photo by marking its four corners.'],
         'photo_resize' => ['name' => 'Resize photo', 'text' => 'Size photos to a form\'s dimensions and file limit, up to 20 at a time.'],

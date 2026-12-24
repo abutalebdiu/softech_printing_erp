@@ -1,12 +1,16 @@
 <?php
 
+use App\ErrorPage;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StartWebSession;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [HandleInertiaRequests::class], replace: [StartSession::class => StartWebSession::class]);
         $middleware->redirectUsersTo(fn () => route('dashboard'));
     })
@@ -24,4 +29,31 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // A visit made from inside the app gets the error as an app page (same frame and menu, words in the person's
+        // language) with the real status code. Everything else gets the plain Blade page in resources/views/errors.
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            $status = $response->getStatusCode();
+
+            if (! $request->header('X-Inertia') || ! in_array($status, ErrorPage::STATUSES, true) || $request->route() === null) {
+                return $response;
+            }
+
+            if ($status >= 500 && config('app.debug')) {
+                return $response;
+            }
+
+            try {
+                $block = ErrorPage::blocks($status, $request)[0];
+
+                return Inertia::render('Error', [
+                    'code' => $block['code'],
+                    'title' => $block['title'],
+                    'text' => $block['text'],
+                    'actions' => $block['actions'],
+                ])->toResponse($request)->setStatusCode($status);
+            } catch (Throwable) {
+                return $response;
+            }
+        });
     })->create();

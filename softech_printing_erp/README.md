@@ -387,6 +387,28 @@ Not done: the other lists (customers, cashbook, bank reconciliation, cash shifts
 
 Not built yet: analytics (FR-36-18), free-tool usage limits (FR-36-19), a contact page, a privacy page and a share image. The pages link the ten free tools that exist today; the other tools listed under M36 were not part of this work.
 
+## Free tool pages, error pages and security headers
+
+**Free tool pages.** The ten `/tools/*` pages are React pages, so a crawler used to get an empty `<div>`. The `PublicToolPage` middleware now gives the first HTML of each one its own title, description, canonical address, Open Graph tags and `WebApplication` structured data (`PublicSite::toolMeta`, copy in `site.tools.*`), and a `<noscript>` block with the tool name, its description, a line saying it needs scripts, and links to the home page, every tool, pricing and help. The tool pages use one address for both languages (the visitor's language is remembered), so there are no `hreflang` links. Outside a shop these pages also get the public site's header (brand, menu, log in or shop workspace, language) and footer; the links are built once in `PublicSite::chrome` and sent as the `site` prop on those routes only, so they match the Blade pages. Inside a shop the same tool keeps the shop frame.
+
+**Error pages.** 403, 404, 419, 429, 500 and 503 (and a general page for any other 4xx or 5xx) have their own words in Bangla and English (`lang/*/errors.php`) and say nothing about what went wrong inside. They come two ways, both built by `App\ErrorPage` so they never differ:
+
+- A plain Blade page (`resources/views/errors`), with its own small style and no scripts or build files, so it still works when the app is broken. If the request never reached the web middleware (an unknown address, a site in maintenance) nobody has chosen a language, so the page shows Bangla and then English.
+- A visit made from inside the app (a link or a form) gets the React `Error` page in the shop frame, with the real status code. In debug mode a 500 keeps the developer's page.
+
+A signed-in person is offered "my work page", a signed-out one "first page" and "log in". "Go back" is offered for 419, 429, 500 and 503, and only to a page on this same site.
+
+**Security headers** (`App\Http\Middleware\SecurityHeaders`, on every response, never replacing a header a page set itself): `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera only on this site; microphone, location, payment and USB off), `Strict-Transport-Security` (only over HTTPS) and a `Content-Security-Policy`. The policy lets scripts, styles, images, fonts, workers and connections come only from this site (plus `blob:` and `data:` because photos, PDFs and downloads are made in the browser, and `wasm-unsafe-eval` for the WebAssembly decoders), allows no plug-ins, no `<base>`, no form sent to another site and no framing by another site, and adds `upgrade-insecure-requests` on HTTPS. There is no `unsafe-eval` and no inline script; styles may be inline because pages set a few `style` attributes.
+
+| Setting (`.env`) | Default | Meaning |
+|---|---|---|
+| `CSP_MODE` | `enforce` (`report-only` when `APP_ENV=local`) | `enforce`, `report-only` (the browser only logs), or `off` |
+| `HSTS_MAX_AGE` | `15552000` (180 days) | seconds; `0` sends no HSTS header. A browser that has seen the header keeps using HTTPS only for that long, so set it only when the whole site is on HTTPS |
+
+The policy is left off while the Vite dev server runs (`public/hot`), and the Laravel Boost browser logger, which injects an inline script in the local environment, is why local runs default to report-only. Turn it off with `BOOST_BROWSER_LOGS_WATCHER=false` to try the enforced policy locally.
+
+Not verified: Firefox and Safari, real phones, screen readers on the new header and footer, the headers behind a real HTTPS host (the tests only fake an HTTPS request), and Bangla wording of the error pages by a Bangla speaker. Checked in Chrome with the policy enforced: all ten tool pages in both languages at 1280 and 360 px (no violation, one title, header and footer present), the six public pages, reading and writing a PDF, image tools, QR codes, the voter-list PDF reader (with an invented PDF), the main shop pages, and the error pages.
+
 ## Checks
 
 Run the project checks locally from `softech_printing_erp` after setup.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\PublicSite;
 use App\ShopMenu;
 use Closure;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class HandleInertiaRequests extends Middleware
             'canReviewBilling' => fn () => $request->user()?->canReviewBilling() ?? false,
             'status' => fn () => $request->session()->get('status'),
             'shopMenu' => fn () => ShopMenu::shared($request),
+            'site' => fn () => PublicSite::toolForRoute($request->route()?->getName()) === null ? null : PublicSite::chrome(app()->getLocale(), $request->user() !== null),
             'links' => fn () => [
                 'home' => route('home'),
                 'login' => route('login'),

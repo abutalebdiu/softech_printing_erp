@@ -60,6 +60,7 @@ use App\Http\Middleware\EnsurePrinterAccess;
 use App\Http\Middleware\EnsureSalesInvoiceAccess;
 use App\Http\Middleware\EnsureTemplateAccess;
 use App\Http\Middleware\EnsureVoterSlipAccess;
+use App\Http\Middleware\PublicToolPage;
 use App\ShopLifecycle;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware\EncryptHistory;
@@ -74,24 +75,26 @@ Route::prefix('{locale}')->whereIn('locale', ['bn', 'en'])->name('site.')->group
     Route::get('/page/{slug}', [PublicSiteController::class, 'page'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('page');
 });
 Route::put('/language', [AccountController::class, 'language'])->name('language');
-Route::get('/tools/passport-photo', [PhotoWorkspaceController::class, 'freeTool'])->name('photo.free');
-Route::get('/tools/id-copy', [IdCopyController::class, 'freeTool'])->middleware(EncryptHistory::class)->name('id-copy.free');
-Route::get('/tools/signature-resize', [SignatureResizeController::class, 'freeTool'])
-    ->middleware(EncryptHistory::class)->name('signature-resize.free');
-Route::get('/tools/photo-resize', [PhotoResizeController::class, 'freeTool'])
-    ->middleware(EncryptHistory::class)->name('photo-resize.free');
-Route::get('/tools/document-scanner', [DocumentScannerController::class, 'freeTool'])
-    ->middleware(EncryptHistory::class)->name('scanner.free');
-Route::get('/tools/pdf', [PdfToolsController::class, 'freeTool'])
-    ->middleware(EncryptHistory::class)->name('pdf.free');
-Route::get('/tools/qr-barcode', [CodeGeneratorController::class, 'freeTool'])
-    ->middleware(EncryptHistory::class)->name('codes.free');
-Route::get('/tools/bangla', [BanglaToolsController::class, 'freeTool'])
-    ->middleware(EncryptHistory::class)->name('bangla.free');
-Route::get('/tools/cv', [CvBuilderController::class, 'freeTool'])
-    ->middleware(EncryptHistory::class)->name('cv.free');
-Route::get('/tools/image-compress', [ImageCompressController::class, 'freeTool'])
-    ->middleware(EncryptHistory::class)->name('compress.free');
+Route::middleware(PublicToolPage::class)->group(function (): void {
+    Route::get('/tools/passport-photo', [PhotoWorkspaceController::class, 'freeTool'])->name('photo.free');
+    Route::get('/tools/id-copy', [IdCopyController::class, 'freeTool'])->middleware(EncryptHistory::class)->name('id-copy.free');
+    Route::get('/tools/signature-resize', [SignatureResizeController::class, 'freeTool'])
+        ->middleware(EncryptHistory::class)->name('signature-resize.free');
+    Route::get('/tools/photo-resize', [PhotoResizeController::class, 'freeTool'])
+        ->middleware(EncryptHistory::class)->name('photo-resize.free');
+    Route::get('/tools/document-scanner', [DocumentScannerController::class, 'freeTool'])
+        ->middleware(EncryptHistory::class)->name('scanner.free');
+    Route::get('/tools/pdf', [PdfToolsController::class, 'freeTool'])
+        ->middleware(EncryptHistory::class)->name('pdf.free');
+    Route::get('/tools/qr-barcode', [CodeGeneratorController::class, 'freeTool'])
+        ->middleware(EncryptHistory::class)->name('codes.free');
+    Route::get('/tools/bangla', [BanglaToolsController::class, 'freeTool'])
+        ->middleware(EncryptHistory::class)->name('bangla.free');
+    Route::get('/tools/cv', [CvBuilderController::class, 'freeTool'])
+        ->middleware(EncryptHistory::class)->name('cv.free');
+    Route::get('/tools/image-compress', [ImageCompressController::class, 'freeTool'])
+        ->middleware(EncryptHistory::class)->name('compress.free');
+});
 
 Route::prefix('receive/{token}')->where(['token' => '[A-Za-z0-9]{48}'])
     ->middleware(EncryptHistory::class)->name('transfer.public.')->group(function (): void {

@@ -3,6 +3,14 @@ import { useEffect } from 'react';
 import type { MenuUrls } from '../shop/menu';
 import { askConfirm } from './confirm';
 
+export type SiteLink = { label: string; href: string };
+
+/** The header and footer links of the public site, sent already translated for the free tool pages only. */
+export type SiteChrome = {
+    brand: string; home: string; navLabel: string; skip: string; nav: SiteLink[]; account: SiteLink[];
+    toolsLabel: string; tools: SiteLink[]; linksLabel: string; links: SiteLink[]; tagline: string; copyright: string;
+};
+
 /** What the server sends for the shop menu: both names of the selected shop and branch, and a URL for each page the person may open. */
 export type ShopMenuProps = { heading: { bn: string; en: string } | null; urls: MenuUrls };
 
@@ -13,6 +21,7 @@ export type SharedProps = {
     canManagePlans: boolean;
     canReviewBilling: boolean;
     shopMenu: ShopMenuProps | null;
+    site: SiteChrome | null;
     links: Record<'home' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformPages' | 'platformCoupons' | 'subscription', string>;
 };
 
