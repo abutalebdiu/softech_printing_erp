@@ -169,7 +169,7 @@ class ServiceJobTest extends TestCase
         $this->assertSame(1003, DB::table('service_job_sequences')->where('tenant_id', $tenant)->value('last_serial'));
     }
 
-    public function test_the_job_directory_reads_jobs_in_one_query_as_the_list_grows(): void
+    public function test_the_job_directory_reads_jobs_in_two_queries_a_page_and_a_count_as_the_list_grows(): void
     {
         [, $tenant, $branch] = $this->shop('jobs-query');
         $service = $this->service($tenant);
@@ -183,15 +183,15 @@ class ServiceJobTest extends TestCase
 
             return $queries->count();
         };
-        $this->assertSame(1, $count());
+        $this->assertSame(2, $count());
         for ($i = 0; $i < 28; $i++) {
             DB::table('service_jobs')->insert([
                 'tenant_id' => $tenant, 'branch_id' => $branch, 'job_no' => 'SYNTH-'.$i, 'public_ref' => hash('sha256', (string) $i),
                 'source' => 'counter', 'status' => 'received', 'priority' => 'normal', 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
-        $this->assertSame(1, $count());
-        $this->get(route('jobs.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('jobs.data', 25));
+        $this->assertSame(2, $count());
+        $this->get(route('jobs.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('jobs.data', 25)->where('jobs.total', 29));
     }
 
     /** @return array{User, int, int} */

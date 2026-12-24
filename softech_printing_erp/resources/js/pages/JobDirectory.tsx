@@ -1,14 +1,56 @@
 import { Link, usePage } from '@inertiajs/react';
+import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import { JobLayout, jobCopy, jobDate, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
+import { expenseDate } from '../layouts/expenses';
+import { JobLayout, jobCopy, jobStatusTone, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
+import { EmptyState, StatusBadge } from '../layouts/ui';
 
-type Props = { shop: JobShop; jobs: Page<Job>; customer: { name: string; url: string } | null; newUrl: string; allUrl: string; boardUrl: string;
+type Props = { shop: JobShop; jobs: Page<Job>; query: ListQuery; customer: { name: string; url: string } | null; newUrl: string; allUrl: string; boardUrl: string;
     filters: { status: JobStatus | 'all'; selected: boolean; url: string }[] };
 
-export default function JobDirectory({ shop, jobs, customer, newUrl, allUrl, boardUrl, filters }: Props) {
+const listCopy = {
+    bn: {
+        search: 'কাজ খুঁজুন', state: 'অবস্থা', hint: 'কাজ নম্বর বা গ্রাহকের নাম', created: 'তৈরির তারিখ', overdue: 'সময় পার হয়েছে',
+        newest: 'নতুন কাজ আগে', oldest: 'পুরোনো কাজ আগে', soonest: 'সময়সীমা কাছের আগে', latest: 'সময়সীমা দূরের আগে', noDue: '—',
+    },
+    en: {
+        search: 'Find a job', state: 'Status', hint: 'Job number or customer name', created: 'Created', overdue: 'Overdue',
+        newest: 'Newest first', oldest: 'Oldest first', soonest: 'Deadline, soonest first', latest: 'Deadline, latest first', noDue: '—',
+    },
+};
+
+export default function JobDirectory({ shop, jobs, query, customer, newUrl, allUrl, boardUrl, filters }: Props) {
     const { locale, links } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];
+    const words = listCopy[locale];
+    const day = (value: string) => <time className="whitespace-nowrap" dateTime={dhakaDay(value)}>{expenseDate(dhakaDay(value), locale)}</time>;
+
+    const columns: Column<Job>[] = [
+        { id: 'number', header: copy.number, cell: (job) => <Link href={job.url} className={textLink + ' whitespace-nowrap'}><bdi>{job.number}</bdi></Link> },
+        {
+            id: 'customer', header: copy.customer, cell: (job) => <>
+                <span className="block">{job.customer ?? copy.walkIn}</span>
+                {job.assignee && <span className="block text-sm text-slate-700">{job.assignee.name}{!job.assignee.eligible && ' · ' + copy.inactiveWorker}</span>}
+            </>,
+        },
+        {
+            id: 'status', header: words.state, cell: (job) => (
+                <span className="inline-flex flex-wrap justify-end gap-1 md:justify-start">
+                    <StatusBadge tone={jobStatusTone[job.status]} className="whitespace-nowrap">{copy.status[job.status]}</StatusBadge>
+                    {job.priority === 'urgent' && <StatusBadge tone="danger" className="whitespace-nowrap">{copy.priority.urgent}</StatusBadge>}
+                    {job.overdue && <StatusBadge tone="danger" className="whitespace-nowrap">{words.overdue}</StatusBadge>}
+                </span>
+            ),
+        },
+        { id: 'due', header: copy.due, sortKey: 'due', startsIn: 'asc', cell: (job) => job.due ? day(job.due) : words.noDue },
+        { id: 'created', header: words.created, sortKey: 'created', startsIn: 'desc', cell: (job) => day(job.created) },
+    ];
+    const choices: SortChoice[] = [
+        { sort: 'created', dir: 'desc', label: words.newest }, { sort: 'created', dir: 'asc', label: words.oldest },
+        { sort: 'due', dir: 'asc', label: words.soonest }, { sort: 'due', dir: 'desc', label: words.latest },
+    ];
 
     return (
         <JobLayout shop={shop} title={copy.jobs} backUrl={links.dashboard}>
@@ -20,24 +62,14 @@ export default function JobDirectory({ shop, jobs, customer, newUrl, allUrl, boa
                 </div>
                 <Link href={newUrl} className={primaryButton + ' inline-flex items-center'}>{copy.newJob}</Link>
             </div>
-            <nav aria-label={copy.jobs} className="mb-4 flex flex-wrap gap-x-5 border-b border-slate-200">
+            <nav aria-label={copy.jobs} className="mb-2 flex flex-wrap gap-x-5 border-b border-slate-200">
                 {filters.map((filter) => <Link key={filter.status} href={filter.url} aria-current={filter.selected ? 'page' : undefined}
                     className={textLink + ' aria-[current=page]:underline'}>{filter.status === 'all' ? copy.all : copy.status[filter.status]}</Link>)}
             </nav>
-            {jobs.data.length === 0 ? <p className="text-slate-600">{copy.empty}</p> : <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
-                {jobs.data.map((job) => <li key={job.id}>
-                    <Link className="flex min-h-13 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-blue-50" href={job.url}>
-                        <span className="min-w-0">
-                            <bdi className="wrap-anywhere font-semibold text-blue-900">{job.number}</bdi>
-                            <span className="block wrap-anywhere text-sm text-slate-700">{job.customer ?? copy.walkIn}</span>
-                            {job.assignee && <span className="block wrap-anywhere text-sm text-slate-700">{job.assignee.name}
-                                {!job.assignee.eligible && ' · ' + copy.inactiveWorker}</span>}
-                        </span>
-                        <span className="text-sm text-slate-700">{copy.status[job.status]}{job.priority === 'urgent' && ' · ' + copy.priority.urgent}
-                            {job.due && <span className="block">{copy.due} · {jobDate(job.due, locale)}</span>}</span>
-                    </Link>
-                </li>)}
-            </ul>}
+            <ListTools label={words.search} hint={words.hint} query={query} total={jobs.total ?? jobs.data.length} choices={choices} />
+            {jobs.data.length === 0
+                ? <EmptyState message={query.q === '' ? copy.empty : tableCopy[locale].noMatch} />
+                : <DataTable caption={copy.jobs} columns={columns} rows={jobs.data} rowKey={(job) => job.id} query={query} />}
             <Pagination page={jobs} locale={locale} />
         </JobLayout>
     );

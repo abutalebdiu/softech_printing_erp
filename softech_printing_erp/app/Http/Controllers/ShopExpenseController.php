@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Cashbook;
 use App\Http\Requests\PostShopExpenseRequest;
+use App\InvoicePayments;
+use App\ListQuery;
 use App\Money;
 use App\ShopExpenses;
 use Illuminate\Http\RedirectResponse;
@@ -19,8 +21,18 @@ class ShopExpenseController extends Controller
     public function index(Request $request): Response
     {
         $workspace = $this->expenseWorkspace($request);
-        $records = ShopExpenses::listing($workspace->tenant_id)->where('expenses.branch_id', $workspace->branch_id)
-            ->orderByDesc('expenses.expense_date')->orderByDesc('expenses.id')->simplePaginate(25)
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['date' => 'desc', 'amount' => 'desc'], 'date');
+        $listing = ShopExpenses::listing($workspace->tenant_id)->where('expenses.branch_id', $workspace->branch_id);
+        ListQuery::contains($listing, $term, ['expenses.description', 'accounts.name_bn', 'accounts.name_en']);
+        if ($order['sort'] === 'amount') {
+            // Amounts are text on SQLite, so they are compared as whole poisha.
+            $listing->orderByRaw(InvoicePayments::minorUnits('expenses.amount').' '.$order['dir'])->orderByDesc('expenses.id');
+        } else {
+            $listing->orderBy('expenses.expense_date', $order['dir'])->orderBy('expenses.id', $order['dir']);
+        }
+        $records = $listing->paginate(25)
+            ->appends(ListQuery::carried($request, $term, $order))
             ->through(fn (object $row): array => [
                 'number' => ShopExpenses::number($row->id), 'category' => ['name_bn' => $row->name_bn, 'name_en' => $row->name_en],
                 'description' => $row->description, 'date' => $row->expense_date, 'method' => $row->method,
@@ -28,7 +40,7 @@ class ShopExpenseController extends Controller
             ]);
 
         return Inertia::render('ShopExpenses', [
-            'shop' => $this->shop($workspace), 'records' => $records,
+            'shop' => $this->shop($workspace), 'records' => $records, 'query' => ['q' => $term, ...$order],
             'createUrl' => route('expenses.create'), 'cashbookUrl' => route('cashbook.index'),
         ]);
     }

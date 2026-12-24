@@ -6,6 +6,8 @@ use App\Cashbook;
 use App\CustomerProfiles;
 use App\Http\Requests\ReceivePurchaseRequest;
 use App\Http\Requests\RecordStockMovementRequest;
+use App\InvoicePayments;
+use App\ListQuery;
 use App\Money;
 use App\PurchaseInventory;
 use App\ShopExpenses;
@@ -29,7 +31,16 @@ class PurchaseInventoryController extends Controller
     public function stock(Request $request): Response
     {
         $workspace = $this->workspace($request);
-        $rows = PurchaseInventory::stock($workspace)->orderBy('sku')->simplePaginate(25)->through(function (object $row): array {
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['sku' => 'asc', 'onhand' => 'asc'], 'sku');
+        $listing = PurchaseInventory::stock($workspace);
+        ListQuery::contains($listing, $term, ['products.sku', 'products.name_bn', 'products.name_en']);
+        if ($order['sort'] === 'onhand') {
+            $listing->orderBy('on_hand_minor', $order['dir'])->orderBy('products.sku');
+        } else {
+            $listing->orderBy('products.sku', $order['dir']);
+        }
+        $rows = $listing->paginate(25)->appends(ListQuery::carried($request, $term, $order))->through(function (object $row): array {
             $onHand = BigDecimal::of((string) $row->on_hand_minor)->withPointMovedLeft(3)->toScale(3);
             $reorder = BigDecimal::of((string) $row->reorder_qty);
 
@@ -39,7 +50,7 @@ class PurchaseInventoryController extends Controller
         });
 
         return Inertia::render('InventoryDirectory', [
-            ...$this->view($workspace, 'stock'), 'records' => $rows, 'createUrl' => route('inventory.products.create'),
+            ...$this->view($workspace, 'stock'), 'records' => $rows, 'query' => ['q' => $term, ...$order], 'createUrl' => route('inventory.products.create'),
         ]);
     }
 
@@ -91,29 +102,38 @@ class PurchaseInventoryController extends Controller
     public function suppliers(Request $request): Response
     {
         $workspace = $this->workspace($request);
-        $rows = PurchaseInventory::suppliers($workspace)->orderBy('name')->orderBy('id')
-            ->simplePaginate(25)->through(fn (object $row): array => [
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['name' => 'asc'], 'name');
+        $rows = ListQuery::contains(PurchaseInventory::suppliers($workspace), $term, ['name', 'phone'])->orderBy('name', $order['dir'])->orderBy('id')
+            ->paginate(25)->appends(ListQuery::carried($request, $term, $order))->through(fn (object $row): array => [
                 'kind' => 'suppliers', 'id' => (int) $row->id, 'name' => $row->name, 'phone' => $row->phone,
                 'archived' => $row->archived_at !== null, 'url' => route('inventory.suppliers.edit', $row->id),
             ]);
 
         return Inertia::render('InventoryDirectory', [
-            ...$this->view($workspace, 'suppliers'), 'records' => $rows, 'createUrl' => route('inventory.suppliers.create'),
+            ...$this->view($workspace, 'suppliers'), 'records' => $rows, 'query' => ['q' => $term, ...$order], 'createUrl' => route('inventory.suppliers.create'),
         ]);
     }
 
     public function purchases(Request $request): Response
     {
         $workspace = $this->workspace($request);
-        $rows = PurchaseInventory::receipts($workspace)->orderByDesc('purchased_at')->orderByDesc('id')
-            ->simplePaginate(25)->through(fn (object $row): array => [
-                'kind' => 'purchases', 'id' => (int) $row->id, 'number' => $row->purchase_no, 'supplier' => $row->supplier_name_snapshot,
-                'date' => $this->receivedOn($row->purchased_at), 'total' => Money::decimal((string) $row->total),
-                'url' => route('inventory.purchases.show', $row->id),
-            ]);
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['date' => 'desc', 'total' => 'desc'], 'date');
+        $listing = ListQuery::contains(PurchaseInventory::receipts($workspace), $term, ['purchase_no', 'supplier_name_snapshot']);
+        if ($order['sort'] === 'total') {
+            $listing->orderByRaw(InvoicePayments::minorUnits('purchases.total').' '.$order['dir'])->orderByDesc('id');
+        } else {
+            $listing->orderBy('purchased_at', $order['dir'])->orderBy('id', $order['dir']);
+        }
+        $rows = $listing->paginate(25)->appends(ListQuery::carried($request, $term, $order))->through(fn (object $row): array => [
+            'kind' => 'purchases', 'id' => (int) $row->id, 'number' => $row->purchase_no, 'supplier' => $row->supplier_name_snapshot,
+            'date' => $this->receivedOn($row->purchased_at), 'total' => Money::decimal((string) $row->total),
+            'url' => route('inventory.purchases.show', $row->id),
+        ]);
 
         return Inertia::render('InventoryDirectory', [
-            ...$this->view($workspace, 'purchases'), 'records' => $rows, 'createUrl' => route('inventory.purchases.create'),
+            ...$this->view($workspace, 'purchases'), 'records' => $rows, 'query' => ['q' => $term, ...$order], 'createUrl' => route('inventory.purchases.create'),
         ]);
     }
 

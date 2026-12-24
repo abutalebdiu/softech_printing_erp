@@ -31,8 +31,8 @@ const badgeTone: Record<BadgeTone, string> = {
 };
 
 /** A short status pill. The meaning is always carried by the text, never by the colour alone. */
-export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
-    return <span className={'rounded-full px-3 py-1 text-sm font-semibold ring-1 ' + badgeTone[tone]}>{children}</span>;
+export function StatusBadge({ tone, children, className = '' }: { tone: BadgeTone; children: ReactNode; className?: string }) {
+    return <span className={'rounded-full px-3 py-1 text-sm font-semibold ring-1 ' + badgeTone[tone] + (className ? ' ' + className : '')}>{children}</span>;
 }
 
 /** What a list shows when there is nothing to list yet, with an optional way to start. */

@@ -33,8 +33,3 @@ export const duesReportCopy = {
         call: 'Call', sales: 'Open the sales report',
     },
 };
-
-/** A calendar day in Bangladesh for an instant, as `YYYY-MM-DD` text (used to show a bill date without a time). */
-export function dhakaDay(instant: string): string {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant));
-}

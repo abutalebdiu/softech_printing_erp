@@ -1,16 +1,62 @@
 import { Link, usePage } from '@inertiajs/react';
 import { textLink, type SharedProps } from '../layouts/AccountLayout';
-import { jobCopy, jobDate, taka, type JobShop } from '../layouts/jobs';
+import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
+import { expenseDate } from '../layouts/expenses';
+import { jobCopy, taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
+import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
+import { EmptyState, StatusBadge } from '../layouts/ui';
 
 type Row = { id: number; number: string; customer: string | null; total: string | null; due: string | null; issuedAt: string | null; url: string };
-type Props = { shop: JobShop; records: Page<Row>; isJobs: boolean; onlyDue: boolean; indexUrl: string; jobsUrl: string; dueUrl: string; counterUrl: string };
+type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; isJobs: boolean; onlyDue: boolean; indexUrl: string; jobsUrl: string; dueUrl: string; counterUrl: string };
 
-export default function SalesInvoiceList({ shop, records, isJobs, onlyDue, indexUrl, jobsUrl, dueUrl, counterUrl }: Props) {
+const listCopy = {
+    bn: {
+        searchInvoice: 'বিল খুঁজুন', hintInvoice: 'বিল নম্বর বা গ্রাহকের নাম', searchJob: 'কাজ খুঁজুন', hintJob: 'কাজ নম্বর বা গ্রাহকের নাম',
+        number: 'বিল নম্বর', jobNumber: 'কাজ নম্বর', customer: 'গ্রাহক', date: 'তারিখ', total: 'মোট', balance: 'বাকি', paid: 'পরিশোধ হয়েছে', action: 'করণীয়',
+        newest: 'নতুন বিল আগে', oldest: 'পুরোনো বিল আগে', biggest: 'বেশি টাকার বিল আগে', smallest: 'কম টাকার বিল আগে',
+    },
+    en: {
+        searchInvoice: 'Find an invoice', hintInvoice: 'Invoice number or customer name', searchJob: 'Find a job', hintJob: 'Job number or customer name',
+        number: 'Invoice number', jobNumber: 'Job number', customer: 'Customer', date: 'Date', total: 'Total', balance: 'Balance', paid: 'Paid', action: 'Action',
+        newest: 'Newest first', oldest: 'Oldest first', biggest: 'Largest total first', smallest: 'Smallest total first',
+    },
+};
+
+export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue, indexUrl, jobsUrl, dueUrl, counterUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
+    const words = listCopy[locale];
     const tab = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
+    const customer = (row: Row) => row.customer ?? jobCopy[locale].walkIn;
+
+    const invoiceColumns: Column<Row>[] = [
+        { id: 'number', header: words.number, cell: (row) => <Link href={row.url} className={textLink + ' whitespace-nowrap'}><bdi>{row.number}</bdi></Link> },
+        { id: 'customer', header: words.customer, cell: customer },
+        {
+            id: 'date', header: words.date, sortKey: 'issued', startsIn: 'desc',
+            cell: (row) => row.issuedAt && <time className="whitespace-nowrap" dateTime={dhakaDay(row.issuedAt)}>{expenseDate(dhakaDay(row.issuedAt), locale)}</time>,
+        },
+        { id: 'total', header: words.total, sortKey: 'total', startsIn: 'desc', end: true, cell: (row) => row.total !== null && <bdi className="whitespace-nowrap font-semibold">{taka(row.total, locale)}</bdi> },
+        {
+            id: 'balance', header: words.balance, end: true, cell: (row) => row.due === null ? null : row.due === '0.00'
+                ? <StatusBadge tone="success" className="whitespace-nowrap">{words.paid}</StatusBadge>
+                : <StatusBadge tone="danger" className="whitespace-nowrap">{copy.due} <bdi>{taka(row.due, locale)}</bdi></StatusBadge>,
+        },
+    ];
+    const jobColumns: Column<Row>[] = [
+        { id: 'number', header: words.jobNumber, cell: (row) => <bdi className="whitespace-nowrap font-semibold">{row.number}</bdi> },
+        { id: 'customer', header: words.customer, cell: customer },
+        {
+            id: 'action', header: words.action, end: true,
+            cell: (row) => <Link href={row.url} className={textLink} aria-label={`${copy.preview} ${row.number}`}>{copy.preview}</Link>,
+        },
+    ];
+    const choices: SortChoice[] = isJobs ? [] : [
+        { sort: 'issued', dir: 'desc', label: words.newest }, { sort: 'issued', dir: 'asc', label: words.oldest },
+        { sort: 'total', dir: 'desc', label: words.biggest }, { sort: 'total', dir: 'asc', label: words.smallest },
+    ];
 
     return (
         <SalesInvoiceLayout shop={shop} title={isJobs ? copy.jobs : onlyDue ? copy.dueInvoices : copy.invoices} error={errors.invoice}>
@@ -20,27 +66,12 @@ export default function SalesInvoiceList({ shop, records, isJobs, onlyDue, index
                 <Link href={jobsUrl} className={tab} aria-current={isJobs ? 'page' : undefined}>{copy.jobs}</Link>
                 <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>
             </nav>
-            {records.data.length === 0 ? <p className="my-3 text-slate-700">{isJobs ? copy.emptyJobs : onlyDue ? copy.emptyDue : copy.emptyInvoices}</p> : (
-                <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 px-3">
-                    {records.data.map((row) => (
-                        <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-4 py-2">
-                            <div className="min-w-0">
-                                <p className="break-words font-semibold">{row.number}</p>
-                                <p className="break-words text-sm text-slate-700">{row.customer ?? jobCopy[locale].walkIn}</p>
-                                {row.issuedAt && <time className="text-sm text-slate-700" dateTime={row.issuedAt}>{jobDate(row.issuedAt, locale)}</time>}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-x-4">
-                                {row.total !== null && <div className="text-sm"><bdi className="font-semibold">{taka(row.total, locale)}</bdi>
-                                    {row.due !== null && <span className="block">{copy.due} <bdi>{taka(row.due, locale)}</bdi></span>}
-                                </div>}
-                                <Link href={row.url} className={textLink} aria-label={`${isJobs ? copy.preview : copy.open} ${row.number}`}>
-                                    {isJobs ? copy.preview : copy.open}
-                                </Link>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <ListTools label={isJobs ? words.searchJob : words.searchInvoice} hint={isJobs ? words.hintJob : words.hintInvoice} query={query}
+                total={records.total ?? records.data.length} choices={choices} />
+            {records.data.length === 0
+                ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : isJobs ? copy.emptyJobs : onlyDue ? copy.emptyDue : copy.emptyInvoices} />
+                : <DataTable caption={isJobs ? copy.jobs : copy.invoices} columns={isJobs ? jobColumns : invoiceColumns} rows={records.data}
+                    rowKey={(row) => row.id} query={isJobs ? undefined : query} />}
             <Pagination page={records} locale={locale} />
         </SalesInvoiceLayout>
     );

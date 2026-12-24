@@ -356,6 +356,18 @@ Leaving a page with unsaved work (a tool with a loaded photo, a filled form) by 
 
 Not verified: screen readers, keyboard-only use, a real phone, other browsers than Chrome, and a Bangla speaker's review of the two new section names. Not done: icons on buttons and page titles, wide layouts for lists, a help link in the header, a menu search.
 
+## Lists: search, sort and count
+
+The daily lists share one table (`resources/js/layouts/DataTable.tsx`) and one server helper (`App\ListQuery`): **Jobs**, **Invoices** (all, only the ones with a balance, and the jobs waiting for a bill), **Expenses**, **Stock**, **Suppliers** and **Purchase receipts**. Each has a search box, the number found (*4 in total*, *1 found*), a sort chosen by clicking a column heading (on a phone, where headings are hidden, by a *Sort by* menu) and 25 rows a page. On a wide screen a list is a real table; on a phone each row is a card with a label for every value.
+
+- Search words are cut to one line and 60 characters. `%` and `_` are searched as themselves, and only the columns named in the code are searched (jobs: job number and customer name; invoices: invoice number and customer name; expenses: description and category; stock: code and product names; suppliers: name and phone; purchases: receipt number and supplier name). The customer list keeps its own search because it hides phone numbers.
+- A sort comes only from the list the page allows (anything else falls back to the default), and page links, the status filters and the search keep each other.
+- Money is sorted by whole poisha (`InvoicePayments::minorUnits`). SQLite keeps money as text, and sorting the text would put 9.00 after 120.00.
+- Status badges always carry the meaning in words, never in colour alone: a job's status, *Urgent* and *Overdue* (a deadline in the past on a job that is not delivered or cancelled), *Paid* or *Balance ৳…* on an invoice, and *Active*, *Inactive* and *Low stock* on a product.
+- Lists now count their rows, so they run a second (count) query. The directory test fixes this at two queries for the jobs list.
+
+Not done: the other lists (customers, cashbook, bank reconciliation, cash shifts, catalogue, templates, printer profiles, quotes, staff, branches, support, files and the platform screens) keep their older layout. Not verified: screen readers, keyboard-only use, real phones, browsers other than Chrome, MySQL ordering locally (the tests run on SQLite), and lists with thousands of rows.
+
 ## Public site
 
 `/bn` and `/en` hold the landing page, with pricing at `/bn/pricing` and `/en/pricing` and help at `/bn/help` and `/en/help`. `/` shows the landing page in the visitor's saved language and points search engines at the language address. The pages are server-rendered Blade views in `resources/views/site`, so crawlers get complete HTML, and the copy lives in `lang/bn/site.php` and `lang/en/site.php`. Every page has a title, description, canonical address, `hreflang` links and Open Graph tags. The landing and help pages add FAQ structured data built from the questions they show. Pricing lists active plans from the same catalogue shops subscribe from, and says so when none is published. `/sitemap.xml` lists each page with its twin and the free tools, and `/robots.txt` keeps crawlers out of `/app`, `/admin`, `/login` and one-time `/receive/` links.

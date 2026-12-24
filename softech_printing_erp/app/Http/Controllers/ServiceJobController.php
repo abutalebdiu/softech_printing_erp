@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\CustomerProfiles;
 use App\Http\Requests\CreateServiceJobRequest;
 use App\JobAssignments;
+use App\ListQuery;
 use App\Money;
 use App\SalesInvoices;
 use App\ServiceJobs;
@@ -32,23 +33,31 @@ class ServiceJobController extends Controller
         $customer = $this->customer($request, $workspace);
         $status = $request->query('status');
         $status = is_string($status) && array_key_exists($status, ServiceJobs::FLOW) ? $status : null;
-        $filters = array_filter(['status' => $status, 'customer' => $customer?->id]);
-        $jobs = $this->listing($workspace, $request->user()->getMorphClass())
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['created' => 'desc', 'due' => 'asc'], 'created');
+        $filters = array_filter(['status' => $status, 'customer' => $customer?->id, 'q' => $term, 'sort' => $request->query('sort') === null ? null : $order['sort'], 'dir' => $request->query('dir') === null ? null : $order['dir']]);
+        $listing = $this->listing($workspace, $request->user()->getMorphClass())
             ->when($status, fn (Builder $query) => $query->where('service_jobs.status', $status))
-            ->when($customer, fn (Builder $query) => $query->where('service_jobs.customer_id', $customer->id))
-            ->orderByDesc('service_jobs.id')->simplePaginate(25)
-            ->appends($filters)->through(fn (object $job): array => $this->summary($job));
+            ->when($customer, fn (Builder $query) => $query->where('service_jobs.customer_id', $customer->id));
+        ListQuery::contains($listing, $term, ['service_jobs.job_no', 'customers.name']);
+        if ($order['sort'] === 'due') {
+            // Jobs without a deadline always come last.
+            $listing->orderByRaw('service_jobs.due_at IS NULL')->orderBy('service_jobs.due_at', $order['dir'])->orderByDesc('service_jobs.id');
+        } else {
+            $listing->orderBy('service_jobs.id', $order['dir']);
+        }
+        $jobs = $listing->paginate(25)->appends($filters)->through(fn (object $job): array => $this->summary($job));
 
         return Inertia::render('JobDirectory', [
             'shop' => $this->shop($workspace),
-            'jobs' => $jobs,
+            'jobs' => $jobs, 'query' => ['q' => $term, ...$order],
             'customer' => $customer === null ? null : ['name' => $customer->name, 'url' => route('customers.edit', $customer->id)],
             'newUrl' => route('jobs.create', $customer !== null && $customer->archived_at === null ? ['customer' => $customer->id] : []),
             'allUrl' => route('jobs.index'),
             'boardUrl' => route('jobs.board'),
             'filters' => array_map(fn (string $key): array => [
                 'status' => $key, 'selected' => $key === ($status ?? 'all'),
-                'url' => route('jobs.index', array_filter(['status' => $key === 'all' ? null : $key, 'customer' => $customer?->id])),
+                'url' => route('jobs.index', array_filter(['status' => $key === 'all' ? null : $key, 'customer' => $customer?->id, 'q' => $term, 'sort' => $request->query('sort') === null ? null : $order['sort'], 'dir' => $request->query('dir') === null ? null : $order['dir']])),
             ], ['all', ...array_keys(ServiceJobs::FLOW)]),
         ]);
     }
@@ -256,6 +265,7 @@ class ServiceJobController extends Controller
         return [
             'id' => (int) $job->id, 'number' => $job->job_no, 'customer' => $job->customer_name, 'status' => $job->status,
             'priority' => $job->priority, 'due' => $this->date($job->due_at), 'created' => $this->date($job->created_at),
+            'overdue' => $job->due_at !== null && ! in_array($job->status, ['delivered', 'cancelled'], true) && Carbon::parse($job->due_at, 'UTC')->isPast(),
             'url' => route('jobs.show', $job->id),
             'assignee' => $job->assigned_membership_id === null ? null : [
                 'id' => (int) $job->assigned_membership_id, 'name' => $job->worker_name, 'eligible' => (bool) $job->worker_available,

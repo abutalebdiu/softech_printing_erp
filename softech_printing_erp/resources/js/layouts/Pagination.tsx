@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { textLink } from './AccountLayout';
 
-export type Page<T> = { data: T[]; prev_page_url: string | null; next_page_url: string | null };
+export type Page<T> = { data: T[]; prev_page_url: string | null; next_page_url: string | null; total?: number };
 
 export default function Pagination({ page, locale }: { page: Page<unknown>; locale: 'bn' | 'en' }) {
     if (!page.prev_page_url && !page.next_page_url) return null;

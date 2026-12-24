@@ -10,7 +10,7 @@ export type Priority = 'normal' | 'urgent';
 export type JobShop = Names & { branch_bn: string; branch_en: string | null };
 export type Assignee = { id: number; name: string; eligible: boolean };
 export type Worker = { id: number; name: string };
-export type Job = { number: string; id: number; customer: string | null; status: JobStatus; priority: Priority; due: string | null; created: string;
+export type Job = { number: string; id: number; customer: string | null; status: JobStatus; priority: Priority; due: string | null; created: string; overdue?: boolean;
     url: string; assignee: Assignee | null };
 export type ServiceChoice = Names & { id: number; code: string; unit: string; price: string };
 export type CustomerChoice = { id: number; name: string; phone: string | null };

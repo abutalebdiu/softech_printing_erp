@@ -1,17 +1,48 @@
 import { Link, usePage } from '@inertiajs/react';
 import { textLink, type SharedProps } from '../layouts/AccountLayout';
+import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import { expenseCopy, expenseDate } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import SalesInvoiceLayout, { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayout';
 import { shopName, type Names } from '../layouts/ShopManagementLayout';
+import { tableCopy, type ListQuery } from '../layouts/table';
+import { EmptyState } from '../layouts/ui';
 
 type Row = { number: string; category: Names; description: string; date: string; method: PaymentMethod; amount: string };
-type Props = { shop: JobShop; records: Page<Row>; createUrl: string; cashbookUrl: string };
+type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; createUrl: string; cashbookUrl: string };
 
-export default function ShopExpenses({ shop, records, createUrl, cashbookUrl }: Props) {
+const listCopy = {
+    bn: {
+        search: 'খরচ খুঁজুন', hint: 'খরচের বিবরণ বা ধরন', number: 'খরচ নম্বর', category: 'ধরন', description: 'বিবরণ', date: 'তারিখ', method: 'মাধ্যম', amount: 'পরিমাণ',
+        newest: 'নতুন খরচ আগে', oldest: 'পুরোনো খরচ আগে', biggest: 'বেশি টাকার খরচ আগে', smallest: 'কম টাকার খরচ আগে',
+    },
+    en: {
+        search: 'Find an expense', hint: 'Description or category', number: 'Expense number', category: 'Category', description: 'Description', date: 'Date', method: 'Method', amount: 'Amount',
+        newest: 'Newest first', oldest: 'Oldest first', biggest: 'Largest amount first', smallest: 'Smallest amount first',
+    },
+};
+
+export default function ShopExpenses({ shop, records, query, createUrl, cashbookUrl }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = expenseCopy[locale];
+    const words = listCopy[locale];
+
+    const columns: Column<Row>[] = [
+        { id: 'number', header: words.number, cell: (row) => <bdi className="whitespace-nowrap font-semibold">{row.number}</bdi> },
+        { id: 'category', header: words.category, cell: (row) => shopName(row.category, locale) },
+        { id: 'description', header: words.description, cell: (row) => row.description },
+        {
+            id: 'date', header: words.date, sortKey: 'date', startsIn: 'desc',
+            cell: (row) => <time className="whitespace-nowrap" dateTime={row.date}>{expenseDate(row.date, locale)}</time>,
+        },
+        { id: 'method', header: words.method, cell: (row) => paymentMethods[locale][row.method] },
+        { id: 'amount', header: words.amount, sortKey: 'amount', startsIn: 'desc', end: true, cell: (row) => <bdi className="whitespace-nowrap font-semibold">{taka(row.amount, locale)}</bdi> },
+    ];
+    const choices: SortChoice[] = [
+        { sort: 'date', dir: 'desc', label: words.newest }, { sort: 'date', dir: 'asc', label: words.oldest },
+        { sort: 'amount', dir: 'desc', label: words.biggest }, { sort: 'amount', dir: 'asc', label: words.smallest },
+    ];
 
     return (
         <SalesInvoiceLayout shop={shop} title={copy.title}>
@@ -19,20 +50,10 @@ export default function ShopExpenses({ shop, records, createUrl, cashbookUrl }: 
                 <Link href={createUrl} className={textLink}>{copy.add}</Link>
                 <Link href={cashbookUrl} className={textLink}>{copy.cashbook}</Link>
             </nav>
-            {records.data.length === 0 ? <p>{copy.empty}</p> : (
-                <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 px-3">
-                    {records.data.map((row) => <li key={row.number} className="flex flex-wrap justify-between gap-2 py-2">
-                        <div className="min-w-0">
-                            <p className="font-semibold">{row.number} · {shopName(row.category, locale)}</p>
-                            <p className="wrap-anywhere">{row.description}</p>
-                            <p className="text-sm text-slate-700">
-                                <time dateTime={row.date}>{expenseDate(row.date, locale)}</time> · {paymentMethods[locale][row.method]}
-                            </p>
-                        </div>
-                        <bdi className="font-semibold">{taka(row.amount, locale)}</bdi>
-                    </li>)}
-                </ul>
-            )}
+            <ListTools label={words.search} hint={words.hint} query={query} total={records.total ?? records.data.length} choices={choices} />
+            {records.data.length === 0
+                ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : copy.empty} />
+                : <DataTable caption={copy.title} columns={columns} rows={records.data} rowKey={(row) => row.number} query={query} />}
             <Pagination page={records} locale={locale} />
         </SalesInvoiceLayout>
     );

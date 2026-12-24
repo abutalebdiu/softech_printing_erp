@@ -6,6 +6,7 @@ use App\Http\Requests\PostCounterSaleRequest;
 use App\Http\Requests\ReceiveInvoicePaymentRequest;
 use App\Http\Requests\RefundInvoicePaymentRequest;
 use App\InvoicePayments;
+use App\ListQuery;
 use App\Money;
 use App\SalesInvoices;
 use App\ServiceJobs;
@@ -63,11 +64,14 @@ class SalesInvoiceController extends Controller
     {
         $workspace = $request->attributes->get('salesWorkspace');
         $onlyDue = $request->boolean('due');
-        $listing = $this->withCustomer(SalesInvoices::query($workspace), 'invoices')
-            ->select(['invoices.id', 'invoices.invoice_no', 'invoices.issued_at', 'invoices.total', 'customers.name as customer']);
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['issued' => 'desc', 'total' => 'desc'], 'issued');
+        $listing = ListQuery::contains($this->withCustomer(SalesInvoices::query($workspace), 'invoices')
+            ->select(['invoices.id', 'invoices.invoice_no', 'invoices.issued_at', 'invoices.total', 'customers.name as customer']), $term, ['invoices.invoice_no', 'customers.name']);
         $rows = InvoicePayments::addBalance($listing, $workspace, $onlyDue)
-            ->orderByDesc('invoices.issued_at')->orderByDesc('invoices.id')
-            ->simplePaginate(25)->appends($onlyDue ? ['due' => '1'] : [])
+            ->when($order['sort'] === 'total', fn (Builder $query) => $query->orderByRaw(InvoicePayments::minorUnits('invoices.total').' '.$order['dir'])->orderByDesc('invoices.id'),
+                fn (Builder $query) => $query->orderBy('invoices.issued_at', $order['dir'])->orderBy('invoices.id', $order['dir']))
+            ->paginate(25)->appends(['due' => $onlyDue ? '1' : null, ...ListQuery::carried($request, $term, $order)])
             ->through(fn (object $row): array => [
                 'id' => (int) $row->id, 'number' => $row->invoice_no, 'customer' => $row->customer,
                 'total' => Money::decimal((string) $row->total), 'due' => InvoicePayments::balance($row)['due'], 'issuedAt' => $this->issuedAt($row->issued_at),
@@ -75,26 +79,28 @@ class SalesInvoiceController extends Controller
             ]);
 
         return Inertia::render('SalesInvoiceList', [
-            ...$this->navigation($workspace), 'isJobs' => false, 'onlyDue' => $onlyDue, 'records' => $rows,
+            ...$this->navigation($workspace), 'isJobs' => false, 'onlyDue' => $onlyDue, 'records' => $rows, 'query' => ['q' => $term, ...$order],
         ]);
     }
 
     public function jobs(Request $request): Response
     {
         $workspace = $request->attributes->get('salesWorkspace');
-        $rows = $this->withCustomer(ServiceJobs::query($workspace), 'service_jobs')->where('service_jobs.status', '!=', 'cancelled')
+        $term = ListQuery::term($request);
+        $rows = ListQuery::contains($this->withCustomer(ServiceJobs::query($workspace), 'service_jobs'), $term, ['service_jobs.job_no', 'customers.name'])
+            ->where('service_jobs.status', '!=', 'cancelled')
             ->whereExists(fn (Builder $query) => $query->selectRaw('1')->from('job_items')
                 ->whereColumn('job_items.tenant_id', 'service_jobs.tenant_id')->whereColumn('job_items.service_job_id', 'service_jobs.id'))
             ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('invoices')
                 ->whereColumn('invoices.tenant_id', 'service_jobs.tenant_id')->whereColumn('invoices.service_job_id', 'service_jobs.id'))
-            ->orderByDesc('service_jobs.id')->simplePaginate(25, ['service_jobs.id', 'service_jobs.job_no', 'customers.name as customer'])
-            ->through(fn (object $row): array => [
+            ->orderByDesc('service_jobs.id')->paginate(25, ['service_jobs.id', 'service_jobs.job_no', 'customers.name as customer'])
+            ->appends(array_filter(['q' => $term]))->through(fn (object $row): array => [
                 'id' => (int) $row->id, 'number' => $row->job_no, 'customer' => $row->customer,
                 'total' => null, 'due' => null, 'issuedAt' => null, 'url' => route('invoices.preview', $row->id),
             ]);
 
         return Inertia::render('SalesInvoiceList', [
-            ...$this->navigation($workspace), 'isJobs' => true, 'onlyDue' => false, 'records' => $rows,
+            ...$this->navigation($workspace), 'isJobs' => true, 'onlyDue' => false, 'records' => $rows, 'query' => ['q' => $term, 'sort' => 'created', 'dir' => 'desc'],
         ]);
     }
 

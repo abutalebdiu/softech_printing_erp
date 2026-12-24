@@ -3,7 +3,8 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import { expenseDate } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
-import { dhakaDay, duesReportCopy } from '../layouts/salesReports';
+import { duesReportCopy } from '../layouts/salesReports';
+import { dhakaDay } from '../layouts/table';
 
 type Row = {
     id: number | null; name: string | null; phone: string | null; url: string | null; due: string; oldest: string;
