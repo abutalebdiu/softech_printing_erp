@@ -32,6 +32,7 @@ use App\Http\Controllers\PrinterProfileController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\PurchaseInventoryController;
 use App\Http\Controllers\SalesInvoiceController;
+use App\Http\Controllers\SalesReportController;
 use App\Http\Controllers\ServiceJobController;
 use App\Http\Controllers\ShopExpenseController;
 use App\Http\Controllers\ShopOnboardingController;
@@ -216,6 +217,8 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/app/expenses', [ShopExpenseController::class, 'post'])->name('expenses.post');
             Route::get('/app/cashbook', [ShopExpenseController::class, 'cashbook'])->name('cashbook.index');
             Route::get('/app/reports/income-expense', IncomeExpenseReportController::class)->name('reports.income-expense');
+            Route::get('/app/reports/sales', [SalesReportController::class, 'sales'])->name('reports.sales');
+            Route::get('/app/reports/dues', [SalesReportController::class, 'dues'])->name('reports.dues');
             Route::get('/app/cash-shifts', [CashShiftController::class, 'index'])->name('cash-shifts.index');
             Route::post('/app/cash-shifts', [CashShiftController::class, 'open'])->name('cash-shifts.open');
             Route::post('/app/cash-shifts/{shift}/close', [CashShiftController::class, 'close'])->whereNumber('shift')->name('cash-shifts.close');

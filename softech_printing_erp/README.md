@@ -300,6 +300,16 @@ Owners, managers and accountants open **Stock**. Add suppliers and products firs
 
 Use a product's stock page to record an **issue** or a **count**. An issue cannot exceed the stock on hand. A count sets the balance to the counted quantity and saves the difference with an optional reason. If stock changed after the page opened, check the balance and count again. A branch's stock is the sum of its movement history.
 
+## Sales and dues reports
+
+Owners, managers, cashiers and accountants (anyone with an invoice role) open **Sales report** and **Dues report** under **Reports**. They show the selected branch only, in taka, and a shortcut on the dashboard's sales and due tiles opens them.
+
+**Sales report** shows one period (today by default; **Today**, **This month**, or any start and end date, at most 366 days, not in the future). Dates are Asia/Dhaka days and the stored times are UTC. *Sales* is the total of the posted invoices issued in the period. *Received* is the money taken in the period, which can include payments on older invoices, and *Net received* is received minus refunds. The page also shows what is still unpaid on those invoices, the received, refunded and net amounts by payment method (cash, bKash, Nagad, bank) and by day. Amounts are added as exact decimals in PHP rather than by the database, because SQLite can turn decimal text into floats.
+
+**Dues report** lists every posted invoice with a balance, grouped by customer, the biggest balance first, with each unpaid invoice, its date and its balance. Counter sales with no customer are grouped as one *Counter customer*. A customer's phone number and a link to the customer's page are shown only to people who can open **Customers** (module M12 and a document role), so a cashier or accountant without that access sees the name and the amounts only. The list shows at most 200 customers; the totals at the top always count everyone.
+
+Both pages have **Print report**, which hides the menu and buttons and prints the figures. Not included: service-wise income, a monthly view, CSV or Excel export, and aging buckets (30/60/90 days). Not verified: a real printer, and a Bangla speaker's review of the new wording.
+
 ## Income and expense report
 
 Owners, managers and accountants open **Income and expenses**, choose a start and end date, and see income and expense totals by account with the net result for the selected branch. Dates use Asia/Dhaka and the stored times are UTC.

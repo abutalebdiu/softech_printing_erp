@@ -10,7 +10,7 @@ import type { shopCopy } from './copy';
 export type LinkKey =
     | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterSlip' | 'newJob' | 'jobs' | 'fileTransfer'
     | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
-    | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
+    | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
     | 'platformBilling';
 
 export type SectionId = keyof typeof shopCopy.bn.sections;
@@ -26,7 +26,7 @@ export const shopMenu: MenuSection[] = [
     { id: 'online', icon: 'globe', items: ['voterSlip'] },
     { id: 'customers', icon: 'users', items: ['customers'] },
     { id: 'money', icon: 'wallet', items: ['counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
-    { id: 'reports', icon: 'chart', items: ['incomeExpense'] },
+    { id: 'reports', icon: 'chart', items: ['salesReport', 'duesReport', 'incomeExpense'] },
     { id: 'settings', icon: 'sliders', items: ['management', 'shopSettings', 'catalog', 'subscription', 'support', 'newShop'] },
     { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformPlans', 'platformBilling'] },
 ];

@@ -41,3 +41,13 @@ test('the page that matches the address is marked, the longest match wins, and t
     assert.equal(activeItem(menu, '/app/customers/7/edit'), 'customers');
     assert.equal(activeItem(menu, '/app/elsewhere'), null);
 });
+
+test('the three reports are in the reports section and each marks only itself', () => {
+    const menu = resolveMenu({
+        today: '/app', salesReport: '/app/reports/sales', duesReport: '/app/reports/dues', incomeExpense: '/app/reports/income-expense',
+    });
+    assert.deepEqual(menu.find((section) => section.id === 'reports')?.items.map((item) => item.id), ['salesReport', 'duesReport', 'incomeExpense']);
+    assert.equal(activeItem(menu, '/app/reports/sales?from=2026-12-01&to=2026-12-20'), 'salesReport');
+    assert.equal(activeItem(menu, '/app/reports/dues'), 'duesReport');
+    assert.equal(activeItem(menu, '/app/reports/income-expense'), 'incomeExpense');
+});

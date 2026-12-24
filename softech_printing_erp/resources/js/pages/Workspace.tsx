@@ -85,9 +85,9 @@ export default function Workspace(props: Props) {
     );
 
     const tiles = today === null ? [] : [
-        today.salesToday === null ? null : { id: 'sales', label: copy.salesToday, value: taka(today.salesToday, locale) },
-        today.waitingJobs === null ? null : { id: 'waiting', label: copy.waitingJobs, value: numbers.format(today.waitingJobs) },
-        today.due === null ? null : { id: 'due', label: copy.due, value: taka(today.due, locale) },
+        today.salesToday === null ? null : { id: 'sales', label: copy.salesToday, value: taka(today.salesToday, locale), href: urls.salesReport },
+        today.waitingJobs === null ? null : { id: 'waiting', label: copy.waitingJobs, value: numbers.format(today.waitingJobs), href: null },
+        today.due === null ? null : { id: 'due', label: copy.due, value: taka(today.due, locale), href: urls.duesReport },
     ].filter((tile) => tile !== null);
 
     return (
@@ -147,7 +147,7 @@ export default function Workspace(props: Props) {
                                             : shopText.closedToday}
                                     </p>
                                 )}
-                                {overview.phone && <p>{shopText.call} · <a href={'tel:' + overview.phone.replace(/[^+0-9]/g, '')} className="font-semibold underline">{overview.phone}</a></p>}
+                                {overview.phone && <p>{shopText.call} · <a href={'tel:' + overview.phone.replace(/[^+0-9]/g, '')} className="inline-flex min-h-11 items-center font-semibold underline">{overview.phone}</a></p>}
                             </div>
                             {shopSettingsUrl && <Link href={shopSettingsUrl} className={textLink + ' basis-full sm:basis-auto'}>{shopText.editShop}</Link>}
                         </section>
@@ -158,7 +158,7 @@ export default function Workspace(props: Props) {
                             <dl className="grid gap-3 sm:grid-cols-3">
                                 {tiles.map((tile) => (
                                     <div key={tile.id} className="rounded-xl border border-slate-200 bg-white p-4">
-                                        <dt className="text-slate-700">{tile.label}</dt>
+                                        <dt className="text-slate-700">{tile.href ? <Link href={tile.href} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-blue-700">{tile.label}</Link> : tile.label}</dt>
                                         <dd className="mt-1 text-2xl font-bold text-slate-900">{tile.value}</dd>
                                     </div>
                                 ))}

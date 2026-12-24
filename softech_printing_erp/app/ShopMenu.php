@@ -106,6 +106,8 @@ final class ShopMenu
                 'cashShifts' => $salesRole ? route('cash-shifts.index') : null,
                 'bankReconciliation' => $canManageSales ? route('bank-reconciliation.index') : null,
                 'inventory' => $canManageSales ? route('inventory.stock') : null,
+                'salesReport' => $salesRole ? route('reports.sales') : null,
+                'duesReport' => $salesRole ? route('reports.dues') : null,
                 'incomeExpense' => $canManageSales ? route('reports.income-expense') : null,
                 'management' => $hasManagement ? route('manage.branches.index', $workspace->slug) : null,
                 'shopSettings' => $hasManagement && $isOwner ? route('manage.settings.edit', $workspace->slug) : null,

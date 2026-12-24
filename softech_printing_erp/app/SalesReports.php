@@ -1,0 +1,153 @@
+<?php
+
+namespace App;
+
+use Brick\Math\BigDecimal;
+use Carbon\CarbonImmutable;
+
+/**
+ * Two reports for the selected branch that a counter needs every day: what was sold and taken in a period (FR-16-01,
+ * FR-16-02) and who still owes money (FR-16-07). Amounts are added as exact decimals in PHP, because SQLite may turn
+ * decimal text into floats. Dates are Asia/Dhaka days.
+ */
+final class SalesReports
+{
+    /** The longest period one report covers, so a request cannot read a whole history at once. */
+    public const MAX_DAYS = 366;
+
+    /** The most customers the dues list shows; the rest are counted. */
+    public const DUES_LIMIT = 200;
+
+    /**
+     * What was invoiced and what was taken in the period, in total, by payment method and by day.
+     *
+     * @return array{
+     *     totals: array{invoices: int, sales: string, received: string, refunded: string, net: string, stillDue: string},
+     *     methods: list<array{method: string, received: string, refunded: string, net: string}>,
+     *     days: list<array{date: string, invoices: int, sales: string, net: string}>
+     * }
+     */
+    public static function daily(object $workspace, string $from, string $to): array
+    {
+        $start = CarbonImmutable::parse($from, Cashbook::TIMEZONE)->utc()->toDateTimeString();
+        $end = CarbonImmutable::parse($to, Cashbook::TIMEZONE)->addDay()->utc()->toDateTimeString();
+        $zero = BigDecimal::zero()->toScale(2);
+        $day = fn (string $utc): string => CarbonImmutable::parse($utc, 'UTC')->setTimezone(Cashbook::TIMEZONE)->toDateString();
+        $days = [];
+        $blank = fn (): array => ['invoices' => 0, 'sales' => $zero, 'net' => $zero];
+        $sales = $zero;
+        $stillDue = $zero;
+        $count = 0;
+
+        $listing = SalesInvoices::query($workspace)->select(['invoices.id', 'invoices.total', 'invoices.issued_at'])
+            ->where('invoices.state', 'posted')->where('invoices.currency', 'BDT')
+            ->where('invoices.issued_at', '>=', $start)->where('invoices.issued_at', '<', $end);
+        $invoices = InvoicePayments::addBalance($listing, $workspace);
+        foreach ($invoices->cursor() as $invoice) {
+            $date = $day($invoice->issued_at);
+            $days[$date] ??= $blank();
+            $days[$date]['invoices']++;
+            $days[$date]['sales'] = $days[$date]['sales']->plus((string) $invoice->total);
+            $sales = $sales->plus((string) $invoice->total);
+            $stillDue = $stillDue->plus(BigDecimal::of(InvoicePayments::balance($invoice)['due']));
+            $count++;
+        }
+
+        $methods = [];
+        $received = $refunded = $zero;
+        $payments = InvoicePayments::transactions($workspace)->where('payments.paid_at', '>=', $start)->where('payments.paid_at', '<', $end)
+            ->select(['payments.direction', 'payments.method', 'payments.amount', 'payments.paid_at']);
+        foreach ($payments->cursor() as $payment) {
+            $amount = BigDecimal::of((string) $payment->amount)->toScale(2);
+            $methods[$payment->method] ??= ['received' => $zero, 'refunded' => $zero];
+            $date = $day($payment->paid_at);
+            $days[$date] ??= $blank();
+            if ($payment->direction === 'refund') {
+                $methods[$payment->method]['refunded'] = $methods[$payment->method]['refunded']->plus($amount);
+                $days[$date]['net'] = $days[$date]['net']->minus($amount);
+                $refunded = $refunded->plus($amount);
+            } else {
+                $methods[$payment->method]['received'] = $methods[$payment->method]['received']->plus($amount);
+                $days[$date]['net'] = $days[$date]['net']->plus($amount);
+                $received = $received->plus($amount);
+            }
+        }
+
+        $byMethod = [];
+        foreach (InvoicePayments::METHODS as $method) {
+            if (isset($methods[$method])) {
+                $byMethod[] = [
+                    'method' => $method, 'received' => (string) $methods[$method]['received'], 'refunded' => (string) $methods[$method]['refunded'],
+                    'net' => (string) $methods[$method]['received']->minus($methods[$method]['refunded']),
+                ];
+            }
+        }
+        krsort($days);
+        $byDay = [];
+        foreach ($days as $date => $figures) {
+            $byDay[] = ['date' => $date, 'invoices' => $figures['invoices'], 'sales' => (string) $figures['sales'], 'net' => (string) $figures['net']];
+        }
+
+        return [
+            'totals' => [
+                'invoices' => $count, 'sales' => (string) $sales, 'received' => (string) $received, 'refunded' => (string) $refunded,
+                'net' => (string) $received->minus($refunded), 'stillDue' => (string) $stillDue,
+            ],
+            'methods' => $byMethod,
+            'days' => $byDay,
+        ];
+    }
+
+    /**
+     * Everyone who owes money on a posted invoice, the biggest balance first, with each unpaid invoice. A phone number
+     * and a link to the customer's page are given only when $withContact is true, for people who may open customers.
+     *
+     * @return array{
+     *     total: string, invoices: int, customers: int, shown: int,
+     *     rows: list<array{id: int|null, name: string|null, phone: string|null, url: string|null, due: string, oldest: string, invoices: list<array{id: int, number: string, issuedAt: string, total: string, due: string, url: string}>}>
+     * }
+     */
+    public static function dues(object $workspace, bool $withContact = false): array
+    {
+        $zero = BigDecimal::zero()->toScale(2);
+        $listing = SalesInvoices::query($workspace)
+            ->select(['invoices.id', 'invoices.invoice_no', 'invoices.total', 'invoices.issued_at', 'invoices.customer_id', 'customers.name', 'customers.phone'])
+            ->where('invoices.currency', 'BDT')
+            ->leftJoin('customers', function ($join): void {
+                $join->on('customers.tenant_id', '=', 'invoices.tenant_id')->on('customers.id', '=', 'invoices.customer_id');
+            })
+            ->orderBy('invoices.issued_at')->orderBy('invoices.id');
+        $query = InvoicePayments::addBalance($listing, $workspace, onlyDue: true);
+
+        $groups = [];
+        $total = $zero;
+        $invoices = 0;
+        foreach ($query->cursor() as $invoice) {
+            $due = BigDecimal::of(InvoicePayments::balance($invoice)['due']);
+            $key = $invoice->customer_id === null ? 'walk-in' : 'c'.$invoice->customer_id;
+            $groups[$key] ??= [
+                'id' => $invoice->customer_id === null ? null : (int) $invoice->customer_id, 'name' => $invoice->name,
+                'phone' => $withContact ? $invoice->phone : null,
+                'url' => $withContact && $invoice->customer_id !== null ? route('customers.edit', $invoice->customer_id) : null,
+                'due' => $zero, 'oldest' => CarbonImmutable::parse($invoice->issued_at, 'UTC')->setTimezone(Cashbook::TIMEZONE)->toDateString(), 'invoices' => [],
+            ];
+            $groups[$key]['due'] = $groups[$key]['due']->plus($due);
+            $groups[$key]['invoices'][] = [
+                'id' => (int) $invoice->id, 'number' => $invoice->invoice_no,
+                'issuedAt' => CarbonImmutable::parse($invoice->issued_at, 'UTC')->toIso8601String(),
+                'total' => (string) BigDecimal::of((string) $invoice->total)->toScale(2), 'due' => (string) $due, 'url' => route('invoices.show', $invoice->id),
+            ];
+            $total = $total->plus($due);
+            $invoices++;
+        }
+
+        $rows = array_values($groups);
+        usort($rows, fn (array $a, array $b): int => $b['due']->compareTo($a['due']) ?: strcmp($a['oldest'], $b['oldest']));
+        $shown = array_slice($rows, 0, self::DUES_LIMIT);
+
+        return [
+            'total' => (string) $total, 'invoices' => $invoices, 'customers' => count($rows), 'shown' => count($shown),
+            'rows' => array_map(fn (array $row): array => [...$row, 'due' => (string) $row['due']], $shown),
+        ];
+    }
+}
