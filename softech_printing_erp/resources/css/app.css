@@ -44,3 +44,37 @@
         display: none !important;
     }
 }
+
+/* A required field: a red star after its label, and above the form a line that says what the star means. The marks are
+   put on the page by installFormAids, from the fields' own `required` attribute, so they can never disagree with it. */
+label[data-required]::after {
+    content: ' *';
+    content: ' *' / '';
+    color: #b91c1c;
+    font-weight: 700;
+}
+
+label[data-required='before']::after {
+    content: none;
+}
+
+label[data-required='before']::before {
+    content: '* ';
+    content: '* ' / '';
+    color: #b91c1c;
+    font-weight: 700;
+}
+
+form[data-required-note]::before {
+    content: attr(data-required-note);
+    display: block;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+    color: #334155;
+}
+
+@media print {
+    form[data-required-note]::before {
+        display: none;
+    }
+}

@@ -7,6 +7,8 @@ import { finishPdf, type CompressLevel, type FinishOptions, type FinishResult, t
 import { exportPdf, loadImageEntry, loadPdfEntries, PdfInputError, pdfLimits, type PageEntry, type PdfIssue } from '../pdf/pages';
 import { downloadPhoto } from '../photo/exports';
 import { LocalImageError } from '../photo/localImage';
+import { askConfirm } from '../layouts/confirm';
+import FilePicker from '../layouts/FilePicker';
 
 const button = 'min-h-11 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900';
@@ -168,9 +170,8 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
             </div>
             <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <label className="block font-semibold text-slate-900" htmlFor="pdf-files">{copy.add}</label>
-                <input id="pdf-files" multiple type="file" accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                    aria-describedby="pdf-limits" disabled={busy}
-                    className="block min-h-11 max-w-full text-sm text-slate-700 file:me-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-3 file:font-semibold file:text-blue-800"
+                <FilePicker id="pdf-files" multiple names={null} accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    describedBy="pdf-limits" disabled={busy}
                     onChange={(event) => {
                         const files = Array.from(event.currentTarget.files ?? []);
                         event.currentTarget.value = '';
@@ -183,9 +184,7 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                         {issues.map(({ name, reason }, index) => <li key={index} className="wrap-anywhere"><bdi>{name}</bdi> · {copy[reason]}</li>)}
                     </ul>
                 </div>}
-                {(pages.length > 0 || busy) && <button type="button" className={button} onClick={() => {
-                    if (window.confirm(copy.confirm)) reset();
-                }}>{copy.clear}</button>}
+                {(pages.length > 0 || busy) && <button type="button" className={button} onClick={() => void askConfirm(copy.confirm, { danger: true }).then((yes) => yes && reset())}>{copy.clear}</button>}
             </section>
 
             {!pages.length && !busy && <p className="text-slate-600">{copy.empty}</p>}

@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopManagementLayout, { ManagementNav, managementCopy, shopName, type Names } from '../layouts/ShopManagementLayout';
+import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type Branch = Names & { id: number; code: string; address: string | null; phone: string | null; status: string; editUrl: string | null; stateUrl: string | null };
 type Props = {
@@ -43,9 +44,9 @@ export default function ShopBranches({ shop, branches, createUrl, indexUrl, staf
                             </div>
                             <div className="flex flex-wrap gap-4">
                                 {branch.editUrl && <Link href={branch.editUrl} className={textLink} aria-label={copy.edit + ' ' + name}>{copy.edit}</Link>}
-                                {branch.stateUrl && <Link href={branch.stateUrl} method="post" as="button" className={textLink}
-                                    aria-label={(archived ? copy.restore : copy.archive) + ' ' + name}
-                                    onBefore={() => archived || window.confirm(name + '\n' + copy.confirmArchive)}>{archived ? copy.restore : copy.archive}</Link>}
+                                {branch.stateUrl && (archived
+                                    ? <Link href={branch.stateUrl} method="post" as="button" className={textLink} aria-label={copy.restore + ' ' + name}>{copy.restore}</Link>
+                                    : <ConfirmPost href={branch.stateUrl} className={textLink} label={copy.archive + ' ' + name} message={name + '\n' + copy.confirmArchive}>{copy.archive}</ConfirmPost>)}
                             </div>
                         </li>
                     );

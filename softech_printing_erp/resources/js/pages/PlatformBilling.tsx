@@ -5,6 +5,7 @@ import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, Term
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { Notice } from '../layouts/ui';
+import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type ReviewPayment = Payment & { name_bn: string; name_en: string | null; shop_code: string; approveUrl: string | null; rejectUrl: string | null };
 const states: PaymentState[] = ['pending', 'paid', 'rejected'];
@@ -45,8 +46,7 @@ function ReviewForm({ payment, locale }: { payment: ReviewPayment; locale: Local
             {form.errors.verified && <p id={verifyId + '-error'} className="text-sm text-red-700" role="alert">{form.errors.verified}</p>}
             <div className="flex flex-wrap gap-4">
                 <button type="submit" className={primaryButton} disabled={form.processing}>{labels.approve}</button>
-                <Link href={payment.rejectUrl} method="post" as="button" preserveScroll className={textLink}
-                    onBefore={() => window.confirm(payment.reference + '\n' + labels.rejectPrompt)}>{labels.reject}</Link>
+                <ConfirmPost href={payment.rejectUrl} preserveScroll className={textLink} message={payment.reference + '\n' + labels.rejectPrompt}>{labels.reject}</ConfirmPost>
             </div>
         </form>
     );

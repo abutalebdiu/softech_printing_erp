@@ -9,7 +9,7 @@ export default function ShopBranchForm({ shop, branch, saveUrl, indexUrl }: { sh
     const { locale } = usePage<SharedProps>().props;
     const copy = managementCopy[locale];
     const form = useForm({ code: branch?.code ?? '', name_bn: branch?.name_bn ?? '', name_en: branch?.name_en ?? '', address: branch?.address ?? '', phone: branch?.phone ?? '' });
-    const leave = useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
+    useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
     const fields = [
         { id: 'name_bn', label: copy.nameBn, required: true, max: 120, type: 'text' },
         { id: 'name_en', label: copy.nameEn, required: false, max: 120, type: 'text' },
@@ -41,7 +41,7 @@ export default function ShopBranchForm({ shop, branch, saveUrl, indexUrl }: { sh
                 </ManagementField>
                 <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.save}</button>
             </form>
-            <Link href={indexUrl} onBefore={leave} className={textLink + ' mt-3'}>{copy.cancel}</Link>
+            <Link href={indexUrl} className={textLink + ' mt-3'}>{copy.cancel}</Link>
         </ShopManagementLayout>
     );
 }

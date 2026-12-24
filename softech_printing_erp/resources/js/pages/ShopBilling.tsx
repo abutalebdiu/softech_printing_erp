@@ -37,7 +37,7 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
     const quote = applied && plan ? applied.quotes[plan.code] ?? null : null;
     const couponPending = typedCoupon !== '' && !applied && !coupon?.error;
     const couponError = form.errors.coupon_code ?? (coupon && coupon.code === typedCoupon ? coupon.error : null) ?? (applied && plan && !quote ? copy.notForPlan : null);
-    const leave = useDraftConfirmation(form.isDirty && !form.processing, locale === 'bn' ? 'সেভ না করে বের হবেন?' : 'Leave without saving?');
+    useDraftConfirmation(form.isDirty && !form.processing, locale === 'bn' ? 'সেভ না করে বের হবেন?' : 'Leave without saving?');
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -132,7 +132,7 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
                 </ul>
                 <Pagination page={history} locale={locale} />
             </section>}
-            <Link href={plansUrl} className={textLink + ' mt-4'} onBefore={leave}>{copy.back}</Link>
+            <Link href={plansUrl} className={textLink + ' mt-4'}>{copy.back}</Link>
         </AccountLayout>
     );
 }

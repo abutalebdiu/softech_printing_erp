@@ -5,6 +5,7 @@ import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
+import { askConfirm } from '../layouts/confirm';
 
 type Issued = { id: number; url: string; pin: string; expiresAt: string };
 type Session = { id: number; state: 'active' | 'expired' | 'revoked'; expiresAt: string; received: number; maxFiles: number; revokeUrl: string };
@@ -131,9 +132,7 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
                                 <p className="font-semibold">{copy[session.state]} · {copy.uploaded} {numbers.format(session.received)} / {numbers.format(session.maxFiles)}</p>
                                 <p className="text-sm text-slate-600">{copy.expires} {dates.format(new Date(session.expiresAt))}</p>
                             </div>
-                            {session.state === 'active' && <button type="button" className={transferButton} disabled={form.processing} onClick={() => {
-                                if (window.confirm(copy.revokeAsk)) mutate(session.revokeUrl);
-                            }}>{copy.revoke}</button>}
+                            {session.state === 'active' && <button type="button" className={transferButton} disabled={form.processing} onClick={() => void askConfirm(copy.revokeAsk, { danger: true }).then((yes) => yes && mutate(session.revokeUrl))}>{copy.revoke}</button>}
                         </li>)}
                     </ul>
                 )}

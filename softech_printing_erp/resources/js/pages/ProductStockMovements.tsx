@@ -6,6 +6,7 @@ import InventoryLayout, { inventoryCopy, inventoryQuantity, type InventoryLinks,
 import type { JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { fieldControl, fieldError, ManagementField, shopName, type Names } from '../layouts/ShopManagementLayout';
+import { askConfirm } from '../layouts/confirm';
 
 type StockAction = 'issue' | 'count';
 type StockState = { onHand: string; revision: string };
@@ -58,9 +59,9 @@ function StockForm({ locale, stock, branchId, unit, submission, postUrl }: {
     });
     const counting = form.data.action === 'count';
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!form.processing && window.confirm(counting ? copy.confirmCount : copy.confirmIssue)) {
+        if (!form.processing && await askConfirm(counting ? copy.confirmCount : copy.confirmIssue)) {
             form.post(postUrl, { preserveScroll: true, onSuccess: () => form.reset('quantity', 'reason') });
         }
     }

@@ -13,6 +13,8 @@ import { batchPdf } from '../voterslip/pdf';
 import { readCommissionList } from '../voterslip/commission';
 import { PdfReadError, readPdf } from '../voterslip/pdfRead';
 import { browserStore, destroy, isExpired, open, readMeta, seal, VaultError, type VaultMeta, type VaultStore } from '../voterslip/vault';
+import { askConfirm } from '../layouts/confirm';
+import FilePicker from '../layouts/FilePicker';
 
 type State = 'active' | 'scheduled' | 'expired' | 'revoked';
 type Authorization = {
@@ -200,7 +202,7 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
                         <div className="flex flex-wrap gap-3">
                             {phase === 'open' && <button type="button" className={secondaryButton} onClick={() => { setVoters(null); setPhase('locked'); }}>{copy.local.lock}</button>}
                             <button type="button" className={dangerButton} disabled={busy}
-                                onClick={() => window.confirm(copy.local.wipeConfirm) && void wipe('manual', meta)}>{busy ? copy.local.wiping : copy.local.wipe}</button>
+                                onClick={() => void askConfirm(copy.local.wipeConfirm, { danger: true }).then((yes) => yes && wipe('manual', meta))}>{busy ? copy.local.wiping : copy.local.wipe}</button>
                         </div>
                     </>
                 )}
@@ -287,6 +289,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     const [fixed, setFixed] = useState({ centre: '', area: '' });
     const readId = useRef(0);
     const fileInput = useRef<HTMLInputElement>(null);
+    const [chosenNames, setChosenNames] = useState<string[]>([]);
     const [passphrase, setPassphrase] = useState('');
     const [again, setAgain] = useState('');
     const [until, setUntil] = useState('');
@@ -318,6 +321,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     function refuse(message: string) {
         setReading(null);
         setFileProblem(message);
+        setChosenNames([]);
         if (fileInput.current) fileInput.current.value = '';
     }
 
@@ -485,7 +489,11 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             <form onSubmit={submit} className="space-y-5" noValidate>
                 <div className="space-y-1.5">
                     <label htmlFor="load-file" className="block font-semibold text-slate-900">{text.file}</label>
-                    <input id="load-file" ref={fileInput} type="file" multiple accept=".csv,.tsv,.txt,.pdf,text/csv,text/plain,application/pdf" className={control + ' py-2'} aria-describedby="load-file-hint" onChange={(event) => void pick(event.currentTarget.files)} />
+                    <FilePicker id="load-file" inputRef={fileInput} multiple names={chosenNames} accept=".csv,.tsv,.txt,.pdf,text/csv,text/plain,application/pdf" describedBy="load-file-hint"
+                        onChange={(event) => {
+                            setChosenNames([...(event.currentTarget.files ?? [])].map((file) => file.name));
+                            void pick(event.currentTarget.files);
+                        }} />
                     <p id="load-file-hint" className="text-sm text-slate-600">{text.fileHint}</p>
                     {fileProblem && <p role="alert" className="text-sm font-medium text-red-800">{fileProblem}</p>}
                     {reading && (

@@ -10,6 +10,7 @@ import { DocumentPage, FitPage } from '../cv/Preview';
 import { labelsFor } from '../cv/words';
 import { textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
+import { askConfirm } from '../layouts/confirm';
 
 type Locale = 'bn' | 'en';
 type ListKey = 'experience' | 'education';
@@ -170,7 +171,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
 
             return;
         }
-        if (changed && !window.confirm(copy.fileReplace)) return;
+        if (changed && !(await askConfirm(copy.fileReplace))) return;
         setDoc(opened);
         setChanged(false);
         say(copy.fileOpened);
@@ -187,13 +188,13 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
         say(copy.fileSaved);
     }
 
-    function insertSample() {
-        if (doc.letter.body.trim() !== '' && !window.confirm(copy.sampleReplace)) return;
+    async function insertSample() {
+        if (doc.letter.body.trim() !== '' && !(await askConfirm(copy.sampleReplace))) return;
         letter('body', sampleBody(doc.kind, doc.lang, position));
     }
 
-    function clearAll() {
-        if (changed && !window.confirm(copy.clearConfirm)) return;
+    async function clearAll() {
+        if (changed && !(await askConfirm(copy.clearConfirm, { danger: true }))) return;
         setDoc(blankDoc(doc.kind, doc.lang, docLabels));
         setChanged(false);
         say('');
@@ -371,7 +372,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                                     <li key={version.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
                                         <span className="font-medium text-slate-900">{copy.version} {numbers.format(version.id)}: {copy.kinds[version.doc.kind].name}, {timeText(locale, version.savedAt)}</span>
                                         <span className="flex gap-2">
-                                            <button type="button" className={secondaryButton} onClick={() => { if (window.confirm(copy.restoreConfirm)) { setDoc(structuredClone(version.doc)); setChanged(true); } }}>{copy.restore}</button>
+                                            <button type="button" className={secondaryButton} onClick={() => void askConfirm(copy.restoreConfirm).then((yes) => { if (yes) { setDoc(structuredClone(version.doc)); setChanged(true); } })}>{copy.restore}</button>
                                             <button type="button" className={secondaryButton} onClick={() => setVersions((current) => current.filter((item) => item.id !== version.id))}>{copy.removeVersion}</button>
                                         </span>
                                     </li>

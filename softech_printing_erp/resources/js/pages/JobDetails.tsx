@@ -4,6 +4,8 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import { JobLayout, jobButton, jobCopy, jobDate, taka, type Assignee, type Job, type JobShop, type JobStatus, type Options, type Worker } from '../layouts/jobs';
 import { salesCopy } from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
+import { askConfirm } from '../layouts/confirm';
+import { inventoryQuantity } from '../layouts/inventory';
 
 type Item = Names & { id: number; unit: string | null; quantity: string; price: string; total: string };
 type History = { id: number; from: JobStatus | null; to: JobStatus; actor: string | null; note: string | null; date: string };
@@ -32,7 +34,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
                     {items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                         <div className="min-w-0">
                             <p className="wrap-anywhere font-medium">{locale === 'bn' ? item.name_bn : item.name_en ?? item.name_bn}</p>
-                            <p className="text-sm text-slate-600">{item.quantity} {item.unit && (copy.units[item.unit as keyof typeof copy.units] ?? item.unit)}
+                            <p className="text-sm text-slate-600">{inventoryQuantity(item.quantity, locale)} {item.unit && (copy.units[item.unit as keyof typeof copy.units] ?? item.unit)}
                                 {' × '}{taka(item.price, locale)}</p>
                         </div>
                         <bdi className="wrap-anywhere font-semibold">{taka(item.total, locale)}</bdi>
@@ -131,9 +133,9 @@ function StatusForm({ allowed, version, url }: { allowed: JobStatus[]; version: 
     const copy = jobCopy[locale];
     const form = useForm<{ status: JobStatus | ''; version: number; note: string }>({ status: '', version, note: '' });
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!form.data.status || (form.data.status === 'cancelled' && !window.confirm(copy.cancelConfirm))) return;
+        if (!form.data.status || (form.data.status === 'cancelled' && !(await askConfirm(copy.cancelConfirm, { danger: true })))) return;
         form.post(url, { preserveScroll: true });
     }
 

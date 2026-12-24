@@ -11,6 +11,7 @@ import { pageLimit, useScanPages } from '../scanner/pages';
 import { disposeScan, renderScan } from '../scanner/raster';
 import ScanPreview, { scanButton, scanInput } from '../scanner/ScanPreview';
 import { Notice } from '../layouts/ui';
+import { askConfirm } from '../layouts/confirm';
 
 export default function DocumentScanner({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
     const { locale } = usePage<SharedProps>().props;
@@ -41,8 +42,8 @@ export default function DocumentScanner({ shop }: { shop: { name_bn: string; nam
         };
     }, []);
 
-    function clear() {
-        if (pages.length && !window.confirm(copy.clearAsk)) return;
+    async function clear() {
+        if (pages.length && !(await askConfirm(copy.clearAsk, { danger: true }))) return;
         exportRequest.current++;
         scans.clear();
         camera.stop();
@@ -157,9 +158,7 @@ export default function DocumentScanner({ shop }: { shop: { name_bn: string; nam
                             <p id="scan-text-hint" className="text-sm text-slate-700">{copy.textHint}</p>
                             <textarea id="scan-text" value={page.text} onChange={(event) => scans.setText(page.id, event.target.value)}
                                 aria-describedby="scan-text-hint" rows={9} placeholder={copy.textPlaceholder} className={scanInput + ' py-3'} />
-                            <button type="button" className={scanButton} disabled={disabled} onClick={() => {
-                                if (window.confirm(copy.removeAsk)) scans.remove(page.id);
-                            }}>{copy.remove}</button>
+                            <button type="button" className={scanButton} disabled={disabled} onClick={() => void askConfirm(copy.removeAsk, { danger: true }).then((yes) => yes && scans.remove(page.id))}>{copy.remove}</button>
                         </section>
                         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="scan-output">
                             <h2 id="scan-output" className="text-lg font-semibold">{copy.output}</h2>

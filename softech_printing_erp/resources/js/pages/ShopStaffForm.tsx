@@ -16,7 +16,7 @@ export default function ShopStaffForm({ shop, member, roles, branches, saveUrl, 
         scope: member && member.branch_id === null ? 'all' : 'branch',
         branch_id: selectedBranch?.id.toString() ?? '',
     });
-    const leave = useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
+    useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
     const scopeError = form.errors.branch_id ?? form.errors.scope;
 
     function save(event: FormEvent<HTMLFormElement>) {
@@ -54,7 +54,7 @@ export default function ShopStaffForm({ shop, member, roles, branches, saveUrl, 
                 </ManagementField>
                 <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : member ? copy.save : copy.sent}</button>
             </form>
-            <Link href={indexUrl} onBefore={leave} className={textLink + ' mt-3'}>{copy.cancel}</Link>
+            <Link href={indexUrl} className={textLink + ' mt-3'}>{copy.cancel}</Link>
         </ShopManagementLayout>
     );
 }

@@ -1,6 +1,6 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { useEffect, type FormEvent, type ReactNode } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import type { FormEvent, ReactNode } from 'react';
+import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import CatalogLayout, { catalogCopy, control, localizedName, type Entity, type Entry, type Names } from '../layouts/CatalogLayout';
 
 type Category = Names & { id: number; active: boolean };
@@ -41,20 +41,7 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
         active: entry?.active ?? true,
     });
 
-    useEffect(() => {
-        if (!form.isDirty || form.processing) return;
-
-        function warn(event: BeforeUnloadEvent) {
-            event.preventDefault();
-        }
-
-        window.addEventListener('beforeunload', warn);
-        return () => window.removeEventListener('beforeunload', warn);
-    }, [form.isDirty, form.processing]);
-
-    function canLeave() {
-        return !form.isDirty || window.confirm(labels.discard);
-    }
+    useDraftConfirmation(form.isDirty && !form.processing, labels.discard);
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -76,7 +63,7 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
             {!isCategory && categories.length === 0 ? (
                 <>
                     <p className="text-slate-700">{labels.noCategory}</p>
-                    <Link href={categoryCreateUrl} className={textLink} onBefore={canLeave}>{labels.categoryCreate}</Link>
+                    <Link href={categoryCreateUrl} className={textLink}>{labels.categoryCreate}</Link>
                 </>
             ) : (
                 <form onSubmit={submit} className="space-y-4">
@@ -129,7 +116,7 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
                     <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? labels.saving : labels.save}</button>
                 </form>
             )}
-            <Link href={indexUrl} className={textLink + ' mt-3'} onBefore={canLeave}>{labels.cancel}</Link>
+            <Link href={indexUrl} className={textLink + ' mt-3'}>{labels.cancel}</Link>
         </CatalogLayout>
     );
 }

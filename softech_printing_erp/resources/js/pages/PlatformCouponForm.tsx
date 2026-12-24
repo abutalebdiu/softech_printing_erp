@@ -36,7 +36,7 @@ export default function PlatformCouponForm({ coupon, today, saveUrl, indexUrl }:
     const form = useForm({
         code: '', discount_type: 'percent', value: '', starts_on: today, ends_on: coupon?.ends_on ?? '', max_uses: coupon?.max_uses ? String(coupon.max_uses) : '', active: coupon?.active ?? true,
     });
-    const leave = useDraftConfirmation(form.isDirty && !form.processing, labels.discard);
+    useDraftConfirmation(form.isDirty && !form.processing, labels.discard);
     const percent = (coupon ? coupon.type : form.data.discount_type) === 'percent';
     const day = (value: string) => new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' }).format(new Date(value + 'T12:00:00+06:00'));
 
@@ -100,7 +100,7 @@ export default function PlatformCouponForm({ coupon, today, saveUrl, indexUrl }:
                 </label>
                 <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? labels.saving : labels.save}</button>
             </form>
-            <div className="mt-4"><Link href={indexUrl} onBefore={leave} className={textLink}>{labels.back}</Link></div>
+            <div className="mt-4"><Link href={indexUrl} className={textLink}>{labels.back}</Link></div>
         </PlatformLayout>
     );
 }

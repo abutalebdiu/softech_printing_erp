@@ -8,7 +8,7 @@ export default function SupportTicketForm({ shop, saveUrl, indexUrl }: { shop: N
     const { locale } = usePage<SharedProps>().props;
     const copy = supportCopy[locale];
     const form = useForm({ subject: '', body: '', priority: 'normal' });
-    const leave = useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
+    useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
 
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -37,7 +37,7 @@ export default function SupportTicketForm({ shop, saveUrl, indexUrl }: { shop: N
                 </ManagementField>
                 <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.sending : copy.send}</button>
             </form>
-            <Link href={indexUrl} onBefore={leave} className={textLink + ' mt-3'}>{copy.cancel}</Link>
+            <Link href={indexUrl} className={textLink + ' mt-3'}>{copy.cancel}</Link>
         </ShopManagementLayout>
     );
 }

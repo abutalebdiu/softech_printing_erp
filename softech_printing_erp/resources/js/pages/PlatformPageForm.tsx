@@ -36,7 +36,7 @@ export default function PlatformPageForm({ page, saveUrl, indexUrl, addressBase 
         slug: '', title_bn: page?.title_bn ?? '', title_en: page?.title_en ?? '', body_bn: page?.body_bn ?? '', body_en: page?.body_en ?? '',
         description_bn: page?.description_bn ?? '', description_en: page?.description_en ?? '', published: page?.published ?? false,
     });
-    const leave = useDraftConfirmation(form.isDirty && !form.processing, labels.discard);
+    useDraftConfirmation(form.isDirty && !form.processing, labels.discard);
 
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -86,7 +86,7 @@ export default function PlatformPageForm({ page, saveUrl, indexUrl, addressBase 
                 <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? labels.saving : labels.save}</button>
             </form>
             <div className="mt-4 flex flex-wrap gap-x-4">
-                <Link href={indexUrl} onBefore={leave} className={textLink}>{labels.back}</Link>
+                <Link href={indexUrl} className={textLink}>{labels.back}</Link>
                 {page?.viewUrl && <a href={page.viewUrl} className={textLink}>{labels.view}</a>}
             </div>
         </PlatformLayout>

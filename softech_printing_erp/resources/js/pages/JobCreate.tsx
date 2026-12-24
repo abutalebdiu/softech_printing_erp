@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import { JobLayout, jobButton, jobCopy, taka, type CustomerChoice, type JobShop, type Options, type Priority, type ServiceChoice } from '../layouts/jobs';
+import { decimalText, lineAmount, sumAmounts } from '../layouts/lineTotal';
 import Lookup from '../layouts/ServiceLookup';
 import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManagementLayout';
 
@@ -18,8 +19,10 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
         priority: 'normal', due_at: '', notes: '', items: [] });
     const [chosen, setChosen] = useState(customer);
     const [lines, setLines] = useState<Line[]>([]);
-    const leave = useDraftConfirmation(form.isDirty, copy.leave);
+    useDraftConfirmation(form.isDirty, copy.leave);
     const errors = Object.entries(form.errors).filter(([key]) => !['priority', 'due_at', 'notes'].includes(key));
+    const amounts = lines.map(({ service, quantity }) => lineAmount(quantity, service.price));
+    const total = sumAmounts(amounts);
 
     function changeLines(next: Line[]) {
         setLines(next);
@@ -39,7 +42,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
     const serviceName = (service: ServiceChoice) => locale === 'bn' ? service.name_bn : service.name_en ?? service.name_bn;
 
     return (
-        <JobLayout shop={shop} title={copy.newJob} backUrl={indexUrl} beforeLeave={leave}>
+        <JobLayout shop={shop} title={copy.newJob} backUrl={indexUrl}>
             <div className="grid gap-4 md:grid-cols-2">
                 <Lookup<CustomerChoice> type="customer" url={lookupUrl} select={choose}
                     disabled={(entry) => form.processing || chosen?.id === entry.id}
@@ -63,16 +66,21 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
                                 <p className="text-sm text-slate-600">{taka(service.price, locale)} · {copy.units[service.unit as keyof typeof copy.units] ?? service.unit}</p>
                             </div>
                             <label className="w-25 text-sm">{copy.quantity}
-                                <input className={fieldControl} inputMode="decimal" required maxLength={10} readOnly={form.processing}
+                                <input id={`items.${index}.quantity`} className={fieldControl} inputMode="decimal" required maxLength={10} readOnly={form.processing}
+                                    aria-invalid={!!(form.errors as Record<string, string>)[`items.${index}.quantity`]}
                                     value={quantity} onChange={(event) => {
                                         const value = event.currentTarget.value;
                                         changeLines(lines.map((line, position) => position === index ? { ...line, quantity: value } : line));
                                     }} />
                             </label>
+                            {amounts[index] !== null && <bdi className="min-w-20 text-end font-semibold">{taka(decimalText(amounts[index]), locale)}</bdi>}
                             <button type="button" className={jobButton} disabled={form.processing}
                                 onClick={() => changeLines(lines.filter((line) => line.service.id !== service.id))}>{copy.remove}</button>
                         </li>)}
                     </ul>
+                    {total !== null && <p className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-2 font-semibold">
+                        <span>{copy.amount}</span><bdi>{taka(decimalText(total), locale)}</bdi>
+                    </p>}
                 </section>}
                 {lines.length === 20 && <p className="text-sm text-slate-600">{copy.itemLimit}</p>}
                 <div className="grid gap-3 sm:grid-cols-2">

@@ -4,6 +4,7 @@ import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import InventoryLayout, { inventoryCopy, type InventoryLinks, type StockUnit } from '../layouts/inventory';
 import { jobButton, jobCopy, type JobShop, type Options } from '../layouts/jobs';
 import { fieldControl, fieldError, ManagementField, shopName, type Names } from '../layouts/ShopManagementLayout';
+import { askConfirm } from '../layouts/confirm';
 
 type Supplier = { id: number; name: string };
 type Product = Names & { id: number; sku: string; unit: StockUnit };
@@ -79,9 +80,9 @@ export default function PurchaseReceiveForm({ shop, nav, branchId, today, receiv
         form.setData('items', form.data.items.filter((item) => item.product_id !== id));
     }
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (supplier && form.data.items.length > 0 && !form.processing && window.confirm(copy.confirmReceive)) {
+        if (supplier && form.data.items.length > 0 && !form.processing && await askConfirm(copy.confirmReceive)) {
             form.post(postUrl, { preserveScroll: true });
         }
     }

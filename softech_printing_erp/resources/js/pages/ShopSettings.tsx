@@ -5,6 +5,8 @@ import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from 
 import ShopManagementLayout, { ManagementField, fieldControl, fieldError, shopName, type Names } from '../layouts/ShopManagementLayout';
 import { shopCopy } from '../shop/copy';
 import { colorClasses, days, settingsCopy, shopColors, type Day, type ShopColor } from '../shop/settingsCopy';
+import { askConfirm } from '../layouts/confirm';
+import FilePicker from '../layouts/FilePicker';
 
 type Hours = Record<Day, { closed: boolean; open: string; close: string }>;
 type Settings = {
@@ -63,7 +65,7 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
     const [order, setOrder] = useState<string[]>(() => fullOrder(settings.cards));
     const logoForm = useForm<{ logo: File | null }>({ logo: null });
     const logoInput = useRef<HTMLInputElement>(null);
-    const leave = useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
+    useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
     const missing = starter.filter((row) => !row.exists).length;
 
     function setCards(next: string[], visible: string[]) {
@@ -124,13 +126,13 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
                         : <p className="text-slate-700">{copy.logoNone}</p>}
                     <form onSubmit={sendLogo} className="space-y-2">
                         <label htmlFor="logo" className="block font-medium">{copy.logoFile}</label>
-                        <input ref={logoInput} id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp" className={fieldControl + ' py-2'}
-                            aria-describedby={'logo-help' + (logoForm.errors.logo ? ' logo-error' : '')} aria-invalid={!!logoForm.errors.logo}
+                        <FilePicker inputRef={logoInput} id="logo" names={logoForm.data.logo ? [logoForm.data.logo.name] : []} accept="image/jpeg,image/png,image/webp"
+                            describedBy={'logo-help' + (logoForm.errors.logo ? ' logo-error' : '')} invalid={!!logoForm.errors.logo}
                             onChange={(event) => logoForm.setData('logo', event.target.files?.[0] ?? null)} />
                         {logoForm.errors.logo && <p id="logo-error" className="text-sm text-red-700" role="alert">{logoForm.errors.logo}</p>}
                         <button type="submit" className={primaryButton} disabled={logoForm.processing || logoForm.data.logo === null}>{logoForm.processing ? copy.logoUploading : copy.logoUpload}</button>
                     </form>
-                    {logoUrl && <button type="button" className={textLink} onClick={() => window.confirm(copy.logoConfirmRemove) && router.delete(logoRemoveUrl)}>{copy.logoRemove}</button>}
+                    {logoUrl && <button type="button" className={textLink} onClick={() => void askConfirm(copy.logoConfirmRemove, { danger: true }).then((yes) => yes && router.delete(logoRemoveUrl))}>{copy.logoRemove}</button>}
                 </section>
 
                 <form onSubmit={save} className="space-y-6" noValidate>
@@ -262,7 +264,7 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
                 </section>
             </div>
             <div className="mt-4 flex flex-wrap gap-x-4">
-                <Link href={branchUrl} onBefore={leave} className={textLink}>{copy.branches}</Link>
+                <Link href={branchUrl} className={textLink}>{copy.branches}</Link>
             </div>
         </ShopManagementLayout>
     );

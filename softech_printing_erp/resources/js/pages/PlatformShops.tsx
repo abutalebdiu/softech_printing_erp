@@ -4,6 +4,7 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { platformDate, shopEventCopy, shopStatusCopy, shopStatusStyle, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
+import { askConfirm } from '../layouts/confirm';
 
 type Shop = { name_bn: string; name_en: string | null; business_type: string };
 type Queue = Page<Shop & { url: string; created_at: string }>;
@@ -131,8 +132,8 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
         verification.post(shop.verifyUrl);
     }
 
-    function change(action: Action) {
-        if (lifecycle.processing || !window.confirm(labels.confirm[action.name])) return;
+    async function change(action: Action) {
+        if (lifecycle.processing || !(await askConfirm(labels.confirm[action.name], { danger: true }))) return;
         lifecycle.post(action.url, { preserveScroll: true, onSuccess: () => lifecycle.reset() });
     }
 

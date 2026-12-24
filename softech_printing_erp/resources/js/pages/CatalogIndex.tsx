@@ -4,6 +4,7 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import CatalogLayout, { catalogCopy, control, localizedName, type Entity, type Entry, type Names } from '../layouts/CatalogLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { Notice } from '../layouts/ui';
+import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type CatalogRow = Entry & { category: Names | null; editUrl: string; archiveUrl: string; restoreUrl: string };
 type State = 'current' | 'active' | 'inactive' | 'archived';
@@ -77,8 +78,8 @@ export default function CatalogIndex({ entity, shop, entries, filters, categoryU
                                 ) : (
                                     <>
                                         <Link href={entry.editUrl} className={textLink} aria-label={labels.edit + ' ' + name}>{labels.edit}</Link>
-                                        <Link method="post" as="button" href={entry.archiveUrl} preserveScroll className={textLink}
-                                            aria-label={labels.archive + ' ' + name} onBefore={() => window.confirm(name + '\n' + labels.archiveTitle)}>{labels.archive}</Link>
+                                        <ConfirmPost href={entry.archiveUrl} preserveScroll className={textLink}
+                                            label={labels.archive + ' ' + name} message={name + '\n' + labels.archiveTitle}>{labels.archive}</ConfirmPost>
                                     </>
                                 )}
                             </div>

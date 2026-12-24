@@ -7,6 +7,7 @@ import { platformDate } from '../layouts/shopStatus';
 import { Notice, StatusBadge } from '../layouts/ui';
 import Thread from '../support/Thread';
 import { stateLabel, supportCopy, type TicketMessage, type TicketState } from '../support/copy';
+import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type Row = { id: number; subject: string; priority: 'normal' | 'urgent'; last_message_at: string; name_bn: string; name_en: string | null; shop_code: string; assignee: string | null; mine: boolean; url: string };
 type Detail = {
@@ -40,7 +41,7 @@ export default function PlatformSupport({ state, tickets, ticket }: Props) {
                     {ticket.assignUrl && <Link href={ticket.assignUrl} method="post" as="button" className={textLink}>{ticket.mine ? copy.release : copy.take}</Link>}
                     {ticket.priorityUrl && <Link href={ticket.priorityUrl} method="post" as="button" data={{ priority: ticket.priority === 'urgent' ? 'normal' : 'urgent' }} className={textLink}>
                         {ticket.priority === 'urgent' ? copy.makeNormal : copy.makeUrgent}</Link>}
-                    {ticket.closeUrl && <Link href={ticket.closeUrl} method="post" as="button" className={textLink} onBefore={() => window.confirm(copy.confirmClose)}>{copy.close}</Link>}
+                    {ticket.closeUrl && <ConfirmPost href={ticket.closeUrl} className={textLink} message={copy.confirmClose}>{copy.close}</ConfirmPost>}
                 </div>
                 <Thread locale={locale} messages={ticket.messages} replyUrl={ticket.replyUrl} platformView discard={copy.platformDiscard} />
                 <Link href={ticket.indexUrl} className={textLink + ' mt-4'}>{copy.back}</Link>

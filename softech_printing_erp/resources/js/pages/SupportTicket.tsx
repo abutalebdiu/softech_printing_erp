@@ -4,6 +4,7 @@ import ShopManagementLayout, { type Names } from '../layouts/ShopManagementLayou
 import { StatusBadge } from '../layouts/ui';
 import Thread from '../support/Thread';
 import { stateLabel, supportCopy, type TicketMessage, type TicketState } from '../support/copy';
+import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type Props = {
     shop: Names;
@@ -28,7 +29,7 @@ export default function SupportTicket({ shop, ticket, messages, replyUrl, closeU
             <Thread locale={locale} messages={messages} replyUrl={replyUrl} discard={copy.discard} />
             <div className="mt-4 flex flex-wrap items-center gap-x-4">
                 <Link href={indexUrl} className={textLink}>{copy.back}</Link>
-                {closeUrl && <Link href={closeUrl} method="post" as="button" className={textLink} onBefore={() => window.confirm(copy.confirmClose)}>{copy.close}</Link>}
+                {closeUrl && <ConfirmPost href={closeUrl} className={textLink} message={copy.confirmClose}>{copy.close}</ConfirmPost>}
                 {!closeUrl && <Link href={createUrl} className={textLink}>{copy.newRequest}</Link>}
             </div>
         </ShopManagementLayout>

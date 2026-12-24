@@ -6,6 +6,7 @@ import Pagination, { type Page } from '../layouts/Pagination';
 import { fieldControl } from '../layouts/ShopManagementLayout';
 import { templateCopy, TemplateShell, templateName, type Category, type TemplateRow } from '../layouts/templates';
 import { EmptyState, StatusBadge } from '../layouts/ui';
+import { askConfirm } from '../layouts/confirm';
 
 type Row = TemplateRow & { useUrl: string | null; editUrl: string | null; stateUrl: string | null };
 type Props = {
@@ -20,8 +21,8 @@ export default function Templates({ shop, archived, category, categories, templa
     const navLink = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
     const bangla = locale === 'bn';
 
-    function changeState(row: Row) {
-        if (saving || !row.stateUrl || !window.confirm(archived ? copy.confirmRestore : copy.confirmArchive)) return;
+    async function changeState(row: Row) {
+        if (saving || !row.stateUrl || !(await askConfirm(archived ? copy.confirmRestore : copy.confirmArchive, { danger: !archived }))) return;
         setSaving(true);
         router.post(row.stateUrl, { revision: row.revision }, { onFinish: () => setSaving(false) });
     }

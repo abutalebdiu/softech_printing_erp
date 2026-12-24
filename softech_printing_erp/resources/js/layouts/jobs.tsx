@@ -69,15 +69,15 @@ export function jobDate(value: string, locale: 'bn' | 'en') {
     }).format(new Date(value));
 }
 
-export function JobLayout({ shop, title, backUrl, children, error, beforeLeave }: {
-    shop: JobShop; title: string; backUrl: string; children: ReactNode; error?: string; beforeLeave?: () => boolean;
+export function JobLayout({ shop, title, backUrl, children, error }: {
+    shop: JobShop; title: string; backUrl: string; children: ReactNode; error?: string;
 }) {
     const { locale, links } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];
     return (
         <ShopManagementLayout title={title} shop={shop} wide error={error}>
             <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
-            {backUrl !== links.dashboard && <Link href={backUrl} onBefore={beforeLeave} className={textLink}>{copy.jobs}</Link>}
+            {backUrl !== links.dashboard && <Link href={backUrl} className={textLink}>{copy.jobs}</Link>}
             {children}
         </ShopManagementLayout>
     );

@@ -5,6 +5,7 @@ import PlatformLayout from '../layouts/PlatformLayout';
 import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
 import { platformDate } from '../layouts/shopStatus';
 import { Notice, StatusBadge, type BadgeTone } from '../layouts/ui';
+import { askConfirm } from '../layouts/confirm';
 
 type State = 'active' | 'scheduled' | 'expired' | 'revoked';
 type Authorization = {
@@ -87,9 +88,9 @@ export default function PlatformVoterSlip({ shop, authorization, insider, histor
         form.post(recordUrl, { onError: focusError, onSuccess: () => form.reset('reference', 'authority', 'election', 'scope', 'valid_to', 'retention_days', 'reviewed') });
     }
 
-    function stop(event: FormEvent<HTMLFormElement>) {
+    async function stop(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!window.confirm(labels.endConfirm)) return;
+        if (!(await askConfirm(labels.endConfirm, { danger: true }))) return;
         end.post(revokeUrl, { onError: focusError, onSuccess: () => end.reset() });
     }
 

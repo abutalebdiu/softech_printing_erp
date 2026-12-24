@@ -2,26 +2,14 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { jobButton, jobCopy, taka, type CustomerChoice, type JobShop, type Options, type ServiceChoice } from '../layouts/jobs';
+import { decimalText as decimal, lineAmount, sumAmounts } from '../layouts/lineTotal';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
 import ServiceLookup from '../layouts/ServiceLookup';
 import { fieldControl, fieldError, ManagementField, shopName } from '../layouts/ShopManagementLayout';
+import { askConfirm } from '../layouts/confirm';
 
 type Item = { service_id: number; quantity: string; quoted_price: string; quoted_unit: string };
 type Props = { shop: JobShop; branchId: number; submission: string; catalog: Options<ServiceChoice>; lookupUrl: string; postUrl: string; invoicesUrl: string };
-
-function lineTotal(item: Item): bigint | null {
-    const input = item.quantity.trim().replace(/[০-৯]/g, (digit) => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)));
-    if (!/^[0-9]{1,6}(?:\.[0-9]{1,3})?$/.test(input)) return null;
-    const [whole, fraction = ''] = input.split('.');
-    const thousandths = BigInt(whole + fraction.padEnd(3, '0'));
-    if (thousandths === 0n) return null;
-
-    return (BigInt(item.quoted_price.replace('.', '')) * thousandths + 500n) / 1000n;
-}
-
-function decimal(amount: bigint) {
-    return `${amount / 100n}.${String(amount % 100n).padStart(2, '0')}`;
-}
 
 export default function CounterSale({ shop, branchId, submission, catalog, lookupUrl, postUrl, invoicesUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
@@ -30,8 +18,8 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
     const [customer, setCustomer] = useState<CustomerChoice | null>(null);
     const [services, setServices] = useState<ServiceChoice[]>([]);
     const form = useForm<{ branch_id: number; submission: string; customer_id: number | null; items: Item[] }>({ branch_id: branchId, submission, customer_id: null, items: [] });
-    const totals = form.data.items.map(lineTotal);
-    const total = totals.reduce<bigint | null>((sum, line) => sum === null || line === null ? null : sum + line, 0n);
+    const totals = form.data.items.map((item) => lineAmount(item.quantity, item.quoted_price));
+    const total = sumAmounts(totals);
 
     function chooseCustomer(entry: CustomerChoice | null) {
         setCustomer(entry);
@@ -48,9 +36,9 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
         form.setData('items', form.data.items.filter((item) => item.service_id !== id));
     }
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!form.processing && total !== null && services.length > 0 && window.confirm(`${copy.confirmCounter} ${taka(decimal(total), locale)}`)) {
+        if (!form.processing && total !== null && services.length > 0 && await askConfirm(`${copy.confirmCounter} ${taka(decimal(total), locale)}`)) {
             form.post(postUrl, { preserveScroll: true });
         }
     }

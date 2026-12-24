@@ -4,6 +4,7 @@ import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import InventoryLayout, { inventoryCopy, type InventoryLinks, type StockUnit } from '../layouts/inventory';
 import { jobButton, type JobShop } from '../layouts/jobs';
 import { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
+import { askConfirm } from '../layouts/confirm';
 
 type Product = Names & { sku: string; unit: StockUnit; reorder_qty: string; active: boolean; unitLocked: boolean };
 type Supplier = { name: string; phone: string | null; email: string | null; address: string | null; archived: boolean };
@@ -97,7 +98,10 @@ function SupplierForm({ record, branchId, postUrl, stateUrl }: Extract<Props, { 
                     {form.processing ? copy.saving : copy.save}
                 </button>}
                 {stateUrl && <button type="button" className={jobButton} disabled={form.processing || state.processing}
-                    onClick={() => { if (record?.archived || window.confirm(copy.confirmArchive)) state.post(stateUrl); }}>
+                    onClick={() => {
+                        if (record?.archived) state.post(stateUrl);
+                        else void askConfirm(copy.confirmArchive, { danger: true }).then((yes) => yes && state.post(stateUrl));
+                    }}>
                     {record?.archived ? copy.restore : copy.archive}
                 </button>}
             </div>

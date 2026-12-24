@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import type { MenuUrls } from '../shop/menu';
+import { askConfirm } from './confirm';
 
 /** What the server sends for the shop menu: both names of the selected shop and branch, and a URL for each page the person may open. */
 export type ShopMenuProps = { heading: { bn: string; en: string } | null; urls: MenuUrls };
@@ -18,22 +19,15 @@ export type SharedProps = {
 export const primaryButton = 'min-h-11 rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60';
 export const textLink = 'inline-flex min-h-11 min-w-11 items-center font-semibold text-blue-800 hover:underline';
 
-let confirmedAt = 0;
-
-/** Asks once. A second ask within a moment (a link's own check and the page-wide check) reuses the answer. */
-function askToLeave(message: string): boolean {
-    if (Date.now() - confirmedAt < 1500) return true;
-    if (!window.confirm(message)) return false;
-    confirmedAt = Date.now();
-
-    return true;
-}
+let allowedUntil = 0;
 
 /**
- * Warns before unsaved work is lost: when the tab closes, when any menu or page link is followed, and for a link that
- * calls the returned check itself. Language changes and saves keep the page, so they are not asked about.
+ * Warns before unsaved work is lost: when the tab closes (the browser's own warning) and when any menu or page link
+ * is followed (our dialog; the visit is held back, and sent again if the person agrees). Language changes and saves
+ * keep the page, so they are not asked about. The returned check is for code that has to decide for itself, and
+ * resolves to true when nothing is unsaved or the person agrees to lose it.
  */
-export function useDraftConfirmation(dirty: boolean, message: string) {
+export function useDraftConfirmation(dirty: boolean, message: string): () => Promise<boolean> {
     useEffect(() => {
         if (!dirty) return;
 
@@ -43,7 +37,16 @@ export function useDraftConfirmation(dirty: boolean, message: string) {
         window.addEventListener('beforeunload', warn);
         const stop = router.on('before', (event) => {
             const visit = event.detail.visit;
-            if (visit.method === 'get' && visit.preserveState !== true && !askToLeave(message)) event.preventDefault();
+            if (visit.method !== 'get' || visit.preserveState === true || Date.now() < allowedUntil) return;
+            event.preventDefault();
+            void askConfirm(message, { danger: true }).then((agreed) => {
+                if (!agreed) return;
+                allowedUntil = Date.now() + 1500;
+                router.visit(visit.url, {
+                    method: visit.method, data: visit.data, replace: visit.replace, preserveScroll: visit.preserveScroll,
+                    preserveState: visit.preserveState, only: visit.only, except: visit.except, headers: visit.headers,
+                });
+            });
         });
 
         return () => {
@@ -52,7 +55,7 @@ export function useDraftConfirmation(dirty: boolean, message: string) {
         };
     }, [dirty, message]);
 
-    return () => !dirty || askToLeave(message);
+    return () => dirty ? askConfirm(message, { danger: true }) : Promise.resolve(true);
 }
 
 export function LanguageSwitch({ action }: { action?: string } = {}) {

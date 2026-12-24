@@ -4,6 +4,7 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import { jobButton, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { PrinterLayout, printerCopy, type PrinterProfile } from '../layouts/printers';
+import { askConfirm } from '../layouts/confirm';
 
 type Row = PrinterProfile & { editUrl: string | null; stateUrl: string | null };
 type Props = { shop: JobShop; archived: boolean; profiles: Page<Row>; currentUrl: string; archiveUrl: string; createUrl: string | null };
@@ -15,8 +16,8 @@ export default function PrinterProfiles({ shop, archived, profiles, currentUrl, 
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
     const navLink = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
 
-    function changeState(row: Row) {
-        if (saving || !row.stateUrl || !window.confirm(archived ? copy.confirmRestore : copy.confirmArchive)) return;
+    async function changeState(row: Row) {
+        if (saving || !row.stateUrl || !(await askConfirm(archived ? copy.confirmRestore : copy.confirmArchive, { danger: !archived }))) return;
         setSaving(true);
         router.post(row.stateUrl, { version: row.version }, { onFinish: () => setSaving(false) });
     }

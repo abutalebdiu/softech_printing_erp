@@ -4,6 +4,7 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
+import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type Plan = Terms & { status: 'active' | 'retired'; retireUrl: string };
 
@@ -82,7 +83,7 @@ export default function PlatformPlans({ plans, moduleNames, publishUrl }: { plan
                         <article key={plan.code} className="rounded-xl border border-slate-200 bg-white p-5">
                             <p className="mb-2 text-sm font-medium text-slate-700">{labels[plan.status]}</p>
                             <PlanTerms plan={plan} locale={locale} moduleNames={moduleNames} />
-                            {plan.status === 'active' && <Link href={plan.retireUrl} method="post" as="button" onBefore={() => window.confirm(labels.confirm)} className={textLink + ' mt-2'}>{labels.retire}</Link>}
+                            {plan.status === 'active' && <ConfirmPost href={plan.retireUrl} message={labels.confirm} className={textLink + ' mt-2'}>{labels.retire}</ConfirmPost>}
                         </article>
                     ))}
                     <Pagination page={plans} locale={locale} />

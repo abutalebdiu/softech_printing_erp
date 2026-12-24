@@ -356,6 +356,19 @@ Leaving a page with unsaved work (a tool with a loaded photo, a filled form) by 
 
 Not verified: screen readers, keyboard-only use, a real phone, other browsers than Chrome, and a Bangla speaker's review of the two new section names. Not done: icons on buttons and page titles, wide layouts for lists, a help link in the header, a menu search.
 
+## Forms
+
+Every form gets the same help without each page asking for it (`resources/js/layouts/installFormAids.ts`, started once from `app.tsx`):
+
+- **Required fields.** A red star follows the label of every field that has the HTML `required` attribute (before the text when the label wraps its field), and a line above the form says *Fields marked * are required*. The marks are read from the page, so they cannot disagree with the attribute. Fields that are required only by the server, with no `required` attribute, are not starred. Search boxes are skipped.
+- **Browser messages in the page's language.** The bubbles such as "Fill in this field" follow the browser's language, not the page's, so they are replaced by Bangla or English text for each kind of problem (empty, wrong email, too short, date too late and so on; `layouts/formAids.ts`). Forms marked `noValidate` keep showing their own messages.
+- **The cursor goes to the problem.** After the server refuses a form, the first field named in the errors (or the first field marked invalid) gets the cursor, unless a page has already moved it there.
+- **Confirmations are a dialog, not the browser's box.** `askConfirm('…')` (`layouts/confirm.ts`, drawn by `ConfirmHost`) resolves to yes or no. It is a native `<dialog>`: the page behind is locked, Escape or a click outside means no, the buttons are in the page's language and focus goes back to where it was. A question about something that is hard to undo (archive, suspend, close, delete, leaving unsaved work) is red and starts on *No*. `ConfirmPost` is the button for "ask, then send a POST". A test fails if any page uses `window.confirm` again. Leaving a changed form is asked by one page-wide check (`useDraftConfirmation`): the visit is held back and sent again if the person agrees.
+- **File fields.** The browser's "Choose file / No file chosen" is in the browser's language, so the shop logo, PDF tools, receive-files and voter-list pages use `FilePicker`, with the button and "no file chosen" in the page's language (the real field stays for keyboards and screen readers).
+- **The new job form shows each line's amount and the total**, worked out in whole poisha the way the server does (`layouts/lineTotal.ts`, shared with the counter sale). Job item quantities are shown without trailing zeros (2 pages, not 2.000 pages).
+
+Not done: dates still look like `mm/dd/yyyy` in an English browser. Not verified: screen readers, Firefox and Safari (the star's empty text alternative, the native dialog and the timing of the browser bubble were seen only in Chrome), real phones, and the voter-list and receive-files pages in a browser.
+
 ## Lists: search, sort and count
 
 The daily lists share one table (`resources/js/layouts/DataTable.tsx`) and one server helper (`App\ListQuery`): **Jobs**, **Invoices** (all, only the ones with a balance, and the jobs waiting for a bill), **Expenses**, **Stock**, **Suppliers** and **Purchase receipts**. Each has a search box, the number found (*4 in total*, *1 found*), a sort chosen by clicking a column heading (on a phone, where headings are hidden, by a *Sort by* menu) and 25 rows a page. On a wide screen a list is a real table; on a phone each row is a card with a label for every value.

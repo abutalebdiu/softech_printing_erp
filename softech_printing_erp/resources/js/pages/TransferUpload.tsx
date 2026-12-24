@@ -1,6 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { useRef, type FormEvent } from 'react';
 import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import FilePicker from '../layouts/FilePicker';
 import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { type TransferShop } from '../layouts/TransferLayout';
 import { Notice } from '../layouts/ui';
@@ -49,9 +50,8 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, receiv
                     </div>
                     <div className="space-y-1">
                         <label htmlFor="upload-files" className="block font-semibold">{copy.files}</label>
-                        <input ref={picker} id="upload-files" type="file" multiple required aria-describedby="transfer-limits"
+                        <FilePicker inputRef={picker} id="upload-files" multiple required describedBy="transfer-limits" names={form.data.documents.map((file) => file.name)}
                             accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-                            className="block min-h-11 max-w-full text-sm file:me-2 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-3 file:font-semibold file:text-blue-800"
                             onChange={(event) => {
                                 const documents = Array.from(event.currentTarget.files ?? []);
                                 form.setData((current) => ({ ...current, documents, batch: batchId() }));

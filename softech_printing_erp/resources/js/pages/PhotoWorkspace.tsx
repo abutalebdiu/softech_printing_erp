@@ -87,7 +87,7 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     const previewHeight = Math.max(1, Math.round(target.height * previewScale));
     const sheet = layoutSheet(papers[settings.paper], photo, settings.copies);
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
-    const leave = useDraftConfirmation(!!source && !working, copy.leave);
+    useDraftConfirmation(!!source && !working, copy.leave);
     const edit = (changes: Partial<Options>) => {
         setNotice(null);
         dispatch({ edit: changes });
@@ -226,7 +226,7 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                             {receivedError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy.receivedError}</p>}
                             <div className="flex flex-wrap gap-2">
                                 <button type="button" className={secondaryButton} onClick={() => router.reload({ only: ['received'] })}>{copy.receivedRefresh}</button>
-                                {transferUrl && <Link href={transferUrl} onBefore={leave} className={secondaryButton}>{copy.receivedOpen}</Link>}
+                                {transferUrl && <Link href={transferUrl} className={secondaryButton}>{copy.receivedOpen}</Link>}
                             </div>
                         </div>}
                     </div>

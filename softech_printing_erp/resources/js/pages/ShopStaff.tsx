@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopManagementLayout, { ManagementNav, managementCopy, shopName, type MembershipState, type Names, type StaffRole } from '../layouts/ShopManagementLayout';
+import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type Member = {
     id: number;
@@ -38,11 +39,14 @@ export default function ShopStaff({ shop, members, branchUrl, settingsUrl, index
                     </div>
                     <div className="flex flex-wrap gap-x-4">
                         {member.editUrl && <Link href={member.editUrl} className={textLink} aria-label={copy.edit + ' ' + member.name}>{copy.edit}</Link>}
-                        {member.actions.map((action) => <Link key={action.name} href={action.url} method="post" as="button" preserveScroll
-                            className={textLink} aria-label={copy[action.name] + ' ' + member.name}
-                            onBefore={() => action.name === 'resume' || window.confirm(member.name + '\n' + (action.name === 'suspend' ? copy.confirmSuspend : copy.confirmRevoke))}>
-                            {copy[action.name]}
-                        </Link>)}
+                        {member.actions.map((action) => action.name === 'resume'
+                            ? <Link key={action.name} href={action.url} method="post" as="button" preserveScroll className={textLink} aria-label={copy[action.name] + ' ' + member.name}>
+                                {copy[action.name]}
+                            </Link>
+                            : <ConfirmPost key={action.name} href={action.url} preserveScroll className={textLink} label={copy[action.name] + ' ' + member.name}
+                                message={member.name + '\n' + (action.name === 'suspend' ? copy.confirmSuspend : copy.confirmRevoke)}>
+                                {copy[action.name]}
+                            </ConfirmPost>)}
                     </div>
                 </li>)}
             </ul>

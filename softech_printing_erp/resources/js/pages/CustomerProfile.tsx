@@ -1,6 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { askConfirm } from '../layouts/confirm';
 import { customerCopy } from '../layouts/customerCopy';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopManagementLayout, { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
@@ -43,8 +44,8 @@ function ProfileEditor({ shop, indexUrl, actionUrl, profile, latest, history }: 
         });
     }
 
-    function archive() {
-        if (!profile || (!archived && !window.confirm(copy.archiveAsk)) || !leave()) return;
+    async function archive() {
+        if (!profile || (!archived && !(await askConfirm(copy.archiveAsk, { danger: true }))) || !(await leave())) return;
         router.post(archived ? profile.restoreUrl : profile.archiveUrl, {}, {
             preserveScroll: true,
             onStart: () => setChangingArchive(true),
@@ -55,9 +56,9 @@ function ProfileEditor({ shop, indexUrl, actionUrl, profile, latest, history }: 
     return (
         <ShopManagementLayout title={profile ? copy.profile : copy.create} shop={shop} wide error={form.errors.revision}>
             <div className="flex flex-wrap gap-x-4">
-                <Link href={indexUrl} onBefore={leave} className={textLink}>{copy.list}</Link>
-                {profile && <Link href={profile.jobsUrl} onBefore={leave} className={textLink}>{locale === 'bn' ? 'এই গ্রাহকের কাজ' : 'Customer jobs'}</Link>}
-                {profile?.createJobUrl && <Link href={profile.createJobUrl} onBefore={leave} className={textLink}>{locale === 'bn' ? 'নতুন কাজ' : 'New job'}</Link>}
+                <Link href={indexUrl} className={textLink}>{copy.list}</Link>
+                {profile && <Link href={profile.jobsUrl} className={textLink}>{locale === 'bn' ? 'এই গ্রাহকের কাজ' : 'Customer jobs'}</Link>}
+                {profile?.createJobUrl && <Link href={profile.createJobUrl} className={textLink}>{locale === 'bn' ? 'নতুন কাজ' : 'New job'}</Link>}
             </div>
             {archived && <p className="my-2 rounded-lg bg-slate-100 px-3 py-2 text-slate-800">{copy.archivedProfile}</p>}
             <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
