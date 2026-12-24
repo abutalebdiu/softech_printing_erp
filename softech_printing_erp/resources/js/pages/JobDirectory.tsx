@@ -5,7 +5,7 @@ import { expenseDate } from '../layouts/expenses';
 import { JobLayout, jobCopy, jobStatusTone, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
-import { EmptyState, StatusBadge } from '../layouts/ui';
+import { EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
 
 type Props = { shop: JobShop; jobs: Page<Job>; query: ListQuery; customer: { name: string; url: string } | null; newUrl: string; allUrl: string; boardUrl: string;
     filters: { status: JobStatus | 'all'; selected: boolean; url: string }[] };
@@ -60,7 +60,7 @@ export default function JobDirectory({ shop, jobs, query, customer, newUrl, allU
                     {customer && <><Link href={customer.url} className={textLink}>{customer.name}</Link>
                         <Link href={allUrl} className={textLink}>{copy.clearFilter}</Link></>}
                 </div>
-                <Link href={newUrl} className={primaryButton + ' inline-flex items-center'}>{copy.newJob}</Link>
+                <Link href={newUrl} className={primaryButton + ' inline-flex items-center'}><IconLabel icon="plus">{copy.newJob}</IconLabel></Link>
             </div>
             <nav aria-label={copy.jobs} className="mb-2 flex flex-wrap gap-x-5 border-b border-slate-200">
                 {filters.map((filter) => <Link key={filter.status} href={filter.url} aria-current={filter.selected ? 'page' : undefined}

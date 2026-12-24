@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { primaryButton, textLink, type SharedProps } from './AccountLayout';
 import { listHref, tableCopy, toggledDirection, type Direction, type ListQuery } from './table';
+import { IconLabel } from './ui';
 
 /*
  * One list for the whole shop: a table on a wide screen and one card per row on a phone, with a search box, a
@@ -40,7 +41,7 @@ export function SearchBox({ label, hint, value }: { label: string; hint: string;
             <div className="mt-1 flex flex-wrap gap-2 sm:flex-nowrap">
                 <input id="list-search" type="search" name="q" className={field} maxLength={60} autoComplete="off" enterKeyHint="search"
                     placeholder={hint} value={text} onChange={(event) => setText(event.currentTarget.value)} />
-                <button type="submit" className={primaryButton}>{copy.search}</button>
+                <button type="submit" className={primaryButton}><IconLabel icon="search">{copy.search}</IconLabel></button>
                 {value !== '' && <Link href={listHref(url, { q: null })} className={textLink + ' whitespace-nowrap'}>{copy.clear}</Link>}
             </div>
         </form>

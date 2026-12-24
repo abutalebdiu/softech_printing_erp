@@ -5,6 +5,7 @@ import { taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { duesReportCopy } from '../layouts/salesReports';
 import { dhakaDay } from '../layouts/table';
+import { IconLabel } from '../layouts/ui';
 
 type Row = {
     id: number | null; name: string | null; phone: string | null; url: string | null; due: string; oldest: string;
@@ -67,7 +68,7 @@ export default function DuesReport({ shop, today, total, invoices, customers, sh
                 )}
                 {shown < customers && <p className="text-sm text-slate-700">{copy.limit.replace(':shown', count(shown)).replace(':all', count(customers))}</p>}
                 <div className="flex flex-wrap gap-4 print:hidden">
-                    <button type="button" onClick={() => window.print()} className={primaryButton}>{copy.print}</button>
+                    <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
                     {shopMenu?.urls.salesReport && <Link href={shopMenu.urls.salesReport} className={textLink}>{copy.sales}</Link>}
                 </div>
             </div>

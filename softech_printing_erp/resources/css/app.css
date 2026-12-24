@@ -8,6 +8,11 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+/* Bangla is set one pixel larger (17px, not 16px): its fine marks and joined letters are hard to read small. */
+html[lang='bn'] {
+    font-size: 106.25%;
+}
+
 /* The CV builder prints only its A4 page, on a named page so that no other page is changed. */
 @page cv {
     size: A4;
@@ -68,6 +73,9 @@ label[data-required='before']::before {
 form[data-required-note]::before {
     content: attr(data-required-note);
     display: block;
+    /* In a form laid out as a grid or a row the note takes a whole row of its own instead of one cell. */
+    grid-column: 1 / -1;
+    flex: 0 0 100%;
     margin-bottom: 0.75rem;
     font-size: 0.875rem;
     color: #334155;

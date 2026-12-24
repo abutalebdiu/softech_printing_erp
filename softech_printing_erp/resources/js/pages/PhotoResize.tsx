@@ -2,13 +2,14 @@ import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
-import { Notice } from '../layouts/ui';
+import { IconLabel, Notice } from '../layouts/ui';
 import { downloadPhoto } from '../photo/exports';
 import { LocalImageError, type LocalImageErrorCode } from '../photo/localImage';
 import { resizeCopy } from '../resize/copy';
 import { formPresets, presetGroups, presetsFor, type FormPresetId, type FormTarget } from '../resize/presets';
 import { encodePhoto, integerIn, loadPhoto, releasePhoto, renderPhoto, type Fit, type PhotoSettings } from '../resize/raster';
 import type { SignatureFormat } from '../signature/raster';
+import PageTitle from '../layouts/PageTitle';
 
 const MAX_PHOTOS = 20;
 
@@ -208,7 +209,7 @@ export default function PhotoResize({ shop }: { shop: { name_bn: string; name_en
 
     return (
         <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+            <PageTitle>{copy.title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
             <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -268,7 +269,7 @@ export default function PhotoResize({ shop }: { shop: { name_bn: string; name_en
                         </ul>
                     )}
                     {downloadable.length > 1 && <div className="space-y-1">
-                        <button type="button" className={primaryButton} onClick={() => void downloadEvery()}>{copy.downloadAll}</button>
+                        <button type="button" className={primaryButton} onClick={() => void downloadEvery()}><IconLabel icon="download">{copy.downloadAll}</IconLabel></button>
                         <p className="text-sm text-slate-700">{copy.downloadAllHint}</p>
                     </div>}
                 </section>

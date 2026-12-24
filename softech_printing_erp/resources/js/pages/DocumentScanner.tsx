@@ -12,6 +12,7 @@ import { disposeScan, renderScan } from '../scanner/raster';
 import ScanPreview, { scanButton, scanInput } from '../scanner/ScanPreview';
 import { Notice } from '../layouts/ui';
 import { askConfirm } from '../layouts/confirm';
+import PageTitle from '../layouts/PageTitle';
 
 export default function DocumentScanner({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
     const { locale } = usePage<SharedProps>().props;
@@ -99,7 +100,7 @@ export default function DocumentScanner({ shop }: { shop: { name_bn: string; nam
 
     return (
         <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+            <PageTitle>{copy.title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
             <section className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">

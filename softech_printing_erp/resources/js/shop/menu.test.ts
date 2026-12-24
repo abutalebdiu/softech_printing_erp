@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shopCopy } from './copy.ts';
-import { activeItem, quickTasks, resolveMenu, shopMenu } from './menu.ts';
+import { activeItem, activeSectionIcon, quickTasks, resolveMenu, shopMenu } from './menu.ts';
 
 const everyItem = shopMenu.flatMap((section) => section.items);
 
@@ -50,4 +50,13 @@ test('the three reports are in the reports section and each marks only itself', 
     assert.equal(activeItem(menu, '/app/reports/sales?from=2026-12-01&to=2026-12-20'), 'salesReport');
     assert.equal(activeItem(menu, '/app/reports/dues'), 'duesReport');
     assert.equal(activeItem(menu, '/app/reports/income-expense'), 'incomeExpense');
+});
+
+test('a page title takes the icon of the section its page is in, and none when the page is not in the menu', () => {
+    const menu = resolveMenu({ today: '/app', jobs: '/app/jobs', salesReport: '/app/reports/sales' });
+    assert.equal(activeSectionIcon(menu, '/app/jobs/41'), 'clipboard');
+    assert.equal(activeSectionIcon(menu, '/app/reports/sales?from=2026-12-01'), 'chart');
+    assert.equal(activeSectionIcon(menu, '/app'), 'home');
+    assert.equal(activeSectionIcon(menu, '/app/unknown'), null);
+    assert.equal(activeSectionIcon([], '/app'), null);
 });

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { LanguageSwitch, type SharedProps } from './AccountLayout';
 import ToolFrame from './ToolFrame';
 import { transferCopy } from './TransferCopy';
+import PageTitle from './PageTitle';
 
 export type TransferShop = {
     name_bn: string;
@@ -24,7 +25,7 @@ export default function TransferLayout({ shop, studio, languageAction, children 
 
     const heading = (
         <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
+            <PageTitle>{title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{shopName} · {branchName}</p>}
         </div>
     );

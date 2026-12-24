@@ -6,6 +6,7 @@ import { taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout, { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayout';
 import { salesReportCopy } from '../layouts/salesReports';
 import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Props = {
     shop: JobShop; from: string; to: string; today: string; reportUrl: string; maxDays: number;
@@ -39,7 +40,7 @@ export default function SalesReport({ shop, from, to, today, reportUrl, totals, 
                         <input id="to" type="date" required min="1000-01-01" max={today} className={fieldControl} value={form.data.to}
                             {...fieldError('to', errors.to)} onChange={(event) => form.setData('to', event.currentTarget.value)} />
                     </ManagementField>
-                    <button type="submit" className={primaryButton} disabled={form.processing}>{copy.show}</button>
+                    <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="search">{copy.show}</IconLabel></button>
                 </form>
                 <p className="flex flex-wrap gap-x-4 gap-y-1 print:hidden">
                     <Link href={range(today)} className={textLink}>{copy.today}</Link>
@@ -97,7 +98,7 @@ export default function SalesReport({ shop, from, to, today, reportUrl, totals, 
                     </div>
                 )}
                 <div className="flex flex-wrap gap-4 print:hidden">
-                    <button type="button" onClick={() => window.print()} className={primaryButton}>{copy.print}</button>
+                    <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
                     {shopMenu?.urls.duesReport && <Link href={shopMenu.urls.duesReport} className={textLink}>{copy.dues}</Link>}
                 </div>
             </div>

@@ -22,7 +22,7 @@ export type SharedProps = {
     canReviewBilling: boolean;
     shopMenu: ShopMenuProps | null;
     site: SiteChrome | null;
-    links: Record<'home' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformPages' | 'platformCoupons' | 'subscription', string>;
+    links: Record<'home' | 'help' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformPages' | 'platformCoupons' | 'subscription', string>;
 };
 
 export const primaryButton = 'min-h-11 rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60';

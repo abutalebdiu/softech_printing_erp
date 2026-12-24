@@ -48,6 +48,7 @@ class HandleInertiaRequests extends Middleware
             'site' => fn () => PublicSite::toolForRoute($request->route()?->getName()) === null ? null : PublicSite::chrome(app()->getLocale(), $request->user() !== null),
             'links' => fn () => [
                 'home' => route('home'),
+                'help' => route('site.help', app()->getLocale()),
                 'login' => route('login'),
                 'register' => route('register'),
                 'forgot' => route('password.request'),

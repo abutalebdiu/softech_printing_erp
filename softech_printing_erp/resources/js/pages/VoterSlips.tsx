@@ -15,6 +15,7 @@ import { PdfReadError, readPdf } from '../voterslip/pdfRead';
 import { browserStore, destroy, isExpired, open, readMeta, seal, VaultError, type VaultMeta, type VaultStore } from '../voterslip/vault';
 import { askConfirm } from '../layouts/confirm';
 import FilePicker from '../layouts/FilePicker';
+import PageTitle from '../layouts/PageTitle';
 
 type State = 'active' | 'scheduled' | 'expired' | 'revoked';
 type Authorization = {
@@ -162,7 +163,7 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
     return (
         <ToolFrame title={copy.title} homeLabel={copy.workspace} width="max-w-5xl" className="space-y-5">
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+                <PageTitle>{copy.title}</PageTitle>
                 <p className="mt-1 font-medium text-blue-900">{name}</p>
                 <p className="mt-2 max-w-3xl text-slate-700">{copy.lead}</p>
             </div>

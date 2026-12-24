@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { LanguageSwitch, type SharedProps } from './chrome';
+import PageTitle from './PageTitle';
 import ShopLayout from './ShopLayout';
 
 export { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type SharedProps } from './chrome';
@@ -13,8 +14,8 @@ export { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type Sha
 export default function AccountLayout({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
     const { locale, links, shopMenu } = usePage<SharedProps>().props;
     const card = (
-        <section className={'rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 ' + (shopMenu ? (wide ? 'max-w-5xl' : 'max-w-2xl') : '')}>
-            <h1 className="mb-5 text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+        <section className={'rounded-2xl border border-slate-200 bg-white shadow-sm ' + (shopMenu && wide ? 'p-4 sm:p-6' : 'p-6 sm:p-8') + (shopMenu ? (wide ? '' : ' max-w-2xl') : '')}>
+            <PageTitle className="mb-5">{title}</PageTitle>
             {children}
         </section>
     );

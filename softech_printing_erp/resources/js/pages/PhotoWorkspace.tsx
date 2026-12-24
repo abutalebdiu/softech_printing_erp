@@ -9,6 +9,7 @@ import { downloadPhoto, printPhotoSheet, sheetPdf, withDensity } from '../photo/
 import { cropFrame, layoutSheet, millimetres, papers, photoSizes, pixels } from '../photo/geometry';
 import SheetPreview from '../photo/SheetPreview';
 import { usePhotoSource } from '../photo/source';
+import PageTitle from '../layouts/PageTitle';
 
 type Options = Adjustments & {
     size: keyof typeof photoSizes | 'custom'; width: string; height: string; dpi: number; quality: number;
@@ -181,7 +182,7 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
 
     return (
         <ToolFrame title={title} homeLabel={copy.home} width="max-w-6xl">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
+            <PageTitle>{title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
             <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

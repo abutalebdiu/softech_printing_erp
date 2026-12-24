@@ -3,6 +3,7 @@ import { useState, type DragEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { JobLayout, jobButton, jobCopy, jobDate, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconLabel } from '../layouts/ui';
 
 type Card = Job & { version: number; next: JobStatus | null; moveUrl: string };
 type Column = { status: JobStatus; jobs: Page<Card> };
@@ -36,7 +37,7 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
 
     return (
         <JobLayout shop={shop} title={copy.board} backUrl={indexUrl} error={errors.status}>
-            <Link href={newUrl} className={primaryButton + ' mb-4 ml-3 inline-flex items-center'}>{copy.newJob}</Link>
+            <Link href={newUrl} className={primaryButton + ' mb-4 ml-3 inline-flex items-center'}><IconLabel icon="plus">{copy.newJob}</IconLabel></Link>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
                 {columns.map(({ status, jobs }) => <section key={status} data-status={status} aria-labelledby={'column-' + status}
                     onDragOver={(event) => {

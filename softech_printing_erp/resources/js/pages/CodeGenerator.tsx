@@ -5,6 +5,8 @@ import { codeFormats, prepareCode, type CodeFormat, type CodeIssue } from '../co
 import { renderCode } from '../codes/render';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
+import { IconLabel } from '../layouts/ui';
+import PageTitle from '../layouts/PageTitle';
 
 const control = 'block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
 const secondaryButton = 'min-h-11 rounded-lg border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
@@ -80,7 +82,7 @@ export default function CodeGenerator({ shop }: { shop: { name_bn: string; name_
     return (
         <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-5xl" className="space-y-5">
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+                <PageTitle>{copy.title}</PageTitle>
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 text-slate-700">{copy.privacy}</p>
             </div>
@@ -117,7 +119,7 @@ export default function CodeGenerator({ shop }: { shop: { name_bn: string; name_
                     <div className="grid place-items-center rounded-xl border border-slate-200 bg-white p-2">
                         <img src={preview} alt={copy.formats[format]} className="block h-auto max-h-96 w-auto max-w-full object-contain [image-rendering:pixelated]" />
                     </div>
-                    <a href={preview} download={fileNames[format]} className={primaryButton + ' inline-flex items-center'}>{copy.download}</a>
+                    <a href={preview} download={fileNames[format]} className={primaryButton + ' inline-flex items-center'}><IconLabel icon="download">{copy.download}</IconLabel></a>
                 </section>}
             </div>
             <p role="status" className="sr-only">{working ? copy.generating : preview ? copy.ready : ''}</p>

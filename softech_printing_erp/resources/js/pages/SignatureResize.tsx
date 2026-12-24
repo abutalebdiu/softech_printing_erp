@@ -11,6 +11,7 @@ import { cropBetween, encodeSignature, fullCrop, inkCrop, integerIn, loadSignatu
 import { Notice } from '../layouts/ui';
 import { resizeCopy } from '../resize/copy';
 import { formPresets, presetGroups, presetsFor, type FormPresetId } from '../resize/presets';
+import PageTitle from '../layouts/PageTitle';
 
 type Options = {
     preset: keyof typeof signatureSizes | 'custom'; width: string; height: string;
@@ -214,7 +215,7 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
 
     return (
         <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+            <PageTitle>{copy.title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
             <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

@@ -9,6 +9,8 @@ import { downloadPhoto } from '../photo/exports';
 import { LocalImageError } from '../photo/localImage';
 import { askConfirm } from '../layouts/confirm';
 import FilePicker from '../layouts/FilePicker';
+import { IconLabel } from '../layouts/ui';
+import PageTitle from '../layouts/PageTitle';
 
 const button = 'min-h-11 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900';
@@ -164,7 +166,7 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
     return (
         <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-5xl" className="space-y-5">
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+                <PageTitle>{copy.title}</PageTitle>
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 text-slate-700">{copy.privacy}</p>
             </div>
@@ -275,7 +277,7 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                     {(watermarkOn || numbersOn) && <p className="text-sm text-slate-700">{copy.finishingNote}</p>}
                 </fieldset>
                 <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" className={primaryButton} disabled={busy || !selected.length || watermarkMissing} onClick={() => void download()}>{copy.download}</button>
+                    <button type="button" className={primaryButton} disabled={busy || !selected.length || watermarkMissing} onClick={() => void download()}><IconLabel icon="download">{copy.download}</IconLabel></button>
                     <p aria-live="polite" className="text-sm text-slate-700">{copy.selection} · {numbers.format(selected.length)} / {numbers.format(pages.length)}</p>
                 </div>
             </section>}

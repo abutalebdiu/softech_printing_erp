@@ -11,6 +11,8 @@ import { labelsFor } from '../cv/words';
 import { textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import { askConfirm } from '../layouts/confirm';
+import { IconLabel } from '../layouts/ui';
+import PageTitle from '../layouts/PageTitle';
 
 type Locale = 'bn' | 'en';
 type ListKey = 'experience' | 'education';
@@ -210,7 +212,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
     return (
         <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-7xl" className="space-y-5 print:max-w-none print:space-y-0 print:p-0">
             <div className="print:hidden">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+                <PageTitle>{copy.title}</PageTitle>
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 max-w-3xl text-slate-700">{copy.privacy}</p>
                 <a href="#preview-title" className={textLink + ' lg:hidden'}>{copy.jumpPreview}</a>
@@ -388,7 +390,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                     <div className="space-y-2 print:hidden">
                         <h2 id="preview-title" className="text-xl font-semibold text-slate-950">{copy.previewTitle}</h2>
                         <div className="flex flex-wrap items-center gap-3">
-                            <button type="button" className={primaryButton} onClick={() => window.print()}>{copy.print}</button>
+                            <button type="button" className={primaryButton} onClick={() => window.print()}><IconLabel icon="printer">{copy.print}</IconLabel></button>
                             <button type="button" className={secondaryButton} aria-pressed={fullSize} onClick={() => setFullSize((current) => !current)}>{fullSize ? copy.zoomFit : copy.zoomFull}</button>
                             <a href="#cv-form" className={textLink + ' lg:hidden'}>{copy.jumpForm}</a>
                         </div>

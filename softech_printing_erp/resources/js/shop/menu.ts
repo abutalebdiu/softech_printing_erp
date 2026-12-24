@@ -66,6 +66,13 @@ export function pathOf(url: string): string {
     }
 }
 
+/** The icon of the menu section the current page belongs to, or null when the page is not in the menu. */
+export function activeSectionIcon(sections: ResolvedSection[], currentUrl: string): IconName | null {
+    const item = activeItem(sections, currentUrl);
+
+    return sections.find((section) => section.items.some((entry) => entry.id === item))?.icon ?? null;
+}
+
 /** Finds the menu item that matches the current page. The longest matching path wins. */
 export function activeItem(sections: ResolvedSection[], currentUrl: string): LinkKey | null {
     const current = pathOf(currentUrl);

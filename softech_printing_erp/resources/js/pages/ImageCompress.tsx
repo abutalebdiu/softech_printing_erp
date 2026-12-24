@@ -4,10 +4,11 @@ import { compressCopy } from '../compress/copy';
 import { LIMIT_KB, LONGEST_SIDES, QUALITY, SHRINK_ROUNDS, fitToLimit, outputName, savedPercent, shrunk, targetSize, wholeNumber } from '../compress/plan';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
-import { Notice } from '../layouts/ui';
+import { IconLabel, Notice } from '../layouts/ui';
 import { canvasBlob } from '../photo/canvas';
 import { downloadPhoto } from '../photo/exports';
 import { LocalImageError, decodeLocalImage, type LocalImageErrorCode } from '../photo/localImage';
+import PageTitle from '../layouts/PageTitle';
 
 const MAX_PHOTOS = 20;
 
@@ -182,7 +183,7 @@ export default function ImageCompress() {
 
     return (
         <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1>
+            <PageTitle>{copy.title}</PageTitle>
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
             <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
                 <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="compress-files">
@@ -245,7 +246,7 @@ export default function ImageCompress() {
                     )}
                     {downloadable.length > 1 && (
                         <div className="space-y-1">
-                            <button type="button" className={primaryButton} onClick={() => void downloadEvery()}>{copy.downloadAll}</button>
+                            <button type="button" className={primaryButton} onClick={() => void downloadEvery()}><IconLabel icon="download">{copy.downloadAll}</IconLabel></button>
                             <p className="text-sm text-slate-700">{copy.downloadAllHint}</p>
                         </div>
                     )}

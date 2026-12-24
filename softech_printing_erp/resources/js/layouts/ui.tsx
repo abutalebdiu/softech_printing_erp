@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Icon, { type IconName } from '../shop/Icon';
 
 /*
  * Small shared building blocks. Each one keeps the exact classes the pages were already
@@ -30,9 +31,24 @@ const badgeTone: Record<BadgeTone, string> = {
     danger: 'bg-red-50 text-red-900 ring-red-300',
 };
 
-/** A short status pill. The meaning is always carried by the text, never by the colour alone. */
+/** The picture that goes with a tone, so a badge is not told apart by colour alone. The other tones have none. */
+const badgeIcon: Partial<Record<BadgeTone, IconName>> = { success: 'check', danger: 'alert', info: 'info' };
+
+/** A short status pill. The meaning is always carried by the text; the icon and the colour only help to see it. */
 export function StatusBadge({ tone, children, className = '' }: { tone: BadgeTone; children: ReactNode; className?: string }) {
-    return <span className={'rounded-full px-3 py-1 text-sm font-semibold ring-1 ' + badgeTone[tone] + (className ? ' ' + className : '')}>{children}</span>;
+    const icon = badgeIcon[tone];
+
+    return (
+        <span className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ring-1 ' + badgeTone[tone] + (className ? ' ' + className : '')}>
+            {icon && <Icon name={icon} className="size-4 shrink-0" />}
+            {children}
+        </span>
+    );
+}
+
+/** A button or link label with a picture in front of it. The picture is decoration; the words say what it does. */
+export function IconLabel({ icon, children }: { icon: IconName; children: ReactNode }) {
+    return <span className="inline-flex items-center gap-2"><Icon name={icon} className="size-5 shrink-0" />{children}</span>;
 }
 
 /** What a list shows when there is nothing to list yet, with an optional way to start. */

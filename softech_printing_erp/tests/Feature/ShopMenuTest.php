@@ -36,6 +36,17 @@ class ShopMenuTest extends TestCase
         }
     }
 
+    public function test_every_page_links_to_the_public_help_page_in_the_persons_language(): void
+    {
+        [$owner, , $branch] = $this->shop('help-shop', ['M02']);
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('links.help', route('site.help', 'bn')));
+        $owner->forceFill(['locale' => 'en'])->save();
+        $this->actingAs($owner->fresh())->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('links.help', route('site.help', 'en')));
+        $this->get(route('site.help', 'bn'))->assertOk();
+    }
+
     public function test_a_cashier_gets_only_the_links_the_role_allows(): void
     {
         [, $tenant, $branch] = $this->shop('cashier-menu', ['M02', 'M12', 'M13']);
