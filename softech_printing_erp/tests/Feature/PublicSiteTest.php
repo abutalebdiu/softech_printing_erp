@@ -163,6 +163,40 @@ class PublicSiteTest extends TestCase
         $this->get(route('site.pricing', 'bn'))->assertOk()->assertSee('মূল্যপ্রস্তাব ও উৎপাদন (শিগগির আসছে)');
     }
 
+    public function test_the_pages_list_only_the_facilities_some_published_plan_includes(): void
+    {
+        $retired = $this->plan('old', 'retired', '10.00');
+        DB::table('plan_modules')->insert(['plan_id' => $retired, 'module_code' => 'M13', 'enabled' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->plan('jobs', 'active', '100.00', modules: ['M12']);
+
+        foreach (['bn', 'en'] as $locale) {
+            foreach (['site.home', 'site.pricing'] as $page) {
+                $this->get(route($page, $locale))->assertOk()
+                    ->assertSee(trans('site.facilities.groups.jobs.items.numbers', [], $locale))
+                    ->assertDontSee(trans('site.facilities.groups.jobs.items.warning', [], $locale))
+                    ->assertDontSee(trans('site.facilities.groups.billing.items.invoice', [], $locale))
+                    ->assertDontSee(trans('site.facilities.groups.team.items.branches', [], $locale));
+            }
+        }
+    }
+
+    public function test_every_built_facility_has_its_words_in_both_languages_before_a_plan_is_published(): void
+    {
+        $groups = PublicSite::facilities();
+
+        $this->assertNotEmpty($groups);
+        foreach (['bn', 'en'] as $locale) {
+            $page = $this->get(route('site.home', $locale))->assertOk()->assertSee('id="facilities"', false);
+            foreach ($groups as $group) {
+                foreach ($group['items'] as $item) {
+                    $key = 'site.facilities.groups.'.$group['key'].'.items.'.$item;
+                    $this->assertNotSame($key, trans($key, [], $locale));
+                    $page->assertSee(trans($key, [], $locale));
+                }
+            }
+        }
+    }
+
     public function test_the_site_and_the_app_name_a_real_icon(): void
     {
         $this->assertSame("\x00\x00\x01\x00", substr((string) file_get_contents(public_path('favicon.ico')), 0, 4));

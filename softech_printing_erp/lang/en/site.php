@@ -77,6 +77,53 @@ return [
         'compress' => ['name' => 'Compress images', 'text' => 'Make photos smaller by quality or file size and save them as JPG, up to 20 at once.'],
         'cv' => ['name' => 'CV and biodata', 'text' => 'Write a Bangla or English CV, biodata, cover letter or application and save it as an A4 PDF.'],
     ],
+    'facilities' => [
+        'title' => 'What a package gives your shop',
+        'lead' => 'From taking a job to balancing the day, the whole shop in one place.',
+        'free_note' => 'The free tools work without a package. A package adds everything below.',
+        'expiry_note' => 'Even after a package ends, your old bills and sales reports can still be opened and downloaded.',
+        'how_title' => 'How to start',
+        'how' => 'Open an account and register your shop. Once it is verified, choose a package, send the money and submit the payment reference. The term is added after the payment is checked.',
+        'groups' => [
+            'jobs' => ['title' => 'Jobs and customers', 'items' => [
+                'numbers' => 'A short number and a status for every job: received, processing, ready, delivered',
+                'board' => 'See on the board who holds each job and which ones are late',
+                'customers' => 'A customer\'s phone, address and past jobs',
+                'warning' => 'A warning before handing over a job that is unpaid or not billed',
+            ]],
+            'billing' => ['title' => 'Bills and payments', 'items' => [
+                'invoice' => 'Bill from a job, or sell straight at the counter',
+                'dues' => 'Take part payments and see who owes what',
+                'print' => 'Print bills and receipts',
+                'void' => 'Cancel a wrong bill and keep track of refunds',
+            ]],
+            'accounts' => ['title' => 'Cash and accounts', 'items' => [
+                'cash' => 'Record expenses and keep the cash book',
+                'shifts' => 'Open and close cash shifts',
+                'bank' => 'Match the bank statement',
+                'reports' => 'Sales, dues and income reports; sales and dues lists as CSV files',
+            ]],
+            'studio' => ['title' => 'Working tools', 'items' => [
+                'photo' => 'Passport photos and ID copies from the shop menu',
+                'papers' => 'Scan documents, work with PDFs and make CVs',
+                'transfer' => 'Receive files from a customer\'s phone with a QR code',
+                'templates' => 'Applications, letters and cards from ready templates',
+            ]],
+            'print' => ['title' => 'Printing and stock', 'items' => [
+                'cost' => 'Work out printing costs and quote the customer',
+                'printers' => 'Keep the settings of each printer',
+                'stock' => 'Paper and ink stock, marked when it runs low',
+                'purchases' => 'Suppliers and what you bought',
+            ]],
+            'team' => ['title' => 'Branches and staff', 'items' => [
+                'branches' => 'More than one branch under one account',
+                'staff' => 'Add staff and give rights by their role',
+                'catalog' => 'Your own list of services and prices',
+            ]],
+        ],
+        'compare' => 'See what each package includes',
+        'jump' => 'See what a package gives you',
+    ],
     'pricing' => [
         'meta_title' => 'Plans and pricing — Digital Studio',
         'meta_description' => 'Shop plans with their term, branch and staff limits, and what each one includes.',

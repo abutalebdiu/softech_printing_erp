@@ -91,6 +91,7 @@
         <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
             <h2 id="shop-title" class="text-3xl font-bold text-ink sm:text-4xl">{{ __('site.home.shop_title') }}</h2>
             <p class="mt-2 text-lg text-muted">{{ __('site.home.shop_lead') }}</p>
+            <a href="#facilities" class="mt-2 inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4">{{ __('site.facilities.jump') }}</a>
             <ol class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
                 @foreach (trans('site.home.steps') as $i => $step)
                     <li class="group relative pt-12 lg:px-5 lg:first:pl-0">
@@ -124,6 +125,23 @@
                     <li class="flex gap-3 rounded-control bg-white/55 px-4 py-3"><x-site.icon name="check" class="mt-1 shrink-0" /><span>{{ $point }}</span></li>
                 @endforeach
             </ul>
+        </div>
+    </section>
+
+    <section id="facilities" class="scroll-mt-20 bg-carbon" aria-labelledby="facilities-title">
+        <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+            <h2 id="facilities-title" class="text-3xl font-bold text-ink sm:text-4xl">{{ __('site.facilities.title') }}</h2>
+            <p class="mt-2 text-lg text-muted">{{ __('site.facilities.lead') }}</p>
+            <p class="mt-1 text-muted">{{ __('site.facilities.free_note') }}</p>
+            <x-site.facilities :groups="$facilities" class="mt-8" />
+            <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+                @auth
+                    <x-site.button :href="route('dashboard')" variant="accent" big>{{ __('site.nav.dashboard') }}</x-site.button>
+                @else
+                    <x-site.button :href="route('register')" variant="accent" big>{{ __('site.home.cta_start') }}</x-site.button>
+                @endauth
+                <a href="{{ route('site.pricing', $locale) }}" class="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4">{{ __('site.facilities.compare') }}</a>
+            </div>
         </div>
     </section>
 

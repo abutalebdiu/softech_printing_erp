@@ -19,6 +19,7 @@ class PublicSiteController extends Controller
             'locale' => $locale,
             'tools' => PublicSite::tools(),
             'plans' => PublicSite::plans($locale, PublicSite::PLANS_ON_HOME),
+            'facilities' => PublicSite::facilities(),
             'faq' => $faq,
             'meta' => $this->meta($locale, '', 'home', [$this->website($locale, ''), $this->faqSchema($faq)]),
         ]);
@@ -31,6 +32,7 @@ class PublicSiteController extends Controller
         return view('site.pricing', [
             'locale' => $locale,
             'plans' => PublicSite::plans($locale),
+            'facilities' => PublicSite::facilities(),
             'meta' => $this->meta($locale, 'pricing', 'pricing', [$this->website($locale, 'pricing')]),
         ]);
     }

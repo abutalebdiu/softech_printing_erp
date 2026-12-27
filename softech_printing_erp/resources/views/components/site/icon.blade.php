@@ -21,6 +21,8 @@
         'receipt' => 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
         'wallet' => 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-3v3M16 14h3',
         'chart' => 'M4 20h16M7 20v-8M12 20V6M17 20v-5',
+        'printer' => 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z',
+        'users' => 'M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.5a5.5 5.5 0 0 1 3.5 5.5'.$circle(9, 8),
     ];
 @endphp
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" {{ $attributes->class(['size-5']) }}><path d="{{ $paths[$name] }}"/></svg>

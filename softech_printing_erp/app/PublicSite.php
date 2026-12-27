@@ -19,6 +19,19 @@ final class PublicSite
 
     private const PLAN_LIMIT = 24;
 
+    /**
+     * What a paid package adds to a shop, grouped the way a working day meets it. Each item names the modules it needs;
+     * the wording is under `site.facilities` in lang/{bn,en}. Only built features belong here.
+     */
+    private const FACILITIES = [
+        'jobs' => ['icon' => 'clipboard', 'items' => ['numbers' => ['M12'], 'board' => ['M12'], 'customers' => ['M12'], 'warning' => ['M12', 'M13']]],
+        'billing' => ['icon' => 'receipt', 'items' => ['invoice' => ['M13'], 'dues' => ['M13'], 'print' => ['M13'], 'void' => ['M13']]],
+        'accounts' => ['icon' => 'chart', 'items' => ['cash' => ['M13'], 'shifts' => ['M13'], 'bank' => ['M13'], 'reports' => ['M13']]],
+        'studio' => ['icon' => 'camera', 'items' => ['photo' => ['M03', 'M04'], 'papers' => ['M05', 'M06', 'M07'], 'transfer' => ['M11'], 'templates' => ['M08']]],
+        'print' => ['icon' => 'printer', 'items' => ['cost' => ['M23'], 'printers' => ['M14'], 'stock' => ['M13'], 'purchases' => ['M13']]],
+        'team' => ['icon' => 'users', 'items' => ['branches' => ['M02'], 'staff' => ['M02'], 'catalog' => ['M02']]],
+    ];
+
     private const BANGLA_DIGITS = ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯'];
 
     /** @return list<array{key: string, route: string, icon: string}> */
@@ -178,6 +191,29 @@ final class PublicSite
                     .(in_array($code, PlanCatalog::AVAILABLE, true) ? '' : ' ('.__('site.pricing.soon', [], $locale).')'), $terms['modules']),
             ];
         })->all();
+    }
+
+    /**
+     * The facilities to show on the public pages. An item appears only when some published plan includes what it needs,
+     * so the page does not offer what is not sold. While no plan is published, everything built is shown.
+     *
+     * @return list<array{key: string, icon: string, items: list<string>}>
+     */
+    public static function facilities(): array
+    {
+        $sold = DB::table('plan_modules')->join('plans', 'plans.id', '=', 'plan_modules.plan_id')
+            ->where('plans.status', 'active')->where('plan_modules.enabled', true)->distinct()->pluck('module_code')->all();
+        $modules = $sold === [] ? PlanCatalog::AVAILABLE : array_intersect($sold, PlanCatalog::AVAILABLE);
+
+        $groups = [];
+        foreach (self::FACILITIES as $key => $group) {
+            $items = array_keys(array_filter($group['items'], fn (array $needs): bool => array_diff($needs, $modules) === []));
+            if ($items !== []) {
+                $groups[] = ['key' => $key, 'icon' => $group['icon'], 'items' => $items];
+            }
+        }
+
+        return $groups;
     }
 
     public static function digits(string $value, string $locale): string
