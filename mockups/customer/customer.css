@@ -1,0 +1,837 @@
+/* Customer panel mockup (redesign phase 5). Tokens and fonts are the app's own, from resources/css/app.css. */
+
+@font-face {
+    font-family: 'Roboto';
+    src: url('../../softech_printing_erp/resources/fonts/Roboto.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SolaimanLipi';
+    src: url('../../softech_printing_erp/resources/fonts/SolaimanLipi.woff2') format('woff2');
+    font-display: swap;
+    size-adjust: 106%;
+}
+
+@font-face {
+    font-family: 'Tinos';
+    src: url('../../softech_printing_erp/resources/fonts/Tinos-700.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+2013-2044;
+}
+
+:root {
+    --ink: #10254d;
+    --muted: #47597f;
+    --navy: #174ea6;
+    --carbon: #eaf1fb;
+    --line: #c3d2ec;
+    --field: #6f85b3;
+    --tint: #dbe7fb;
+    --accent: #f6a821;
+    --accent-strong: #e2940a;
+    --on-accent: #221600;
+    --success: #0b6b3a;
+    --success-tint: #e1f4e9;
+    --warning: #7d4b00;
+    --warning-tint: #ffeecb;
+    --radius-control: 0.625rem;
+    --radius-card: 0.75rem;
+    --shadow-lift: 0 2px 4px rgb(16 37 77 / 0.08), 0 14px 32px -14px rgb(16 37 77 / 0.28);
+    --body: 'Roboto', 'SolaimanLipi', system-ui, sans-serif;
+    --heading: 'Times New Roman', 'Tinos', 'SolaimanLipi', serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 106.25%;
+}
+
+html[lang='en'] {
+    font-size: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--carbon);
+    color: var(--ink);
+    font-family: var(--body);
+    line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--heading);
+    line-height: 1.3;
+    margin: 0;
+}
+
+h1 {
+    font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.1rem);
+}
+
+h2 {
+    font-size: 1.3rem;
+}
+
+h3 {
+    font-size: 1.1rem;
+}
+
+p {
+    margin: 0;
+}
+
+a {
+    color: var(--navy);
+}
+
+:focus-visible {
+    outline: 3px solid var(--navy);
+    outline-offset: 2px;
+}
+
+.on-dark :focus-visible,
+.on-dark:focus-visible {
+    outline-color: var(--accent);
+}
+
+svg.icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.num {
+    font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---- Mockup switcher: not part of the design. Hidden with ?bare=1. ---- */
+.switcher {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    padding: 0.25rem 1rem;
+    background: #2b2f38;
+    color: #fff;
+    font: 0.8rem/1.4 system-ui, sans-serif;
+}
+
+.switcher a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: #fff;
+}
+
+.switcher a[aria-current='page'] {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.bare .switcher {
+    display: none;
+}
+
+/* ---- Buttons and small parts ---- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: var(--carbon);
+}
+
+.btn-accent {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.btn-accent:hover {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.05rem 0.6rem;
+    border: 1px solid currentColor;
+    border-radius: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.badge svg.icon {
+    width: 0.9rem;
+    height: 0.9rem;
+    stroke-width: 2.4;
+}
+
+.badge-success {
+    color: var(--success);
+    background: var(--success-tint);
+}
+
+.badge-info {
+    color: var(--navy);
+    background: #eef4fd;
+}
+
+.badge-warning {
+    color: var(--warning);
+    background: var(--warning-tint);
+}
+
+.badge-muted {
+    color: var(--muted);
+    background: #fff;
+}
+
+/* ---- Stage track: the same four stages the shop's job board uses ---- */
+.track {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+}
+
+.track li::before {
+    content: '';
+    display: block;
+    height: 0.5rem;
+    margin-bottom: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--tint);
+}
+
+.track li.done::before {
+    background: var(--ink);
+}
+
+.track li.now {
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.track li.now::before {
+    background: var(--accent);
+}
+
+.track-big {
+    font-size: 0.9rem;
+}
+
+.track-big li::before {
+    height: 0.75rem;
+}
+
+.track small {
+    display: block;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+/* ---- The delivery slip ---- */
+.card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: #fff;
+}
+
+.card-pad {
+    padding: 1.1rem 1.25rem;
+}
+
+.tear {
+    position: relative;
+    border-top: 2px dashed var(--line);
+}
+
+/* The ready slip: what the customer came to find out, with the money still owed on its tear-off stub. */
+.ready-slip {
+    display: grid;
+    overflow: hidden;
+    box-shadow: var(--shadow-lift);
+}
+
+.ready-main {
+    padding: 1.25rem;
+}
+
+.ready-head {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.ready-mark {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--success);
+    color: #fff;
+}
+
+.ready-list {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.ready-list li {
+    border-bottom: 1px solid var(--tint);
+}
+
+/* The whole row opens the order, so a thumb need not find the words. */
+.ready-list a {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    justify-content: space-between;
+    align-content: center;
+    align-items: center;
+    min-height: 3.25rem;
+    padding: 0.4rem 0;
+    text-decoration: none;
+}
+
+.stub {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-content: center;
+    padding: 1.25rem;
+    border-top: 2px dashed #7f96c4;
+    background: var(--ink);
+    color: #fff;
+}
+
+.stub .amount {
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.stub .btn {
+    margin-top: 0.5rem;
+}
+
+.stub p.small {
+    color: #d5e0f7;
+    font-size: 0.9rem;
+}
+
+/* A job as a slip: number and state on the counterfoil, the work beside it. */
+.slips {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.slip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.slip-no {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 2px dashed var(--line);
+}
+
+.slip-body {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem 1rem;
+    align-items: center;
+}
+
+/* ---- Page shell ---- */
+.shell {
+    min-height: 100vh;
+}
+
+.side {
+    display: none;
+}
+
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+}
+
+.shop-name {
+    min-width: 0;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.shop-name span {
+    display: block;
+    font-weight: 400;
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.top-actions {
+    display: flex;
+    gap: 0.4rem;
+    flex: none;
+}
+
+.brand-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+/* A job number in a table is a way in, so it gets a full finger's height. */
+td a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 700;
+}
+
+main {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 6rem;
+}
+
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+    align-items: end;
+    margin-bottom: 1.25rem;
+}
+
+.stack {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.section-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.section-head a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.chips .btn {
+    padding-inline: 0.85rem;
+}
+
+.chips button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+}
+
+.bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--line);
+    background: #fff;
+}
+
+.bar a {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    min-height: 3.75rem;
+    padding: 0.25rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    color: var(--muted);
+}
+
+.bar a[aria-current='page'] {
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: inset 0 3px var(--accent);
+}
+
+/* ---- Tables that become slips on a phone ---- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 0.65rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--tint);
+}
+
+th {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.right {
+    text-align: right;
+}
+
+@media (max-width: 39.99rem) {
+    .rows thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .rows,
+    .rows tbody,
+    .rows tr,
+    .rows td {
+        display: block;
+    }
+
+    .rows tr {
+        padding: 0.5rem 0;
+        border-bottom: 2px dashed var(--line);
+    }
+
+    .rows tr:last-child {
+        border-bottom: 0;
+    }
+
+    .rows td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.1rem 1rem;
+        border: 0;
+        text-align: right;
+    }
+
+    .rows td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        text-align: left;
+    }
+}
+
+.totals {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 1rem 1.25rem;
+}
+
+.totals dd {
+    margin: 0;
+    text-align: right;
+}
+
+.totals .due {
+    color: var(--warning);
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+
+/* ---- Forms ---- */
+.field {
+    display: grid;
+    gap: 0.25rem;
+    margin-bottom: 0.9rem;
+}
+
+.field label {
+    font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--field);
+    border-radius: var(--radius-control);
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+}
+
+.note {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-card);
+    background: var(--warning-tint);
+    color: var(--warning);
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
+    gap: 0.4rem 1rem;
+    margin: 0;
+}
+
+.facts dt {
+    color: var(--muted);
+}
+
+.facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* ---- Pages outside the panel: the tracking link and the invitation ---- */
+.plain-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.6rem 1rem;
+    background: var(--ink);
+    color: #fff;
+}
+
+.plain-head .shop-name span {
+    color: #d5e0f7;
+}
+
+.plain main {
+    max-width: 34rem;
+    padding-bottom: 2rem;
+}
+
+.screen[hidden] {
+    display: none;
+}
+
+@media (min-width: 40rem) {
+    .slip {
+        grid-template-columns: 9.5rem minmax(0, 1fr);
+    }
+
+    .slip-no {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        border-right: 2px dashed var(--line);
+        border-bottom: 0;
+    }
+
+    .slip-body {
+        grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem) auto;
+        padding: 0.75rem 1rem;
+    }
+}
+
+@media (min-width: 52rem) {
+    .ready-slip {
+        grid-template-columns: minmax(0, 1fr) 17rem;
+    }
+
+    .stub {
+        border-top: 0;
+        border-left: 2px dashed #7f96c4;
+    }
+
+    .two {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+@media (min-width: 64rem) {
+    .shell {
+        padding-left: 15rem;
+    }
+
+    .side {
+        position: fixed;
+        inset: 0 auto 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        width: 15rem;
+        padding: 0.75rem;
+        border-right: 1px solid var(--line);
+        background: #fff;
+        overflow-y: auto;
+    }
+
+    .bare .side {
+        top: 0;
+    }
+
+    .side a {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        min-height: 2.75rem;
+        padding: 0.4rem 0.75rem;
+        border-radius: var(--radius-control);
+        color: var(--ink);
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .side a:hover {
+        background: var(--carbon);
+    }
+
+    .side a[aria-current='page'] {
+        background: var(--navy);
+        color: #fff;
+    }
+
+    .side a[aria-current='page'] svg {
+        color: var(--accent);
+    }
+
+    .side a .later {
+        margin-left: auto;
+    }
+
+    .side .brand {
+        margin-bottom: 0.75rem;
+        color: var(--navy);
+        font-family: var(--heading);
+        font-size: 1.15rem;
+    }
+
+    .side .brand:hover {
+        background: transparent;
+    }
+
+    .bar,
+    .top .brand-mark {
+        display: none;
+    }
+
+    main {
+        padding: 1.75rem 2rem 3rem;
+    }
+
+    .top {
+        padding: 0.5rem 2rem;
+    }
+}
+
+/* With the switcher showing, the fixed sidebar would cover it. */
+html:not(.bare) .switcher {
+    position: relative;
+    z-index: 40;
+}
+
+html:not(.bare) .side {
+    position: absolute;
+    height: 100vh;
+}
+
+html:not(.bare) .shell {
+    position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .btn,
+    .side a {
+        transition: background-color 0.15s;
+    }
+}

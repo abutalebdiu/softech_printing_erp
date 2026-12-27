@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>গ্রাহক পোর্টাল — mockup</title>
+    <link rel="stylesheet" href="customer.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></symbol>
+    <symbol id="i-jobs" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M9 14l2 2 4-4"/></symbol>
+    <symbol id="i-bill" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.3M12 17h.01"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 005 5L15 13l5 2v4c0 1-1 2-2 2C10 21 3 14 3 6c0-1 1-2 2-2z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v6M12 8h.01"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</svg>
+
+<nav class="switcher" aria-label="Mockup screens">
+    <strong>Mockup</strong>
+    <a href="#track">ধাপ ক: লিংকে কাজ দেখা</a>
+    <a href="#invite">ধাপ খ: আমন্ত্রণ</a>
+    <a href="#home">আমার পাতা</a>
+    <a href="#orders">আমার কাজ</a>
+    <a href="#order">কাজের বিস্তারিত</a>
+    <a href="#bills">বিল</a>
+    <a href="#profile">তথ্য</a>
+    <a href="#help">সাহায্য</a>
+    <a href="#new">ধাপ গ: নতুন অর্ডার</a>
+</nav>
+
+<!-- ================= Signed-in panel ================= -->
+<div class="shell" id="panel">
+    <aside class="side">
+        <a class="brand" href="#home">
+            <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect x="4" y="3" width="28" height="30" rx="4" fill="#eaf1fb"/><path d="M4 23h28" stroke="#174ea6" stroke-width="2" stroke-dasharray="3 3"/><path d="M10 11h16M10 17h10" stroke="#174ea6" stroke-width="2.6" stroke-linecap="round"/><rect x="10" y="26" width="10" height="3.5" rx="1.5" fill="#f6a821"/></svg>
+            <span data-en="Digital Studio">ডিজিটাল স্টুডিও</span>
+        </a>
+        <nav aria-label="প্রধান মেনু" data-en-label="Main menu">
+            <a href="#home" data-nav="home"><svg class="icon"><use href="#i-home"/></svg><span data-en="My page">আমার পাতা</span></a>
+            <a href="#orders" data-nav="orders"><svg class="icon"><use href="#i-jobs"/></svg><span data-en="My orders">আমার কাজ</span></a>
+            <a href="#bills" data-nav="bills"><svg class="icon"><use href="#i-bill"/></svg><span data-en="Bills">বিল ও টাকা</span></a>
+            <a href="#profile" data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span data-en="My details">আমার তথ্য</span></a>
+            <a href="#help" data-nav="help"><svg class="icon"><use href="#i-help"/></svg><span data-en="Help">সাহায্য</span></a>
+            <a href="#new" data-nav="new"><svg class="icon"><use href="#i-upload"/></svg><span data-en="New order">নতুন অর্ডার</span><span class="later badge badge-muted" data-en="Later">পরে</span></a>
+        </nav>
+    </aside>
+
+    <header class="top">
+        <a class="brand-mark" href="#home" aria-label="আমার পাতা" data-en-label="My page">
+            <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect x="4" y="3" width="28" height="30" rx="4" fill="#eaf1fb"/><path d="M4 23h28" stroke="#174ea6" stroke-width="2" stroke-dasharray="3 3"/><path d="M10 11h16M10 17h10" stroke="#174ea6" stroke-width="2.6" stroke-linecap="round"/><rect x="10" y="26" width="10" height="3.5" rx="1.5" fill="#f6a821"/></svg>
+        </a>
+        <p class="shop-name" style="flex:1"><b data-en="Demo Digital Studio">ডেমো ডিজিটাল স্টুডিও</b><span data-en="Customer page">গ্রাহকের পাতা</span></p>
+        <div class="top-actions">
+            <button type="button" class="btn lang" data-switch-lang>English</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- My page -->
+        <section class="screen" id="home" aria-labelledby="h-home">
+            <div class="page-head">
+                <div>
+                    <h1 id="h-home" data-en="Hello, Rahim">স্বাগতম, রাহিম</h1>
+                    <p class="muted" data-en="Monday, 28 December 2026">সোমবার, ২৮ ডিসেম্বর, ২০২৬</p>
+                </div>
+            </div>
+            <div class="stack">
+                <article class="card ready-slip" aria-labelledby="h-ready">
+                    <div class="ready-main">
+                        <div class="ready-head">
+                            <span class="ready-mark"><svg class="icon"><use href="#i-check"/></svg></span>
+                            <div>
+                                <h2 id="h-ready" data-en="2 orders are ready to collect">২টি কাজ তৈরি, নিয়ে যেতে পারেন</h2>
+                                <p class="muted" data-en="Station Road, Rajshahi · open until 9 pm">স্টেশন রোড, রাজশাহী · রাত ৯টা পর্যন্ত খোলা</p>
+                            </div>
+                        </div>
+                        <ul class="ready-list">
+                            <li><a href="#order"><b data-en="JOB-1040 · NID copy">JOB-1040 · এনআইডি কপি</b><span class="muted" data-en="Ready since today">আজ তৈরি হয়েছে</span></a></li>
+                            <li><a href="#order"><b data-en="JOB-1039 · Passport photo, 8 copies">JOB-1039 · পাসপোর্ট ছবি, ৮ কপি</b><span class="muted" data-en="Ready since yesterday">গতকাল তৈরি হয়েছে</span></a></li>
+                        </ul>
+                        <a class="btn btn-accent" href="tel:01700000000"><svg class="icon"><use href="#i-phone"/></svg><span data-en="Call the shop">দোকানে ফোন করুন</span></a>
+                    </div>
+                    <div class="stub on-dark">
+                        <p data-en="Amount due">বাকি টাকা</p>
+                        <p class="amount num" data-en="৳100.00">৳১০০.০০</p>
+                        <p class="small" data-en="One bill. Pay at the shop.">একটি বিলে বাকি। টাকা দোকানে দিন।</p>
+                        <a class="btn" href="#bills" data-en="See bills">বিল দেখুন</a>
+                    </div>
+                </article>
+
+                <div>
+                    <div class="section-head">
+                        <h2 data-en="In progress">কাজ চলছে</h2>
+                        <a href="#orders" data-en="All my orders">আমার সব কাজ</a>
+                    </div>
+                    <ul class="slips">
+                        <li class="card slip">
+                            <div class="slip-no"><b class="num">JOB-1042</b><span class="badge badge-info"><svg class="icon"><use href="#i-info"/></svg><span data-en="Processing">কাজ চলছে</span></span></div>
+                            <div class="slip-body">
+                                <div><b data-en="CV making">সিভি তৈরি</b><p class="muted" data-en="Promised: tomorrow, 5 pm">দেওয়ার কথা: আগামীকাল বিকেল ৫টা</p></div>
+                                <div>
+                                    <p class="sr-only" data-en="Stage 2 of 4: processing">৪ ধাপের ২ নম্বরে: চলছে</p>
+                                    <ol class="track" aria-hidden="true"><li class="done" data-en="Received">গ্রহণ</li><li class="now" data-en="Processing">চলছে</li><li data-en="Ready">তৈরি</li><li data-en="Delivered">হস্তান্তর</li></ol>
+                                </div>
+                                <a class="btn" href="#order" data-en="Details">বিস্তারিত</a>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- My orders -->
+        <section class="screen" id="orders" aria-labelledby="h-orders" hidden>
+            <div class="page-head"><h1 id="h-orders" data-en="My orders">আমার কাজ</h1></div>
+            <div class="chips" role="group" aria-label="কোন কাজ দেখবেন" data-en-label="Which orders">
+                <button type="button" class="btn" aria-pressed="true" data-filter="all" data-en="All">সব</button>
+                <button type="button" class="btn" aria-pressed="false" data-filter="open" data-en="In progress">চলছে</button>
+                <button type="button" class="btn" aria-pressed="false" data-filter="ready" data-en="Ready">তৈরি</button>
+                <button type="button" class="btn" aria-pressed="false" data-filter="past" data-en="Past">আগের কাজ</button>
+            </div>
+            <ul class="slips">
+                <li class="card slip" data-state="open">
+                    <div class="slip-no"><b class="num">JOB-1042</b><span class="badge badge-info"><svg class="icon"><use href="#i-info"/></svg><span data-en="Processing">কাজ চলছে</span></span></div>
+                    <div class="slip-body">
+                        <div><b data-en="CV making">সিভি তৈরি</b><p class="muted num" data-en="27 Dec · ৳250.00">২৭ ডিসেম্বর · ৳২৫০.০০</p></div>
+                        <ol class="track" aria-hidden="true"><li class="done" data-en="Received">গ্রহণ</li><li class="now" data-en="Processing">চলছে</li><li data-en="Ready">তৈরি</li><li data-en="Delivered">হস্তান্তর</li></ol>
+                        <a class="btn" href="#order" data-en="Details">বিস্তারিত</a>
+                    </div>
+                </li>
+                <li class="card slip" data-state="ready">
+                    <div class="slip-no"><b class="num">JOB-1040</b><span class="badge badge-success"><svg class="icon"><use href="#i-check"/></svg><span data-en="Ready">তৈরি</span></span></div>
+                    <div class="slip-body">
+                        <div><b data-en="NID copy">এনআইডি কপি</b><p class="muted num" data-en="26 Dec · ৳50.00">২৬ ডিসেম্বর · ৳৫০.০০</p></div>
+                        <ol class="track" aria-hidden="true"><li class="done" data-en="Received">গ্রহণ</li><li class="done" data-en="Processing">চলছে</li><li class="now" data-en="Ready">তৈরি</li><li data-en="Delivered">হস্তান্তর</li></ol>
+                        <a class="btn" href="#order" data-en="Details">বিস্তারিত</a>
+                    </div>
+                </li>
+                <li class="card slip" data-state="ready">
+                    <div class="slip-no"><b class="num">JOB-1039</b><span class="badge badge-success"><svg class="icon"><use href="#i-check"/></svg><span data-en="Ready">তৈরি</span></span></div>
+                    <div class="slip-body">
+                        <div><b data-en="Passport photo, 8 copies">পাসপোর্ট ছবি, ৮ কপি</b><p class="muted num" data-en="26 Dec · ৳120.00">২৬ ডিসেম্বর · ৳১২০.০০</p></div>
+                        <ol class="track" aria-hidden="true"><li class="done" data-en="Received">গ্রহণ</li><li class="done" data-en="Processing">চলছে</li><li class="now" data-en="Ready">তৈরি</li><li data-en="Delivered">হস্তান্তর</li></ol>
+                        <a class="btn" href="#order" data-en="Details">বিস্তারিত</a>
+                    </div>
+                </li>
+                <li class="card slip" data-state="past">
+                    <div class="slip-no"><b class="num">JOB-1017</b><span class="badge badge-muted" data-en="Delivered">হস্তান্তর হয়েছে</span></div>
+                    <div class="slip-body">
+                        <div><b data-en="Photocopy, 40 pages">ফটোকপি, ৪০ পাতা</b><p class="muted num" data-en="12 Dec · ৳80.00">১২ ডিসেম্বর · ৳৮০.০০</p></div>
+                        <span></span>
+                        <a class="btn" href="#order" data-en="Details">বিস্তারিত</a>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <!-- One order -->
+        <section class="screen" id="order" aria-labelledby="h-order" hidden>
+            <div class="page-head">
+                <div>
+                    <a class="btn" href="#orders"><svg class="icon"><use href="#i-back"/></svg><span data-en="My orders">আমার কাজ</span></a>
+                    <h1 id="h-order" style="margin-top:.75rem" data-en="JOB-1042 · CV making">JOB-1042 · সিভি তৈরি</h1>
+                </div>
+                <a class="btn btn-accent" href="tel:01700000000"><svg class="icon"><use href="#i-phone"/></svg><span data-en="Call the shop">দোকানে ফোন করুন</span></a>
+            </div>
+            <div class="stack">
+                <div class="card card-pad">
+                    <p class="sr-only" data-en="Stage 2 of 4: processing">৪ ধাপের ২ নম্বরে: চলছে</p>
+                    <ol class="track track-big">
+                        <li class="done"><span data-en="Received">গ্রহণ</span><small data-en="27 Dec">২৭ ডিসে.</small></li>
+                        <li class="now" aria-current="step"><span data-en="Processing">চলছে</span><small data-en="28 Dec">২৮ ডিসে.</small></li>
+                        <li><span data-en="Ready">তৈরি</span><small data-en="expected 29 Dec">সম্ভাব্য ২৯ ডিসে.</small></li>
+                        <li><span data-en="Delivered">হস্তান্তর</span><small>—</small></li>
+                    </ol>
+                </div>
+                <div class="stack two">
+                    <div class="card">
+                        <h2 class="card-pad" data-en="What is in this order">এই কাজে যা আছে</h2>
+                        <table class="rows">
+                            <thead><tr><th scope="col" data-en="Service">সেবা</th><th scope="col" class="right" data-en="Quantity">পরিমাণ</th><th scope="col" class="right" data-en="Price">দাম</th></tr></thead>
+                            <tbody>
+                                <tr><td data-label="সেবা" data-en-data-label="Service" data-en="CV writing">সিভি লেখা</td><td data-label="পরিমাণ" data-en-data-label="Quantity" class="right num" data-en="1">১</td><td data-label="দাম" data-en-data-label="Price" class="right num" data-en="৳200.00">৳২০০.০০</td></tr>
+                                <tr><td data-label="সেবা" data-en-data-label="Service" data-en="Colour print">রঙিন প্রিন্ট</td><td data-label="পরিমাণ" data-en-data-label="Quantity" class="right num" data-en="5">৫</td><td data-label="দাম" data-en-data-label="Price" class="right num" data-en="৳50.00">৳৫০.০০</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card">
+                        <h2 class="card-pad" data-en="Bill">বিল</h2>
+                        <dl class="totals tear num">
+                            <dt data-en="Bill INV-00000033">বিল INV-00000033</dt><dd data-en="৳250.00">৳২৫০.০০</dd>
+                            <dt data-en="Received, 27 Dec (cash)">পাওয়া গেছে, ২৭ ডিসে. (নগদ)</dt><dd data-en="৳150.00">৳১৫০.০০</dd>
+                            <dt class="due" data-en="Due">বাকি</dt><dd class="due" data-en="৳100.00">৳১০০.০০</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bills -->
+        <section class="screen" id="bills" aria-labelledby="h-bills" hidden>
+            <div class="page-head">
+                <div>
+                    <h1 id="h-bills" data-en="Bills">বিল ও টাকা</h1>
+                    <p class="muted" data-en="Pay at the shop. Paying online is not part of this version.">টাকা দোকানে দিন। অনলাইনে টাকা দেওয়া এই সংস্করণে নেই।</p>
+                </div>
+                <p class="badge badge-warning num" data-en="Due ৳100.00">বাকি ৳১০০.০০</p>
+            </div>
+            <div class="card">
+                <table class="rows">
+                    <thead><tr><th scope="col" data-en="Bill">বিল</th><th scope="col" data-en="Order">কাজ</th><th scope="col" class="right" data-en="Total">মোট</th><th scope="col" class="right" data-en="Paid">দেওয়া হয়েছে</th><th scope="col" data-en="State">অবস্থা</th></tr></thead>
+                    <tbody>
+                        <tr><td data-label="বিল" data-en-data-label="Bill" class="num">INV-00000033</td><td data-label="কাজ" data-en-data-label="Order"><a href="#order">JOB-1042</a></td><td data-label="মোট" data-en-data-label="Total" class="right num" data-en="৳250.00">৳২৫০.০০</td><td data-label="দেওয়া হয়েছে" data-en-data-label="Paid" class="right num" data-en="৳150.00">৳১৫০.০০</td><td data-label="অবস্থা" data-en-data-label="State"><span class="badge badge-warning" data-en="৳100.00 due">৳১০০.০০ বাকি</span></td></tr>
+                        <tr><td data-label="বিল" data-en-data-label="Bill" class="num">INV-00000031</td><td data-label="কাজ" data-en-data-label="Order"><a href="#order">JOB-1040</a></td><td data-label="মোট" data-en-data-label="Total" class="right num" data-en="৳50.00">৳৫০.০০</td><td data-label="দেওয়া হয়েছে" data-en-data-label="Paid" class="right num" data-en="৳50.00">৳৫০.০০</td><td data-label="অবস্থা" data-en-data-label="State"><span class="badge badge-success" data-en="Paid">পরিশোধ</span></td></tr>
+                        <tr><td data-label="বিল" data-en-data-label="Bill" class="num">INV-00000030</td><td data-label="কাজ" data-en-data-label="Order"><a href="#order">JOB-1039</a></td><td data-label="মোট" data-en-data-label="Total" class="right num" data-en="৳120.00">৳১২০.০০</td><td data-label="দেওয়া হয়েছে" data-en-data-label="Paid" class="right num" data-en="৳120.00">৳১২০.০০</td><td data-label="অবস্থা" data-en-data-label="State"><span class="badge badge-success" data-en="Paid">পরিশোধ</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- My details -->
+        <section class="screen" id="profile" aria-labelledby="h-profile" hidden>
+            <div class="page-head"><h1 id="h-profile" data-en="My details">আমার তথ্য</h1></div>
+            <div class="stack two">
+                <div class="card card-pad">
+                    <h2 data-en="What the shop has about you">দোকানে আপনার যে তথ্য আছে</h2>
+                    <dl class="facts" style="margin:.75rem 0">
+                        <dt data-en="Name">নাম</dt><dd data-en="Rahim Uddin">রাহিম উদ্দিন</dd>
+                        <dt data-en="Mobile">মোবাইল</dt><dd class="num" data-en="01700-000000">০১৭০০-০০০০০০</dd>
+                        <dt data-en="Email">ইমেইল</dt><dd>rahim@example.com</dd>
+                        <dt data-en="Address">ঠিকানা</dt><dd data-en="Ward 4, Rajshahi">৪ নম্বর ওয়ার্ড, রাজশাহী</dd>
+                    </dl>
+                    <p class="muted" data-en="Something wrong? Tell the shop and they will correct it.">ভুল থাকলে দোকানকে জানান, তারা ঠিক করে দেবে।</p>
+                </div>
+                <div class="stack">
+                    <div class="card card-pad">
+                        <h2 data-en="Consent for job updates">কাজের খবর দেওয়ার সম্মতি</h2>
+                        <p style="margin:.5rem 0" data-en="May this shop use your phone number or email address to update you about your work?">এই দোকান কাজের খবর জানাতে আপনার দেওয়া ফোন বা ইমেইল ব্যবহার করতে পারবে?</p>
+                        <p class="badge badge-success" style="margin-bottom:.75rem"><svg class="icon"><use href="#i-check"/></svg><span data-en="You said yes on 12 December">আপনি ১২ ডিসেম্বর সম্মতি দিয়েছেন</span></p>
+                        <div><button type="button" class="btn" data-en="Withdraw consent">সম্মতি তুলে নিন</button></div>
+                    </div>
+                    <div class="card card-pad">
+                        <h2 data-en="Account">অ্যাকাউন্ট</h2>
+                        <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem">
+                            <button type="button" class="btn" data-en="Change password">পাসওয়ার্ড বদলান</button>
+                            <button type="button" class="btn" data-en="Sign out">লগআউট</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Help -->
+        <section class="screen" id="help" aria-labelledby="h-help" hidden>
+            <div class="page-head"><h1 id="h-help" data-en="Help">সাহায্য</h1></div>
+            <div class="stack two">
+                <div class="card card-pad">
+                    <h2 data-en="Your shop">আপনার দোকান</h2>
+                    <dl class="facts" style="margin:.75rem 0 1rem">
+                        <dt data-en="Address">ঠিকানা</dt><dd data-en="Station Road, Rajshahi">স্টেশন রোড, রাজশাহী</dd>
+                        <dt data-en="Open">খোলা</dt><dd data-en="Saturday to Thursday, 9 am to 9 pm">শনি থেকে বৃহস্পতি, সকাল ৯টা – রাত ৯টা</dd>
+                        <dt data-en="Phone">ফোন</dt><dd class="num" data-en="01700-000000">০১৭০০-০০০০০০</dd>
+                    </dl>
+                    <a class="btn btn-accent" href="tel:01700000000"><svg class="icon"><use href="#i-phone"/></svg><span data-en="Call the shop">দোকানে ফোন করুন</span></a>
+                </div>
+                <div class="card card-pad">
+                    <h2 data-en="Common questions">সাধারণ প্রশ্ন</h2>
+                    <h3 style="margin-top:.75rem" data-en="How do I know my work is ready?">কাজ তৈরি হয়েছে কীভাবে বুঝব?</h3>
+                    <p data-en="It moves to Ready on My page.">“আমার পাতা”-তে সেটি “তৈরি” দেখাবে।</p>
+                    <h3 style="margin-top:.75rem" data-en="A bill looks wrong. What do I do?">বিলে ভুল মনে হলে?</h3>
+                    <p data-en="Show the bill number to the shop.">বিল নম্বরটি দোকানে দেখান।</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- New order: stage C -->
+        <section class="screen" id="new" aria-labelledby="h-new" hidden>
+            <div class="page-head"><h1 id="h-new" data-en="New order">নতুন অর্ডার</h1></div>
+            <p class="note" style="margin-bottom:1rem"><svg class="icon"><use href="#i-info"/></svg><span data-en="Stage C. It needs decisions about file storage and virus scanning first, and it is not proposed for the first version.">ধাপ গ। ফাইল রাখা ও virus scan নিয়ে আগে সিদ্ধান্ত লাগবে; প্রথম সংস্করণে প্রস্তাব করা হচ্ছে না।</span></p>
+            <form class="card card-pad" style="max-width:34rem" onsubmit="return false">
+                <div class="field"><label for="n-service" data-en="What do you need?">কী কাজ?</label>
+                    <select id="n-service"><option data-en="Passport photo">পাসপোর্ট ছবি</option><option data-en="Print">প্রিন্ট</option><option data-en="CV">সিভি</option></select></div>
+                <div class="field"><label for="n-file" data-en="File">ফাইল</label>
+                    <input id="n-file" type="file"><span class="muted" data-en="Only the file this work needs. JPG, PNG or PDF.">শুধু এই কাজে যে ফাইল লাগবে। JPG, PNG বা PDF।</span></div>
+                <div class="field"><label for="n-note" data-en="Anything the shop should know?">দোকানকে কিছু বলবেন?</label>
+                    <textarea id="n-note" rows="3"></textarea></div>
+                <p class="muted" style="margin-bottom:.75rem" data-en="The shop confirms the price before work starts.">কাজ শুরুর আগে দোকান দাম জানাবে।</p>
+                <button type="submit" class="btn btn-accent" data-en="Send to the shop">দোকানে পাঠান</button>
+            </form>
+        </section>
+    </main>
+
+    <nav class="bar" aria-label="দ্রুত মেনু" data-en-label="Quick menu">
+        <a href="#home" data-nav="home"><svg class="icon"><use href="#i-home"/></svg><span data-en="My page">আমার পাতা</span></a>
+        <a href="#orders" data-nav="orders"><svg class="icon"><use href="#i-jobs"/></svg><span data-en="Orders">কাজ</span></a>
+        <a href="#bills" data-nav="bills"><svg class="icon"><use href="#i-bill"/></svg><span data-en="Bills">বিল</span></a>
+        <a href="#profile" data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span data-en="Details">তথ্য</span></a>
+        <a href="#help" data-nav="help"><svg class="icon"><use href="#i-help"/></svg><span data-en="Help">সাহায্য</span></a>
+    </nav>
+</div>
+
+<!-- ================= Stage A: the tracking link, no sign-in ================= -->
+<div class="plain screen" id="track" hidden>
+    <header class="plain-head on-dark">
+        <p class="shop-name"><b data-en="Demo Digital Studio">ডেমো ডিজিটাল স্টুডিও</b><span data-en="Station Road, Rajshahi">স্টেশন রোড, রাজশাহী</span></p>
+        <button type="button" class="btn lang" data-switch-lang>English</button>
+    </header>
+    <main>
+        <article class="card" style="box-shadow:var(--shadow-lift)">
+            <div class="card-pad">
+                <p class="muted num" data-en="Order JOB-1042">কাজ নম্বর JOB-1042</p>
+                <h1 data-en="Your work is being done">আপনার কাজ চলছে</h1>
+                <p data-en="CV making · expected tomorrow, 5 pm">সিভি তৈরি · আগামীকাল বিকেল ৫টায় দেওয়ার কথা</p>
+                <ol class="track track-big" style="margin-top:1rem">
+                    <li class="done" data-en="Received">গ্রহণ</li>
+                    <li class="now" aria-current="step" data-en="Processing">চলছে</li>
+                    <li data-en="Ready">তৈরি</li>
+                    <li data-en="Delivered">হস্তান্তর</li>
+                </ol>
+            </div>
+            <dl class="totals tear num">
+                <dt data-en="Bill">বিল</dt><dd data-en="৳250.00">৳২৫০.০০</dd>
+                <dt class="due" data-en="Due">বাকি</dt><dd class="due" data-en="৳100.00">৳১০০.০০</dd>
+            </dl>
+            <div class="card-pad tear">
+                <a class="btn btn-accent" style="width:100%" href="tel:01700000000"><svg class="icon"><use href="#i-phone"/></svg><span data-en="Call the shop">দোকানে ফোন করুন</span></a>
+            </div>
+        </article>
+        <p class="muted" style="margin-top:1rem" data-en="Anyone you send this link to can see this order. It stops working 30 days after the work is handed over.">এই লিংক যাকে পাঠাবেন তিনিও এই কাজ দেখতে পাবেন। কাজ হস্তান্তরের ৩০ দিন পরে লিংকটি বন্ধ হবে।</p>
+    </main>
+</div>
+
+<!-- ================= Stage B: joining from the shop's invitation ================= -->
+<div class="plain screen" id="invite" hidden>
+    <header class="plain-head on-dark">
+        <p class="shop-name"><b data-en="Digital Studio">ডিজিটাল স্টুডিও</b></p>
+        <button type="button" class="btn lang" data-switch-lang>English</button>
+    </header>
+    <main>
+        <h1 data-en="Demo Digital Studio has invited you">ডেমো ডিজিটাল স্টুডিও আপনাকে আমন্ত্রণ দিয়েছে</h1>
+        <p class="muted" style="margin:.5rem 0 1rem" data-en="Make an account to see your orders and bills with this shop.">এই দোকানে আপনার কাজ ও বিল দেখতে একটি অ্যাকাউন্ট খুলুন।</p>
+        <form class="card card-pad" onsubmit="return false">
+            <div class="field"><label for="v-email" data-en="Email">ইমেইল</label><input id="v-email" type="email" autocomplete="email"></div>
+            <div class="field"><label for="v-pass" data-en="Password">পাসওয়ার্ড</label><input id="v-pass" type="password" autocomplete="new-password" aria-describedby="v-hint"><span class="muted" id="v-hint" data-en="At least 12 characters.">কমপক্ষে ১২ অক্ষর।</span></div>
+            <div class="field"><label for="v-pass2" data-en="Password again">পাসওয়ার্ড আবার লিখুন</label><input id="v-pass2" type="password" autocomplete="new-password"></div>
+            <button type="submit" class="btn btn-accent" style="width:100%" data-en="Create my account">অ্যাকাউন্ট খুলুন</button>
+        </form>
+        <p style="margin-top:1rem"><a class="btn" href="#home" data-en="I already have an account">আমার অ্যাকাউন্ট আছে</a></p>
+    </main>
+</div>
+
+<script src="customer.js"></script>
+</body>
+</html>
