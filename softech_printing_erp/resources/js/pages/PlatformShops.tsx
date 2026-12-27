@@ -5,8 +5,9 @@ import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/D
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
-import { platformDate, shopEventCopy, shopStatusCopy, shopStatusStyle, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
+import { platformDate, shopEventCopy, shopStatusCopy, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
 import { askConfirm } from '../layouts/confirm';
+import { chipLink, EmptyState, StatusBadge, type BadgeTone } from '../layouts/ui';
 
 type Shop = { name_bn: string; name_en: string | null; business_type: string };
 type Queue = Page<Shop & { url: string; created_at: string }>;
@@ -26,6 +27,8 @@ type Review = Shop & {
 };
 type PageProps = { shop: Review } | { shop: null; shops: Queue; filters: { status: ShopStatus; q: string }; query: ListQuery; statuses: ShopStatus[] };
 type ShopRow = Queue['data'][number];
+
+const statusTone: Record<ShopStatus, BadgeTone> = { pending: 'info', active: 'success', suspended: 'warning', archived: 'muted' };
 
 const listCopy = {
     bn: { hint: 'নাম বা লিংকের নাম', name: 'দোকান', registered: 'আবেদনের তারিখ', action: 'করণীয়', first: 'আগে আসা আগে', last: 'পরে আসা আগে', nameUp: 'নাম ধরে (শুরু থেকে)', nameDown: 'নাম ধরে (শেষ থেকে)' },
@@ -98,16 +101,15 @@ function ShopList({ shops, filters, query, statuses, title, shopName }: {
         <PlatformLayout title={title}>
             <nav aria-label={labels.filter} className="mb-4 flex flex-wrap gap-2">
                 {statuses.map((status) => (
-                    <Link key={status} href={links.platformShops} data={{ status }} aria-current={status === filters.status ? 'page' : undefined}
-                        className={'inline-flex min-h-11 items-center rounded-lg border px-4 font-medium ' + (status === filters.status ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white hover:bg-slate-50')}>
+                    <Link key={status} href={links.platformShops} data={{ status }} aria-current={status === filters.status ? 'page' : undefined} className={chipLink}>
                         {shopStatusCopy[locale][status]}
                     </Link>
                 ))}
             </nav>
             <ListTools label={labels.search} hint={words.hint} query={query} total={shops.total ?? shops.data.length} choices={choices} />
             {shops.data.length === 0
-                ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : labels.empty}</p>
-                : <div className="rounded-xl bg-white"><DataTable caption={title} columns={columns} rows={shops.data} rowKey={(shop) => shop.url} query={query} /></div>}
+                ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : labels.empty} />
+                : <DataTable caption={title} columns={columns} rows={shops.data} rowKey={(shop) => shop.url} query={query} />}
             <Pagination page={shops} locale={locale} />
         </PlatformLayout>
     );
@@ -133,10 +135,10 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
 
     return (
         <PlatformLayout title={title}>
-            <section className="max-w-xl rounded-xl border border-slate-200 bg-white p-6">
-                <p role="status" className={'mb-5 inline-flex rounded-lg px-3 py-2 font-semibold ' + shopStatusStyle[shop.status]}>
-                    {shopStatusCopy[locale][shop.status]}
-                </p>
+            {/* On a wide screen the shop and what can be done with it stand beside what has happened to it. */}
+            <div className="grid items-start gap-5 xl:grid-cols-2">
+            <section className="rounded-card border border-line bg-white p-4 sm:p-6">
+                <p role="status" className="mb-5"><StatusBadge tone={statusTone[shop.status]}>{shopStatusCopy[locale][shop.status]}</StatusBadge></p>
                 <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                     <div><dt className="text-sm text-slate-600">{labels.type}</dt><dd className="font-medium">{businessTypes[shop.business_type] ?? labels.other}</dd></div>
                     <div><dt className="text-sm text-slate-600">{labels.link}</dt><dd className="break-all font-medium">{shop.slug}</dd></div>
@@ -175,7 +177,7 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
                 )}
             </section>
             {shop.history.length > 0 && (
-                <section className="mt-5 max-w-xl rounded-xl border border-slate-200 bg-white px-6 py-4">
+                <section className="rounded-card border border-line bg-white px-4 py-4 sm:px-6">
                     <h2 className="font-semibold text-slate-950">{labels.history}</h2>
                     <ol className="mt-2 divide-y divide-slate-200">
                         {shop.history.map((entry, index) => (
@@ -188,6 +190,7 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
                     </ol>
                 </section>
             )}
+            </div>
             {shop.status === 'active' && <div className="mt-3"><Link href={shop.voterSlipUrl} className={textLink}>{labels.voterSlip}</Link></div>}
             <Link href={links.platformShops} data={{ status: shop.status }} className={`${textLink} mt-3`}>{labels.back}</Link>
         </PlatformLayout>

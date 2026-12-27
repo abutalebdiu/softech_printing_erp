@@ -5,7 +5,7 @@ import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/D
 import PlatformLayout from '../layouts/PlatformLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { tableCopy, type ListQuery } from '../layouts/table';
-import { Notice, StatusBadge, type BadgeTone } from '../layouts/ui';
+import { EmptyState, Notice, StatusBadge, type BadgeTone } from '../layouts/ui';
 
 type CouponState = 'on' | 'off' | 'scheduled' | 'expired' | 'used_up';
 type Row = {
@@ -69,7 +69,7 @@ export default function PlatformCoupons({ coupons, query, createUrl, remaining }
             </div>
             <ListTools label={words.search} hint={words.hint} query={query} total={coupons.total ?? coupons.data.length} choices={choices} />
             {coupons.data.length === 0
-                ? <p className="rounded-lg border border-slate-200 p-4 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : labels.none}</p>
+                ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : labels.none} />
                 : <DataTable caption={labels.title} columns={columns} rows={coupons.data} rowKey={(coupon) => coupon.id} query={query} />}
             <Pagination page={coupons} locale={locale} />
         </PlatformLayout>

@@ -6,7 +6,7 @@ import { ListTools } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
-import { Notice } from '../layouts/ui';
+import { chipLink, EmptyState, Notice } from '../layouts/ui';
 import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type ReviewPayment = Payment & { name_bn: string; name_en: string | null; shop_code: string; approveUrl: string | null; rejectUrl: string | null };
@@ -62,11 +62,11 @@ export default function PlatformBilling({ state, payments, query, instructions }
 
     return (
         <PlatformLayout title={labels.review}>
-            <nav aria-label={labels.history} className="mb-4 flex flex-wrap gap-x-4">
+            <nav aria-label={labels.history} className="mb-4 flex flex-wrap gap-2">
                 {states.map((key) => <Link key={key} href={links.platformBilling} data={{ state: key }} aria-current={state === key ? 'page' : undefined}
-                    className={textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4'}>{labels[key]}</Link>)}
+                    className={chipLink}>{labels[key]}</Link>)}
             </nav>
-            <div className="mb-4 rounded-lg border border-slate-200 bg-white p-3 text-slate-800">
+            <div className="mb-4 rounded-card border border-line bg-white p-3">
                 <p>
                     {instructions.published
                         ? (locale === 'bn' ? 'দোকানগুলো টাকা পাঠানোর নির্দেশনা দেখতে পাচ্ছে।' : 'Shops can see where to send the money.')
@@ -78,11 +78,11 @@ export default function PlatformBilling({ state, payments, query, instructions }
             {errors.payment && <Notice tone="error" spaced>{errors.payment}</Notice>}
             <ListTools label={locale === 'bn' ? 'পেমেন্ট খুঁজুন' : 'Find a payment'} hint={locale === 'bn' ? 'রেফারেন্স, দোকানের নাম বা লিংক' : 'Reference, shop name or link'}
                 query={query} total={payments.total ?? payments.data.length} />
-            {payments.data.length === 0 && <p className="rounded-lg border border-slate-200 bg-white p-4 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : labels.noPayments}</p>}
-            <ul className="space-y-3">
-                {payments.data.map((payment) => <li key={payment.id} className="rounded-xl border border-slate-200 bg-white p-4">
-                    <h2 className="break-words text-lg font-semibold text-slate-950">{locale === 'bn' ? payment.name_bn : payment.name_en ?? payment.name_bn}</h2>
-                    <p className="break-words text-sm text-slate-700">{payment.shop_code} · {billingDate(payment.submitted_at, locale)}</p>
+            {payments.data.length === 0 && <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : labels.noPayments} />}
+            <ul className="grid items-start gap-3 xl:grid-cols-2">
+                {payments.data.map((payment) => <li key={payment.id} className="min-w-0 rounded-card border border-line bg-white p-4">
+                    <h2 className="mb-2 border-b-2 border-dashed border-line pb-2 text-lg font-bold break-words">{locale === 'bn' ? payment.name_bn : payment.name_en ?? payment.name_bn}</h2>
+                    <p className="break-words text-sm text-muted">{payment.shop_code} · {billingDate(payment.submitted_at, locale)}</p>
                     <p className="mt-1 font-medium">{locale === 'bn' ? payment.terms.name_bn : payment.terms.name_en} · {billingAmount(payment.amount, locale)}</p>
                     <CouponLine coupon={payment.coupon} locale={locale} />
                     <p className="break-all text-sm text-slate-700">{labels.reference} · {payment.reference}</p>

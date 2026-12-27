@@ -5,6 +5,7 @@ import Icon, { type IconName } from '../shop/Icon';
 import { pathOf } from '../shop/menu';
 import { LanguageSwitch, type SharedProps } from './AccountLayout';
 import PageTitle from './PageTitle';
+import { BrandMark } from './PublicHeader';
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
 
@@ -35,8 +36,8 @@ function currentEntry(entries: Entry[], url: string): Entry | null {
 }
 
 /**
- * The frame of every platform screen: the same header and side menu as the shop frame (a menu button below 1024 px),
- * with an icon and a word for each place. Only the places this person may open are listed.
+ * The frame of every platform screen: a navy side menu, so it is never taken for a shop's panel, under a header with
+ * help, language and sign out (a menu button below 1024 px). Only the places this person may open are listed.
  */
 export default function PlatformLayout({ title, children }: { title: string; children: ReactNode }) {
     const { props: { locale, links, canReviewShops, canManagePlans, canReviewBilling }, url } = usePage<SharedProps>();
@@ -57,44 +58,49 @@ export default function PlatformLayout({ title, children }: { title: string; chi
         { id: 'workspace', icon: 'home', href: links.dashboard, leavesPlatform: true },
     ];
     const current = currentEntry(entries, url);
+    const headerButton = 'inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-white px-3 font-semibold text-ink hover:border-blue-700 ' + focus;
 
     return (
         <>
             <Head title={title} />
             <a href="#main" className="sr-only rounded-lg bg-white px-4 py-3 font-semibold text-blue-800 focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">{copy.skip}</a>
-            <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-                <div className="mx-auto flex min-h-16 max-w-[96rem] items-center gap-2 px-3 sm:gap-3 sm:px-5">
-                    <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="platform-menu"
-                        className={'inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 font-semibold hover:bg-slate-50 lg:hidden ' + focus}>
-                        <Icon name={menuOpen ? 'close' : 'menu'} />
-                        <span>{menuOpen ? copy.closeMenu : copy.menu}</span>
-                    </button>
-                    <Link href={links.platformHome} className={'hidden min-h-11 min-w-0 flex-1 items-center rounded-lg px-1 text-lg font-bold text-blue-950 sm:inline-flex ' + focus}>{copy.brand}</Link>
-                    <span className="flex-1 sm:hidden" />
-                    <a href={links.help} target="_blank" rel="noopener" className={'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold text-blue-800 hover:bg-slate-50 ' + focus}>
-                        <Icon name="help" />
-                        <span className="hidden sm:inline">{copy.help}</span>
-                        <span className="sr-only sm:hidden">{copy.help}</span>
-                        <span className="sr-only">{copy.newTab}</span>
-                    </a>
-                    <LanguageSwitch />
-                    <Link href={links.logout} method="post" as="button" onBefore={() => router.clearHistory()}
-                        className={'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold text-blue-800 hover:bg-slate-50 ' + focus}>
-                        <Icon name="logout" />
-                        <span className="hidden sm:inline">{copy.signOut}</span>
-                        <span className="sr-only sm:hidden">{copy.signOut}</span>
+            <div className="min-h-screen bg-carbon text-ink lg:pl-60">
+                {/* Below 1024 px the menu is folded away, so a navy edge and (where there is room) the name say this is the admin side. */}
+                <header className="sticky top-0 z-30 border-b border-line bg-white max-lg:border-t-4 max-lg:border-t-ink">
+                    <div className="flex min-h-16 items-center gap-2 px-3 py-2 sm:px-6">
+                        <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="platform-menu"
+                            className={headerButton + ' lg:hidden'}>
+                            <Icon name={menuOpen ? 'close' : 'menu'} />
+                            <span>{menuOpen ? copy.closeMenu : copy.menu}</span>
+                        </button>
+                        <span className="min-w-0 flex-1 truncate font-bold max-sm:invisible lg:invisible">{copy.brand}</span>
+                        <a href={links.help} target="_blank" rel="noopener" className={headerButton}>
+                            <Icon name="help" />
+                            <span className="hidden sm:inline">{copy.help}</span>
+                            <span className="sr-only sm:hidden">{copy.help}</span>
+                            <span className="sr-only">{copy.newTab}</span>
+                        </a>
+                        <LanguageSwitch />
+                        <Link href={links.logout} method="post" as="button" onBefore={() => router.clearHistory()} className={headerButton}>
+                            <Icon name="logout" />
+                            <span className="hidden sm:inline">{copy.signOut}</span>
+                            <span className="sr-only sm:hidden">{copy.signOut}</span>
+                        </Link>
+                    </div>
+                </header>
+                <aside id="platform-menu" className={(menuOpen ? 'block' : 'hidden') + ' bg-ink text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:block lg:w-60 lg:overflow-y-auto'}>
+                    <Link href={links.platformHome} className="flex min-h-16 items-center gap-2 border-b border-white/15 px-4 py-2 font-heading text-lg font-bold leading-tight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+                        <BrandMark className="shrink-0 rounded-lg bg-white" />
+                        <span className="min-w-0">{copy.brand}</span>
                     </Link>
-                </div>
-            </header>
-            <div className="mx-auto flex w-full max-w-[96rem] flex-col lg:flex-row">
-                <aside id="platform-menu" className={(menuOpen ? 'block' : 'hidden') + ' border-b border-slate-200 bg-white lg:block lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r'}>
-                    <nav aria-label={copy.nav} className="p-3 lg:sticky lg:top-16 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto">
+                    <nav aria-label={copy.nav} className="p-3">
                         <ul className="space-y-1">
                             {entries.map((entry) => (
                                 <li key={entry.id}>
                                     <Link href={entry.href} onBefore={entry.leavesPlatform ? () => router.clearHistory() : undefined} aria-current={entry === current ? 'page' : undefined}
-                                        className={'flex min-h-11 items-center gap-3 rounded-lg px-3 hover:bg-slate-100 ' + focus + (entry === current ? ' bg-blue-50 font-semibold text-blue-900' : ' text-slate-800')}>
-                                        <Icon name={entry.icon} className="size-5 shrink-0 text-blue-800" />
+                                        className={'flex min-h-11 items-center gap-3 rounded-control px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent '
+                                            + (entry === current ? 'bg-white font-bold text-ink' : 'text-white hover:bg-white/10') + (entry.leavesPlatform ? ' mt-3' : '')}>
+                                        <Icon name={entry.icon} className={'size-5 shrink-0 ' + (entry === current ? 'text-blue-700' : 'text-blue-200')} />
                                         <span>{copy[entry.id]}</span>
                                     </Link>
                                 </li>
@@ -102,8 +108,8 @@ export default function PlatformLayout({ title, children }: { title: string; chi
                         </ul>
                     </nav>
                 </aside>
-                <main id="main" className="min-w-0 flex-1 px-3 py-6 sm:px-6 sm:py-8">
-                    <PageTitle icon={current?.icon} className="mb-6">{title}</PageTitle>
+                <main id="main" className="mx-auto w-full max-w-[90rem] min-w-0 px-3 py-6 sm:px-6 sm:py-8">
+                    <PageTitle icon={current?.icon} className="mb-5">{title}</PageTitle>
                     {children}
                 </main>
             </div>

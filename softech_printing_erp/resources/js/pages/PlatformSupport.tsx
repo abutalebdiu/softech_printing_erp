@@ -6,7 +6,7 @@ import Pagination, { type Page } from '../layouts/Pagination';
 import { shopName } from '../layouts/ShopManagementLayout';
 import { platformDate } from '../layouts/shopStatus';
 import { tableCopy, type ListQuery } from '../layouts/table';
-import { Notice, StatusBadge } from '../layouts/ui';
+import { chipLink, EmptyState, Notice, StatusBadge } from '../layouts/ui';
 import Thread from '../support/Thread';
 import { stateLabel, supportCopy, type TicketMessage, type TicketState } from '../support/copy';
 import { ConfirmPost } from '../layouts/ConfirmHost';
@@ -35,7 +35,7 @@ export default function PlatformSupport({ state, tickets, ticket, query }: Props
         return (
             <PlatformLayout title={ticket.subject}>
                 {status && <Notice tone="success" spaced>{status}</Notice>}
-                <dl className="mb-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                <dl className="mb-4 grid gap-x-6 gap-y-2 rounded-card border border-line bg-white p-4 sm:grid-cols-2">
                     <div><dt className="text-sm text-slate-600">{copy.shop}</dt><dd className="font-medium"><Link href={ticket.shopUrl} className={textLink}>{shopName(ticket, locale)} · {ticket.shop_code}</Link></dd></div>
                     <div><dt className="text-sm text-slate-600">{copy.openedBy}</dt><dd className="font-medium">{ticket.opener} · {platformDate(ticket.created_at, locale)}</dd></div>
                     <div><dt className="text-sm text-slate-600">{copy.assignedTo}</dt><dd className="font-medium">{ticket.mine ? copy.mine : ticket.assignee ?? copy.nobody}</dd></div>
@@ -77,16 +77,15 @@ export default function PlatformSupport({ state, tickets, ticket, query }: Props
 
     return (
         <PlatformLayout title={copy.platformTitle}>
-            <nav className="mb-4 flex flex-wrap gap-x-4" aria-label={copy.platformTitle}>
+            <nav className="mb-4 flex flex-wrap gap-2" aria-label={copy.platformTitle}>
                 {states.map((tab) => (
-                    <Link key={tab} href={links.platformSupport} data={{ state: tab }} className={textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4'}
-                        aria-current={tab === state ? 'page' : undefined}>{tabs[tab]}</Link>
+                    <Link key={tab} href={links.platformSupport} data={{ state: tab }} className={chipLink} aria-current={tab === state ? 'page' : undefined}>{tabs[tab]}</Link>
                 ))}
             </nav>
             {tickets && query && <>
                 <ListTools label={words.search} hint={words.hint} query={query} total={tickets.total ?? tickets.data.length} choices={choices} />
                 {tickets.data.length === 0
-                    ? <p className="rounded-lg border border-slate-200 p-4 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : copy.noTickets}</p>
+                    ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : copy.noTickets} />
                     : <DataTable caption={copy.platformTitle} columns={columns} rows={tickets.data} rowKey={(row) => row.id} query={query} />}
             </>}
             {tickets && <Pagination page={tickets} locale={locale} />}

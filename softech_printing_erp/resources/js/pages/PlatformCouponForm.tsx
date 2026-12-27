@@ -48,9 +48,9 @@ export default function PlatformCouponForm({ coupon, today, saveUrl, indexUrl }:
     return (
         <PlatformLayout title={coupon ? labels.edit : labels.add}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
-            <form onSubmit={save} className="max-w-xl space-y-4" noValidate>
+            <form onSubmit={save} className="form-columns max-w-4xl space-y-4 rounded-card border border-line bg-white p-4 sm:p-6" noValidate>
                 {coupon ? (
-                    <div className="rounded-lg border border-slate-200 p-3">
+                    <div className="col-span-full rounded-control border border-line bg-carbon p-3">
                         <p dir="ltr" className="text-left text-lg font-semibold text-slate-950">{coupon.code}</p>
                         <p className="text-slate-800">{percent ? number.format(Number(coupon.value)) + '%' : billingAmount(coupon.value, locale)} · {labels.starts} {day(coupon.starts_on)}</p>
                         <p className="text-sm text-slate-700">{labels.usage} · {number.format(coupon.paid)} {labels.paid} · {number.format(coupon.pending)} {labels.pending}</p>

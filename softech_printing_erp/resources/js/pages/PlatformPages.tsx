@@ -5,7 +5,7 @@ import PlatformLayout from '../layouts/PlatformLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { platformDate } from '../layouts/shopStatus';
 import { tableCopy, type ListQuery } from '../layouts/table';
-import { Notice, StatusBadge } from '../layouts/ui';
+import { EmptyState, Notice, StatusBadge } from '../layouts/ui';
 
 type Row = { id: number; slug: string; title_bn: string; title_en: string | null; state: 'draft' | 'published'; updated_at: string; editUrl: string; viewUrl: string | null };
 
@@ -63,7 +63,7 @@ export default function PlatformPages({ pages, query, createUrl, remaining }: { 
             </div>
             <ListTools label={words.search} hint={words.hint} query={query} total={pages.total ?? pages.data.length} choices={choices} />
             {pages.data.length === 0
-                ? <p className="rounded-lg border border-slate-200 p-4 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : labels.none}</p>
+                ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : labels.none} />
                 : <DataTable caption={labels.title} columns={columns} rows={pages.data} rowKey={(page) => page.id} query={query} />}
             <Pagination page={pages} locale={locale} />
         </PlatformLayout>

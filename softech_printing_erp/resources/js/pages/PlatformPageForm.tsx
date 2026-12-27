@@ -62,7 +62,7 @@ export default function PlatformPageForm({ page, saveUrl, indexUrl, addressBase,
     return (
         <PlatformLayout title={page ? labels.edit : labels.add}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
-            <form onSubmit={save} className="max-w-3xl space-y-4" noValidate>
+            <form onSubmit={save} className="form-columns max-w-4xl space-y-4 rounded-card border border-line bg-white p-4 sm:p-6" noValidate>
                 {page ? (
                     <p className="text-slate-800">{labels.address} · <span dir="ltr" className="break-all font-medium">{addressBase}{page.slug}</span></p>
                 ) : (
