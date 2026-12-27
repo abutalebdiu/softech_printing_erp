@@ -40,7 +40,7 @@ export default function ServiceLookup<T extends { id: number }>({ url, type, ini
 
     return <section className="space-y-2 rounded-xl border border-slate-200 p-3">
         <h2 className="font-semibold">{type === 'customer' ? copy.chooseCustomer : copy.chooseService}</h2>
-        <form onSubmit={(event) => void submit(event)} className="space-y-1">
+        <form role="search" onSubmit={(event) => void submit(event)} className="space-y-1">
             <label className="text-sm" htmlFor={id}>{type === 'customer' ? copy.searchCustomer : copy.searchService}</label>
             <div className="flex gap-2">
                 <input id={id} className={fieldControl + ' min-w-0'} required={requireTerm} maxLength={160} autoComplete="off"

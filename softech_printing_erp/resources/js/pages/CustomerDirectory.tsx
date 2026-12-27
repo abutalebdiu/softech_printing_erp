@@ -65,7 +65,7 @@ function Directory({ shop, customers, query, archived, activeUrl, archiveUrl, se
                 <Link href={archiveUrl} aria-current={archived ? 'page' : undefined}
                     className={textLink + ' aria-[current=page]:underline'}>{copy.archived}</Link>
             </nav>
-            <form onSubmit={(event) => void submit(event)} className="my-5 max-w-2xl space-y-2">
+            <form role="search" onSubmit={(event) => void submit(event)} className="my-5 max-w-2xl space-y-2">
                 <label className="block font-medium" htmlFor="customer-search">{copy.searchLabel}</label>
                 <div className="flex flex-wrap gap-2 sm:flex-nowrap">
                     <input id="customer-search" className={fieldControl + ' mt-0'} required maxLength={160} autoComplete="off"

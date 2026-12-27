@@ -67,7 +67,7 @@ export default function PrintRates({ shop, version, rules, saveUrl, nav, limits 
     return (
         <PrintCostLayout shop={shop} title={copy.title} nav={nav} current="rates" error={errors.rates}>
             <p className="text-slate-700">{copy.intro}</p>
-            <p className="text-sm font-medium text-slate-700">{copy.version}: {version === 0 ? copy.unset : version}</p>
+            <p className="text-sm font-medium text-slate-700">{copy.version}: {version === 0 ? copy.unset : new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(version)}</p>
             {errors.sizes && <p role="alert" className="text-sm text-red-700">{errors.sizes}</p>}
             <form onSubmit={submit} className="space-y-5" noValidate>
                 <section className={card} aria-labelledby="sizes-title">

@@ -60,7 +60,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
     return (
         <JobLayout shop={shop} title={job ? copy.editJob : copy.newJob} backUrl={indexUrl}>
             {job && <>
-                <p><Link href={job.url} className={textLink}><bdi>{job.number}</bdi> · {copy.backToJob}</Link></p>
+                <p><Link href={job.url} className={textLink}><span><bdi>{job.number}</bdi> · {copy.backToJob}</span></Link></p>
                 <p className="mb-3 text-sm text-slate-700">{copy.keptPrice}</p>
             </>}
             {start && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-800">{start.kind === 'file' ? copy.fromFile : copy.fromQuote}</p>}

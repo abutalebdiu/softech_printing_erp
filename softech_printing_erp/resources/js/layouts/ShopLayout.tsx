@@ -40,7 +40,7 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
             <Head title={title} />
             <a href="#main" className="sr-only print:hidden rounded-lg bg-white px-4 py-3 font-semibold text-blue-800 focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">{copy.skip}</a>
             <header className="sticky top-0 z-30 border-b border-slate-200 bg-white print:hidden">
-                <div className="mx-auto flex min-h-16 max-w-[96rem] flex-wrap items-center gap-x-2 px-3 sm:flex-nowrap sm:gap-3 sm:px-5">
+                <div className="mx-auto flex min-h-16 max-w-[96rem] flex-wrap items-center gap-x-2 px-3 pt-2 sm:flex-nowrap sm:gap-3 sm:px-5 sm:pt-0">
                     <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="shop-menu"
                         className={'inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 font-semibold hover:bg-slate-50 lg:hidden ' + focus}>
                         <Icon name={menuOpen ? 'close' : 'menu'} />
