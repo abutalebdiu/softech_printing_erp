@@ -10,4 +10,5 @@ return [
     'image' => 'The image could not be read or its dimensions are too large.',
     'rejected' => 'A file did not pass the safety check. No files from this selection were saved.',
     'scanner' => 'File checks are temporarily unavailable. Try again later.',
+    'scanner_down' => 'File checks are off right now, so no link was created. Try again later.',
 ];

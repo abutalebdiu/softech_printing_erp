@@ -185,6 +185,7 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/', [PrintCostController::class, 'calculator'])->name('cost');
                 Route::get('/quotes', [PrintCostController::class, 'quotes'])->name('quotes');
                 Route::post('/quotes', [PrintCostController::class, 'store'])->name('quotes.store');
+                Route::get('/quotes/{quote}', [PrintCostController::class, 'quote'])->where('quote', '[1-9][0-9]{0,17}')->name('quotes.show');
                 Route::get('/prices', [PrintCostController::class, 'rates'])->name('rates');
                 Route::put('/prices', [PrintCostController::class, 'saveRates'])->name('rates.save');
             });

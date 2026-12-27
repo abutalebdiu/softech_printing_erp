@@ -3,6 +3,8 @@
 return [
     'fields' => ['customer_id' => 'customer', 'priority' => 'priority', 'due_at' => 'deadline', 'notes' => 'notes', 'items' => 'services', 'items.*.quantity' => 'quantity'],
     'created' => 'Job created.',
+    'from_file' => 'File sent by the customer: :name',
+    'from_quote' => 'Quote :number (total ৳:total): :size, :gsm GSM, :pages pages × :copies copies',
     'branch_changed' => 'The branch changed. Open a fresh job form from the selected branch.',
     'customer_unavailable' => 'This customer is unavailable. Select the customer again.',
     'service_unavailable' => 'This service is unavailable. Choose another service.',

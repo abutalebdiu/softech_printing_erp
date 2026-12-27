@@ -13,15 +13,17 @@ type Draft = { branch_id: number; submission: string; customer_id: number | null
 /** Given when a job is being corrected rather than created. The price on each line is the one agreed for the job. */
 type Editing = { number: string; url: string; version: number; priority: Priority; notes: string; due_at: string; lines: Line[] };
 type Props = { shop: JobShop; branchId: number; submission: string; customer: CustomerChoice | null; catalog: Options<ServiceChoice>;
-    storeUrl: string; lookupUrl: string; indexUrl: string; firstServiceUrl: string | null; job?: Editing };
+    storeUrl: string; lookupUrl: string; indexUrl: string; firstServiceUrl: string | null; job?: Editing;
+    /** The note a new job begins with when it comes from a received file or a saved quote. */
+    start?: { kind: 'file' | 'quote'; notes: string } | null };
 
 const toItems = (lines: Line[]) => lines.map(({ service, quantity }) => ({ service_id: service.id, quantity, quoted_price: service.price }));
 
-export default function JobCreate({ shop, branchId, submission, customer, catalog, storeUrl, lookupUrl, indexUrl, firstServiceUrl, job }: Props) {
+export default function JobCreate({ shop, branchId, submission, customer, catalog, storeUrl, lookupUrl, indexUrl, firstServiceUrl, job, start }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];
     const form = useForm<Draft>({ branch_id: branchId, submission, customer_id: customer?.id ?? null,
-        priority: job?.priority ?? 'normal', due_at: job?.due_at ?? '', notes: job?.notes ?? '', version: job?.version ?? 1, items: toItems(job?.lines ?? []) });
+        priority: job?.priority ?? 'normal', due_at: job?.due_at ?? '', notes: job?.notes ?? start?.notes ?? '', version: job?.version ?? 1, items: toItems(job?.lines ?? []) });
     const [chosen, setChosen] = useState(customer);
     const [lines, setLines] = useState<Line[]>(job?.lines ?? []);
     useDraftConfirmation(form.isDirty, copy.leave);
@@ -61,6 +63,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
                 <p><Link href={job.url} className={textLink}><bdi>{job.number}</bdi> · {copy.backToJob}</Link></p>
                 <p className="mb-3 text-sm text-slate-700">{copy.keptPrice}</p>
             </>}
+            {start && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-800">{start.kind === 'file' ? copy.fromFile : copy.fromQuote}</p>}
             {catalog.entries.length === 0 && <NoServiceYet url={firstServiceUrl} />}
             <div className="grid gap-4 md:grid-cols-2">
                 <Lookup<CustomerChoice> type="customer" url={lookupUrl} select={choose}

@@ -3,16 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\CustomerProfiles;
+use App\FileTransfers;
 use App\Http\Requests\CreateServiceJobRequest;
 use App\Http\Requests\UpdateServiceJobRequest;
 use App\JobAssignments;
 use App\JobBilling;
 use App\ListQuery;
 use App\Money;
+use App\PrintCostAccess;
+use App\PrintQuotes;
 use App\SalesInvoices;
 use App\ServiceJobs;
 use App\ServiceSelection;
 use App\SubscriptionAccess;
+use App\TenantRoles;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -129,7 +133,41 @@ class ServiceJobController extends Controller
             'catalog' => ServiceSelection::services($workspace, ''),
             'storeUrl' => route('jobs.store'), 'lookupUrl' => route('jobs.lookup'), 'indexUrl' => route('jobs.index'),
             'firstServiceUrl' => ServiceSelection::firstServiceUrl($request, $workspace),
+            'start' => $this->start($request, $workspace),
         ]);
+    }
+
+    /**
+     * The note a new job begins with when it is opened from a received file or a saved quote. Nothing is linked or
+     * copied: the person reads the text and may change it before saving. Anything they may not see is ignored.
+     *
+     * @return array{kind: string, notes: string}|null
+     */
+    private function start(Request $request, object $workspace): ?array
+    {
+        $tenant = (int) $workspace->tenant_id;
+        $term = SubscriptionAccess::effective($tenant);
+        $file = $request->integer('file');
+        if ($file > 0 && SubscriptionAccess::hasModule($term, 'M11') && TenantRoles::canUseDocumentTools($request->user(), $tenant)) {
+            $name = FileTransfers::inbox($workspace)->where('files.id', $file)->value('files.original_name');
+
+            return $name === null ? null : ['kind' => 'file', 'notes' => __('jobs.from_file', ['name' => $name])];
+        }
+        $quote = $request->integer('quote');
+        if ($quote > 0 && SubscriptionAccess::hasModule($term, 'M23') && PrintCostAccess::canQuote($request->user(), $tenant)) {
+            $record = PrintQuotes::listing($workspace)->where('quotes.id', $quote)->first();
+            if ($record === null) {
+                return null;
+            }
+            $job = json_decode($record->totals_snapshot, true, flags: JSON_THROW_ON_ERROR)['input'];
+
+            return ['kind' => 'quote', 'notes' => __('jobs.from_quote', [
+                'number' => $record->quote_no, 'total' => Money::decimal((string) $record->total), 'size' => $job['size'],
+                'gsm' => $job['gsm'], 'pages' => $job['pages'], 'copies' => $job['copies'],
+            ])];
+        }
+
+        return null;
     }
 
     public function edit(Request $request, int $job): Response|RedirectResponse

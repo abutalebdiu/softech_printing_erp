@@ -24,6 +24,10 @@ export type Result = {
     minimum_adjustment: string; urgent: string; total: string;
 };
 export type Nav = { calculator: string; quotes: string; rates: string | null };
+export type SavedQuote = {
+    id: number; number: string; note: string | null; total: string; created: string; author: string | null;
+    snapshot: Result & { rate_version: number; input: JobInput }; url: string; jobUrl: string | null;
+};
 
 export const printCostCopy = {
     bn: {
@@ -38,6 +42,7 @@ export const printCostCopy = {
         note: 'নোট (ঐচ্ছিক)', noteHint: 'যেমন কার জন্য বা কীসের কাজ। এখানে ফোন নম্বর বা ঠিকানা লিখবেন না।', saveQuote: 'কোটেশন সেভ করুন', saving: 'সেভ হচ্ছে…',
         saveHint: 'সেভ করলে এই দাম ও হিসাব যেমন আছে তেমনই থেকে যায়, পরে দাম বদলালেও বদলায় না।',
         noRates: 'এই দোকানের প্রিন্টের দাম এখনো ঠিক করা হয়নি।', askManager: 'মালিক বা ম্যানেজারকে দাম ঠিক করতে বলুন।', setPrices: 'দাম ঠিক করুন',
+        quote: 'কোটেশন', open: 'দেখুন ও ছাপুন', print: 'কোটেশন ছাপুন', useForJob: 'এই কোটেশন থেকে কাজ খুলুন', quoteDate: 'তারিখ', quoteNumber: 'নম্বর',
         emptyQuotes: 'এই শাখায় এখনো কোনো কোটেশন সেভ করা হয়নি।', by: 'সেভ করেছেন', rateVersion: 'দামের সংস্করণ', details: 'হিসাব দেখুন',
         emptyResult: 'ফর্ম পূরণ করে "হিসাব করুন" চাপুন।',
     },
@@ -53,6 +58,7 @@ export const printCostCopy = {
         note: 'Note (optional)', noteHint: 'For example who it is for or what the job is. Do not write a phone number or address here.', saveQuote: 'Save quote', saving: 'Saving…',
         saveHint: 'A saved quote keeps this price and breakdown as they are, even if the prices change later.',
         noRates: 'This shop has not set its print prices yet.', askManager: 'Ask the owner or a manager to set the prices.', setPrices: 'Set prices',
+        quote: 'Quote', open: 'Open and print', print: 'Print quote', useForJob: 'Open a job from this quote', quoteDate: 'Date', quoteNumber: 'Number',
         emptyQuotes: 'No quotes have been saved in this branch yet.', by: 'Saved by', rateVersion: 'Price version', details: 'Show breakdown',
         emptyResult: 'Fill in the form and press Calculate.',
     },
@@ -90,6 +96,19 @@ export const printRatesCopy = {
 };
 
 /** The price lines of a job, from the first line to the total. It shows a saved quote exactly as it was saved. */
+/** The job a quote was made for, in one line. */
+export function jobSummary(input: JobInput, locale: Locale) {
+    const copy = printCostCopy[locale];
+    const count = (value: number) => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(value);
+
+    return [
+        input.size, `${count(input.gsm)} GSM`, copy.colors[input.color], input.duplex ? copy.duplex : null,
+        `${count(input.pages)} ${copy.units.sides} × ${count(input.copies)} ${copy.units.copies}`,
+        input.lamination === 'none' ? null : `${copy.lamination}: ${copy.laminations[input.lamination]}`,
+        input.urgent ? copy.urgent : null, input.binding === null ? null : copy.binding,
+    ].filter(Boolean).join(' · ');
+}
+
 export function Breakdown({ result, locale }: { result: Result; locale: Locale }) {
     const copy = printCostCopy[locale];
     const count = (value: number) => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(value);

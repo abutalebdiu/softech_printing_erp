@@ -49,7 +49,7 @@ function Row({ label, children, strong = false }: { label: string; children: Rea
     return <div className={'flex justify-between gap-3 ' + (strong ? 'font-bold' : '')}><dt>{label}</dt><dd className="text-right"><bdi>{children}</bdi></dd></div>;
 }
 
-function LetterHead({ shop, letterhead, title, locale }: { shop: JobShop; letterhead: Letterhead; title: string; locale: Locale }) {
+export function LetterHead({ shop, letterhead, title, locale }: { shop: JobShop; letterhead: Letterhead; title: string; locale: Locale }) {
     const copy = printCopy[locale];
     const shopName = locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn;
     const branch = locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn;

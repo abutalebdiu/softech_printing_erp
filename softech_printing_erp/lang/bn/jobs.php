@@ -3,6 +3,8 @@
 return [
     'fields' => ['customer_id' => 'গ্রাহক', 'priority' => 'অগ্রাধিকার', 'due_at' => 'সময়সীমা', 'notes' => 'নোট', 'items' => 'সার্ভিস', 'items.*.quantity' => 'পরিমাণ'],
     'created' => 'কাজ তৈরি হয়েছে।',
+    'from_file' => 'গ্রাহকের পাঠানো ফাইল: :name',
+    'from_quote' => 'কোটেশন :number (মোট ৳:total): :size, :gsm GSM, :pages পাতা × :copies কপি',
     'branch_changed' => 'শাখা বদলেছে। নতুন শাখা থেকে আবার কাজের ফর্ম খুলুন।',
     'customer_unavailable' => 'গ্রাহকটি পাওয়া যায়নি। তালিকা থেকে আবার বেছে নিন।',
     'service_unavailable' => 'সার্ভিসটি এখন পাওয়া যাচ্ছে না। তালিকা থেকে অন্য সার্ভিস বেছে নিন।',

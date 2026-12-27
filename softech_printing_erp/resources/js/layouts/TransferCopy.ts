@@ -17,6 +17,8 @@ export const transferCopy = {
         success: 'ফাইল দোকানে পৌঁছেছে।', full: 'এই লিংকের ফাইলের সীমা পূর্ণ হয়েছে।',
         unavailable: 'লিংকটি মেয়াদোত্তীর্ণ বা বন্ধ হয়েছে। দোকান থেকে নতুন লিংক নিন।',
         scanUnavailable: 'দোকানের ফাইল পরীক্ষা সাময়িকভাবে বন্ধ। পরে আবার চেষ্টা করুন।',
+        studioUnavailable: 'ফাইল পরীক্ষা (scanner) এখন বন্ধ, তাই নতুন QR লিংক তৈরি করা যাচ্ছে না। আগে আসা ফাইল নামানো যাবে।',
+        useForJob: 'এই ফাইল দিয়ে কাজ খুলুন',
     },
     en: {
         inbox: 'Receive files by QR', sendTitle: 'Send files to the shop', back: 'Back to studio',
@@ -36,5 +38,7 @@ export const transferCopy = {
         success: 'The shop received your files.', full: 'This link has reached its file limit.',
         unavailable: 'This link has expired or been closed. Ask the shop for a new link.',
         scanUnavailable: 'File checks are temporarily unavailable at the shop. Try again later.',
+        studioUnavailable: 'File checks are off right now, so a new QR link cannot be created. Files already received can still be downloaded.',
+        useForJob: 'Open a job for this file',
     },
 };

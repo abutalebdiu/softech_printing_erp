@@ -53,6 +53,53 @@ class FileTransferTest extends TestCase
         $this->get($url)->assertRedirect(route('login'));
     }
 
+    public function test_no_new_link_is_made_while_files_cannot_be_checked(): void
+    {
+        [, , $branch] = $this->shop('transfer-scanner-off');
+        $this->mock(UploadMalwareScanner::class)->shouldReceive('available')->andReturn(false);
+
+        $this->withSession(['workspace_branch' => $branch])->post(route('transfer.issue'))
+            ->assertRedirect(route('transfer.studio'))->assertSessionHasErrors(['scanner' => __('transfer.scanner_down', [], 'bn')])
+            ->assertSessionMissing('transfer.link');
+        $this->assertDatabaseCount('upload_sessions', 0);
+        $this->assertDatabaseMissing('audit_logs', ['event_code' => 'transfer.issued']);
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('available', false)->where('issued', null));
+    }
+
+    public function test_a_received_file_opens_a_new_job_with_its_name_in_the_note(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('transfer-job', ['M11', 'M12']);
+        $scanner = $this->mock(UploadMalwareScanner::class);
+        $scanner->shouldReceive('scan')->andReturn(true);
+        $scanner->shouldReceive('available')->andReturn(true);
+        $link = $this->issue($branch);
+        $this->becomeGuest();
+        $this->upload($link, [$this->png()])->assertSessionHasNoErrors();
+        $file = DB::table('files')->first();
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        $url = route('jobs.create', ['file' => $file->id]);
+
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('files.data.0.jobUrl', $url));
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('start', ['kind' => 'file', 'notes' => __('jobs.from_file', ['name' => $file->original_name], 'bn')]));
+        $this->get(route('jobs.create'))->assertInertia(fn (AssertableInertia $page) => $page->where('start', null));
+        $this->assertDatabaseCount('service_jobs', 0);
+
+        // Another branch, a file that has gone and a plan without file transfer give an ordinary empty form.
+        $this->withSession(['workspace_branch' => $this->branch($tenant, 'SECOND')])->get($url)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('start', null));
+        $this->withSession(['workspace_branch' => $branch]);
+        DB::table('files')->where('id', $file->id)->update(['expires_at' => now()->subMinute()]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('start', null));
+        DB::table('files')->where('id', $file->id)->update(['expires_at' => now()->addHour()]);
+        DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M12']])]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('start', null));
+
+        // Without jobs in the plan there is nothing to open.
+        DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M11']])]);
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('files.data.0.jobUrl', null));
+    }
+
     public function test_link_and_pin_are_hashed_and_the_valid_link_is_not_remembered_in_the_visitor_session(): void
     {
         [, $tenant, $branch] = $this->shop('transfer-link');
@@ -132,6 +179,7 @@ class FileTransferTest extends TestCase
     public function test_pin_mime_size_capacity_and_malware_are_checked_without_saving_partial_batches(): void
     {
         [, , $branch] = $this->shop('transfer-validation');
+        $this->mock(UploadMalwareScanner::class)->shouldReceive('available')->andReturn(true);
         $link = $this->issue($branch);
         $this->becomeGuest();
         $wrongPin = $link['pin'] === '000000' ? '111111' : '000000';
@@ -154,8 +202,10 @@ class FileTransferTest extends TestCase
     public function test_revocation_and_expiry_prevent_new_uploads_and_cleanup_removes_aged_files(): void
     {
         [$owner, $tenant, $branch] = $this->shop('transfer-expiry');
+        $scanner = $this->mock(UploadMalwareScanner::class);
+        $scanner->shouldReceive('available')->andReturn(true);
+        $scanner->shouldReceive('scan')->once()->andReturn(true);
         $link = $this->issue($branch);
-        $this->mock(UploadMalwareScanner::class)->shouldReceive('scan')->once()->andReturn(true);
         $this->becomeGuest();
         $this->upload($link, [$this->png()])->assertSessionHasNoErrors();
         $file = DB::table('files')->first();

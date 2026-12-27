@@ -8,6 +8,8 @@ use App\PrintCost;
 use App\PrintCostAccess;
 use App\PrintQuotes;
 use App\PrintRateCards;
+use App\ShopMenu;
+use App\ShopSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -72,17 +74,23 @@ class PrintCostController extends Controller
     public function quotes(Request $request): Response
     {
         $workspace = $request->attributes->get('printCostWorkspace');
-        $quotes = PrintQuotes::recent($workspace)->through(function (object $quote): array {
-            $snapshot = json_decode($quote->totals_snapshot, true, flags: JSON_THROW_ON_ERROR);
-
-            return [
-                'id' => (int) $quote->id, 'number' => $quote->quote_no, 'note' => $quote->note, 'total' => $quote->total,
-                'created' => Carbon::parse($quote->created_at, 'UTC')->toIso8601String(), 'author' => $quote->author, 'snapshot' => $snapshot,
-            ];
-        });
+        $canOpenJobs = $this->canOpenJobs($request);
+        $quotes = PrintQuotes::recent($workspace)->through(fn (object $quote): array => $this->quoteView($quote, $canOpenJobs));
 
         return Inertia::render('PrintQuotes', [
             'shop' => $this->shop($workspace), 'quotes' => $quotes, 'nav' => $this->nav($request, $workspace),
+        ]);
+    }
+
+    /** One saved quote, to read back to a customer or to print for them. */
+    public function quote(Request $request, int $quote): Response
+    {
+        $workspace = $request->attributes->get('printCostWorkspace');
+        $record = PrintQuotes::listing($workspace)->where('quotes.id', $quote)->firstOrFail();
+
+        return Inertia::render('PrintQuote', [
+            'shop' => $this->shop($workspace), 'letterhead' => ShopSettings::letterhead($workspace),
+            'quote' => $this->quoteView($record, $this->canOpenJobs($request)), 'nav' => $this->nav($request, $workspace),
         ]);
     }
 
@@ -113,6 +121,23 @@ class PrintCostController extends Controller
         }
 
         return to_route('print.cost')->with('status', __('print_cost.rates_saved'));
+    }
+
+    private function canOpenJobs(Request $request): bool
+    {
+        return ShopMenu::access($request, $request->user())['urls']['newJob'] !== null;
+    }
+
+    /** @return array<string, mixed> */
+    private function quoteView(object $quote, bool $canOpenJobs): array
+    {
+        return [
+            'id' => (int) $quote->id, 'number' => $quote->quote_no, 'note' => $quote->note, 'total' => $quote->total,
+            'created' => Carbon::parse($quote->created_at, 'UTC')->toIso8601String(), 'author' => $quote->author,
+            'snapshot' => json_decode($quote->totals_snapshot, true, flags: JSON_THROW_ON_ERROR),
+            'url' => route('print.quotes.show', $quote->id),
+            'jobUrl' => $canOpenJobs ? route('jobs.create', ['quote' => $quote->id]) : null,
+        ];
     }
 
     /**

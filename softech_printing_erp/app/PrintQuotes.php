@@ -4,6 +4,7 @@ namespace App;
 
 use App\Models\User;
 use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -57,10 +58,16 @@ final class PrintQuotes
     }
 
     /** The newest quotes of the selected branch, 25 to a page. */
-    public static function recent(object $workspace): Paginator
+    /** The saved quotes of the selected branch, with who saved each one. */
+    public static function listing(object $workspace): Builder
     {
         return DB::table('quotes')->leftJoin('users', 'users.id', '=', 'quotes.created_by_user_id')
             ->where('quotes.tenant_id', $workspace->tenant_id)->where('quotes.branch_id', $workspace->branch_id)
-            ->orderByDesc('quotes.id')->simplePaginate(25, ['quotes.id', 'quotes.quote_no', 'quotes.note', 'quotes.total', 'quotes.totals_snapshot', 'quotes.created_at', 'users.name as author']);
+            ->select(['quotes.id', 'quotes.quote_no', 'quotes.note', 'quotes.total', 'quotes.totals_snapshot', 'quotes.created_at', 'users.name as author']);
+    }
+
+    public static function recent(object $workspace): Paginator
+    {
+        return self::listing($workspace)->orderByDesc('quotes.id')->simplePaginate(25);
     }
 }

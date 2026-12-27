@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\FileTransfers;
+use App\ShopMenu;
 use App\UploadMalwareScanner;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class FileTransferController extends Controller
     public function index(Request $request, UploadMalwareScanner $scanner): Response
     {
         $workspace = FileTransfers::workspace($request);
+        $canOpenJobs = ShopMenu::access($request, $request->user())['urls']['newJob'] !== null;
 
         return Inertia::render('TransferStudio', [
             'shop' => FileTransfers::shop($workspace),
@@ -48,13 +50,18 @@ class FileTransferController extends Controller
                     'expiresAt' => Carbon::parse($file->expires_at)->toIso8601String(),
                     'downloadUrl' => route('transfer.download', $file->id),
                     'previewUrl' => str_starts_with($file->mime, 'image/') ? route('transfer.preview', $file->id) : null,
+                    'jobUrl' => $canOpenJobs ? route('jobs.create', ['file' => $file->id]) : null,
                 ]),
         ])->toResponse($request)->withHeaders(FileTransfers::PRIVATE_HEADERS);
     }
 
-    public function issue(Request $request): RedirectResponse
+    public function issue(Request $request, UploadMalwareScanner $scanner): RedirectResponse
     {
         $workspace = FileTransfers::workspace($request);
+        // A link that cannot take files is worse than no link: the customer would find out only after choosing them.
+        if (! $scanner->available()) {
+            return to_route('transfer.studio')->withErrors(['scanner' => __('transfer.scanner_down')])->withHeaders(FileTransfers::PRIVATE_HEADERS);
+        }
         $issued = FileTransfers::issue($workspace, $request->user()->getKey());
         $request->session()->flash('transfer.link', Crypt::encrypt([
             'tenant' => $workspace->tenant_id,

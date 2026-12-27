@@ -186,6 +186,35 @@ class PrintCostTest extends TestCase
             ->where('quotes.data.0.created', fn (string $created): bool => str_ends_with($created, '+00:00')));
     }
 
+    public function test_a_saved_quote_has_its_own_page_and_opens_a_job_with_a_note(): void
+    {
+        [, $tenant, $branch] = $this->shop('print-page', ['M23', 'M12']);
+        $this->put(route('print.rates.save'), $this->payload())->assertSessionHasNoErrors();
+        $this->post(route('print.quotes.store'), $this->quote(['note' => 'Thesis']))->assertSessionHasNoErrors();
+        $quote = DB::table('quotes')->first();
+        $show = route('print.quotes.show', $quote->id);
+        $job = route('jobs.create', ['quote' => $quote->id]);
+
+        $this->get(route('print.quotes'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('quotes.data.0.url', $show)->where('quotes.data.0.jobUrl', $job));
+        $this->get($show)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('PrintQuote')->where('quote.number', $quote->quote_no)->where('quote.total', '105.00')->where('quote.note', 'Thesis')
+            ->where('quote.snapshot.lines.0.amount', '60.00')->where('quote.jobUrl', $job)->has('letterhead.phone'));
+        $notes = __('jobs.from_quote', ['number' => $quote->quote_no, 'total' => '105.00', 'size' => 'A4', 'gsm' => 100, 'pages' => 10, 'copies' => 3], 'bn');
+        $this->get($job)->assertInertia(fn (AssertableInertia $page) => $page->where('start', ['kind' => 'quote', 'notes' => $notes]));
+        $this->assertStringContainsString($quote->quote_no, $notes);
+        $this->assertDatabaseCount('service_jobs', 0);
+
+        $other = DB::table('branches')->insertGetId([
+            'tenant_id' => $tenant, 'code' => 'OTHER', 'name_bn' => 'দ্বিতীয় শাখা', 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->withSession(['workspace_branch' => $other])->get($show)->assertNotFound();
+        $this->get($job)->assertInertia(fn (AssertableInertia $page) => $page->where('start', null));
+        [, , $elsewhere] = $this->shop('print-page-other', ['M23', 'M12']);
+        $this->withSession(['workspace_branch' => $elsewhere])->get($show)->assertNotFound();
+        $this->get($job)->assertInertia(fn (AssertableInertia $page) => $page->where('start', null));
+    }
+
     public function test_the_modules_roles_and_branch_decide_who_can_use_it(): void
     {
         [$owner, $tenant, $branch] = $this->shop('print-access', ['M23']);

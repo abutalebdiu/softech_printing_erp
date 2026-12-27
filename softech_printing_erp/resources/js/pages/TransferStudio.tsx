@@ -1,4 +1,4 @@
-import { router, useForm, usePage, usePoll } from '@inertiajs/react';
+import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { renderCode } from '../codes/render';
 import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
@@ -9,7 +9,7 @@ import { askConfirm } from '../layouts/confirm';
 
 type Issued = { id: number; url: string; pin: string; expiresAt: string };
 type Session = { id: number; state: 'active' | 'expired' | 'revoked'; expiresAt: string; received: number; maxFiles: number; revokeUrl: string };
-type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null };
+type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null; jobUrl: string | null };
 type Props = {
     shop: TransferShop; createUrl: string; issued: Issued | null;
     available: boolean; sessions: Session[]; files: Page<ReceivedFile>;
@@ -89,12 +89,12 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
     return (
         <TransferLayout shop={shop} studio>
             <div className="flex flex-wrap gap-2">
-                <button type="button" className={primaryButton} disabled={form.processing} onClick={() => mutate(createUrl)}>
+                <button type="button" className={primaryButton} disabled={form.processing || !available} onClick={() => mutate(createUrl)}>
                     {copy.create}
                 </button>
                 <button type="button" className={transferButton} disabled={form.processing} onClick={() => router.reload(refresh)}>{copy.refresh}</button>
             </div>
-            {!available && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.scanUnavailable}</p>}
+            {!available && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.studioUnavailable}</p>}
             {visibleLink && <IssuedLink key={visibleLink.id} issued={visibleLink} />}
 
             <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -113,6 +113,7 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
                                         {preview === file.id ? copy.hidePreview : copy.preview}
                                     </button>}
                                     <a href={file.downloadUrl} className={transferButton}>{copy.download}</a>
+                                    {file.jobUrl && <Link href={file.jobUrl} className={transferButton}>{copy.useForJob}</Link>}
                                 </div>
                             </div>
                             {preview === file.id && file.previewUrl && <img src={file.previewUrl} alt={file.name}
