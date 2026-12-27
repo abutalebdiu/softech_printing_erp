@@ -23,7 +23,10 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (DB::table('payments')->whereNotNull('external_ref')->groupBy('provider', 'external_ref')->havingRaw('COUNT(*) > 1')->exists()) {
+        // The grouped columns are named: MySQL's only_full_group_by refuses `select *` here, even inside EXISTS.
+        $shared = DB::table('payments')->select('provider', 'external_ref')->whereNotNull('external_ref')
+            ->groupBy('provider', 'external_ref')->havingRaw('COUNT(*) > 1')->exists();
+        if ($shared) {
             throw new RuntimeException('Two shops have recorded the same transaction reference. Rolling back would need one of them removed.');
         }
 

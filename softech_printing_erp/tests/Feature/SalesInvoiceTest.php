@@ -231,7 +231,9 @@ class SalesInvoiceTest extends TestCase
             $this->post(route('invoices.receive', $this->issueInvoice($tenant, $branch)), $this->payment('1.00', 'bkash', 'SAME-1'))->assertSessionHasNoErrors();
         }
 
+        // A database error is a RuntimeException too, so only the message proves that the guard stopped it.
         $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Two shops have recorded the same transaction reference.');
         $migration->down();
     }
 
