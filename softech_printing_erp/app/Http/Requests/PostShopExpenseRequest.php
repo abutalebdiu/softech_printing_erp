@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Cashbook;
-use App\InvoicePayments;
 use App\Money;
 use App\ShopExpenses;
 use Illuminate\Foundation\Http\FormRequest;
@@ -38,7 +37,8 @@ class PostShopExpenseRequest extends FormRequest
             'description' => ['required', 'string', 'max:255'],
             'expense_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:'.Cashbook::today()],
             'amount' => ['required', 'string', Money::INPUT_RULE],
-            'method' => ['required', 'string', Rule::in(InvoicePayments::METHODS)],
+            'method' => ['required', 'string', Rule::in(ShopExpenses::METHODS)],
+            'confirm_drawer' => ['sometimes', 'boolean'],
             'idempotency_key' => ['required', 'uuid'],
         ];
     }

@@ -19,13 +19,16 @@ final class ShopDashboard
     private const WAITING = ['received', 'processing', 'ready'];
 
     /**
-     * @return array{salesToday: ?string, due: ?string, waitingJobs: ?int}
+     * @return array{salesToday: ?string, receivedToday: ?string, due: ?string, waitingJobs: ?int}
      */
     public static function today(object $workspace, bool $money, bool $jobs): array
     {
+        $payments = $money ? self::payments($workspace) : null;
+
         return [
             'salesToday' => $money ? self::salesToday($workspace) : null,
-            'due' => $money ? self::due($workspace) : null,
+            'receivedToday' => $payments['today'] ?? null,
+            'due' => $money ? self::due($workspace, $payments['all']) : null,
             'waitingJobs' => $jobs ? ServiceJobs::query($workspace)->whereIn('service_jobs.status', self::WAITING)->count() : null,
         ];
     }
@@ -57,9 +60,7 @@ final class ShopDashboard
     /** Bills issued today minus bills voided today, the same way the sales report counts them. */
     private static function salesToday(object $workspace): string
     {
-        $day = CarbonImmutable::now(Cashbook::TIMEZONE)->startOfDay();
-        $start = $day->utc()->toDateTimeString();
-        $end = $day->addDay()->utc()->toDateTimeString();
+        [$start, $end] = self::day();
         $total = InvoicePayments::minorUnits('invoices.total');
         $minor = SalesInvoices::query($workspace)
             ->where(fn (Builder $query) => $query->where('invoices.issued_at', '>=', $start)->orWhere('invoices.voided_at', '>=', $start))
@@ -70,16 +71,37 @@ final class ShopDashboard
         return self::taka($minor);
     }
 
+    /**
+     * Receipts less refunds, in poisha, ever and today. One query gives both.
+     *
+     * @return array{all: string, today: string}
+     */
+    private static function payments(object $workspace): array
+    {
+        $signed = "CASE WHEN payments.direction = 'refund' THEN -1 ELSE 1 END * ".InvoicePayments::minorUnits('payments.amount');
+        $sums = InvoicePayments::transactions($workspace)
+            ->selectRaw("COALESCE(SUM($signed), 0) AS everything,
+                COALESCE(SUM(CASE WHEN payments.paid_at >= ? AND payments.paid_at < ? THEN $signed ELSE 0 END), 0) AS today", self::day())
+            ->first();
+
+        return ['all' => (string) $sums->everything, 'today' => self::taka($sums->today)];
+    }
+
     /** Posted invoice totals minus the receipts that remain after refunds. */
-    private static function due(object $workspace): string
+    private static function due(object $workspace, string $received): string
     {
         $invoiced = SalesInvoices::query($workspace)->where('invoices.state', 'posted')
             ->selectRaw('COALESCE(SUM('.InvoicePayments::minorUnits('invoices.total').'), 0) AS minor')->value('minor');
-        $received = InvoicePayments::transactions($workspace)
-            ->selectRaw("COALESCE(SUM(CASE WHEN payments.direction = 'refund' THEN -1 ELSE 1 END * ".InvoicePayments::minorUnits('payments.amount').'), 0) AS minor')
-            ->value('minor');
 
-        return self::taka((string) BigDecimal::of((string) $invoiced)->minus((string) $received));
+        return self::taka((string) BigDecimal::of((string) $invoiced)->minus($received));
+    }
+
+    /** @return array{string, string} the first moment of today in Bangladesh and of tomorrow, as stored */
+    private static function day(): array
+    {
+        $day = CarbonImmutable::now(Cashbook::TIMEZONE)->startOfDay();
+
+        return [$day->utc()->toDateTimeString(), $day->addDay()->utc()->toDateTimeString()];
     }
 
     private static function taka(mixed $minor): string

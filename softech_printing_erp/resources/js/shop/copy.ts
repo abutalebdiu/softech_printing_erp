@@ -1,7 +1,7 @@
 export const shopCopy = {
     bn: {
         brand: 'ডিজিটাল স্টুডিও', menu: 'মেনু', closeMenu: 'মেনু বন্ধ করুন', skip: 'মূল অংশে যান', nav: 'দোকানের মেনু', signOut: 'লগআউট', help: 'সাহায্য', newTab: '(নতুন ট্যাবে খুলবে)',
-        title: 'দোকানের কাজের পাতা', today: 'আজকের হিসাব', salesToday: 'আজকের বিক্রি', waitingJobs: 'অপেক্ষমাণ কাজ', due: 'বাকি টাকা',
+        title: 'দোকানের কাজের পাতা', today: 'আজকের হিসাব', salesToday: 'আজকের বিক্রি', receivedToday: 'আজ হাতে পাওয়া টাকা', waitingJobs: 'অপেক্ষমাণ কাজ', due: 'বাকি টাকা',
         quick: 'দ্রুত কাজ', recent: 'সাম্প্রতিক কাজ', recentEmpty: 'এখনো কোনো কাজ নেই। নতুন কাজ শুরু করুন।', startJob: 'নতুন কাজ শুরু করুন',
         openJob: 'খুলুন', allJobs: 'সব কাজ দেখুন', walkIn: 'সরাসরি গ্রাহক', moreServices: 'আরও {count}টি সার্ভিস', urgent: 'জরুরি',
         chooseBranch: 'শাখা বাছুন', selectPlaceholder: 'একটি শাখা বাছুন', selectBranch: 'শাখা নির্বাচন করুন', changeBranch: 'শাখা বদলান',
@@ -28,7 +28,7 @@ export const shopCopy = {
     },
     en: {
         brand: 'Digital Studio', menu: 'Menu', closeMenu: 'Close menu', skip: 'Skip to main content', nav: 'Shop menu', signOut: 'Sign out', help: 'Help', newTab: '(opens in a new tab)',
-        title: 'Shop workspace', today: 'Today', salesToday: 'Sales today', waitingJobs: 'Waiting jobs', due: 'Money due',
+        title: 'Shop workspace', today: 'Today', salesToday: 'Sales today', receivedToday: 'Money received today', waitingJobs: 'Waiting jobs', due: 'Money due',
         quick: 'Quick tasks', recent: 'Recent jobs', recentEmpty: 'No jobs yet. Start a new job.', startJob: 'Start a new job',
         openJob: 'Open', allJobs: 'See all jobs', walkIn: 'Walk-in customer', moreServices: '+{count} more', urgent: 'Urgent',
         chooseBranch: 'Choose a branch', selectPlaceholder: 'Select a branch', selectBranch: 'Select branch', changeBranch: 'Change branch',

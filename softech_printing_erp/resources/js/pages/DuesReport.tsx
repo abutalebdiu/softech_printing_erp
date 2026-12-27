@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { expenseDate } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
+import Pagination from '../layouts/Pagination';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { duesReportCopy } from '../layouts/salesReports';
 import { dhakaDay } from '../layouts/table';
@@ -11,9 +12,10 @@ type Row = {
     id: number | null; name: string | null; phone: string | null; url: string | null; due: string; oldest: string;
     invoices: { id: number; number: string; issuedAt: string; total: string; due: string; url: string }[];
 };
-type Props = { shop: JobShop; today: string; limit: number; total: string; invoices: number; customers: number; shown: number; rows: Row[]; exportUrl: string | null };
+type Props = { shop: JobShop; today: string; limit: number; total: string; invoices: number; customers: number; shown: number; page: number;
+    rows: Row[]; prevUrl: string | null; nextUrl: string | null; exportUrl: string | null };
 
-export default function DuesReport({ shop, today, total, invoices, customers, shown, rows, exportUrl }: Props) {
+export default function DuesReport({ shop, today, limit, total, invoices, customers, shown, page, rows, prevUrl, nextUrl, exportUrl }: Props) {
     const { locale, shopMenu } = usePage<SharedProps>().props;
     const copy = duesReportCopy[locale];
     const count = (value: number) => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(value);
@@ -66,7 +68,10 @@ export default function DuesReport({ shop, today, total, invoices, customers, sh
                         ))}
                     </ul>
                 )}
-                {shown < customers && <p className="text-sm text-slate-700">{copy.limit.replace(':shown', count(shown)).replace(':all', count(customers))}</p>}
+                {shown < customers && <p className="text-sm text-slate-700">
+                    {copy.limit.replace(':all', count(customers)).replace(':from', count((page - 1) * limit + 1)).replace(':to', count((page - 1) * limit + shown))}
+                </p>}
+                <div className="print:hidden"><Pagination page={{ data: rows, prev_page_url: prevUrl, next_page_url: nextUrl }} locale={locale} /></div>
                 <div className="flex flex-wrap gap-4 print:hidden">
                     <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
                     {exportUrl && <a href={exportUrl} className={textLink} download><IconLabel icon="download">{copy.exportCsv}</IconLabel></a>}

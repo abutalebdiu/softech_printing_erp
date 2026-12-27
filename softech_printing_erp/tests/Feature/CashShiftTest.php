@@ -170,6 +170,43 @@ class CashShiftTest extends TestCase
         $this->assertDatabaseCount('payments', 2);
     }
 
+    public function test_a_cash_expense_bigger_than_the_drawer_is_confirmed_first_or_paid_with_the_owners_money(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-19 05:00:00', 'UTC'));
+        [, $tenant, $branch] = $this->shop('shift-drawer');
+        $this->withSession(['workspace_branch' => $branch]);
+        $url = route('expenses.post');
+        // No shift is open on that day, so there is no drawer count to compare with.
+        $this->post($url, $this->expense($branch, '30.00', '2026-12-18'))->assertSessionHasNoErrors();
+        $this->post(route('cash-shifts.open'), $this->opening($branch, '100.00'))->assertSessionHasNoErrors();
+        $this->post($url, $this->expense($branch, '40.00'))->assertSessionHasNoErrors();
+
+        $big = $this->expense($branch, '60.01');
+        $this->post($url, $big)->assertRedirect(route('expenses.create'))->assertSessionHasErrors(['drawer' => '60.00']);
+        $this->assertDatabaseCount('expenses', 2);
+        $this->assertDatabaseCount('journal_entries', 2);
+        $this->post($url, [...$big, 'confirm_drawer' => true])->assertSessionHasNoErrors();
+        $this->post($url, $big)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('expenses', 3);
+        $this->get(route('cash-shifts.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('active.totals.spent', '100.01')->where('active.totals.expected', '-0.01'));
+
+        $owner = [...$this->expense($branch, '500.00'), 'method' => 'owner'];
+        $this->post($url, $owner)->assertSessionHasNoErrors();
+        $expense = DB::table('expenses')->where('idempotency_key', $owner['idempotency_key'])->first();
+        $account = DB::table('accounts')->where('tenant_id', $tenant)->where('code', '3000')->first();
+        $this->assertSame('equity', $account->account_type);
+        $this->assertDatabaseHas('journal_lines', ['journal_entry_id' => $expense->journal_entry_id, 'account_id' => $account->id, 'credit' => '500.00']);
+        $this->assertDatabaseHas('journal_entries', ['id' => $expense->journal_entry_id, 'cash_shift_id' => null]);
+        $this->get(route('cash-shifts.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('active.totals.expected', '-0.01'));
+        $this->get(route('cashbook.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('totals.spent', '100.01')->has('entries.data', 2));
+        $this->get(route('reports.income-expense'))->assertInertia(fn (AssertableInertia $page) => $page->where('totals.expense', '630.01'));
+
+        $this->post(route('expenses.reverse.post', $expense->id), ['reason' => 'Entered twice'])->assertSessionHasNoErrors();
+        $this->get(route('cashbook.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('entries.data', 2));
+        $this->get(route('reports.income-expense'))->assertInertia(fn (AssertableInertia $page) => $page->where('totals.expense', '130.01'));
+    }
+
     private function opening(int $branch, string $amount): array
     {
         return ['branch_id' => $branch, 'date' => Cashbook::today(), 'amount' => $amount, 'idempotency_key' => Str::uuid()->toString()];

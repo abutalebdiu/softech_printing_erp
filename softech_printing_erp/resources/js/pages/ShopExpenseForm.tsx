@@ -1,9 +1,9 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import { expenseCopy, expenseDate } from '../layouts/expenses';
-import { jobButton, type JobShop } from '../layouts/jobs';
-import SalesInvoiceLayout, { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayout';
+import { expenseCopy, expenseDate, expenseMethods, type ExpenseMethod } from '../layouts/expenses';
+import { jobButton, taka, type JobShop } from '../layouts/jobs';
+import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField, shopName, type Names } from '../layouts/ShopManagementLayout';
 
 type Category = Names & { code: string };
@@ -13,8 +13,15 @@ export default function ShopExpenseForm({ shop, today, branchId, submission, cat
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = expenseCopy[locale];
     const [reviewing, setReviewing] = useState(false);
-    const form = useForm({ branch_id: branchId, idempotency_key: submission, category: '', description: '', expense_date: today, amount: '', method: 'cash' as PaymentMethod });
+    const form = useForm({ branch_id: branchId, idempotency_key: submission, category: '', description: '', expense_date: today, amount: '', method: 'cash' as ExpenseMethod });
     const category = categories.find((choice) => choice.code === form.data.category);
+    // Set when the expense is more than the open drawer should hold: the amount that should be there.
+    const drawer = (form.errors as Record<string, string>).drawer;
+
+    function store(overDrawer: boolean) {
+        form.transform((data) => ({ ...data, confirm_drawer: overDrawer }));
+        form.post(postUrl, { onError: () => setReviewing(false) });
+    }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -23,7 +30,7 @@ export default function ShopExpenseForm({ shop, today, branchId, submission, cat
             setReviewing(true);
             return;
         }
-        form.post(postUrl, { onError: () => setReviewing(false) });
+        store(false);
     }
 
     return (
@@ -33,7 +40,7 @@ export default function ShopExpenseForm({ shop, today, branchId, submission, cat
                 {reviewing ? (
                     <div className="space-y-2">
                         <h2 className="font-semibold">{copy.review}</h2>
-                        <p className="font-medium">{category && shopName(category, locale)} · {paymentMethods[locale][form.data.method]}</p>
+                        <p className="font-medium">{category && shopName(category, locale)} · {expenseMethods[locale][form.data.method]}</p>
                         <p className="whitespace-pre-wrap wrap-anywhere">{form.data.description}</p>
                         <p><time dateTime={form.data.expense_date}>{expenseDate(form.data.expense_date, locale)}</time> · <bdi>৳{form.data.amount}</bdi></p>
                     </div>
@@ -60,10 +67,17 @@ export default function ShopExpenseForm({ shop, today, branchId, submission, cat
                         </ManagementField>
                         <ManagementField id="method" label={copy.method} error={form.errors.method}>
                             <select id="method" className={fieldControl} value={form.data.method} {...fieldError('method', form.errors.method)}
-                                onChange={(event) => form.setData('method', event.currentTarget.value as PaymentMethod)}>
-                                {Object.entries(paymentMethods[locale]).map(([method, label]) => <option key={method} value={method}>{label}</option>)}
+                                onChange={(event) => form.setData('method', event.currentTarget.value as ExpenseMethod)}>
+                                {Object.entries(expenseMethods[locale]).map(([method, label]) => <option key={method} value={method}>{label}</option>)}
                             </select>
                         </ManagementField>
+                        <p className="text-sm text-slate-700">{copy.ownerHint}</p>
+                        {drawer && form.data.method === 'cash' && (
+                            <div role="alert" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                                <p className="text-amber-950">{copy.overDrawer.replace(':expected', taka(drawer, locale))}</p>
+                                <button type="button" className={jobButton} disabled={form.processing} onClick={() => store(true)}>{copy.overDrawerKeep}</button>
+                            </div>
+                        )}
                     </>
                 )}
                 <div className="flex flex-wrap gap-2">

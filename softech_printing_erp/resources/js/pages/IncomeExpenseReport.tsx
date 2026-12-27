@@ -12,9 +12,10 @@ type Props = {
     shop: JobShop; from: string; to: string; today: string; reportUrl: string;
     totals: { income: string; expense: string; net: string };
     accounts: { income: Account[]; expense: Account[] };
+    purchases: string;
 };
 
-export default function IncomeExpenseReport({ shop, from, to, today, reportUrl, totals, accounts }: Props) {
+export default function IncomeExpenseReport({ shop, from, to, today, reportUrl, totals, accounts, purchases }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = incomeExpenseCopy[locale];
     const form = useForm({ from, to });
@@ -51,6 +52,7 @@ export default function IncomeExpenseReport({ shop, from, to, today, reportUrl, 
                         </div>
                     ))}
                 </dl>
+                {purchases !== '0.00' && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950">{copy.purchases.replace(':amount', taka(purchases, locale))}</p>}
                 <div className="grid gap-3 sm:grid-cols-2">
                     {(['income', 'expense'] as const).map((key) => (
                         <section key={key} className="rounded-xl border border-slate-200 px-3">

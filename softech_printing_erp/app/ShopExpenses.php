@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -19,6 +20,11 @@ final class ShopExpenses
         '5500' => ['name_bn' => 'মেরামত', 'name_en' => 'Repairs', 'account_type' => 'expense'],
         '5900' => ['name_bn' => 'অন্যান্য খরচ', 'name_en' => 'Other expenses', 'account_type' => 'expense'],
     ];
+
+    /** The owner paid from their own pocket: the shop's drawer and digital receipts are not touched. */
+    public const OWNER_MONEY = 'owner';
+
+    public const METHODS = [...InvoicePayments::METHODS, self::OWNER_MONEY];
 
     public static function canManage(User $user, int $tenant): bool
     {
@@ -68,7 +74,7 @@ final class ShopExpenses
         }, 3);
     }
 
-    /** @param array{branch_id: int, idempotency_key: string, category: string, description: string, expense_date: string, amount: string, method: string} $input */
+    /** @param array{branch_id: int, idempotency_key: string, category: string, description: string, expense_date: string, amount: string, method: string, confirm_drawer?: bool} $input */
     public static function post(object $workspace, User $actor, array $input): int
     {
         if ((int) $input['branch_id'] !== (int) $workspace->branch_id) {
@@ -94,6 +100,9 @@ final class ShopExpenses
 
                 return (int) $recorded->id;
             }
+            if ($input['method'] === 'cash' && ! ($input['confirm_drawer'] ?? false)) {
+                self::checkDrawer($workspace, $input['expense_date'], $amount);
+            }
 
             $fields = [
                 'tenant_id' => $tenant, 'branch_id' => $workspace->branch_id,
@@ -112,5 +121,21 @@ final class ShopExpenses
 
             return $expense;
         }, 3);
+    }
+
+    /**
+     * Stops a cash expense that is bigger than what the open shift's drawer should hold, until the person says it is
+     * right. The error carries the amount the drawer should hold, for the page to show.
+     */
+    private static function checkDrawer(object $workspace, string $date, string $amount): void
+    {
+        $shift = CashShifts::query($workspace)->where('cash_shifts.open_slot', 1)->where('cash_shifts.business_date', $date)->first();
+        if ($shift === null) {
+            return;
+        }
+        $expected = CashShifts::liveTotals($workspace, $shift)['expected'];
+        if (BigDecimal::of($amount)->isGreaterThan($expected)) {
+            throw ValidationException::withMessages(['drawer' => $expected]);
+        }
     }
 }

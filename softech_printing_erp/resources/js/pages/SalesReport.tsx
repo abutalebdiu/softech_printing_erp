@@ -5,7 +5,7 @@ import { expenseDate } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout, { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayout';
 import { salesReportCopy } from '../layouts/salesReports';
-import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
+import { fieldControl, fieldError, focusError, ManagementField, shopName } from '../layouts/ShopManagementLayout';
 import { IconLabel } from '../layouts/ui';
 
 type Props = {
@@ -13,14 +13,16 @@ type Props = {
     totals: { invoices: number; sales: string; voided: string; voidedBills: number; received: string; refunded: string; net: string; stillDue: string };
     methods: { method: PaymentMethod; received: string; refunded: string; net: string }[];
     days: { date: string; invoices: number; sales: string; voided: string; net: string }[];
+    services: { name_bn: string; name_en: string | null; quantity: string; sales: string }[];
 };
 
-export default function SalesReport({ shop, from, to, today, reportUrl, totals, methods, days }: Props) {
+export default function SalesReport({ shop, from, to, today, reportUrl, totals, methods, days, services }: Props) {
     const { locale, errors, shopMenu } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesReportCopy[locale];
     const form = useForm({ from, to });
     const monthStart = today.slice(0, 8) + '01';
     const range = (start: string) => `${reportUrl}?from=${start}&to=${today}`;
+    const quantity = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { maximumFractionDigits: 3 });
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -100,6 +102,22 @@ export default function SalesReport({ shop, from, to, today, reportUrl, totals, 
                             </ul>
                         </section>
                     </div>
+                )}
+                {services.length > 0 && (
+                    <section className="rounded-xl border border-slate-200 px-3">
+                        <h2 className="py-3 font-semibold">{copy.byService}</h2>
+                        <ul className="divide-y divide-slate-200 border-t border-slate-200">
+                            {services.map((row) => (
+                                <li key={row.name_bn + row.quantity + row.sales} className="flex break-inside-avoid flex-wrap items-baseline justify-between gap-x-3 py-2">
+                                    <p className="wrap-anywhere">
+                                        <span className="font-medium">{shopName(row, locale)}</span>
+                                        <span className="text-sm text-slate-700"> · {copy.quantityOf.replace(':quantity', quantity.format(Number(row.quantity)))}</span>
+                                    </p>
+                                    <p className="wrap-anywhere font-semibold"><bdi>{taka(row.sales, locale)}</bdi></p>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 )}
                 <div className="flex flex-wrap gap-4 print:hidden">
                     <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>

@@ -16,6 +16,8 @@ final class SalesLedger
 
     private const RECEIVABLES = '1100';
 
+    private const OWNER_FUNDS = '3000';
+
     private const SERVICE_REVENUE = '4000';
 
     public static function lines(object $workspace): Builder
@@ -67,7 +69,11 @@ final class SalesLedger
         return self::post($expense, [
             'entry_no' => 'JE-EXP-'.$expense->id, 'source_type' => 'expense', 'source_ref' => (string) $expense->id,
             'posted_at' => $effectiveAt, 'idempotency_key' => 'expense:'.$expense->id,
-        ], $code, $expense->method === 'cash' ? self::CASH : self::DIGITAL_RECEIPTS, $expense->amount, 'expense');
+        ], $code, match ($expense->method) {
+            'cash' => self::CASH,
+            ShopExpenses::OWNER_MONEY => self::OWNER_FUNDS,
+            default => self::DIGITAL_RECEIPTS,
+        }, $expense->amount, 'expense');
     }
 
     /**
@@ -123,6 +129,7 @@ final class SalesLedger
             self::DIGITAL_RECEIPTS => ['name_bn' => 'ডিজিটাল জমা', 'name_en' => 'Digital receipts', 'account_type' => 'asset'],
             self::RECEIVABLES => ['name_bn' => 'গ্রাহকের কাছে পাওনা', 'name_en' => 'Accounts receivable', 'account_type' => 'asset'],
             self::SERVICE_REVENUE => ['name_bn' => 'সার্ভিস বিক্রি', 'name_en' => 'Service revenue', 'account_type' => 'income'],
+            self::OWNER_FUNDS => ['name_bn' => 'মালিকের দেওয়া টাকা', 'name_en' => "Owner's money", 'account_type' => 'equity'],
         ];
         $accounts = DB::table('accounts')->where('tenant_id', $tenant)->whereIn('code', $codes)
             ->orderBy('code')->lockForUpdate()->get()->keyBy('code');

@@ -5,6 +5,7 @@ namespace App;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * Two reports for the selected branch that a counter needs every day: what was sold and taken in a period (FR-16-01,
@@ -16,7 +17,7 @@ final class SalesReports
     /** The longest period one report covers, so a request cannot read a whole history at once. */
     public const MAX_DAYS = 366;
 
-    /** The most customers the dues list shows; the rest are counted. */
+    /** How many customers one page of the dues list shows. */
     public const DUES_LIMIT = 200;
 
     /**
@@ -26,7 +27,8 @@ final class SalesReports
      * @return array{
      *     totals: array{invoices: int, sales: string, voided: string, voidedBills: int, received: string, refunded: string, net: string, stillDue: string},
      *     methods: list<array{method: string, received: string, refunded: string, net: string}>,
-     *     days: list<array{date: string, invoices: int, sales: string, voided: string, net: string}>
+     *     days: list<array{date: string, invoices: int, sales: string, voided: string, net: string}>,
+     *     services: list<array{name_bn: string, name_en: ?string, quantity: string, sales: string}>
      * }
      */
     public static function daily(object $workspace, string $from, string $to): array
@@ -114,7 +116,49 @@ final class SalesReports
             ],
             'methods' => $byMethod,
             'days' => $byDay,
+            'services' => self::services($workspace, $start, $end),
         ];
+    }
+
+    /**
+     * Sales by service: the lines of the invoices issued in the period, less the lines of the invoices voided in it, so
+     * the services add up to the total sales. The biggest amount comes first.
+     *
+     * @return list<array{name_bn: string, name_en: ?string, quantity: string, sales: string}>
+     */
+    private static function services(object $workspace, string $start, string $end): array
+    {
+        $services = [];
+        foreach (['invoices.issued_at', 'invoices.voided_at'] as $column) {
+            $lines = SalesInvoices::query($workspace)->where('invoices.currency', 'BDT')
+                ->where($column, '>=', $start)->where($column, '<', $end)
+                ->join('invoice_items', function (JoinClause $join): void {
+                    $join->on('invoice_items.tenant_id', '=', 'invoices.tenant_id')->on('invoice_items.invoice_id', '=', 'invoices.id');
+                })->orderBy('invoice_items.id')
+                ->select(['invoice_items.service_id', 'invoice_items.label_snapshot', 'invoice_items.label_en_snapshot',
+                    'invoice_items.quantity', 'invoice_items.line_total']);
+            $voided = $column === 'invoices.voided_at';
+            if ($voided) {
+                $lines->where('invoices.state', 'void');
+            }
+            foreach ($lines->cursor() as $line) {
+                $key = $line->service_id === null ? 'label:'.$line->label_snapshot : 'service:'.$line->service_id;
+                $row = $services[$key] ?? ['quantity' => BigDecimal::zero()->toScale(3), 'sales' => BigDecimal::zero()->toScale(2)];
+                $quantity = BigDecimal::of((string) $line->quantity);
+                $amount = BigDecimal::of((string) $line->line_total);
+                $services[$key] = [
+                    // The newest line gives the name, so a renamed service shows its current name.
+                    'name_bn' => $line->label_snapshot, 'name_en' => $line->label_en_snapshot,
+                    'quantity' => $voided ? $row['quantity']->minus($quantity) : $row['quantity']->plus($quantity),
+                    'sales' => $voided ? $row['sales']->minus($amount) : $row['sales']->plus($amount),
+                ];
+            }
+        }
+        // A bill made and voided inside the period leaves nothing behind.
+        $services = array_filter($services, fn (array $row): bool => ! $row['sales']->isZero() || ! $row['quantity']->isZero());
+        usort($services, fn (array $a, array $b): int => $b['sales']->compareTo($a['sales']) ?: strcmp($a['name_bn'], $b['name_bn']));
+
+        return array_map(fn (array $row): array => [...$row, 'quantity' => (string) $row['quantity'], 'sales' => (string) $row['sales']], $services);
     }
 
     /**
@@ -133,11 +177,11 @@ final class SalesReports
      * is given only when $withPhones is true, and a link to the customer's page only when $withLinks is.
      *
      * @return array{
-     *     total: string, invoices: int, customers: int, shown: int,
+     *     total: string, invoices: int, customers: int, shown: int, page: int, pages: int,
      *     rows: list<array{id: int|null, name: string|null, phone: string|null, url: string|null, due: string, oldest: string, invoices: list<array{id: int, number: string, issuedAt: string, total: string, due: string, url: string}>}>
      * }
      */
-    public static function dues(object $workspace, bool $withPhones = false, bool $withLinks = false): array
+    public static function dues(object $workspace, bool $withPhones = false, bool $withLinks = false, int $page = 1): array
     {
         $zero = BigDecimal::zero()->toScale(2);
         $listing = SalesInvoices::query($workspace)
@@ -173,10 +217,13 @@ final class SalesReports
 
         $rows = array_values($groups);
         usort($rows, fn (array $a, array $b): int => $b['due']->compareTo($a['due']) ?: strcmp($a['oldest'], $b['oldest']));
-        $shown = array_slice($rows, 0, self::DUES_LIMIT);
+        $pages = max(1, (int) ceil(count($rows) / self::DUES_LIMIT));
+        $page = min(max(1, $page), $pages);
+        $shown = array_slice($rows, ($page - 1) * self::DUES_LIMIT, self::DUES_LIMIT);
 
         return [
             'total' => (string) $total, 'invoices' => $invoices, 'customers' => count($rows), 'shown' => count($shown),
+            'page' => $page, 'pages' => $pages,
             'rows' => array_map(fn (array $row): array => [...$row, 'due' => (string) $row['due']], $shown),
         ];
     }

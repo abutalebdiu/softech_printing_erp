@@ -32,7 +32,7 @@ type RecentJob = {
     url: string;
 };
 type Overview = { color: ShopColor; logoUrl: string | null; phone: string | null; hours: { state: 'open' | 'closed'; open: string | null; close: string | null } | null; cards: string[] };
-type Today = { salesToday: string | null; due: string | null; waitingJobs: number | null };
+type Today = { salesToday: string | null; receivedToday: string | null; due: string | null; waitingJobs: number | null };
 type Props = {
     branches: Branch[];
     selectedBranch: number | null;
@@ -89,6 +89,7 @@ export default function Workspace(props: Props) {
 
     const tiles = today === null ? [] : [
         today.salesToday === null ? null : { id: 'sales', label: copy.salesToday, value: taka(today.salesToday, locale), href: urls.salesReport },
+        today.receivedToday === null ? null : { id: 'received', label: copy.receivedToday, value: taka(today.receivedToday, locale), href: urls.salesReport },
         today.waitingJobs === null ? null : { id: 'waiting', label: copy.waitingJobs, value: numbers.format(today.waitingJobs), href: null },
         today.due === null ? null : { id: 'due', label: copy.due, value: taka(today.due, locale), href: urls.duesReport },
     ].filter((tile) => tile !== null);
@@ -181,10 +182,10 @@ export default function Workspace(props: Props) {
                     {tiles.length > 0 && (
                         <section aria-labelledby="today-heading">
                             <h2 id="today-heading" className="mb-3 text-lg font-semibold text-slate-900">{copy.today}</h2>
-                            <dl className="grid gap-3 sm:grid-cols-3">
+                            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                 {tiles.map((tile) => (
                                     <div key={tile.id} className="rounded-xl border border-slate-200 bg-white p-4">
-                                        <dt className="text-slate-700">{tile.href ? <Link href={tile.href} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-blue-700">{tile.label}</Link> : tile.label}</dt>
+                                        <dt className="text-slate-700">{tile.href ? <Link href={tile.href} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-blue-700">{tile.label}</Link> : <span className="inline-flex min-h-11 items-center">{tile.label}</span>}</dt>
                                         <dd className="mt-1 text-2xl font-bold text-slate-900">{tile.value}</dd>
                                     </div>
                                 ))}

@@ -37,6 +37,7 @@ class ShopDashboardTest extends TestCase
 
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('today.salesToday', '57.09')
+            ->where('today.receivedToday', '15.00')
             ->where('today.due', '99.18')
             ->where('today.waitingJobs', 5)
             ->where('shopMenu.urls.newJob', route('jobs.create'))
@@ -46,6 +47,19 @@ class ShopDashboardTest extends TestCase
             ->where('recentJobs.0.status', 'received')
             ->where('recentJobs.0.more', 0)
             ->where('recentJobs.0.customer', null));
+    }
+
+    public function test_money_received_today_counts_old_bills_and_only_today(): void
+    {
+        [, $tenant, $branch] = $this->shop('dash-received');
+        $invoice = $this->invoice($this->createJob($tenant, $branch));
+        $this->post(route('invoices.receive', $invoice), $this->payment('7.00'))->assertSessionHasNoErrors();
+        DB::table('payments')->update(['paid_at' => now()->subDays(2)]);
+        DB::table('invoices')->update(['issued_at' => now()->subDays(2)]);
+        $this->post(route('invoices.receive', $invoice), $this->payment('12.50'))->assertSessionHasNoErrors();
+
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today.salesToday', '0.00')->where('today.receivedToday', '12.50')->where('today.due', '37.59'));
     }
 
     public function test_other_shops_and_other_branches_never_change_the_figures(): void
@@ -84,7 +98,7 @@ class ShopDashboardTest extends TestCase
         $operator = $this->worker($tenant, $branch, 'operator');
         $this->actingAs($operator)->withSession(['workspace_branch' => $branch])->get(route('dashboard'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('today.salesToday', null)->where('today.due', null)->where('today.waitingJobs', 1)->has('recentJobs', 1));
+                ->where('today.salesToday', null)->where('today.receivedToday', null)->where('today.due', null)->where('today.waitingJobs', 1)->has('recentJobs', 1));
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M13']])]);
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->get(route('dashboard'))

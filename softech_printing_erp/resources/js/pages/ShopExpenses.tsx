@@ -1,15 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
 import { textLink, type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
-import { expenseCopy, expenseDate } from '../layouts/expenses';
+import { expenseCopy, expenseDate, expenseMethods, type ExpenseMethod } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
-import SalesInvoiceLayout, { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayout';
+import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { shopName, type Names } from '../layouts/ShopManagementLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState, StatusBadge } from '../layouts/ui';
 
-type Row = { number: string; category: Names; description: string; date: string; method: PaymentMethod; amount: string; reversalReason: string | null; reverseUrl: string | null };
+type Row = { number: string; category: Names; description: string; date: string; method: ExpenseMethod; amount: string; reversalReason: string | null; reverseUrl: string | null };
 type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; createUrl: string; cashbookUrl: string };
 
 const listCopy = {
@@ -41,7 +41,7 @@ export default function ShopExpenses({ shop, records, query, createUrl, cashbook
             id: 'date', header: words.date, sortKey: 'date', startsIn: 'desc',
             cell: (row) => <time className="whitespace-nowrap" dateTime={row.date}>{expenseDate(row.date, locale)}</time>,
         },
-        { id: 'method', header: words.method, cell: (row) => paymentMethods[locale][row.method] },
+        { id: 'method', header: words.method, cell: (row) => expenseMethods[locale][row.method] },
         {
             id: 'amount', header: words.amount, sortKey: 'amount', startsIn: 'desc', end: true,
             cell: (row) => <bdi className={'whitespace-nowrap font-semibold' + (row.reverseUrl === null ? ' text-slate-600 line-through' : '')}>{taka(row.amount, locale)}</bdi>,

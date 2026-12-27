@@ -144,9 +144,46 @@ class SalesReportsTest extends TestCase
             $this->sale($branch, $service, $this->customer($tenant, 'Synthetic customer '.$index, null));
         }
 
+        $total = (string) number_format((SalesReports::DUES_LIMIT + 1) * 10, 2, '.', '');
         $this->get(route('reports.dues'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('customers', SalesReports::DUES_LIMIT + 1)->where('shown', SalesReports::DUES_LIMIT)->has('rows', SalesReports::DUES_LIMIT)
-            ->where('invoices', SalesReports::DUES_LIMIT + 1)->where('total', (string) number_format((SalesReports::DUES_LIMIT + 1) * 10, 2, '.', '')));
+            ->where('invoices', SalesReports::DUES_LIMIT + 1)->where('total', $total)
+            ->where('page', 1)->where('prevUrl', null)->where('nextUrl', route('reports.dues', ['page' => 2])));
+
+        // The last page holds the rest; a page number past the end shows the last page.
+        foreach (['2', '99'] as $number) {
+            $this->get(route('reports.dues', ['page' => $number]))->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('page', 2)->where('shown', 1)->has('rows', 1)->where('total', $total)
+                ->where('prevUrl', route('reports.dues', ['page' => 1]))->where('nextUrl', null));
+        }
+        $this->get(route('reports.dues', ['page' => 'abc']))->assertInertia(fn (AssertableInertia $page) => $page->where('page', 1));
+    }
+
+    public function test_sales_report_splits_sales_by_service_and_takes_voided_bills_off(): void
+    {
+        [, $tenant, $branch] = $this->shop('sales-report-services');
+        $copy = $this->service($tenant, '10.00');
+        $photo = $this->service($tenant, '40.00', 'PHOTO');
+        DB::table('services')->where('id', $photo)->update(['name_bn' => 'ছবি', 'name_en' => 'Photo']);
+        $this->sale($branch, $copy);
+        $this->sale($branch, $copy);
+        $this->sale($branch, $photo);
+        $wrong = $this->sale($branch, $photo);
+        $this->post(route('invoices.void.post', $wrong), ['reason' => 'Wrong bill'])->assertSessionHasNoErrors();
+
+        $this->get(route('reports.sales'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('totals.sales', '60.00')
+            ->where('services', [
+                ['name_bn' => 'ছবি', 'name_en' => 'Photo', 'quantity' => '1.000', 'sales' => '40.00'],
+                ['name_bn' => 'কপি', 'name_en' => null, 'quantity' => '2.000', 'sales' => '20.00'],
+            ]));
+
+        // The next day only the cancellation shows, as a negative amount for that service.
+        $old = $this->sale($branch, $photo);
+        $this->travelTo(Carbon::parse('2026-12-19 06:00:00', 'UTC'));
+        $this->post(route('invoices.void.post', $old), ['reason' => 'Wrong bill'])->assertSessionHasNoErrors();
+        $this->get(route('reports.sales'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('totals.sales', '-40.00')->where('services', [['name_bn' => 'ছবি', 'name_en' => 'Photo', 'quantity' => '-1.000', 'sales' => '-40.00']]));
     }
 
     public function test_reports_do_not_run_a_query_for_each_bill(): void

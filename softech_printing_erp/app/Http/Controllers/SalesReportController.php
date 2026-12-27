@@ -47,11 +47,17 @@ class SalesReportController extends Controller
         $workspace = $request->attributes->get('salesWorkspace');
         $canOpenCustomers = ShopMenu::access($request, $request->user())['urls']['customers'] !== null;
 
+        $dues = SalesReports::dues($workspace, SalesReports::maySeePhones($request->user(), (int) $workspace->tenant_id),
+            $canOpenCustomers, $request->integer('page', 1));
+        $url = fn (int $page): string => route('reports.dues', ['page' => $page]);
+
         return Inertia::render('DuesReport', [
             'shop' => $this->shop($workspace),
             'today' => now(Cashbook::TIMEZONE)->toDateString(), 'limit' => SalesReports::DUES_LIMIT,
             'exportUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.dues') : null,
-            ...SalesReports::dues($workspace, SalesReports::maySeePhones($request->user(), (int) $workspace->tenant_id), $canOpenCustomers),
+            'prevUrl' => $dues['page'] > 1 ? $url($dues['page'] - 1) : null,
+            'nextUrl' => $dues['page'] < $dues['pages'] ? $url($dues['page'] + 1) : null,
+            ...$dues,
         ]);
     }
 

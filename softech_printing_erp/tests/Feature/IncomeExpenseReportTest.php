@@ -117,6 +117,31 @@ class IncomeExpenseReportTest extends TestCase
         $this->actingAs($owner)->get($url)->assertForbidden();
     }
 
+    public function test_received_goods_are_shown_beside_the_report_but_never_counted_in_it(): void
+    {
+        [, $tenant, $branch] = $this->shop('income-expense-purchases');
+        $this->get(route('reports.income-expense'))->assertInertia(fn (AssertableInertia $page) => $page->where('purchases', '0.00'));
+        $supplier = DB::table('suppliers')->insertGetId([
+            'tenant_id' => $tenant, 'name' => 'Synthetic supplier', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $purchase = fn (string $number, string $at, string $total, int $in) => DB::table('purchases')->insert([
+            'tenant_id' => $tenant, 'branch_id' => $in, 'supplier_id' => $supplier, 'purchase_no' => $number,
+            'supplier_name_snapshot' => 'Synthetic supplier', 'state' => 'received', 'purchased_at' => $at,
+            'receiving_key' => Str::uuid()->toString(), 'total' => $total,
+        ]);
+        $other = DB::table('branches')->insertGetId([
+            'tenant_id' => $tenant, 'code' => 'OTHER', 'name_bn' => 'দ্বিতীয় শাখা', 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        // 00:00 on 1 December and 23:59:59 on 18 December in Dhaka count; the moment before and another branch do not.
+        $purchase('PUR-00000001', '2026-11-30 18:00:00', '4500.10', $branch);
+        $purchase('PUR-00000002', '2026-12-18 17:59:59', '0.20', $branch);
+        $purchase('PUR-00000003', '2026-11-30 17:59:59', '99.00', $branch);
+        $purchase('PUR-00000004', '2026-12-10 06:00:00', '77.00', $other);
+
+        $this->get(route('reports.income-expense'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('purchases', '4500.30')->where('totals', ['income' => '0.00', 'expense' => '0.00', 'net' => '0.00']));
+    }
+
     /** @return array{User, int, int} */
     private function shop(string $slug): array
     {

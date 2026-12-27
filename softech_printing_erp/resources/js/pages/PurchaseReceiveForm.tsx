@@ -1,6 +1,6 @@
-import { useForm, useHttp, usePage } from '@inertiajs/react';
+import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import InventoryLayout, { inventoryCopy, type InventoryLinks, type StockUnit } from '../layouts/inventory';
 import { jobButton, jobCopy, type JobShop, type Options } from '../layouts/jobs';
 import { fieldControl, fieldError, ManagementField, shopName, type Names } from '../layouts/ShopManagementLayout';
@@ -58,7 +58,7 @@ function PurchaseLookup<T extends { id: number }>({ type, initial, lookupUrl, di
 }
 
 export default function PurchaseReceiveForm({ shop, nav, branchId, today, receivingKey, suppliers, products, lookupUrl, postUrl }: Props) {
-    const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { locale, errors, shopMenu } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = inventoryCopy[locale];
     const form = useForm<{ branch_id: number; supplier_id: number | null; received_on: string; reference: string; receiving_key: string; items: Item[] }>({
         branch_id: branchId, supplier_id: null, received_on: today, reference: '', receiving_key: receivingKey, items: [],
@@ -89,6 +89,10 @@ export default function PurchaseReceiveForm({ shop, nav, branchId, today, receiv
 
     return (
         <InventoryLayout shop={shop} nav={nav} tab="purchases" title={copy.receive} error={errors.inventory ?? errors.branch_id ?? errors.receiving_key}>
+            <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-800">
+                {copy.notInAccounts}
+                {shopMenu?.urls.expenses && <> <Link href={shopMenu.urls.expenses} className={textLink}>{copy.recordPayment}</Link></>}
+            </p>
             <div className="grid gap-3 md:grid-cols-2">
                 <PurchaseLookup type="supplier" initial={suppliers} lookupUrl={lookupUrl}
                     disabled={(entry) => form.processing || supplier?.id === entry.id}

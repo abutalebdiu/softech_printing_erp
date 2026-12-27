@@ -13,7 +13,8 @@ final class IncomeExpenseReport
     /**
      * @return array{
      *     totals: array{income: string, expense: string, net: string},
-     *     accounts: array<string, list<array{code: string, name_bn: string, name_en: ?string, amount: string}>>
+     *     accounts: array<string, list<array{code: string, name_bn: string, name_en: ?string, amount: string}>>,
+     *     purchases: string
      * }
      */
     public static function forPeriod(object $workspace, string $from, string $to): array
@@ -39,7 +40,20 @@ final class IncomeExpenseReport
             'totals' => ['income' => (string) $totals['income'], 'expense' => (string) $totals['expense'],
                 'net' => (string) $totals['income']->minus($totals['expense'])],
             'accounts' => $accounts,
+            'purchases' => self::purchases($workspace, $start, $end),
         ];
+    }
+
+    /**
+     * The goods received in the period. Receiving them writes nothing to the ledger, so the report says so and shows the
+     * amount beside its totals, never inside them.
+     */
+    private static function purchases(object $workspace, string $start, string $end): string
+    {
+        $minor = PurchaseInventory::receipts($workspace)->where('purchased_at', '>=', $start)->where('purchased_at', '<', $end)
+            ->selectRaw('COALESCE(SUM('.InvoicePayments::minorUnits('total').'), 0) AS minor')->value('minor');
+
+        return (string) BigDecimal::of((string) $minor)->withPointMovedLeft(2)->toScale(2);
     }
 
     /** @return Generator<int, array{object, BigDecimal}> */
