@@ -35,7 +35,11 @@ class PlatformPageController extends Controller
         abort_if($id !== null && $page === null, 404);
         $seo = $page === null ? [] : (json_decode((string) $page->seo, true) ?: []);
 
+        $suggested = $page === null && is_string($request->query('slug')) && preg_match(SitePages::SLUG_PATTERN, $request->query('slug')) === 1
+            ? $request->query('slug') : '';
+
         return Inertia::render('PlatformPageForm', [
+            'suggestedSlug' => $suggested,
             'page' => $page === null ? null : [
                 'slug' => $page->slug, 'title_bn' => $page->title_bn, 'title_en' => $page->title_en, 'body_bn' => $page->body_bn, 'body_en' => $page->body_en,
                 'description_bn' => $seo['description_bn'] ?? null, 'description_en' => $seo['description_en'] ?? null, 'published' => $page->state === 'published',

@@ -136,7 +136,7 @@ class FileTransferTest extends TestCase
         $this->becomeGuest();
         $wrongPin = $link['pin'] === '000000' ? '111111' : '000000';
         $this->post($link['url'], ['upload_pin' => $wrongPin, 'batch' => str_repeat('a', 32)])
-            ->assertRedirect($link['url'])->assertSessionHasErrors('upload_pin')->assertSessionMissing('_old_input.upload_pin');
+            ->assertRedirect($link['url'])->assertSessionHasErrors(['upload_pin' => __('transfer.wrong_pin', [], 'bn')])->assertSessionMissing('_old_input.upload_pin');
         $this->upload($link, [UploadedFile::fake()->create('sample.svg', 1, 'image/svg+xml')])->assertSessionHasErrors('documents.0');
         $this->upload($link, [UploadedFile::fake()->create('large.pdf', 5121, 'application/pdf')])->assertSessionHasErrors('documents.0');
         DB::table('upload_sessions')->where('id', $link['id'])->update(['max_files' => 1]);

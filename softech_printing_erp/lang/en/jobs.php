@@ -6,6 +6,7 @@ return [
     'branch_changed' => 'The branch changed. Open a fresh job form from the selected branch.',
     'customer_unavailable' => 'This customer is unavailable. Select the customer again.',
     'service_unavailable' => 'This service is unavailable. Choose another service.',
+    'whole_quantity' => 'This unit takes a whole number, such as 1 or 2.',
     'price_changed' => 'The service price changed. Remove this line, search for the service and add it again.',
     'status_changed' => 'The job status changed. Check the current status and try again.',
     'status_invalid' => 'This change is unavailable for the current job status.',

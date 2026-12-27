@@ -44,7 +44,13 @@ class PublishPlanRequest extends FormRequest
             'staff_limit' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'storage_mb' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'modules' => ['required', 'array', 'list', 'min:1', 'max:35'],
-            'modules.*' => ['required', 'string', 'distinct', Rule::in(array_keys(PlanCatalog::MODULES))],
+            'modules.*' => ['required', 'string', 'distinct', Rule::in(PlanCatalog::AVAILABLE)],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['modules.*.in' => __('This feature is not built yet, so it cannot be put in a plan.')];
     }
 }

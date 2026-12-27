@@ -121,6 +121,9 @@ final class SalesInvoices
                 if ($service === null) {
                     throw ValidationException::withMessages([$field => __('jobs.service_unavailable')]);
                 }
+                if (ServiceFields::fractionNotAllowed($service->unit, $line['quantity'])) {
+                    throw ValidationException::withMessages(['items.'.$line['index'].'.quantity' => __('jobs.whole_quantity')]);
+                }
                 $price = Money::decimal((string) $service->base_price);
                 if ($price !== $line['price'] || $service->unit !== $line['unit']) {
                     throw ValidationException::withMessages([$field => __('counter_sales.quote_changed')]);

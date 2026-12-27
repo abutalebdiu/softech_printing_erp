@@ -76,7 +76,7 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
                         {lineError && <p role="alert" className="text-red-800">{lineError}</p>}
                         <div className="flex flex-wrap items-end justify-between gap-2">
                             <ManagementField id={id} label={`${jobs.quantity} · ${shopName(service, locale)}`} error={quantityError}>
-                                <input id={id} required inputMode="decimal" maxLength={10} className={fieldControl} value={form.data.items[index].quantity}
+                                <input id={id} required inputMode={service.unit === 'hour' ? 'decimal' : 'numeric'} maxLength={10} className={fieldControl} value={form.data.items[index].quantity}
                                     readOnly={form.processing} {...fieldError(id, quantityError)} onChange={(event) => {
                                         const quantity = event.currentTarget.value;
                                         form.setData('items', form.data.items.map((item) => item.service_id === service.id ? { ...item, quantity } : item));

@@ -6,6 +6,7 @@ import Pagination, { type Page } from './Pagination';
 import { printCopy } from './InvoicePrint';
 import { paymentMethods, salesCopy, type PaymentMethod } from './SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField } from './ShopManagementLayout';
+import { Notice } from './ui';
 
 type Transaction = {
     number: string; method: PaymentMethod; reference: string | null; amount: string; paidAt: string;
@@ -29,9 +30,13 @@ const paymentCopy = {
 
 export default function InvoicePaymentPanel({ payment, locale, onPrint }: { payment: Payment; locale: Locale; onPrint?: (entry: Transaction) => void }) {
     const copy = paymentCopy[locale];
+    const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    // With nothing left to pay there is no form to hold the message, so it is shown here (another tab settled the bill).
+    const refused = payment.postUrl ? null : errors.payment ?? errors.amount ?? errors.reference ?? errors.idempotency_key;
 
     return (
         <div className="space-y-4">
+            {refused && <Notice tone="error">{refused}</Notice>}
             <dl className="space-y-2 rounded-xl border border-slate-200 p-3">
                 <div className="flex flex-wrap justify-between gap-2"><dt>{copy.received}</dt><dd><bdi>{taka(payment.received, locale)}</bdi></dd></div>
                 <div className="flex flex-wrap justify-between gap-2 font-semibold">
@@ -74,6 +79,11 @@ function ReceivePaymentForm({ locale, due, url, submission }: { locale: Locale; 
     const form = useForm<{ amount: string; method: PaymentMethod; reference: string; idempotency_key: string }>({
         amount: '', method: 'cash', reference: '', idempotency_key: submission,
     });
+    // The form is rebuilt when the balance changes (also from another tab), which empties the form's own errors, so
+    // the errors the server sent with the page are shown as well.
+    const amountError = form.errors.amount ?? errors.amount;
+    const referenceError = form.errors.reference ?? errors.reference;
+    const methodError = form.errors.method ?? errors.method;
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -97,20 +107,20 @@ function ReceivePaymentForm({ locale, due, url, submission }: { locale: Locale; 
                 </dl>
             ) : (
                 <>
-                    <ManagementField id="amount" label={copy.amount} error={form.errors.amount}>
+                    <ManagementField id="amount" label={copy.amount} error={amountError}>
                         <input id="amount" required inputMode="decimal" maxLength={19} className={fieldControl} value={form.data.amount}
-                            {...fieldError('amount', form.errors.amount)} onChange={(event) => form.setData('amount', event.currentTarget.value)} />
+                            {...fieldError('amount', amountError)} onChange={(event) => form.setData('amount', event.currentTarget.value)} />
                     </ManagementField>
                     <button type="button" className={jobButton} onClick={() => form.setData('amount', due)}>{copy.full}</button>
-                    <ManagementField id="method" label={copy.method} error={form.errors.method}>
-                        <select id="method" className={fieldControl} value={form.data.method} {...fieldError('method', form.errors.method)}
+                    <ManagementField id="method" label={copy.method} error={methodError}>
+                        <select id="method" className={fieldControl} value={form.data.method} {...fieldError('method', methodError)}
                             onChange={(event) => form.setData({ ...form.data, method: event.currentTarget.value as PaymentMethod, reference: '' })}>
                             {Object.entries(paymentMethods[locale]).map(([method, label]) => <option key={method} value={method}>{label}</option>)}
                         </select>
                     </ManagementField>
-                    {form.data.method !== 'cash' && <ManagementField id="reference" label={copy.reference} error={form.errors.reference}>
+                    {form.data.method !== 'cash' && <ManagementField id="reference" label={copy.reference} error={referenceError}>
                         <input id="reference" required maxLength={120} autoComplete="off" className={fieldControl} value={form.data.reference}
-                            {...fieldError('reference', form.errors.reference)} onChange={(event) => form.setData('reference', event.currentTarget.value)} />
+                            {...fieldError('reference', referenceError)} onChange={(event) => form.setData('reference', event.currentTarget.value)} />
                     </ManagementField>}
                 </>
             )}

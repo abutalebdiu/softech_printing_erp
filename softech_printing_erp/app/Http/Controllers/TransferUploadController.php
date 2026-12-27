@@ -54,7 +54,7 @@ class TransferUploadController extends Controller
                 'batch' => ['required', 'string', 'regex:/\A[a-f0-9]{32}\z/'],
             ], ['upload_pin.required' => __('transfer.pin'), 'upload_pin.regex' => __('transfer.pin')]);
             if (! Hash::check($identity['upload_pin'], $session->pin_hash)) {
-                throw ValidationException::withMessages(['upload_pin' => __('transfer.pin')]);
+                throw ValidationException::withMessages(['upload_pin' => __('transfer.wrong_pin')]);
             }
 
             if (! FileTransfers::duplicate($session, $identity['batch'])) {

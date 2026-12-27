@@ -258,7 +258,7 @@ class SalesInvoiceTest extends TestCase
     {
         [, $tenant, $branch] = $this->shop('counter-sale', ['M13']);
         $service = $this->catalogService($tenant, '45.67');
-        $second = $this->catalogService($tenant, '0.05', 'SMALL', 'item');
+        $second = $this->catalogService($tenant, '0.05', 'SMALL');
         $cashier = User::factory()->create();
         DB::table('memberships')->insert([
             'tenant_id' => $tenant, 'branch_id' => $branch, 'user_id' => $cashier->id, 'all_branches' => false,
@@ -269,7 +269,7 @@ class SalesInvoiceTest extends TestCase
         $this->get(route('jobs.create'))->assertForbidden();
         $this->get(route('invoices.counter'))->assertInertia(fn (AssertableInertia $page) => $page->component('CounterSale')->has('catalog.entries', 2));
         $input = $this->counterInput($branch, $service);
-        $input['items'][] = ['service_id' => $second, 'quantity' => '0.333', 'quoted_price' => '0.05', 'quoted_unit' => 'item'];
+        $input['items'][] = ['service_id' => $second, 'quantity' => '0.333', 'quoted_price' => '0.05', 'quoted_unit' => 'hour'];
         $post = route('invoices.counter.post');
         $this->post($post, $input)->assertSessionHasNoErrors()->assertRedirect();
         $invoice = DB::table('invoices')->first();
@@ -285,11 +285,11 @@ class SalesInvoiceTest extends TestCase
         $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'customer_id' => null, 'service_job_id' => null, 'total' => '57.11']);
         $this->assertDatabaseHas('journal_lines', ['debit' => '57.11', 'credit' => '0.00']);
         $this->assertDatabaseHas('journal_lines', ['debit' => '0.00', 'credit' => '57.11']);
-        $this->assertDatabaseHas('invoice_items', ['invoice_id' => $invoice->id, 'service_id' => $service, 'job_item_id' => null, 'unit_snapshot' => 'page']);
+        $this->assertDatabaseHas('invoice_items', ['invoice_id' => $invoice->id, 'service_id' => $service, 'job_item_id' => null, 'unit_snapshot' => 'hour']);
         DB::table('services')->where('id', $service)->update(['unit' => 'sheet', 'name_en' => 'Renamed', 'base_price' => '60.00']);
         $this->post($post, $input)->assertSessionHasNoErrors()->assertRedirect($show);
         $this->get($show)->assertInertia(fn (AssertableInertia $page) => $page->where('jobNumber', null)->where('items.0.name_en', 'Printing')
-            ->where('items.0.unit', 'page')->where('items.0.price', '45.67')->where('items.0.total', '57.09')->where('items.1.total', '0.02')
+            ->where('items.0.unit', 'hour')->where('items.0.price', '45.67')->where('items.0.total', '57.09')->where('items.1.total', '0.02')
             ->where('payment.due', '57.11'));
 
         $receive = route('invoices.receive', $invoice->id);
@@ -380,6 +380,26 @@ class SalesInvoiceTest extends TestCase
         $this->post($receive, $this->payment('9000000000000000.08'))->assertSessionHasNoErrors();
         $this->get(route('invoices.show', $invoice))->assertInertia(fn (AssertableInertia $page) => $page->where('payment.due', '0.01'));
         $this->get(route('invoices.index', ['due' => '1']))->assertInertia(fn (AssertableInertia $page) => $page->where('records.data.0.due', '0.01'));
+    }
+
+    public function test_counted_units_take_whole_quantities_only(): void
+    {
+        [, $tenant, $branch] = $this->shop('whole-units');
+        $this->withSession(['workspace_branch' => $branch]);
+        $service = $this->catalogService($tenant, '45.67', 'PAGE', 'page');
+        $sale = $this->counterInput($branch, $service);
+        $sale['items'][0] = [...$sale['items'][0], 'quantity' => '1.5', 'quoted_unit' => 'page'];
+        $job = ['branch_id' => $branch, 'submission' => Str::uuid()->toString(), 'priority' => 'normal',
+            'items' => [['service_id' => $service, 'quantity' => '1.5', 'quoted_price' => '45.67']]];
+
+        $this->post(route('invoices.counter.post'), $sale)->assertSessionHasErrors(['items.0.quantity' => __('jobs.whole_quantity', [], 'bn')]);
+        $this->post(route('jobs.store'), $job)->assertSessionHasErrors(['items.0.quantity' => __('jobs.whole_quantity', [], 'bn')]);
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('service_jobs', 0);
+
+        $sale['items'][0]['quantity'] = '২.০০';
+        $this->post(route('invoices.counter.post'), $sale)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('invoices', ['total' => '91.34']);
     }
 
     public function test_counter_sale_rejects_stale_catalog_quotes_and_wrong_branch(): void
@@ -509,7 +529,7 @@ class SalesInvoiceTest extends TestCase
     private function counterInput(int $branch, int $service): array
     {
         return ['branch_id' => $branch, 'submission' => Str::uuid()->toString(),
-            'items' => [['service_id' => $service, 'quantity' => '১.২৫', 'quoted_price' => '45.67', 'quoted_unit' => 'page']]];
+            'items' => [['service_id' => $service, 'quantity' => '১.২৫', 'quoted_price' => '45.67', 'quoted_unit' => 'hour']]];
     }
 
     /** @return array{amount: string, method: string, reference: ?string, idempotency_key: string} */
@@ -567,7 +587,7 @@ class SalesInvoiceTest extends TestCase
         return DB::table('service_jobs')->where('tenant_id', $tenant)->max('id');
     }
 
-    private function catalogService(int $tenant, string $price, string $code = 'COPY', string $unit = 'page'): int
+    private function catalogService(int $tenant, string $price, string $code = 'COPY', string $unit = 'hour'): int
     {
         $category = DB::table('service_categories')->where('tenant_id', $tenant)->where('code', 'PRINT')->value('id');
         $category ??= DB::table('service_categories')->insertGetId([

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\TenantRoles;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -45,6 +46,18 @@ class WorkspaceAccessTest extends TestCase
             ->where('branches.0.id', $allowed)
             ->where('branches.1.id', $first)
             ->where('branches.2.id', $second));
+    }
+
+    public function test_an_invitation_names_the_role_that_is_offered(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create();
+        $tenant = $this->tenant('invites');
+        $this->grant($user, $tenant, $this->branch($tenant, 'MAIN'), 'invited');
+        TenantRoles::assign($user, $tenant, 'cashier');
+
+        $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Workspace', shouldExist: false)->has('invitations', 1)->where('invitations.0.role', 'cashier')->missing('invitations.0.tenant_id'));
     }
 
     public function test_branch_switch_rejects_another_tenants_branch_and_resolves_tenant_on_server(): void

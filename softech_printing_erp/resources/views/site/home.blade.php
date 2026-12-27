@@ -67,7 +67,7 @@
             <ol class="divide-y divide-slate-200 border-y border-slate-200 lg:col-span-8">
                 @foreach (trans('site.home.steps') as $i => $step)
                     <li class="grid grid-cols-[auto_1fr] gap-5 py-6 sm:gap-8 sm:py-8">
-                        <span class="w-14 text-4xl font-bold text-blue-300 sm:w-20 sm:text-5xl" aria-hidden="true">{{ $digits($i + 1) }}</span>
+                        <span class="w-14 text-4xl font-bold text-blue-800 sm:w-20 sm:text-5xl" aria-hidden="true">{{ $digits($i + 1) }}</span>
                         <div>
                             <h3 class="text-xl font-bold text-slate-950">{{ $step['title'] }}</h3>
                             <p class="mt-1 max-w-2xl text-slate-700">{{ $step['text'] }}</p>

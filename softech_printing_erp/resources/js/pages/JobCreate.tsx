@@ -66,7 +66,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
                                 <p className="text-sm text-slate-600">{taka(service.price, locale)} · {copy.units[service.unit as keyof typeof copy.units] ?? service.unit}</p>
                             </div>
                             <label className="w-25 text-sm">{copy.quantity}
-                                <input id={`items.${index}.quantity`} className={fieldControl} inputMode="decimal" required maxLength={10} readOnly={form.processing}
+                                <input id={`items.${index}.quantity`} className={fieldControl} inputMode={service.unit === 'hour' ? 'decimal' : 'numeric'} required maxLength={10} readOnly={form.processing}
                                     aria-invalid={!!(form.errors as Record<string, string>)[`items.${index}.quantity`]}
                                     value={quantity} onChange={(event) => {
                                         const value = event.currentTarget.value;

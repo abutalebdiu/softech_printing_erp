@@ -191,7 +191,7 @@ class ShopDashboardTest extends TestCase
 
         return DB::table('services')->insertGetId([
             'tenant_id' => $tenant, 'category_id' => $category, 'code' => 'COPY', 'name_bn' => 'প্রিন্ট কপি', 'name_en' => 'Printing',
-            'unit' => 'page', 'base_price' => '45.67', 'active' => true, 'created_at' => now(), 'updated_at' => now(),
+            'unit' => 'hour', 'base_price' => '45.67', 'active' => true, 'created_at' => now(), 'updated_at' => now(),
         ]);
     }
 }

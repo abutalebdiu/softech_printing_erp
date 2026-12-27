@@ -21,6 +21,9 @@ final class SitePages
 
     public const PAGE_LIMIT = 30;
 
+    /** The page with this address is shown to shops on the plan payment screen (where to send the money). */
+    public const PAYMENT_PAGE = 'payment-instructions';
+
     /** The footer of the public site lists this many published pages. */
     public const FOOTER_LIMIT = 8;
 
@@ -39,14 +42,14 @@ final class SitePages
     /** @return list<array{slug: string, title: string}> pages for the footer, in the language of the visitor */
     public static function footer(string $locale): array
     {
-        return self::published()->orderBy('published_at')->orderBy('id')->limit(self::FOOTER_LIMIT)->get(['slug', 'title_bn', 'title_en'])
+        return self::published()->where('slug', '!=', self::PAYMENT_PAGE)->orderBy('published_at')->orderBy('id')->limit(self::FOOTER_LIMIT)->get(['slug', 'title_bn', 'title_en'])
             ->map(fn (object $page): array => ['slug' => $page->slug, 'title' => $locale === 'en' && filled($page->title_en) ? $page->title_en : $page->title_bn])->all();
     }
 
     /** @return list<string> */
     public static function publishedSlugs(): array
     {
-        return self::published()->orderBy('id')->pluck('slug')->all();
+        return self::published()->where('slug', '!=', self::PAYMENT_PAGE)->orderBy('id')->pluck('slug')->all();
     }
 
     /**

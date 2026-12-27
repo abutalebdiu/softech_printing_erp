@@ -19,7 +19,7 @@ type Branch = {
     shop_en: string | null;
 };
 
-type Invitation = Names & { id: number; branch_bn: string | null; branch_en: string | null; acceptUrl: string; declineUrl: string };
+type Invitation = Names & { id: number; role: 'manager' | 'operator' | 'cashier' | 'accountant' | null; branch_bn: string | null; branch_en: string | null; acceptUrl: string; declineUrl: string };
 type RecentJob = {
     id: number;
     number: string;
@@ -115,6 +115,7 @@ export default function Workspace(props: Props) {
                             const branch = invitation.branch_bn ? shopName({ name_bn: invitation.branch_bn, name_en: invitation.branch_en }, locale) : management.all;
                             return <li key={invitation.id} className="py-2">
                                 <p className="break-words text-slate-800">{name} · {branch}</p>
+                                <p className="text-sm text-slate-600">{management.role}: {invitation.role ? management[invitation.role] : management.unknown}</p>
                                 <div className="flex flex-wrap gap-x-4">
                                     <Link href={invitation.acceptUrl} method="post" as="button" className={textLink} aria-label={management.accept + ' ' + name}>{management.accept}</Link>
                                     <Link href={invitation.declineUrl} method="post" as="button" className={textLink} aria-label={management.decline + ' ' + name}>{management.decline}</Link>

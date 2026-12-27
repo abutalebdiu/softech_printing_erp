@@ -152,7 +152,7 @@ final class PublicSite
     /**
      * Active plans in the viewer's language, with their module names. Two queries however many plans there are.
      *
-     * @return list<array{name: string, price: string, term_days: string, trial_days: ?string, branches: string, staff: string, storage: string, modules: list<string>}>
+     * @return list<array{name: string, price: string, term_days: string, trial_days: ?string, branches: string, staff: string, storage: ?string, modules: list<string>}>
      */
     public static function plans(string $locale, ?int $limit = null): array
     {
@@ -173,7 +173,8 @@ final class PublicSite
                 'branches' => self::digits((string) $terms['branch_limit'], $locale),
                 'staff' => self::digits((string) $terms['staff_limit'], $locale),
                 'storage' => self::storage((int) $terms['storage_bytes'], $locale),
-                'modules' => array_map(fn (string $code): string => PlanCatalog::MODULES[$code][$locale], $terms['modules']),
+                'modules' => array_map(fn (string $code): string => PlanCatalog::MODULES[$code][$locale]
+                    .(in_array($code, PlanCatalog::AVAILABLE, true) ? '' : ' ('.__('site.pricing.soon', [], $locale).')'), $terms['modules']),
             ];
         })->all();
     }
@@ -183,8 +184,11 @@ final class PublicSite
         return $locale === 'bn' ? strtr($value, self::BANGLA_DIGITS) : $value;
     }
 
-    private static function storage(int $bytes, string $locale): string
+    private static function storage(int $bytes, string $locale): ?string
     {
+        if ($bytes === 0) {
+            return null;
+        }
         $megabytes = intdiv($bytes, 1048576);
         $text = $megabytes >= 1024 ? rtrim(rtrim(number_format($megabytes / 1024, 1, '.', ''), '0'), '.').' GB' : $megabytes.' MB';
 

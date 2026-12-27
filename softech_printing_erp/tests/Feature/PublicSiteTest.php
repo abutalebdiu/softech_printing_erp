@@ -134,6 +134,23 @@ class PublicSiteTest extends TestCase
             ->assertSee('গ্রাহক ও কাজ')->assertDontSee('Old bn');
     }
 
+    public function test_a_part_that_is_not_built_is_marked_and_a_plan_without_storage_shows_none(): void
+    {
+        $this->plan('later', 'active', '100.00', storage: 0, modules: ['M12', 'M27']);
+
+        $this->get(route('site.pricing', 'en'))->assertOk()->assertSee('Quotations and production (coming soon)')
+            ->assertDontSee('Customers and jobs (coming soon)')->assertDontSee('0 MB')->assertDontSee('>Storage</dt>', false);
+        $this->get(route('site.pricing', 'bn'))->assertOk()->assertSee('মূল্যপ্রস্তাব ও উৎপাদন (শিগগির আসছে)');
+    }
+
+    public function test_the_site_and_the_app_name_a_real_icon(): void
+    {
+        $this->assertSame("\x00\x00\x01\x00", substr((string) file_get_contents(public_path('favicon.ico')), 0, 4));
+        $link = 'rel="icon" href="'.asset('favicon.ico').'"';
+        $this->get(route('site.home', 'bn'))->assertSee($link, false);
+        $this->withoutVite()->get(route('login'))->assertSee($link, false);
+    }
+
     public function test_pricing_says_so_when_no_plan_is_published_yet(): void
     {
         $this->plan('old', 'retired', '10.00');

@@ -30,10 +30,12 @@
                         @if ($plan['trial_days'])
                             <p class="mt-3 inline-flex self-start rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-900 ring-1 ring-blue-200">{{ __('site.pricing.trial', ['days' => $plan['trial_days']]) }}</p>
                         @endif
-                        <dl class="mt-5 grid grid-cols-3 gap-2 border-y border-slate-200 py-4 text-center">
+                        <dl class="mt-5 grid {{ $plan['storage'] === null ? 'grid-cols-2' : 'grid-cols-3' }} gap-2 border-y border-slate-200 py-4 text-center">
                             <div><dt class="text-sm text-slate-600">{{ __('site.pricing.branches') }}</dt><dd class="font-bold text-slate-950">{{ $plan['branches'] }}</dd></div>
                             <div><dt class="text-sm text-slate-600">{{ __('site.pricing.staff') }}</dt><dd class="font-bold text-slate-950">{{ $plan['staff'] }}</dd></div>
-                            <div><dt class="text-sm text-slate-600">{{ __('site.pricing.storage') }}</dt><dd class="font-bold text-slate-950">{{ $plan['storage'] }}</dd></div>
+                            @if ($plan['storage'] !== null)
+                                <div><dt class="text-sm text-slate-600">{{ __('site.pricing.storage') }}</dt><dd class="font-bold text-slate-950">{{ $plan['storage'] }}</dd></div>
+                            @endif
                         </dl>
                         @if ($plan['modules'] !== [])
                             <p class="mt-4 text-sm font-semibold text-slate-800">{{ __('site.pricing.includes') }}</p>

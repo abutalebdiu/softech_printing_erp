@@ -56,7 +56,7 @@ Grant plan management to an existing active, email-verified platform account usi
 php artisan platform:plan-management grant planner@example.test
 ```
 
-After the authenticator challenge, use **Plans** at `/admin/plans` to publish a plan with its term, limits, and modules. Set the trial length to enable a free trial. Publishing a new version uses a new code. Retiring a plan leaves existing subscriptions on their original terms. Replacing the authenticator key affects both platform capabilities when an account holds both.
+After the authenticator challenge, use **Plans** at `/admin/plans` to publish a plan with its term, limits, and modules. Set the trial length to enable a free trial. Publishing a new version uses a new code. Only modules that give a shop something today can be put in a new plan (`PlanCatalog::AVAILABLE`; add a module there when it is built). An older plan that has another module shows it as *coming soon* on the public price list and on the shop's plan screens, and a plan with no file storage shows no storage line. Retiring a plan leaves existing subscriptions on their original terms. Replacing the authenticator key affects both platform capabilities when an account holds both.
 
 An owner of an active shop selects its branch in the workspace and opens **Shop plans**. The owner can start one free trial for the shop or open **Buy or renew a plan**.
 
@@ -69,6 +69,8 @@ php artisan platform:billing-review grant billing@example.test
 ```
 
 Sign in and open **Payment review** at `/admin/billing`. Enter the independently verified amount and approve the request to activate the plan or schedule a renewal after the current term. The console command also supports `rotate` and `revoke`. Billing reviewers use the same authenticator as their other explicitly granted platform roles.
+
+Shops are told where to send the money from a public page whose address is `payment-instructions`. Write it under **Pages** (`/admin/pages`) and publish it; the text appears on the shop's **Buy or renew a plan** screen and is left out of the public footer and site map. Until it is published, that screen asks the shop to ask support, and **Payment review** reminds the reviewer.
 
 The current workflow records external payments through manual review. Live gateway checkout and automatic debits are future work.
 
@@ -256,7 +258,7 @@ Search by the start of a name or the whole phone number. The search is submitted
 
 ## Service jobs
 
-Select a branch with **Customers and jobs (M12)** and open **Jobs**. In **New job**, look up an existing customer or record a walk-in, add active catalog services and enter their quantities. Set a priority, an optional deadline in Dhaka time and job notes. Saving keeps the catalog names, units and prices with the job. Each service line is rounded to two decimal places before the subtotal is calculated. [Brick Math decimal arithmetic](https://github.com/brick/math#bigdecimal)
+Select a branch with **Customers and jobs (M12)** and open **Jobs**. In **New job**, look up an existing customer or record a walk-in, add active catalog services and enter their quantities. Set a priority, an optional deadline in Dhaka time and job notes. Saving keeps the catalog names, units and prices with the job. Pages, sheets, items and jobs take whole quantities only; a service sold by the hour may take a part, such as 1.5. Each service line is rounded to two decimal places before the subtotal is calculated. [Brick Math decimal arithmetic](https://github.com/brick/math#bigdecimal)
 
 Each new job gets a short number, `JOB-1001`, `JOB-1002` and so on, counted separately for each shop (a shop's branches share one count), so it can be said on the phone or written on a token. Saving the same form twice returns the same job and uses no number. Jobs saved before this change keep their old long numbers. The number's look (the `JOB-` prefix and the first number 1001) is set in one place, `ServiceJobs::NUMBER_PREFIX` and `FIRST_NUMBER`; the next number is kept in a small table, `service_job_sequences`, which is not in the approved table catalogue (the migration says why: it is the only way that locks nothing else and reads nothing from the job list). Not done: finding a job by its number on the job list (that comes with the search work), and a number per branch or a shop-chosen prefix.
 
@@ -280,7 +282,7 @@ Not done: job tokens, a QR code or barcode on the bill, the branch's own address
 
 ## Payments and refunds
 
-On an invoice, record a receipt by **cash**, **bKash**, **Nagad** or **bank**. Partial payments are allowed, and the amount cannot exceed what is due. A digital method needs the payment's reference, which is uppercase letters, digits, and `.`, `_`, `/` or `-`. Each provider and reference can be used once. A cash receipt has no reference. Repeating a submission with the same key returns the same receipt, and changing its details is refused. Receipts are numbered `RCT-` and refunds `RFD-`.
+On an invoice, record a receipt by **cash**, **bKash**, **Nagad** or **bank**. Partial payments are allowed, and the amount cannot exceed what is due. A digital method needs the payment's reference, which is uppercase letters, digits, and `.`, `_`, `/` or `-`. Each provider and reference can be used once. When a payment or refund is refused, the reason is shown beside the form. A cash receipt has no reference. Repeating a submission with the same key returns the same receipt, and changing its details is refused. Receipts are numbered `RCT-` and refunds `RFD-`.
 
 Owners, managers and accountants can refund part or all of a receipt. A refund cannot exceed the receipt's remaining refundable amount. A cash refund has no reference, and a digital refund needs one. Receipts and refunds post to the shop's ledger and cannot be edited.
 
@@ -326,7 +328,7 @@ Profiles only store printer settings. The print queue, retries, cost calculation
 
 ## Print cost
 
-Shops with **Print cost calculator (M23)** price a print job under **Jobs & print**. Owners, managers, operators and cashiers open **Print cost**, choose the paper size, GSM, colour, one or both sides, lamination and binding, enter the pages in one copy and the number of copies, and mark the job urgent if it is. The server prices it from the shop's prices and shows every line, so the page never holds its own copy of the sums. **Save quote** keeps the job, the price version and the whole breakdown as they were; a later price change never alters a saved quote. A quote may carry a short note (up to 120 characters), so do not write phone numbers or addresses in it. Saved quotes are listed per branch under **Saved quotes**.
+Shops with **Print cost calculator (M23)** price a print job under **Jobs & print**. Owners, managers, operators and cashiers open **Print cost**, choose the paper size, GSM, colour, one or both sides, lamination and binding, enter the pages in one copy and the number of copies, and mark the job urgent if it is. Pages and copies may be typed in Bangla or English digits. The server prices it from the shop's prices and shows every line, so the page never holds its own copy of the sums. **Save quote** keeps the job, the price version and the whole breakdown as they were; a later price change never alters a saved quote. A quote may carry a short note (up to 120 characters), so do not write phone numbers or addresses in it. Saved quotes are listed per branch under **Saved quotes**.
 
 Owners and managers set the prices under **Print prices**: for each size the price per page in black and white and in colour, the price per sheet of each paper weight, and the price per sheet of matt and gloss lamination; up to eight bindings with a price per copy; up to six quantity discount steps; a minimum charge; and an urgent charge. Saving makes a new version and never changes an old one. Someone else's change in the meantime is refused, so two people cannot overwrite each other.
 
@@ -346,7 +348,7 @@ Documents are printed through a hidden browser frame, so there is no server-side
 
 ## Shop dashboard
 
-After a branch is chosen, **/app** shows today's sales, jobs waiting and money due, six quick tasks, and the five most recent jobs. Sales today are posted invoices issued today (Asia/Dhaka) for the selected branch. Money due is posted invoice totals minus receipts net of refunds. Waiting jobs are received, processing or ready. Each figure and task appears only when the viewer's role and the shop's plan allow it, and nothing from another shop or branch is counted. The left menu is a source-controlled two-level manifest in `resources/js/shop/menu.ts`; an item with no address for the viewer is hidden, and so is a section left empty.
+After a branch is chosen, **/app** shows today's sales, jobs waiting and money due, six quick tasks, and the five most recent jobs. Sales today are posted invoices issued today (Asia/Dhaka) for the selected branch. Money due is posted invoice totals minus receipts net of refunds. Waiting jobs are received, processing or ready. An invitation to join a shop names the role that is offered. Each figure and task appears only when the viewer's role and the shop's plan allow it, and nothing from another shop or branch is counted. The left menu is a source-controlled two-level manifest in `resources/js/shop/menu.ts`; an item with no address for the viewer is hidden, and so is a section left empty.
 
 ## Shop frame and menu
 

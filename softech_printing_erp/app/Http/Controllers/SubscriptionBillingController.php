@@ -6,6 +6,7 @@ use App\Coupons;
 use App\Http\Requests\SubmitSubscriptionPaymentRequest;
 use App\Money;
 use App\PlanCatalog;
+use App\SitePages;
 use App\SubscriptionAccess;
 use App\SubscriptionPayment;
 use Illuminate\Database\Query\JoinClause;
@@ -49,7 +50,8 @@ class SubscriptionBillingController extends Controller
             'scheduled' => $scheduled === null ? null : ['starts_at' => $scheduled->starts_at, 'ends_at' => $scheduled->ends_at, 'terms' => SubscriptionAccess::terms($scheduled)],
             'plans' => $plans->through(fn (object $plan): array => PlanCatalog::terms($plan, $modules->get($plan->id, collect()))),
             'coupon' => $coupon,
-            'moduleNames' => PlanCatalog::MODULES,
+            'moduleNames' => PlanCatalog::names(),
+            'instructions' => SitePages::view(SitePages::PAYMENT_PAGE, app()->getLocale()),
             'history' => $history->through(fn (object $record): array => [
                 'id' => $record->id, 'state' => $record->state, 'amount' => Money::decimal((string) $record->amount),
                 'reference' => $record->submitted_ref, 'submitted_at' => $record->created_at,

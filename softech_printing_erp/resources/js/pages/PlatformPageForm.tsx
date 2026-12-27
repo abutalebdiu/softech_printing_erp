@@ -29,11 +29,13 @@ const copy = {
     },
 };
 
-export default function PlatformPageForm({ page, saveUrl, indexUrl, addressBase }: { page: Page | null; saveUrl: string; indexUrl: string; addressBase: string }) {
+export default function PlatformPageForm({ page, saveUrl, indexUrl, addressBase, suggestedSlug }: {
+    page: Page | null; saveUrl: string; indexUrl: string; addressBase: string; suggestedSlug: string;
+}) {
     const { locale, status } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const form = useForm({
-        slug: '', title_bn: page?.title_bn ?? '', title_en: page?.title_en ?? '', body_bn: page?.body_bn ?? '', body_en: page?.body_en ?? '',
+        slug: suggestedSlug, title_bn: page?.title_bn ?? '', title_en: page?.title_en ?? '', body_bn: page?.body_bn ?? '', body_en: page?.body_en ?? '',
         description_bn: page?.description_bn ?? '', description_en: page?.description_en ?? '', published: page?.published ?? false,
     });
     useDraftConfirmation(form.isDirty && !form.processing, labels.discard);

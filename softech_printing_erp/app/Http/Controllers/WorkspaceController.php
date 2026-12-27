@@ -42,12 +42,18 @@ class WorkspaceController extends Controller
             })->where('memberships.user_id', $request->user()->getKey())
             ->where('memberships.status', 'invited')->where('tenants.status', 'active')
             ->orderBy('memberships.id')->limit(10)
-            ->get(['memberships.id', 'tenants.name_bn', 'tenants.name_en', 'branches.name_bn as branch_bn', 'branches.name_en as branch_en'])
-            ->map(fn (object $invite): array => [
-                ...(array) $invite,
-                'acceptUrl' => route('manage.invitations.respond', [$invite->id, 'accept']),
-                'declineUrl' => route('manage.invitations.respond', [$invite->id, 'decline']),
-            ]);
+            ->get(['memberships.id', 'memberships.tenant_id', 'tenants.name_bn', 'tenants.name_en', 'branches.name_bn as branch_bn', 'branches.name_en as branch_en']);
+        $invitedRoles = $invitations->isEmpty() ? collect() : DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('model_has_roles.model_type', $request->user()->getMorphClass())
+            ->where('model_has_roles.model_id', $request->user()->getKey())
+            ->whereIn('model_has_roles.tenant_id', $invitations->pluck('tenant_id'))
+            ->where('roles.guard_name', 'web')->pluck('roles.name', 'model_has_roles.tenant_id');
+        $invitations = $invitations->map(fn (object $invite): array => [
+            ...collect((array) $invite)->except('tenant_id'),
+            'role' => $invitedRoles[$invite->tenant_id] ?? null,
+            'acceptUrl' => route('manage.invitations.respond', [$invite->id, 'accept']),
+            'declineUrl' => route('manage.invitations.respond', [$invite->id, 'decline']),
+        ]);
 
         $blockedShops = DB::table('memberships')->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
             ->where('memberships.user_id', $request->user()->getKey())

@@ -29,7 +29,7 @@ class PlatformPlanController extends Controller
                 'status' => $plan->status,
                 'retireUrl' => route('admin.plans.retire', $plan->code),
             ]),
-            'moduleNames' => PlanCatalog::MODULES,
+            'moduleNames' => PlanCatalog::names(),
             'publishUrl' => route('admin.plans.store'),
         ]);
     }

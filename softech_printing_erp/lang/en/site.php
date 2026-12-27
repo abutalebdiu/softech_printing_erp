@@ -75,6 +75,7 @@ return [
         'staff' => 'Staff',
         'storage' => 'Storage',
         'includes' => 'Included',
+        'soon' => 'coming soon',
         'start' => 'Get started',
         'empty_title' => 'No plans are published yet',
         'empty_text' => 'You can use the free tools in the meantime.',

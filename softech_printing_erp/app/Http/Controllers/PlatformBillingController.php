@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ApproveSubscriptionPaymentRequest;
 use App\Money;
+use App\SitePages;
 use App\SubscriptionAccess;
 use App\SubscriptionPayment;
 use App\WorkspaceAccess;
@@ -33,8 +34,16 @@ class PlatformBillingController extends Controller
                 'subscriptions.terms_snapshot', 'subscriptions.starts_at', 'subscriptions.ends_at',
             ])->appends(['state' => $state]);
 
+        $instructions = SitePages::platform()->where('slug', SitePages::PAYMENT_PAGE)->first(['id', 'state']);
+
         return Inertia::render('PlatformBilling', [
             'state' => $state,
+            'instructions' => [
+                'published' => $instructions?->state === 'published',
+                'url' => ! $actor->canManagePlans() ? null : ($instructions === null
+                    ? route('admin.pages.create', ['slug' => SitePages::PAYMENT_PAGE])
+                    : route('admin.pages.edit', $instructions->id)),
+            ],
             'payments' => $payments->through(fn (object $record): array => [
                 'id' => $record->id, 'name_bn' => $record->name_bn, 'name_en' => $record->name_en, 'shop_code' => $record->slug,
                 'amount' => Money::decimal((string) $record->amount), 'reference' => $record->submitted_ref, 'submitted_at' => $record->created_at,

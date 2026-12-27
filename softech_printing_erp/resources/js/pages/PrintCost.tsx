@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { countText } from '../layouts/digits';
 import type { JobShop } from '../layouts/jobs';
 import { Breakdown, PrintCostLayout, printCostCopy, type JobInput, type Nav, type Result, type Rules } from '../layouts/printCost';
 import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManagementLayout';
@@ -27,7 +28,7 @@ function initial(rates: Rules, input: JobInput | null): Form {
 
 const query = (form: Form) => ({
     size: form.size, gsm: form.gsm, color: form.color, duplex: form.duplex ? '1' : '0', lamination: form.lamination,
-    ...(form.binding !== '' && { binding: form.binding }), pages: form.pages, copies: form.copies, urgent: form.urgent ? '1' : '0',
+    ...(form.binding !== '' && { binding: form.binding }), pages: countText(form.pages), copies: countText(form.copies), urgent: form.urgent ? '1' : '0',
 });
 
 export default function PrintCost({ shop, rates, input, result, problems, limits, submission, calculateUrl, saveUrl, nav }: Props) {
@@ -49,8 +50,6 @@ export default function PrintCost({ shop, rates, input, result, problems, limits
     const row = rates.sizes[form.size] ?? Object.values(rates.sizes)[0];
     const applied = input ? JSON.stringify(query(initial(rates, input))) : null;
     const stale = result === null || applied !== JSON.stringify(query(form));
-    const numberOf = (text: string) => String(Number(text.replace(/[০-৯]/g, (digit) => String('০১২৩৪৫৬৭৮৯'.indexOf(digit))).trim()) || '');
-
     function change(changes: Partial<Form>) {
         setForm((current) => {
             const next = { ...current, ...changes };
@@ -67,7 +66,7 @@ export default function PrintCost({ shop, rates, input, result, problems, limits
 
     function calculate(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        router.get(calculateUrl, query({ ...form, pages: numberOf(form.pages), copies: numberOf(form.copies) }), {
+        router.get(calculateUrl, query(form), {
             preserveState: true, preserveScroll: true, only: ['input', 'result', 'problems', 'submission'],
         });
     }

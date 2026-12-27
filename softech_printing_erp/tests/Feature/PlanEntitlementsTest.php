@@ -34,11 +34,14 @@ class PlanEntitlementsTest extends TestCase
         $this->assertDatabaseHas('plan_modules', ['plan_id' => $plan->id, 'module_code' => 'M02']);
         $this->assertDatabaseHas('audit_logs', ['tenant_id' => null, 'user_id' => $manager->id, 'event_code' => 'plan.published']);
         $this->get(route('admin.plans.index'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('PlatformPlans', shouldExist: false)->where('plans.data.0.modules', ['M02', 'M03']));
+            ->component('PlatformPlans', shouldExist: false)->where('plans.data.0.modules', ['M02', 'M03'])
+            ->where('moduleNames.M02.soon', false)->where('moduleNames.M27.soon', true));
 
         $this->from(route('admin.plans.index'))->post(route('admin.plans.store'), $this->planInput('STARTER'))
             ->assertSessionHasErrors('code');
         $this->post(route('admin.plans.store'), [...$this->planInput('restricted'), 'modules' => ['M09']])
+            ->assertSessionHasErrors('modules.0');
+        $this->post(route('admin.plans.store'), [...$this->planInput('unbuilt'), 'modules' => ['M27']])
             ->assertSessionHasErrors('modules.0');
         $this->assertDatabaseCount('plans', 1);
     }

@@ -1,3 +1,4 @@
+import { taka } from './jobs';
 import type { Terms } from './PlanTerms';
 
 export type PaymentState = 'pending' | 'paid' | 'rejected';
@@ -42,7 +43,7 @@ export const billingCopy = {
 export const billingInput = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3';
 
 export function billingAmount(amount: string, locale: Locale): string {
-    return '৳' + (locale === 'bn' ? amount.replace(/[0-9]/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : amount);
+    return taka(amount, locale);
 }
 
 export function billingDate(value: string, locale: Locale): string {

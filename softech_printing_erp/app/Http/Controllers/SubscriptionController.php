@@ -36,7 +36,7 @@ class SubscriptionController extends Controller
                 'terms' => SubscriptionAccess::terms($latest),
             ],
             'plans' => $available->through(fn (object $plan): array => PlanCatalog::terms($plan, $modules->get($plan->id, collect()))),
-            'moduleNames' => PlanCatalog::MODULES,
+            'moduleNames' => PlanCatalog::names(),
         ]);
     }
 

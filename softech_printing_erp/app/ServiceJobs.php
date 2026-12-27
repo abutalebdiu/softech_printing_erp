@@ -80,6 +80,9 @@ final class ServiceJobs
                 if ($service === null) {
                     throw ValidationException::withMessages([$field => __('jobs.service_unavailable')]);
                 }
+                if (ServiceFields::fractionNotAllowed($service->unit, (string) $line['quantity'])) {
+                    throw ValidationException::withMessages(['items.'.$index.'.quantity' => __('jobs.whole_quantity')]);
+                }
                 $price = Money::decimal((string) $service->base_price);
                 if ($price !== Money::decimal($line['quoted_price'])) {
                     throw ValidationException::withMessages([$field => __('jobs.price_changed')]);

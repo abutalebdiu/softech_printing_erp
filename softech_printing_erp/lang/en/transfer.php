@@ -2,6 +2,7 @@
 
 return [
     'pin' => 'Enter the six-digit PIN given by the shop.',
+    'wrong_pin' => 'That PIN does not match. Check the six-digit PIN the shop gave you.',
     'files' => 'Choose one or more files to send.',
     'capacity' => 'The selected files exceed this link’s remaining file limit.',
     'type' => 'Send a PDF, JPG, PNG or WebP file.',

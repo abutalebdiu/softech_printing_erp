@@ -10,6 +10,7 @@ use App\PrintQuotes;
 use App\PrintRateCards;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -76,7 +77,7 @@ class PrintCostController extends Controller
 
             return [
                 'id' => (int) $quote->id, 'number' => $quote->quote_no, 'note' => $quote->note, 'total' => $quote->total,
-                'created' => $quote->created_at, 'author' => $quote->author, 'snapshot' => $snapshot,
+                'created' => Carbon::parse($quote->created_at, 'UTC')->toIso8601String(), 'author' => $quote->author, 'snapshot' => $snapshot,
             ];
         });
 

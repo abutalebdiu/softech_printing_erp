@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\SitePages;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -253,6 +254,45 @@ class SubscriptionBillingTest extends TestCase
         $this->get($url.'?page=2')->assertInertia(fn (AssertableInertia $page) => $page
             ->has('payments.data', 1)->where('payments.total', 16)->where('payments.data.0.terms.price', '250.50'));
         $this->assertSame(2, $reads);
+    }
+
+    public function test_the_payment_screen_says_where_to_pay_from_a_platform_page(): void
+    {
+        $this->withoutVite();
+        $this->plan();
+        $this->shop('pay-where');
+        $url = route('subscription.billing.show', 'pay-where');
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->component('ShopBilling', shouldExist: false)->where('instructions', null));
+
+        $page = DB::table('site_pages')->insertGetId([
+            'scope_key' => SitePages::SCOPE, 'slug' => SitePages::PAYMENT_PAGE, 'title_bn' => 'টাকা পাঠানোর নিয়ম',
+            'body_bn' => 'পরীক্ষার হিসাব নম্বর ০০০', 'state' => 'draft', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('instructions', null));
+        DB::table('site_pages')->where('id', $page)->update(['state' => 'published', 'published_at' => now()]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('instructions.title', 'টাকা পাঠানোর নিয়ম')
+            ->where('instructions.blocks.0.text', 'পরীক্ষার হিসাব নম্বর ০০০'));
+
+        $this->assertNotContains(SitePages::PAYMENT_PAGE, SitePages::publishedSlugs());
+        $this->assertSame([], SitePages::footer('bn'));
+    }
+
+    public function test_the_billing_desk_is_told_when_shops_have_no_payment_instructions(): void
+    {
+        $this->withoutVite();
+        $reviewer = $this->reviewer();
+        $this->actingAs($reviewer);
+        $this->confirmReviewer($reviewer);
+
+        $this->get(route('admin.billing.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('PlatformBilling', shouldExist: false)->where('instructions.published', false)->where('instructions.url', null));
+        // A person who may also edit the public pages gets the address of the page to write.
+        $editor = $this->reviewer();
+        $editor->forceFill(['platform_plan_manager' => true])->save();
+        $otp = (new Google2FA)->getCurrentOtp($editor->two_factor_secret);
+        $this->actingAs($editor)->post(route('admin.two-factor.confirm'), ['authenticator_code' => $otp])->assertSessionHasNoErrors();
+        $this->actingAs($editor->fresh())->get(route('admin.billing.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('instructions.url', route('admin.pages.create', ['slug' => SitePages::PAYMENT_PAGE])));
     }
 
     /** @return array{User, int, int} */

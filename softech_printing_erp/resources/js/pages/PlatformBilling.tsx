@@ -52,7 +52,9 @@ function ReviewForm({ payment, locale }: { payment: ReviewPayment; locale: Local
     );
 }
 
-export default function PlatformBilling({ state, payments }: { state: PaymentState; payments: Page<ReviewPayment> }) {
+type Instructions = { published: boolean; url: string | null };
+
+export default function PlatformBilling({ state, payments, instructions }: { state: PaymentState; payments: Page<ReviewPayment>; instructions: Instructions }) {
     const { locale, status, links, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const labels = billingCopy[locale];
 
@@ -62,6 +64,14 @@ export default function PlatformBilling({ state, payments }: { state: PaymentSta
                 {states.map((key) => <Link key={key} href={links.platformBilling} data={{ state: key }} aria-current={state === key ? 'page' : undefined}
                     className={textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4'}>{labels[key]}</Link>)}
             </nav>
+            <div className="mb-4 rounded-lg border border-slate-200 bg-white p-3 text-slate-800">
+                <p>
+                    {instructions.published
+                        ? (locale === 'bn' ? 'দোকানগুলো টাকা পাঠানোর নির্দেশনা দেখতে পাচ্ছে।' : 'Shops can see where to send the money.')
+                        : (locale === 'bn' ? 'দোকানগুলো এখনো জানে না টাকা কোথায় পাঠাবে। “payment-instructions” নামে পাতাটি প্রকাশ করুন।' : 'Shops cannot see where to send money yet. Publish the page named “payment-instructions”.')}
+                </p>
+                {instructions.url && <Link href={instructions.url} className={textLink}>{locale === 'bn' ? 'নির্দেশনার পাতা' : 'Instructions page'}</Link>}
+            </div>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {errors.payment && <Notice tone="error" spaced>{errors.payment}</Notice>}
             {payments.data.length === 0 && <p className="rounded-lg border border-slate-200 bg-white p-4 text-slate-700">{labels.noPayments}</p>}

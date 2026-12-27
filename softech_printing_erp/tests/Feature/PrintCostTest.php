@@ -182,7 +182,8 @@ class PrintCostTest extends TestCase
         $this->post(route('print.quotes.store'), $this->quote(['submission' => 'nope']))->assertSessionHasErrors('submission');
 
         $this->get(route('print.quotes'))->assertInertia(fn (AssertableInertia $page) => $page->component('PrintQuotes')->has('quotes.data', 2)
-            ->where('quotes.data.0.total', '135.00')->where('quotes.data.1.snapshot.lines.0.amount', '60.00')->where('quotes.data.1.note', 'Thesis for Rahim'));
+            ->where('quotes.data.0.total', '135.00')->where('quotes.data.1.snapshot.lines.0.amount', '60.00')->where('quotes.data.1.note', 'Thesis for Rahim')
+            ->where('quotes.data.0.created', fn (string $created): bool => str_ends_with($created, '+00:00')));
     }
 
     public function test_the_modules_roles_and_branch_decide_who_can_use_it(): void
