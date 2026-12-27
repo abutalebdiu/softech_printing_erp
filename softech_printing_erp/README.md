@@ -266,11 +266,13 @@ Move the job through **Received**, **Processing**, **Ready** and **Delivered**. 
 
 Owners and managers can use **Assign worker** on an unfinished job. Search by name or choose an active, verified owner, manager or operator who can work in the job's branch. Clearing or changing an assignment records an audit event. If the worker loses access, the saved assignment is marked unavailable so it can be changed. The assigned worker is visible in the job list and on the board.
 
+In a shop whose plan has **Sales and accounting (M13)**, each job says whether it is **Not billed**, **Due** (with the amount) or **Paid**, on its page, on the board and in the list. Handing over work that is not billed or not fully paid asks first; the server refuses the change without that answer, and the audit record keeps what was owed. **Delivered, not billed** in the job list shows the work that left without a bill.
+
 Open **Job board** from **Jobs**. Move a card by dragging it to the next stage or selecting its **Move to** button. Both actions use the normal status history and branch permissions. Each column is paginated. [Laravel pagination](https://laravel.com/php/docs/13.x/pagination#multiple-paginator-instances-per-page)
 
 ## Invoices and counter sales
 
-Select a branch in a shop with **Sales and accounting (M13)**. Owners, managers, cashiers and accountants see **Invoices**, **New sale**, **Cash shifts** and **Cashbook** in the workspace. Open **Invoices**, choose a job and issue its invoice. The invoice copies the job's saved service lines, and issuing it again returns the same invoice. Jobs with a discount or tax rate are refused until a pricing workflow exists.
+Select a branch in a shop with **Sales and accounting (M13)**. Owners, managers, cashiers and accountants see **Invoices**, **New sale**, **Cash shifts** and **Cashbook** in the workspace. Open **Invoices**, choose a job and issue its invoice. **Jobs to bill** shows each job's stage and total, with delivered and ready work first. The invoice copies the job's saved service lines, and issuing it again returns the same invoice. Jobs with a discount or tax rate are refused until a pricing workflow exists.
 
 In **New sale**, look up catalog services, enter quantities and optionally choose a customer. The server recalculates the total from the current catalog price and unit. If either changed after the lookup, remove the line and add it again. Submitting the same sale twice returns the same invoice, and a changed resubmission is refused. Invoices use the number `INV-` and eight digits, are in BDT with two decimal places, and cannot be edited or deleted.
 
@@ -282,7 +284,7 @@ Not done: job tokens, a QR code or barcode on the bill, the branch's own address
 
 ## Payments and refunds
 
-On an invoice, record a receipt by **cash**, **bKash**, **Nagad** or **bank**. Partial payments are allowed, and the amount cannot exceed what is due. A digital method needs the payment's reference, which is uppercase letters, digits, and `.`, `_`, `/` or `-`. Each provider and reference can be used once. When a payment or refund is refused, the reason is shown beside the form. A cash receipt has no reference. Repeating a submission with the same key returns the same receipt, and changing its details is refused. Receipts are numbered `RCT-` and refunds `RFD-`.
+On an invoice, record a receipt by **cash**, **bKash**, **Nagad** or **bank**. Partial payments are allowed, and the amount cannot exceed what is due. A digital method needs the payment's reference, which is uppercase letters, digits, and `.`, `_`, `/` or `-`. A shop can use each provider and reference once, and a repeat names the bill that already has it; other shops are not affected, since each has its own wallet and bank account. When a payment or refund is refused, the reason is shown beside the form. A cash receipt has no reference. Repeating a submission with the same key returns the same receipt, and changing its details is refused. Receipts are numbered `RCT-` and refunds `RFD-`.
 
 Owners, managers and accountants can refund part or all of a receipt. A refund cannot exceed the receipt's remaining refundable amount. A cash refund has no reference, and a digital refund needs one. Receipts and refunds post to the shop's ledger and cannot be edited.
 

@@ -6,6 +6,7 @@ use App\Http\Requests\PostCounterSaleRequest;
 use App\Http\Requests\ReceiveInvoicePaymentRequest;
 use App\Http\Requests\RefundInvoicePaymentRequest;
 use App\InvoicePayments;
+use App\JobBilling;
 use App\ListQuery;
 use App\Money;
 use App\SalesInvoices;
@@ -93,11 +94,15 @@ class SalesInvoiceController extends Controller
                 ->whereColumn('job_items.tenant_id', 'service_jobs.tenant_id')->whereColumn('job_items.service_job_id', 'service_jobs.id'))
             ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('invoices')
                 ->whereColumn('invoices.tenant_id', 'service_jobs.tenant_id')->whereColumn('invoices.service_job_id', 'service_jobs.id'))
-            ->orderByDesc('service_jobs.id')->paginate(25, ['service_jobs.id', 'service_jobs.job_no', 'customers.name as customer'])
-            ->appends(array_filter(['q' => $term]))->through(fn (object $row): array => [
-                'id' => (int) $row->id, 'number' => $row->job_no, 'customer' => $row->customer,
-                'total' => null, 'due' => null, 'issuedAt' => null, 'url' => route('invoices.preview', $row->id),
-            ]);
+            // Work the customer has, or may come for, comes first; it is the most urgent to bill.
+            ->orderByRaw("CASE service_jobs.status WHEN 'delivered' THEN 0 WHEN 'ready' THEN 1 WHEN 'processing' THEN 2 ELSE 3 END")
+            ->orderByDesc('service_jobs.id')->paginate(25, ['service_jobs.id', 'service_jobs.job_no', 'service_jobs.status', 'customers.name as customer'])
+            ->appends(array_filter(['q' => $term]));
+        $amounts = JobBilling::states($workspace, $rows->getCollection()->pluck('id')->map(fn ($id): int => (int) $id)->all());
+        $rows->through(fn (object $row): array => [
+            'id' => (int) $row->id, 'number' => $row->job_no, 'customer' => $row->customer, 'status' => $row->status,
+            'total' => $amounts[(int) $row->id]['amount'] ?? '0.00', 'due' => null, 'issuedAt' => null, 'url' => route('invoices.preview', $row->id),
+        ]);
 
         return Inertia::render('SalesInvoiceList', [
             ...$this->navigation($workspace), 'isJobs' => true, 'onlyDue' => false, 'records' => $rows, 'query' => ['q' => $term, 'sort' => 'created', 'dir' => 'desc'],

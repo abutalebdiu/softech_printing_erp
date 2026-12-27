@@ -5,6 +5,7 @@ namespace App;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -108,9 +109,7 @@ final class InvoicePayments
                 return $receipt;
             }, 3);
         } catch (UniqueConstraintViolationException $error) {
-            if ($provider !== null && DB::table('payments')->where('provider', $provider)->where('external_ref', $reference)->exists()) {
-                throw ValidationException::withMessages(['reference' => __('invoice_payments.reference_used')]);
-            }
+            self::refuseUsedReference($workspace, $provider, $reference);
 
             throw $error;
         }
@@ -165,12 +164,24 @@ final class InvoicePayments
                 return $refund;
             }, 3);
         } catch (UniqueConstraintViolationException $error) {
-            $method = self::originalReceipt($workspace, $invoiceId, $receiptId)->select('method')->value('method');
-            if ($reference !== null && DB::table('payments')->where('provider', $method)->where('external_ref', $reference)->exists()) {
-                throw ValidationException::withMessages(['reference' => __('invoice_payments.reference_used')]);
-            }
+            self::refuseUsedReference($workspace, self::originalReceipt($workspace, $invoiceId, $receiptId)->select('method')->value('method'), $reference);
 
             throw $error;
+        }
+    }
+
+    /** A shop records a transaction reference once. The answer names the bill that already has it. */
+    private static function refuseUsedReference(object $workspace, ?string $provider, ?string $reference): void
+    {
+        if ($provider === null || $reference === null) {
+            return;
+        }
+        $invoice = DB::table('payments')->join('invoices', function (JoinClause $join): void {
+            $join->on('invoices.id', '=', 'payments.invoice_id')->on('invoices.tenant_id', '=', 'payments.tenant_id');
+        })->where('payments.tenant_id', $workspace->tenant_id)->where('payments.provider', $provider)->where('payments.external_ref', $reference)
+            ->value('invoices.invoice_no');
+        if ($invoice !== null) {
+            throw ValidationException::withMessages(['reference' => __('invoice_payments.reference_used', ['invoice' => $invoice])]);
         }
     }
 

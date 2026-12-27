@@ -21,18 +21,19 @@ export function Notice({ tone, spaced = false, className = '', children }: { ton
     return <p role={role} className={[spaced ? 'mb-4' : '', style, className].filter(Boolean).join(' ')}>{children}</p>;
 }
 
-export type BadgeTone = 'neutral' | 'info' | 'success' | 'muted' | 'danger';
+export type BadgeTone = 'neutral' | 'info' | 'success' | 'muted' | 'warning' | 'danger';
 
 const badgeTone: Record<BadgeTone, string> = {
     neutral: 'bg-slate-100 text-slate-900 ring-slate-300',
     info: 'bg-blue-50 text-blue-900 ring-blue-300',
     success: 'bg-emerald-50 text-emerald-900 ring-emerald-300',
     muted: 'bg-slate-50 text-slate-700 ring-slate-300',
+    warning: 'bg-amber-50 text-amber-950 ring-amber-400',
     danger: 'bg-red-50 text-red-900 ring-red-300',
 };
 
 /** The picture that goes with a tone, so a badge is not told apart by colour alone. The other tones have none. */
-const badgeIcon: Partial<Record<BadgeTone, IconName>> = { success: 'check', danger: 'alert', info: 'info' };
+const badgeIcon: Partial<Record<BadgeTone, IconName>> = { success: 'check', warning: 'alert', danger: 'alert', info: 'info' };
 
 /** A short status pill. The meaning is always carried by the text; the icon and the colour only help to see it. */
 export function StatusBadge({ tone, children, className = '' }: { tone: BadgeTone; children: ReactNode; className?: string }) {

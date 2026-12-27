@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\CustomerProfiles;
 use App\Http\Requests\CreateServiceJobRequest;
 use App\JobAssignments;
+use App\JobBilling;
 use App\ListQuery;
 use App\Money;
 use App\SalesInvoices;
@@ -35,9 +36,14 @@ class ServiceJobController extends Controller
         $status = is_string($status) && array_key_exists($status, ServiceJobs::FLOW) ? $status : null;
         $term = ListQuery::term($request);
         $order = ListQuery::sort($request, ['created' => 'desc', 'due' => 'asc'], 'created');
-        $filters = array_filter(['status' => $status, 'customer' => $customer?->id, 'q' => $term, 'sort' => $request->query('sort') === null ? null : $order['sort'], 'dir' => $request->query('dir') === null ? null : $order['dir']]);
+        $billed = JobBilling::enabled($workspace);
+        $unbilled = $billed && $request->query('billing') === JobBilling::UNBILLED;
+        $status = $unbilled ? null : $status;
+        $carried = array_filter(['customer' => $customer?->id, 'q' => $term, 'sort' => $request->query('sort') === null ? null : $order['sort'], 'dir' => $request->query('dir') === null ? null : $order['dir']]);
+        $filters = array_filter(['status' => $status, 'billing' => $unbilled ? JobBilling::UNBILLED : null]) + $carried;
         $listing = $this->listing($workspace, $request->user()->getMorphClass())
             ->when($status, fn (Builder $query) => $query->where('service_jobs.status', $status))
+            ->when($unbilled, fn (Builder $query) => JobBilling::deliveredUnbilled($query))
             ->when($customer, fn (Builder $query) => $query->where('service_jobs.customer_id', $customer->id));
         ListQuery::contains($listing, $term, ['service_jobs.job_no', 'customers.name']);
         if ($order['sort'] === 'due') {
@@ -46,7 +52,9 @@ class ServiceJobController extends Controller
         } else {
             $listing->orderBy('service_jobs.id', $order['dir']);
         }
-        $jobs = $listing->paginate(25)->appends($filters)->through(fn (object $job): array => $this->summary($job));
+        $jobs = $listing->paginate(25)->appends($filters);
+        $billing = JobBilling::states($workspace, $jobs->getCollection()->pluck('id')->map(fn ($id): int => (int) $id)->all());
+        $jobs->through(fn (object $job): array => $this->summary($job, $billing));
 
         return Inertia::render('JobDirectory', [
             'shop' => $this->shop($workspace),
@@ -56,9 +64,13 @@ class ServiceJobController extends Controller
             'allUrl' => route('jobs.index'),
             'boardUrl' => route('jobs.board'),
             'filters' => array_map(fn (string $key): array => [
-                'status' => $key, 'selected' => $key === ($status ?? 'all'),
-                'url' => route('jobs.index', array_filter(['status' => $key === 'all' ? null : $key, 'customer' => $customer?->id, 'q' => $term, 'sort' => $request->query('sort') === null ? null : $order['sort'], 'dir' => $request->query('dir') === null ? null : $order['dir']])),
-            ], ['all', ...array_keys(ServiceJobs::FLOW)]),
+                'status' => $key, 'selected' => $key === ($unbilled ? JobBilling::UNBILLED : $status ?? 'all'),
+                'url' => route('jobs.index', match ($key) {
+                    'all' => $carried,
+                    JobBilling::UNBILLED => ['billing' => $key] + $carried,
+                    default => ['status' => $key] + $carried,
+                }),
+            ], ['all', ...array_keys(ServiceJobs::FLOW), ...($billed ? [JobBilling::UNBILLED] : [])]),
         ]);
     }
 
@@ -75,16 +87,22 @@ class ServiceJobController extends Controller
                 $pages[$param] = $page;
             }
         }
+        $lists = [];
+        foreach ($statuses as $status) {
+            $lists[$status] = (clone $listing)->where('service_jobs.status', $status)->orderByDesc('service_jobs.id')
+                ->simplePaginate(12, pageName: $status.'_page')->appends($pages);
+        }
+        // One look at the money for every card on the board; a cancelled job has none to collect.
+        $billing = JobBilling::states($workspace, collect($lists)->except('cancelled')
+            ->flatMap(fn ($list): array => $list->getCollection()->pluck('id')->all())->map(fn ($id): int => (int) $id)->all());
         $columns = array_map(fn (string $status): array => [
             'status' => $status,
-            'jobs' => (clone $listing)->where('service_jobs.status', $status)->orderByDesc('service_jobs.id')
-                ->simplePaginate(12, pageName: $status.'_page')->appends($pages)
-                ->through(fn (object $job): array => [
-                    ...$this->summary($job),
-                    'version' => (int) $job->version,
-                    'next' => array_values(array_diff(ServiceJobs::FLOW[$job->status], ['cancelled']))[0] ?? null,
-                    'moveUrl' => route('jobs.board.status', $job->id),
-                ]),
+            'jobs' => $lists[$status]->through(fn (object $job): array => [
+                ...$this->summary($job, $billing),
+                'version' => (int) $job->version,
+                'next' => array_values(array_diff(ServiceJobs::FLOW[$job->status], ['cancelled']))[0] ?? null,
+                'moveUrl' => route('jobs.board.status', $job->id),
+            ]),
         ], $statuses);
 
         return Inertia::render('JobBoard', [
@@ -160,7 +178,7 @@ class ServiceJobController extends Controller
             && SalesInvoices::canAccess($request->user(), $workspace->tenant_id, SubscriptionAccess::effective($workspace->tenant_id));
 
         return Inertia::render('JobDetails', [
-            'shop' => $this->shop($workspace), 'job' => $this->summary($record), 'notes' => $record->notes,
+            'shop' => $this->shop($workspace), 'job' => $this->summary($record, $record->status === 'cancelled' ? [] : JobBilling::states($workspace, [$job])), 'notes' => $record->notes,
             'items' => $items, 'subtotal' => (string) $subtotal, 'history' => $history,
             'version' => (int) $record->version, 'allowed' => $allowed,
             'statusUrl' => route('jobs.status', $job), 'indexUrl' => route('jobs.index'),
@@ -182,10 +200,10 @@ class ServiceJobController extends Controller
         try {
             $input = $request->validate([
                 'status' => ['required', Rule::in(array_keys(ServiceJobs::FLOW))], 'version' => ['required', 'integer', 'min:1'],
-                'note' => ['nullable', 'string', 'max:255'],
+                'note' => ['nullable', 'string', 'max:255'], 'confirm_unpaid' => ['nullable', 'boolean'],
             ]);
             ServiceJobs::transition($request->attributes->get('customerWorkspace'), $request->user(), $job,
-                $input['status'], (int) $input['version'], $input['note'] ?? null);
+                $input['status'], (int) $input['version'], $input['note'] ?? null, (bool) ($input['confirm_unpaid'] ?? false));
         } catch (ValidationException $error) {
             throw $error->redirectTo($destination);
         }
@@ -260,9 +278,11 @@ class ServiceJobController extends Controller
         return CustomerProfiles::query($workspace)->where('id', $id)->firstOrFail(['id', 'name', 'phone', 'archived_at']);
     }
 
-    private function summary(object $job): array
+    /** @param array<int, array{state: string, amount: string}> $billing */
+    private function summary(object $job, array $billing = []): array
     {
         return [
+            'payment' => $billing[(int) $job->id] ?? null,
             'id' => (int) $job->id, 'number' => $job->job_no, 'customer' => $job->customer_name, 'status' => $job->status,
             'priority' => $job->priority, 'due' => $this->date($job->due_at), 'created' => $this->date($job->created_at),
             'overdue' => $job->due_at !== null && ! in_array($job->status, ['delivered', 'cancelled'], true) && Carbon::parse($job->due_at, 'UTC')->isPast(),

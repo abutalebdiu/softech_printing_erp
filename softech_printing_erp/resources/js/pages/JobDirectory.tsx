@@ -2,13 +2,13 @@ import { Link, usePage } from '@inertiajs/react';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { expenseDate } from '../layouts/expenses';
-import { JobLayout, jobCopy, jobStatusTone, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
+import { JobLayout, JobPaymentBadge, jobCopy, jobStatusTone, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
 
 type Props = { shop: JobShop; jobs: Page<Job>; query: ListQuery; customer: { name: string; url: string } | null; newUrl: string; allUrl: string; boardUrl: string;
-    filters: { status: JobStatus | 'all'; selected: boolean; url: string }[] };
+    filters: { status: JobStatus | 'all' | 'unbilled'; selected: boolean; url: string }[] };
 
 const listCopy = {
     bn: {
@@ -41,6 +41,7 @@ export default function JobDirectory({ shop, jobs, query, customer, newUrl, allU
                     <StatusBadge tone={jobStatusTone[job.status]} className="whitespace-nowrap">{copy.status[job.status]}</StatusBadge>
                     {job.priority === 'urgent' && <StatusBadge tone="danger" className="whitespace-nowrap">{copy.priority.urgent}</StatusBadge>}
                     {job.overdue && <StatusBadge tone="danger" className="whitespace-nowrap">{words.overdue}</StatusBadge>}
+                    {job.payment && <JobPaymentBadge payment={job.payment} locale={locale} />}
                 </span>
             ),
         },
@@ -64,7 +65,7 @@ export default function JobDirectory({ shop, jobs, query, customer, newUrl, allU
             </div>
             <nav aria-label={copy.jobs} className="mb-2 flex flex-wrap gap-x-5 border-b border-slate-200">
                 {filters.map((filter) => <Link key={filter.status} href={filter.url} aria-current={filter.selected ? 'page' : undefined}
-                    className={textLink + ' aria-[current=page]:underline'}>{filter.status === 'all' ? copy.all : copy.status[filter.status]}</Link>)}
+                    className={textLink + ' aria-[current=page]:underline'}>{filter.status === 'all' ? copy.all : filter.status === 'unbilled' ? copy.notBilled : copy.status[filter.status]}</Link>)}
             </nav>
             <ListTools label={words.search} hint={words.hint} query={query} total={jobs.total ?? jobs.data.length} choices={choices} />
             {jobs.data.length === 0

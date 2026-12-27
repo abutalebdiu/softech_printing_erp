@@ -210,11 +210,29 @@ class SalesInvoiceTest extends TestCase
 
         $second = $this->issueInvoice($tenant, $branch);
         $this->post(route('invoices.receive', $second), $firstPayment)->assertSessionHasErrors('payment');
+        $number = DB::table('invoices')->where('id', $first)->value('invoice_no');
+        $this->post(route('invoices.receive', $second), $this->payment('1.00', 'bank', 'DUP-9'))
+            ->assertSessionHasErrors(['reference' => __('invoice_payments.reference_used', ['invoice' => $number], 'bn')]);
+        $this->assertDatabaseCount('payments', 1);
+
+        // Another shop has its own wallet and bank account, so the same reference is free there and tells nothing about this shop.
         [, $otherTenant, $otherBranch] = $this->shop('payment-reference-other');
         $otherInvoice = $this->issueInvoice($otherTenant, $otherBranch);
-        $this->post(route('invoices.receive', $otherInvoice), $this->payment('1.00', 'bank', 'DUP-9'))->assertSessionHasErrors('reference');
-        $this->assertDatabaseCount('payments', 1);
-        $this->assertSame(1, DB::table('journal_entries')->where('source_type', 'payment')->count());
+        $this->post(route('invoices.receive', $otherInvoice), $this->payment('1.00', 'bank', 'DUP-9'))->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('payments', 2);
+        $this->assertSame(2, DB::table('journal_entries')->where('source_type', 'payment')->count());
+    }
+
+    public function test_the_shop_reference_migration_will_not_go_back_over_references_two_shops_share(): void
+    {
+        $migration = require database_path('migrations/2026_12_27_081056_scope_payment_references_to_the_shop.php');
+        foreach (['shared-one', 'shared-two'] as $slug) {
+            [, $tenant, $branch] = $this->shop($slug);
+            $this->post(route('invoices.receive', $this->issueInvoice($tenant, $branch)), $this->payment('1.00', 'bkash', 'SAME-1'))->assertSessionHasNoErrors();
+        }
+
+        $this->expectException(RuntimeException::class);
+        $migration->down();
     }
 
     public function test_receipt_and_ledger_are_atomic_and_balances_keep_the_last_cent_on_large_amounts(): void
@@ -380,6 +398,20 @@ class SalesInvoiceTest extends TestCase
         $this->post($receive, $this->payment('9000000000000000.08'))->assertSessionHasNoErrors();
         $this->get(route('invoices.show', $invoice))->assertInertia(fn (AssertableInertia $page) => $page->where('payment.due', '0.01'));
         $this->get(route('invoices.index', ['due' => '1']))->assertInertia(fn (AssertableInertia $page) => $page->where('records.data.0.due', '0.01'));
+    }
+
+    public function test_jobs_waiting_for_a_bill_show_where_they_are_and_what_they_come_to_with_finished_work_first(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-to-bill');
+        $delivered = $this->createJob($tenant, $branch);
+        $waiting = $this->createJob($tenant, $branch);
+        $ready = $this->createJob($tenant, $branch);
+        DB::table('service_jobs')->where('id', $delivered)->update(['status' => 'delivered']);
+        DB::table('service_jobs')->where('id', $ready)->update(['status' => 'ready']);
+
+        $this->withSession(['workspace_branch' => $branch])->get(route('invoices.jobs'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('records.data.0.id', $delivered)->where('records.data.0.status', 'delivered')->where('records.data.0.total', '57.09')
+            ->where('records.data.1.id', $ready)->where('records.data.2.id', $waiting)->where('records.data.2.status', 'received'));
     }
 
     public function test_counted_units_take_whole_quantities_only(): void

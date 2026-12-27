@@ -1,7 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState, type DragEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import { JobLayout, jobButton, jobCopy, jobDate, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
+import { JobLayout, JobPaymentBadge, confirmDelivery, jobButton, jobCopy, jobDate, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { IconLabel } from '../layouts/ui';
 
@@ -15,10 +15,12 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
     const [dragged, setDragged] = useState<Card | null>(null);
     const [saving, setSaving] = useState(false);
 
-    function move(card: Card) {
+    async function move(card: Card) {
         if (saving || !card.next) return;
         setDragged(null);
-        router.post(card.moveUrl, { status: card.next, version: card.version }, {
+        const confirmed = card.next === 'delivered' ? await confirmDelivery(card.payment, locale) : { confirm_unpaid: false };
+        if (!confirmed) return;
+        router.post(card.moveUrl, { status: card.next, version: card.version, ...confirmed }, {
             preserveScroll: true,
             onStart: () => setSaving(true),
             onFinish: () => setSaving(false),
@@ -47,7 +49,7 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
                     }} onDrop={(event) => {
                         if (dragged?.next !== status || event.dataTransfer.getData('text/plain') !== String(dragged.id)) return;
                         event.preventDefault();
-                        move(dragged);
+                        void move(dragged);
                     }} className={'min-w-0 rounded-xl border p-3 ' + (dragged?.next === status ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-slate-50')}>
                     <h2 id={'column-' + status} className="font-semibold">{copy.status[status]}</h2>
                     {jobs.data.length === 0 ? <p className="mt-2 text-sm text-slate-600">{copy.empty}</p> : <ul className="mt-2 space-y-2">
@@ -58,9 +60,10 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
                             <p className="wrap-anywhere text-sm text-slate-700">{job.assignee?.name ?? copy.unassigned}
                                 {job.assignee && !job.assignee.eligible && ' · ' + copy.inactiveWorker}</p>
                             {job.priority === 'urgent' && <p className="text-sm font-medium text-amber-900">{copy.priority.urgent}</p>}
+                            {job.payment && <p><JobPaymentBadge payment={job.payment} locale={locale} /></p>}
                             {job.due && <p className="text-sm text-slate-700">{copy.due} · {jobDate(job.due, locale)}</p>}
                             {job.next && <button type="button" className={jobButton + ' mt-1 w-full text-sm'} disabled={saving}
-                                aria-label={job.number + ' · ' + copy.move + ' ' + copy.status[job.next]} onClick={() => move(job)}>
+                                aria-label={job.number + ' · ' + copy.move + ' ' + copy.status[job.next]} onClick={() => void move(job)}>
                                 {copy.move} {copy.status[job.next]}
                             </button>}
                         </li>)}

@@ -1,7 +1,7 @@
 import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import { JobLayout, jobButton, jobCopy, jobDate, taka, type Assignee, type Job, type JobShop, type JobStatus, type Options, type Worker } from '../layouts/jobs';
+import { JobLayout, JobPaymentBadge, confirmDelivery, jobButton, jobCopy, jobDate, taka, type Assignee, type Job, type JobPayment, type JobShop, type JobStatus, type Options, type Worker } from '../layouts/jobs';
 import { salesCopy } from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
@@ -26,6 +26,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
                 <p>{copy.assignee} · {job.assignee?.name ?? copy.unassigned}
                     {job.assignee && !job.assignee.eligible && ' · ' + copy.inactiveWorker}</p>
                 {job.due && <p>{copy.due} · {jobDate(job.due, locale)}</p>}
+                {job.payment && <p><JobPaymentBadge payment={job.payment} locale={locale} /></p>}
                 {notes && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-slate-700">{notes}</p>}
             </div>
             <section className="my-4 rounded-xl border border-slate-200 p-3">
@@ -47,7 +48,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
             </section>
             {assignment && <AssignmentForm key={'assignment-' + version} assignment={assignment} current={job.assignee}
                 version={version} error={errors.assignment ?? errors.member_id} />}
-            {allowed.length > 0 && <StatusForm key={version} allowed={allowed} version={version} url={statusUrl} />}
+            {allowed.length > 0 && <StatusForm key={version} allowed={allowed} version={version} url={statusUrl} payment={job.payment} />}
             <section className="mt-5 rounded-xl border border-slate-200 p-3">
                 <h2 className="font-semibold">{copy.history}</h2>
                 <ol className="divide-y divide-slate-200">
@@ -128,7 +129,7 @@ function AssignmentForm({ assignment, current, version, error }: {
     );
 }
 
-function StatusForm({ allowed, version, url }: { allowed: JobStatus[]; version: number; url: string }) {
+function StatusForm({ allowed, version, url, payment }: { allowed: JobStatus[]; version: number; url: string; payment?: JobPayment | null }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];
     const form = useForm<{ status: JobStatus | ''; version: number; note: string }>({ status: '', version, note: '' });
@@ -136,6 +137,9 @@ function StatusForm({ allowed, version, url }: { allowed: JobStatus[]; version: 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!form.data.status || (form.data.status === 'cancelled' && !(await askConfirm(copy.cancelConfirm, { danger: true })))) return;
+        const confirmed = form.data.status === 'delivered' ? await confirmDelivery(payment, locale) : { confirm_unpaid: false };
+        if (!confirmed) return;
+        form.transform((data) => ({ ...data, ...confirmed }));
         form.post(url, { preserveScroll: true });
     }
 

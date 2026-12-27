@@ -112,9 +112,10 @@ final class ServiceJobs
         }, 3);
     }
 
-    public static function transition(object $workspace, User $actor, int $id, string $target, int $version, ?string $note): void
+    /** @param bool $confirmedUnpaid the person has seen that the work is not billed or not fully paid, and hands it over anyway */
+    public static function transition(object $workspace, User $actor, int $id, string $target, int $version, ?string $note, bool $confirmedUnpaid = false): void
     {
-        DB::transaction(function () use ($workspace, $actor, $id, $target, $version, $note): void {
+        DB::transaction(function () use ($workspace, $actor, $id, $target, $version, $note, $confirmedUnpaid): void {
             $query = self::query($workspace)->where('service_jobs.id', $id);
             $job = (clone $query)->lockForUpdate()->firstOrFail();
             if ($target === 'cancelled') {
@@ -132,12 +133,22 @@ final class ServiceJobs
             if ($target === 'cancelled' && SalesInvoices::forJob($workspace, $id) !== null) {
                 throw ValidationException::withMessages(['status' => __('sales_invoices.invoiced_job')]);
             }
+            $unpaid = [];
+            if ($target === 'delivered') {
+                $billing = JobBilling::states($workspace, [$id])[$id] ?? null;
+                if ($billing !== null && $billing['state'] !== JobBilling::PAID) {
+                    if (! $confirmedUnpaid) {
+                        throw ValidationException::withMessages(['status' => __('jobs.delivery_unpaid.'.$billing['state'])]);
+                    }
+                    $unpaid = ['unpaid' => $billing['state'], 'amount' => $billing['amount']];
+                }
+            }
             $query->update([
                 'status' => $target, 'version' => $version + 1,
                 'completed_at' => $target === 'delivered' ? now() : null,
                 'updated_at' => now(),
             ]);
-            self::record($workspace, $actor->getKey(), $id, $job->status, $target, $note);
+            self::record($workspace, $actor->getKey(), $id, $job->status, $target, $note, $unpaid);
         }, 3);
     }
 
@@ -164,14 +175,15 @@ final class ServiceJobs
         return BigDecimal::of($price)->multipliedBy($quantity)->toScale(2, RoundingMode::HalfUp);
     }
 
-    private static function record(object $workspace, int $actor, int $id, ?string $from, string $to, ?string $note): void
+    /** @param array<string, string> $details more to keep in the audit record */
+    private static function record(object $workspace, int $actor, int $id, ?string $from, string $to, ?string $note, array $details = []): void
     {
         DB::table('job_status_logs')->insert([
             'tenant_id' => $workspace->tenant_id, 'service_job_id' => $id, 'actor_user_id' => $actor,
             'from_status' => $from, 'to_status' => $to, 'note' => $note, 'created_at' => now(),
         ]);
         AuditLog::append($from === null ? 'job.created' : 'job.status_changed', 'service_job', $id, $workspace->tenant_id, $actor, [
-            'branch_id' => $workspace->branch_id, 'from' => $from, 'to' => $to,
+            'branch_id' => $workspace->branch_id, 'from' => $from, 'to' => $to, ...$details,
         ]);
     }
 }

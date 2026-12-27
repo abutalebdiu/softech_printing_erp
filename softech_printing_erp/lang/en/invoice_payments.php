@@ -5,7 +5,7 @@ return [
     'changed_submission' => 'This submission already recorded a different payment. Reload the invoice to start a new payment.',
     'invoice_unavailable' => 'This invoice cannot receive payments.',
     'amount_due' => 'Enter an amount greater than zero and no more than the balance due.',
-    'reference_used' => 'This transaction reference has already been recorded.',
+    'reference_used' => 'This transaction reference is already recorded on bill :invoice.',
     'refund_recorded' => 'Refund recorded. Refund number :number.',
     'changed_refund' => 'This submission already recorded a different transaction. Reopen the refund form to start a new refund.',
     'refund_unavailable' => 'This payment cannot be refunded.',

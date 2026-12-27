@@ -194,6 +194,87 @@ class ServiceJobTest extends TestCase
         $this->get(route('jobs.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('jobs.data', 25)->where('jobs.total', 29));
     }
 
+    public function test_work_that_is_not_billed_or_not_paid_leaves_the_shop_only_after_a_confirmation(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-billing', ['M12', 'M13']);
+        $service = $this->service($tenant);
+        $this->withSession(['workspace_branch' => $branch]);
+        $unbilled = $this->readyJob($branch, $service);
+        $page = route('jobs.show', $unbilled);
+        $this->get($page)->assertInertia(fn (AssertableInertia $view) => $view->where('job.payment', ['state' => 'unbilled', 'amount' => '10.00']));
+        $this->get(route('jobs.board'))->assertInertia(fn (AssertableInertia $view) => $view->where('columns.2.jobs.data.0.payment.state', 'unbilled'));
+
+        $deliver = ['status' => 'delivered', 'version' => 3];
+        $this->from($page)->post(route('jobs.status', $unbilled), $deliver)->assertSessionHasErrors(['status' => __('jobs.delivery_unpaid.unbilled', [], 'bn')]);
+        $this->assertDatabaseHas('service_jobs', ['id' => $unbilled, 'status' => 'ready', 'version' => 3]);
+        $this->post(route('jobs.status', $unbilled), [...$deliver, 'confirm_unpaid' => true])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('service_jobs', ['id' => $unbilled, 'status' => 'delivered']);
+        $record = DB::table('audit_logs')->where('event_code', 'job.status_changed')->where('subject_ref', (string) $unbilled)->orderByDesc('id')->value('changes');
+        $this->assertSame(['unbilled', '10.00'], [json_decode($record, true)['unpaid'], json_decode($record, true)['amount']]);
+
+        $this->get(route('jobs.index', ['billing' => 'unbilled']))->assertInertia(fn (AssertableInertia $view) => $view->has('jobs.data', 1)
+            ->where('jobs.data.0.id', $unbilled)->where('filters.6.status', 'unbilled')->where('filters.6.selected', true)->where('filters.0.selected', false));
+
+        $due = $this->readyJob($branch, $service);
+        $this->post(route('invoices.post', $due))->assertSessionHasNoErrors();
+        $invoice = DB::table('invoices')->where('service_job_id', $due)->value('id');
+        $receive = fn (string $amount) => $this->post(route('invoices.receive', $invoice),
+            ['amount' => $amount, 'method' => 'cash', 'reference' => null, 'idempotency_key' => Str::uuid()->toString()])->assertSessionHasNoErrors();
+        $receive('4');
+        $this->get(route('jobs.show', $due))->assertInertia(fn (AssertableInertia $view) => $view->where('job.payment', ['state' => 'due', 'amount' => '6.00']));
+        $this->from(route('jobs.board'))->post(route('jobs.board.status', $due), $deliver)
+            ->assertSessionHasErrors(['status' => __('jobs.delivery_unpaid.due', [], 'bn')]);
+        $receive('6');
+        $this->get(route('jobs.show', $due))->assertInertia(fn (AssertableInertia $view) => $view->where('job.payment.state', 'paid'));
+        $this->post(route('jobs.board.status', $due), $deliver)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('service_jobs', ['id' => $due, 'status' => 'delivered']);
+    }
+
+    public function test_a_shop_without_sales_hands_work_over_without_questions_about_money(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-no-sales');
+        $service = $this->service($tenant);
+        $this->withSession(['workspace_branch' => $branch]);
+        $job = $this->readyJob($branch, $service);
+
+        $this->get(route('jobs.show', $job))->assertInertia(fn (AssertableInertia $view) => $view->where('job.payment', null));
+        $this->get(route('jobs.index', ['billing' => 'unbilled']))->assertInertia(fn (AssertableInertia $view) => $view->has('jobs.data', 1)->has('filters', 6));
+        $this->post(route('jobs.status', $job), ['status' => 'delivered', 'version' => 3])->assertSessionHasNoErrors();
+    }
+
+    public function test_the_money_of_the_board_is_read_once_for_any_number_of_cards(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-board-money', ['M12', 'M13']);
+        $service = $this->service($tenant);
+        $this->withSession(['workspace_branch' => $branch]);
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get(route('jobs.board'))->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $this->post(route('invoices.post', $this->readyJob($branch, $service)))->assertSessionHasNoErrors();
+        $this->readyJob($branch, $service);
+        $few = $count();
+        foreach (range(1, 4) as $ignored) {
+            $this->readyJob($branch, $service);
+        }
+
+        $this->assertSame($few, $count());
+    }
+
+    private function readyJob(int $branch, int $service): int
+    {
+        $this->post(route('jobs.store'), $this->draft($branch, $service))->assertSessionHasNoErrors();
+        $id = (int) DB::table('service_jobs')->max('id');
+        $this->post(route('jobs.status', $id), ['status' => 'processing', 'version' => 1])->assertSessionHasNoErrors();
+        $this->post(route('jobs.status', $id), ['status' => 'ready', 'version' => 2])->assertSessionHasNoErrors();
+
+        return $id;
+    }
+
     /** @return array{User, int, int} */
     private function shop(string $slug, array $modules = ['M12']): array
     {

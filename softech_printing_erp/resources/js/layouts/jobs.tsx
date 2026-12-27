@@ -1,8 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from './AccountLayout';
+import { askConfirm } from './confirm';
 import ShopManagementLayout, { type Names } from './ShopManagementLayout';
-import type { BadgeTone } from './ui';
+import { StatusBadge, type BadgeTone } from './ui';
 
 export type JobStatus = 'received' | 'processing' | 'ready' | 'delivered' | 'cancelled';
 export const jobStatusTone: Record<JobStatus, BadgeTone> = { received: 'neutral', processing: 'info', ready: 'success', delivered: 'muted', cancelled: 'danger' };
@@ -10,8 +11,10 @@ export type Priority = 'normal' | 'urgent';
 export type JobShop = Names & { branch_bn: string; branch_en: string | null };
 export type Assignee = { id: number; name: string; eligible: boolean };
 export type Worker = { id: number; name: string };
+export type JobPayment = { state: 'unbilled' | 'due' | 'paid'; amount: string };
+export const jobPaymentTone: Record<JobPayment['state'], BadgeTone> = { unbilled: 'warning', due: 'danger', paid: 'success' };
 export type Job = { number: string; id: number; customer: string | null; status: JobStatus; priority: Priority; due: string | null; created: string; overdue?: boolean;
-    url: string; assignee: Assignee | null };
+    url: string; assignee: Assignee | null; payment?: JobPayment | null };
 export type ServiceChoice = Names & { id: number; code: string; unit: string; price: string };
 export type CustomerChoice = { id: number; name: string; phone: string | null };
 export type Options<T> = { entries: T[]; hasMore: boolean };
@@ -33,6 +36,8 @@ export const jobCopy = {
         note: 'স্ট্যাটাসের নোট', cancelConfirm: 'এই কাজ বাতিল করবেন?', clearFilter: 'সব গ্রাহকের কাজ',
         board: 'কাজের বোর্ড', move: 'স্ট্যাটাসে নিন', assignee: 'বরাদ্দ কর্মী', unassigned: 'বরাদ্দ নেই', inactiveWorker: 'এখন বরাদ্দযোগ্য নন',
         assign: 'কর্মী বরাদ্দ করুন', saveAssignment: 'বরাদ্দ সংরক্ষণ করুন', searchWorker: 'কর্মীর নামের শুরু',
+        payment: { unbilled: 'বিল হয়নি', due: 'বাকি', paid: 'পরিশোধিত' }, notBilled: 'হস্তান্তর হয়েছে, বিল হয়নি',
+        deliverUnbilled: 'এই কাজের বিল হয়নি ({amount})। বিল ছাড়াই হস্তান্তর করবেন?', deliverDue: 'এই কাজের {amount} বাকি আছে। বাকি রেখেই হস্তান্তর করবেন?',
     },
     en: {
         jobs: 'Jobs', back: 'Back to studio', newJob: 'New job', all: 'All jobs', empty: 'No jobs found.',
@@ -50,6 +55,8 @@ export const jobCopy = {
         note: 'Status note', cancelConfirm: 'Cancel this job?', clearFilter: 'Jobs for all customers',
         board: 'Job board', move: 'Move to', assignee: 'Assigned worker', unassigned: 'Unassigned', inactiveWorker: 'Unavailable for assignment',
         assign: 'Assign worker', saveAssignment: 'Save assignment', searchWorker: 'Start of worker name',
+        payment: { unbilled: 'Not billed', due: 'Due', paid: 'Paid' }, notBilled: 'Delivered, not billed',
+        deliverUnbilled: 'This job is not billed ({amount}). Hand it over without a bill?', deliverDue: '{amount} is still due on this job. Hand it over anyway?',
     },
 };
 
@@ -61,6 +68,20 @@ export function taka(value: string, locale: 'bn' | 'en') {
     const group = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(BigInt(whole));
     const decimals = locale === 'bn' ? fraction.replace(/[0-9]/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : fraction;
     return (negative ? '−' : '') + '৳' + group + '.' + decimals;
+}
+
+export function JobPaymentBadge({ payment, locale }: { payment: JobPayment; locale: 'bn' | 'en' }) {
+    return <StatusBadge tone={jobPaymentTone[payment.state]}>
+        {jobCopy[locale].payment[payment.state]}{payment.state !== 'paid' && ' ' + taka(payment.amount, locale)}
+    </StatusBadge>;
+}
+
+/** Asks before work leaves the shop unbilled or unpaid. Resolves to the fields to send, or null when the person says no. */
+export async function confirmDelivery(payment: JobPayment | null | undefined, locale: 'bn' | 'en'): Promise<{ confirm_unpaid: boolean } | null> {
+    if (!payment || payment.state === 'paid') return { confirm_unpaid: false };
+    const question = payment.state === 'due' ? jobCopy[locale].deliverDue : jobCopy[locale].deliverUnbilled;
+
+    return await askConfirm(question.replace('{amount}', taka(payment.amount, locale)), { danger: true }) ? { confirm_unpaid: true } : null;
 }
 
 export function jobDate(value: string, locale: 'bn' | 'en') {
