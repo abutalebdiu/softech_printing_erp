@@ -1,8 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from '../layouts/AccountLayout';
 import { taka } from '../layouts/jobs';
 import PlatformLayout from '../layouts/PlatformLayout';
+import { StatCard } from '../layouts/ui';
 import { platformDate, shopEventCopy, shopStatusCopy, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
 
 type Props = {
@@ -26,18 +26,6 @@ const copy = {
     },
 };
 
-function Stat({ label, value, href, data }: { label: string; value: ReactNode; href?: string; data?: Record<string, string> }) {
-    const body = (
-        <>
-            <span className="block text-sm text-slate-700">{label}</span>
-            <span className="wrap-anywhere mt-1 block text-2xl font-bold text-slate-950">{value}</span>
-        </>
-    );
-    const style = 'block rounded-xl border border-slate-200 bg-white p-4';
-
-    return href ? <Link href={href} data={data} className={style + ' hover:border-blue-700'}>{body}</Link> : <div className={style}>{body}</div>;
-}
-
 export default function PlatformDashboard({ shops, support, events, subscriptions, billing }: Props) {
     const { locale, links } = usePage<SharedProps>().props;
     const labels = copy[locale];
@@ -50,9 +38,9 @@ export default function PlatformDashboard({ shops, support, events, subscription
                     <h2 className="mb-2 font-semibold text-slate-950">{labels.shops}</h2>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                         {(Object.keys(shops.statuses) as ShopStatus[]).map((status) => (
-                            <Stat key={status} label={shopStatusCopy[locale][status]} value={number.format(shops.statuses[status])} href={links.platformShops} data={{ status }} />
+                            <StatCard key={status} label={shopStatusCopy[locale][status]} value={number.format(shops.statuses[status])} href={links.platformShops} data={{ status }} />
                         ))}
-                        <Stat label={labels.recent} value={number.format(shops.registeredRecently)} />
+                        <StatCard label={labels.recent} value={number.format(shops.registeredRecently)} />
                     </div>
                 </section>
             )}
@@ -60,10 +48,10 @@ export default function PlatformDashboard({ shops, support, events, subscription
                 <section className="mb-6">
                     <h2 className="mb-2 font-semibold text-slate-950">{labels.plans}</h2>
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <Stat label={labels.activePlans} value={number.format(subscriptions.activePlans)} href={links.platformPlans} />
-                        <Stat label={labels.onTrial} value={number.format(subscriptions.onTrial)} />
-                        <Stat label={labels.paid} value={number.format(subscriptions.paid)} />
-                        <Stat label={labels.endingSoon} value={number.format(subscriptions.endingSoon)} />
+                        <StatCard label={labels.activePlans} value={number.format(subscriptions.activePlans)} href={links.platformPlans} />
+                        <StatCard label={labels.onTrial} value={number.format(subscriptions.onTrial)} />
+                        <StatCard label={labels.paid} value={number.format(subscriptions.paid)} />
+                        <StatCard label={labels.endingSoon} value={number.format(subscriptions.endingSoon)} />
                     </div>
                 </section>
             )}
@@ -71,8 +59,8 @@ export default function PlatformDashboard({ shops, support, events, subscription
                 <section className="mb-6">
                     <h2 className="mb-2 font-semibold text-slate-950">{labels.billing}</h2>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Stat label={labels.pending} value={number.format(billing.pending)} href={links.platformBilling} />
-                        <Stat label={labels.collected} value={<bdi>{taka(billing.collectedThisMonth, locale)}</bdi>} />
+                        <StatCard label={labels.pending} value={number.format(billing.pending)} href={links.platformBilling} />
+                        <StatCard label={labels.collected} value={<bdi>{taka(billing.collectedThisMonth, locale)}</bdi>} />
                     </div>
                 </section>
             )}
@@ -80,9 +68,9 @@ export default function PlatformDashboard({ shops, support, events, subscription
                 <section className="mb-6">
                     <h2 className="mb-2 font-semibold text-slate-950">{labels.support}</h2>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        <Stat label={labels.waiting} value={number.format(support.waiting)} href={links.platformSupport} data={{ state: 'open' }} />
-                        <Stat label={labels.urgent} value={number.format(support.urgent)} />
-                        <Stat label={labels.answered} value={number.format(support.answered)} href={links.platformSupport} data={{ state: 'answered' }} />
+                        <StatCard label={labels.waiting} value={number.format(support.waiting)} href={links.platformSupport} data={{ state: 'open' }} />
+                        <StatCard label={labels.urgent} value={number.format(support.urgent)} />
+                        <StatCard label={labels.answered} value={number.format(support.answered)} href={links.platformSupport} data={{ state: 'answered' }} />
                     </div>
                 </section>
             )}

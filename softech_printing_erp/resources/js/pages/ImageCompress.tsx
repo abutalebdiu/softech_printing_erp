@@ -19,7 +19,7 @@ type Settings = { quality: number; limit: number | null; longest: number | null 
 type Result = { key: string; url: string; blob: Blob; width: number; height: number; quality: number; fits: boolean; reduced: boolean };
 
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
-const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900';
+const control = 'mt-1 min-h-11 w-full rounded-lg border border-field bg-white px-3 text-slate-900';
 const pause = (milliseconds: number) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 
 /** Draws the photo at its new size and finds the quality; in size mode a photo that quality alone cannot bring under the limit is made smaller too. */

@@ -10,7 +10,7 @@ import PageTitle from '../layouts/PageTitle';
 
 type Locale = 'bn' | 'en';
 
-const control = 'block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
+const control = 'block min-h-11 w-full rounded-lg border border-field bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
 const secondaryButton = 'min-h-11 rounded-lg border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 const card = 'space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5';
 

@@ -14,7 +14,7 @@ import { IconLabel } from '../layouts/ui';
 import PageTitle from '../layouts/PageTitle';
 
 const button = 'min-h-11 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
-const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900';
+const control = 'mt-1 min-h-11 w-full rounded-lg border border-field bg-white px-3 text-slate-900';
 type Issue = { name: string; reason: PdfIssue };
 
 function formatBytes(bytes: number, locale: 'bn' | 'en'): string {

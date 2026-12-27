@@ -1,7 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AccountLayout, { textLink, type SharedProps } from './AccountLayout';
-import { Notice } from './ui';
+import { Field, fieldControl, Notice } from './ui';
+
+/* The forms of the shop pages import these from here; they are the shared Field and its look. */
+export { Field as ManagementField, fieldControl };
 
 export type Names = { name_bn: string; name_en: string | null };
 export type StaffRole = 'manager' | 'operator' | 'cashier' | 'accountant';
@@ -48,18 +51,6 @@ export const managementCopy = {
 
 export function shopName(names: Names, locale: 'bn' | 'en'): string {
     return locale === 'en' ? names.name_en ?? names.name_bn : names.name_bn;
-}
-
-export const fieldControl = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3';
-
-export function ManagementField({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
-    return (
-        <div>
-            <label htmlFor={id} className="block font-medium">{label}</label>
-            {children}
-            {error && <p id={id + '-error'} className="mt-1 text-sm text-red-700" role="alert">{error}</p>}
-        </div>
-    );
 }
 
 export function fieldError(id: string, error?: string, hint?: string) {

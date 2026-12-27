@@ -20,7 +20,7 @@ type Result = { key: string; url: string; blob: Blob; width: number; height: num
 
 const defaults: Options = { preset: 'custom', width: '300', height: '300', limit: '100', format: 'image/jpeg', dpi: 300, fit: 'fill' };
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
-const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900';
+const control = 'mt-1 min-h-11 w-full rounded-lg border border-field bg-white px-3 text-slate-900';
 const slider = 'mt-1 block h-11 w-full accent-blue-700 disabled:opacity-50';
 
 function fileName(item: Item, result: Result): string {

@@ -1,5 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import roboto from '../../fonts/Roboto.woff2';
+import solaimanLipi from '../../fonts/SolaimanLipi.woff2';
+import tinosBold from '../../fonts/Tinos-700.woff2';
+import tinos from '../../fonts/Tinos-400.woff2';
 import { textLink, type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
 import ShopManagementLayout from './ShopManagementLayout';
@@ -105,8 +109,8 @@ export function TemplateShell({ shop, title, backUrl, error, children }: {
  * the person sees is what the printer gets. The look lives in this string because the frame has no page styles.
  */
 const sheetBase = [
-    ".doc-sheet{box-sizing:border-box;background:#fff;color:#0f172a;font-family:'Noto Sans Bengali','Nirmala UI','Segoe UI',system-ui,sans-serif;font-size:12pt;line-height:1.8}",
-    '.doc-sheet h2{margin:0 0 5mm;font-size:1.35em;line-height:1.4;font-weight:700;overflow-wrap:anywhere}',
+    ".doc-sheet{box-sizing:border-box;background:#fff;color:#0f172a;font-family:'Roboto','SolaimanLipi','Nirmala UI','Segoe UI',system-ui,sans-serif;font-size:12pt;line-height:1.8}",
+    ".doc-sheet h2{font-family:'Times New Roman','Tinos','SolaimanLipi',serif;margin:0 0 5mm;font-size:1.35em;line-height:1.4;font-weight:700;overflow-wrap:anywhere}",
     '.doc-sheet p{margin:0 0 4mm;white-space:pre-line;overflow-wrap:anywhere}',
     '.doc-sheet .blank{display:inline-block;min-width:28mm;border-bottom:1px solid #0f172a}',
     '.doc-sheet .sample{background:#e2e8f0;border-radius:1mm;padding:0 1mm}',
@@ -117,6 +121,14 @@ export const sheetScreenCss = sheetBase
     + '.doc-sheet{width:100%;max-width:210mm;margin:0 auto;padding:12mm;border:1px solid #cbd5e1}'
     + '.doc-a5{max-width:148mm;padding:10mm}.doc-card{max-width:90mm;min-height:50mm;padding:4mm}'
     + '@media (max-width:480px){.doc-sheet{padding:6mm}.doc-card{padding:4mm}}';
+
+/* The print frame has no page styles, so it is given the app's own fonts here: the same faces as in app.css. */
+const printFonts = [
+    `@font-face{font-family:'Roboto';src:url('${roboto}') format('woff2');font-weight:100 900}`,
+    `@font-face{font-family:'SolaimanLipi';src:url('${solaimanLipi}') format('woff2');size-adjust:106%}`,
+    `@font-face{font-family:'Tinos';src:url('${tinos}') format('woff2');font-weight:400}`,
+    `@font-face{font-family:'Tinos';src:url('${tinosBold}') format('woff2');font-weight:700}`,
+].join('');
 
 const placeholder = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/;
 
@@ -169,7 +181,7 @@ export function printSheet(page: PageSize, locale: Locale, title: string): void 
     document.querySelectorAll('iframe[data-print-frame]').forEach((old) => old.remove());
     const paper = page === 'a5' ? 'A5' : 'A4';
     const margin = page === 'a4' ? '15mm' : page === 'a5' ? '10mm' : '0';
-    const css = '*{box-sizing:border-box}@page{size:' + paper + ';margin:' + margin + '}html,body{margin:0;padding:0}' + sheetBase
+    const css = printFonts + '*{box-sizing:border-box}@page{size:' + paper + ';margin:' + margin + '}html,body{margin:0;padding:0}' + sheetBase
         + (page === 'card'
             ? '.cards{display:grid;grid-template-columns:repeat(2,90mm);grid-auto-rows:50mm;justify-content:center;align-content:center;height:297mm}'
               + '.cards .doc-sheet{width:90mm;height:50mm;padding:4mm;overflow:hidden;border:.2mm dashed #94a3b8}'
@@ -185,8 +197,11 @@ export function printSheet(page: PageSize, locale: Locale, title: string): void 
         const target = frame.contentWindow;
         if (!target) return;
         target.addEventListener('afterprint', () => frame.remove(), { once: true });
-        target.focus();
-        target.print();
+        // Printing before the fonts have arrived would put the paper in a fallback font.
+        void Promise.allSettled(Array.from(target.document.fonts, (face) => face.load())).then(() => {
+            target.focus();
+            target.print();
+        });
     }, { once: true });
     frame.srcdoc = '<!doctype html><html lang="' + locale + '"><head><meta charset="utf-8"><title>' + title.replace(/[<&>]/g, '') + '</title><style>' + css + '</style></head><body>' + markup + '</body></html>';
     document.body.append(frame);

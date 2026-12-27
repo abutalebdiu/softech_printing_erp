@@ -26,7 +26,7 @@ type CropFields = { left: string; top: string; cropWidth: string; cropHeight: st
 
 const defaults: Options = { preset: 'compact', width: '300', height: '80', format: 'image/jpeg', limit: '60', dpi: 300, transparent: false, cleanup: false };
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
-const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900';
+const control = 'mt-1 min-h-11 w-full rounded-lg border border-field bg-white px-3 text-slate-900';
 const cropFields = ['left', 'top', 'cropWidth', 'cropHeight'] as const;
 
 function cropInputs(crop: Crop): CropFields {

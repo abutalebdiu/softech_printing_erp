@@ -17,7 +17,7 @@ import PageTitle from '../layouts/PageTitle';
 type Locale = 'bn' | 'en';
 type ListKey = 'experience' | 'education';
 
-const control = 'block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
+const control = 'block min-h-11 w-full rounded-lg border border-field bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 const primaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-800 px-5 font-semibold text-white hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
 const fileButton = secondaryButton + ' cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue-700';

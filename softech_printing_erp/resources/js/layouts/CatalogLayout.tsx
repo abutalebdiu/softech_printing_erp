@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import AccountLayout from './AccountLayout';
+import { fieldControl } from './ui';
 
 export type Entity = 'categories' | 'services';
 export type Names = { name_bn: string; name_en: string | null };
@@ -47,7 +48,7 @@ export const catalogCopy = {
     },
 };
 
-export const control = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3';
+export const control = fieldControl;
 
 export function localizedName(names: Names, locale: 'bn' | 'en'): string {
     return locale === 'en' ? names.name_en ?? names.name_bn : names.name_bn;

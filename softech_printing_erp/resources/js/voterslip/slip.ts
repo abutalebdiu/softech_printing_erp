@@ -25,7 +25,7 @@ export function drawSlip(canvas: HTMLCanvasElement, content: SlipContent, perShe
     const unit = canvas.width / layout.width;
     const t = TEXT_SCALE[perSheet];
     const stacked = perSheet === 4;
-    const family = '"Noto Sans Bengali", "Nirmala UI", "Vrinda", "Kalpurush", "Segoe UI", system-ui, sans-serif';
+    const family = '"Roboto", "SolaimanLipi", "Nirmala UI", "Vrinda", "Kalpurush", "Segoe UI", system-ui, sans-serif';
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);

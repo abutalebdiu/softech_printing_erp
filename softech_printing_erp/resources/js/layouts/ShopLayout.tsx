@@ -71,7 +71,7 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                         <div className="pb-1">
                             <label htmlFor="menu-search" className="sr-only">{copy.findInMenu}</label>
                             <input id="menu-search" type="search" value={find} placeholder={copy.findInMenu} autoComplete="off" enterKeyHint="go" maxLength={60}
-                                className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 focus:border-blue-700 focus:outline-2 focus:outline-blue-700"
+                                className="min-h-11 w-full rounded-control border border-field bg-white px-3 focus:border-blue-700 focus:outline-2 focus:outline-blue-700"
                                 onChange={(event) => setFind(event.currentTarget.value)}
                                 onKeyDown={(event) => {
                                     // Enter while a Bangla keyboard is still composing a letter must not leave the page.

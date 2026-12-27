@@ -13,9 +13,22 @@ export default function PageTitle({ children, className = '', icon: given }: { c
     const icon = given ?? (shopMenu ? activeSectionIcon(resolveMenu(shopMenu.urls), url) : null);
 
     return (
-        <h1 className={'flex items-center gap-3 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl ' + className}>
+        <h1 className={'flex items-center gap-3 text-2xl font-bold tracking-tight text-ink sm:text-3xl ' + className}>
             {icon && <Icon name={icon} className="size-7 shrink-0 text-blue-800 sm:size-8" />}
             <span className="min-w-0 break-words">{children}</span>
         </h1>
+    );
+}
+
+/** A page title with a line about the page under it and the page's actions beside it. */
+export function PageHeader({ title, subtitle, actions, icon }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; icon?: IconName }) {
+    return (
+        <header className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+                <PageTitle icon={icon}>{title}</PageTitle>
+                {subtitle !== undefined && <p className="mt-1 text-muted">{subtitle}</p>}
+            </div>
+            {actions !== undefined && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </header>
     );
 }

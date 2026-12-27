@@ -74,7 +74,7 @@ export const jobCopy = {
     },
 };
 
-export const jobButton = 'min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
+export const jobButton = 'min-h-11 rounded-control border-2 border-line bg-white px-3 py-2 font-semibold text-blue-900 hover:border-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 
 export function taka(value: string, locale: 'bn' | 'en') {
     const negative = value.startsWith('-');

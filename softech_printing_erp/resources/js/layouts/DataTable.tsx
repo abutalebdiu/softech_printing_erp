@@ -24,7 +24,7 @@ export type Column<T> = {
 
 export type SortChoice = { sort: string; dir: Direction; label: string };
 
-const field = 'min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 focus:border-blue-700 focus:outline-2 focus:outline-blue-700';
+const field = 'min-h-11 min-w-0 flex-1 rounded-control border border-field bg-white px-3 py-2 focus:border-blue-700 focus:outline-2 focus:outline-blue-700';
 
 export function SearchBox({ label, hint, value }: { label: string; hint: string; value: string }) {
     const { url, props: { locale } } = usePage<SharedProps>();
@@ -119,20 +119,20 @@ export default function DataTable<T>({ caption, columns, rows, rowKey, query }: 
     const copy = tableCopy[locale];
 
     return (
-        <div className="rounded-xl border border-slate-200 md:overflow-x-auto">
+        <div className="rounded-card border border-line bg-white md:overflow-x-auto">
             <table role="table" className="block w-full text-left md:table">
                 <caption className="sr-only">{caption}</caption>
-                <thead role="rowgroup" className="hidden bg-slate-50 text-sm text-slate-800 md:table-header-group">
+                <thead role="rowgroup" className="hidden bg-carbon text-sm text-ink md:table-header-group">
                     <tr role="row">
                         {columns.map((column) => {
                             const sorted = query !== undefined && column.sortKey !== undefined && query.sort === column.sortKey;
                             const direction = sorted ? query.dir : null;
                             return (
-                                <th key={column.id} role="columnheader" scope="col" className={'whitespace-nowrap border-b border-slate-200 px-3 py-1 font-semibold ' + (column.end ? 'text-right' : '')}
+                                <th key={column.id} role="columnheader" scope="col" className={'whitespace-nowrap border-b border-line px-3 py-1 font-semibold ' + (column.end ? 'text-right' : '')}
                                     aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}>
                                     {column.sortKey !== undefined && query !== undefined ? (
                                         <Link href={listHref(url, { sort: column.sortKey, dir: toggledDirection(query, column.sortKey, column.startsIn ?? 'asc') })}
-                                            className={textLink + ' gap-1 text-slate-900'}>
+                                            className={textLink + ' gap-1 text-ink'}>
                                             {column.header}
                                             {direction && <span aria-hidden="true">{direction === 'asc' ? '▲' : '▼'}</span>}
                                             {direction && <span className="sr-only">{copy.sortedBy} {direction === 'asc' ? copy.ascending : copy.descending}</span>}
@@ -143,7 +143,7 @@ export default function DataTable<T>({ caption, columns, rows, rowKey, query }: 
                         })}
                     </tr>
                 </thead>
-                <tbody role="rowgroup" className="block divide-y divide-slate-200 md:table-row-group">
+                <tbody role="rowgroup" className="block divide-y divide-line md:table-row-group">
                     {rows.map((row) => (
                         <tr key={rowKey(row)} role="row" className="block px-3 py-3 hover:bg-blue-50 md:table-row md:p-0">
                             {columns.map((column, index) => (

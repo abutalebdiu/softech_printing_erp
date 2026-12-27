@@ -3,14 +3,123 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* The fonts are served by the app itself; each one's licence sits beside it in resources/fonts. */
+@font-face {
+    font-family: 'Roboto';
+    src: url('../fonts/Roboto.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+/* SolaimanLipi looks small beside other fonts of the same size, so it alone is drawn a little larger. */
+@font-face {
+    font-family: 'SolaimanLipi';
+    src: url('../fonts/SolaimanLipi.woff2') format('woff2');
+    font-display: swap;
+    size-adjust: 106%;
+}
+
+/* Times New Roman is used from the person's own computer; where it is missing, Tinos has the same letter widths. */
+@font-face {
+    font-family: 'Tinos';
+    src: url('../fonts/Tinos-400.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+0300-0329, U+2000-200B, U+2013-2044, U+20AC, U+2122, U+2191-2193, U+2212-2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Tinos';
+    src: url('../fonts/Tinos-700.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+0300-0329, U+2000-200B, U+2013-2044, U+20AC, U+2122, U+2191-2193, U+2212-2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * The brand, as tokens: the navy and marigold of a studio's delivery slip. Tailwind's `blue` is the brand navy, so
+ * every blue-* class already in the pages is the brand colour.
+ */
 @theme {
-    --font-sans: 'Noto Sans Bengali', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Roboto', 'SolaimanLipi', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-heading: 'Times New Roman', 'Tinos', 'SolaimanLipi', serif;
+
+    --color-blue-50: #eef4fd;
+    --color-blue-100: #dbe7fb;
+    --color-blue-200: #c3d2ec;
+    --color-blue-300: #98b4e4;
+    --color-blue-400: #6490d6;
+    --color-blue-500: #3a6fc4;
+    --color-blue-600: #235cb5;
+    --color-blue-700: #174ea6;
+    --color-blue-800: #103a80;
+    --color-blue-900: #10254d;
+    --color-blue-950: #0a1836;
+
+    --color-ink: #10254d;
+    --color-muted: #47597f;
+    /* The pale blue of carbon paper, for page and header backgrounds. */
+    --color-carbon: #eaf1fb;
+    --color-line: #c3d2ec;
+    /* The border of a form field: 3:1 against white, so the field can be found. */
+    --color-field: #6f85b3;
+    /* Marigold marks the one main action of a screen. Its text is always --color-on-accent. */
+    --color-accent: #f6a821;
+    --color-accent-strong: #e2940a;
+    --color-on-accent: #221600;
+    --color-success: #0b6b3a;
+    --color-success-tint: #e1f4e9;
+    --color-warning: #7d4b00;
+    --color-warning-tint: #ffeecb;
+    --color-danger: #9b1c1c;
+    --color-danger-tint: #fdeaea;
+
+    --radius-control: 0.625rem;
+    --radius-card: 0.75rem;
+    --shadow-lift: 0 2px 4px rgb(16 37 77 / 0.08), 0 14px 32px -14px rgb(16 37 77 / 0.28);
+}
+
+@layer base {
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-heading);
+    }
 }
 
 /* Bangla is set one pixel larger (17px, not 16px): its fine marks and joined letters are hard to read small. */
 html[lang='bn'] {
     font-size: 106.25%;
+}
+
+/* Bangla stacks vowel signs above and below its letters, so on screen its lines get more room than English ones. */
+@media screen {
+    html[lang='bn'] {
+        line-height: 1.65;
+        --text-xs--line-height: 1.6;
+        --text-sm--line-height: 1.6;
+        --text-base--line-height: 1.65;
+        --text-lg--line-height: 1.6;
+        --text-xl--line-height: 1.55;
+        --text-2xl--line-height: 1.45;
+        --text-3xl--line-height: 1.4;
+        --text-4xl--line-height: 1.35;
+        --text-5xl--line-height: 1.3;
+        --text-6xl--line-height: 1.25;
+    }
+
+    /* The CV preview counts its pages on screen, so it keeps the leading it will be printed with. */
+    html[lang='bn'] .cv-page {
+        line-height: 1.5;
+        --text-xs--line-height: calc(1 / 0.75);
+        --text-sm--line-height: calc(1.25 / 0.875);
+        --text-base--line-height: 1.5;
+        --text-lg--line-height: calc(1.75 / 1.125);
+        --text-xl--line-height: calc(1.75 / 1.25);
+        --text-2xl--line-height: calc(2 / 1.5);
+        --text-3xl--line-height: 1.2;
+    }
 }
 
 /* The CV builder prints only its A4 page, on a named page so that no other page is changed. */

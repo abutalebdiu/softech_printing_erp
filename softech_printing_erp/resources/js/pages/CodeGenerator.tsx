@@ -8,7 +8,7 @@ import ToolFrame from '../layouts/ToolFrame';
 import { IconLabel } from '../layouts/ui';
 import PageTitle from '../layouts/PageTitle';
 
-const control = 'block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
+const control = 'block min-h-11 w-full rounded-lg border border-field bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
 const secondaryButton = 'min-h-11 rounded-lg border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 const emptyDraft = { qr: '', code128: '', ean13: '' };
 const fileNames: Record<CodeFormat, string> = { qr: 'qr-code.png', code128: 'barcode-code128.png', ean13: 'barcode-ean13.png' };

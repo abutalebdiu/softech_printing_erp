@@ -11,6 +11,8 @@ import { drawSlip, slipPixels } from './slip';
 export async function batchPdf(voters: Voter[], lang: SlipLang, election: string, date: string, perSheet: PerSheet = 8): Promise<Blob> {
     const canvas = document.createElement('canvas');
     const pages = [];
+    // A canvas draws with whatever fonts have arrived and does not wait, so they are asked for first.
+    await Promise.allSettled(['Roboto', 'SolaimanLipi'].flatMap((family) => [400, 700].map((weight) => document.fonts.load(`${weight} 16px ${family}`))));
 
     for (let first = 0; first < voters.length; first += perSheet) {
         const images = [];

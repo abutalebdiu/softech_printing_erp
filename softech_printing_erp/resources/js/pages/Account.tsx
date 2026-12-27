@@ -27,7 +27,7 @@ const copy = {
     },
 };
 
-const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-700 focus:outline-2 focus:outline-blue-700 aria-invalid:border-red-600';
+const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-field px-3 py-2 focus:border-blue-700 focus:outline-2 focus:outline-blue-700 aria-invalid:border-red-600';
 const linkClass = 'inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline';
 
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';

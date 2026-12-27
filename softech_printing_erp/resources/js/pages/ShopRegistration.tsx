@@ -40,7 +40,7 @@ const copy = {
     },
 };
 
-const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus:outline-2 focus:outline-blue-700 aria-invalid:border-red-600';
+const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-field bg-white px-3 py-2 focus:outline-2 focus:outline-blue-700 aria-invalid:border-red-600';
 
 export default function ShopRegistration(props: PageProps) {
     const { locale, links } = usePage<SharedProps>().props;
