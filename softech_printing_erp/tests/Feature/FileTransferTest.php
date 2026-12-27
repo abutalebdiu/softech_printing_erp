@@ -83,6 +83,22 @@ class FileTransferTest extends TestCase
         $ready(false);
     }
 
+    public function test_a_scanner_that_takes_the_connection_but_never_answers_is_given_up_on_quickly(): void
+    {
+        // The port is open and nothing ever replies, as with a scanner that has stopped working.
+        $silent = stream_socket_server('tcp://127.0.0.1:0');
+        $this->assertIsResource($silent);
+        config(['file-transfer.clamav_port' => (int) substr(strrchr(stream_socket_get_name($silent, false), ':'), 1)]);
+        $started = hrtime(true);
+
+        try {
+            $this->assertFalse(app(UploadMalwareScanner::class)->available());
+            $this->assertLessThan(6, (hrtime(true) - $started) / 1e9);
+        } finally {
+            fclose($silent);
+        }
+    }
+
     public function test_a_received_file_opens_a_new_job_with_its_name_in_the_note(): void
     {
         [$owner, $tenant, $branch] = $this->shop('transfer-job', ['M11', 'M12']);
