@@ -123,6 +123,7 @@ class ServiceJobController extends Controller
             'customer' => $customer === null ? null : ServiceSelection::customer($customer),
             'catalog' => ServiceSelection::services($workspace, ''),
             'storeUrl' => route('jobs.store'), 'lookupUrl' => route('jobs.lookup'), 'indexUrl' => route('jobs.index'),
+            'firstServiceUrl' => ServiceSelection::firstServiceUrl($request, $workspace),
         ]);
     }
 

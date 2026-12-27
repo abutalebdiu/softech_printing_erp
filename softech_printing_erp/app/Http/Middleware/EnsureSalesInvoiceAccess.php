@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureSalesInvoiceAccess
 {
+    /** Pages a shop can still open after its plan has run out. They only read. */
+    private const READABLE_AFTER_EXPIRY = ['invoices.index', 'invoices.show', 'reports.sales', 'reports.dues', 'exports.invoices', 'exports.dues'];
+
     /**
      * Handle an incoming request.
      *
@@ -20,7 +23,11 @@ class EnsureSalesInvoiceAccess
     {
         $workspace = WorkspaceAccess::selected($request);
         abort_if($workspace === null, 404);
-        abort_unless(SalesInvoices::canAccess($request->user(), $workspace->tenant_id, SubscriptionAccess::effective($workspace->tenant_id)), 403);
+        if (! SalesInvoices::canAccess($request->user(), $workspace->tenant_id, SubscriptionAccess::effective($workspace->tenant_id))) {
+            abort_unless($request->isMethod('GET') && $request->routeIs(self::READABLE_AFTER_EXPIRY)
+                && SalesInvoices::canReadAfterExpiry($request->user(), $workspace->tenant_id), 403);
+            $request->attributes->set('salesReadOnly', true);
+        }
         $request->attributes->set('salesWorkspace', $workspace);
 
         $response = $next($request);

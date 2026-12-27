@@ -15,6 +15,17 @@ final class SubscriptionAccess
         return self::current()->where('tenant_id', $tenantId)->orderByDesc('id')->first();
     }
 
+    /** The last term of a shop whose plan has run out; null while a term is running, or when there never was one. */
+    public static function lapsed(int $tenantId): ?object
+    {
+        if (self::effective($tenantId) !== null) {
+            return null;
+        }
+
+        return DB::table('subscriptions')->where('tenant_id', $tenantId)->whereIn('state', ['trial', 'active', 'grace'])
+            ->where('starts_at', '<=', now())->orderByDesc('ends_at')->orderByDesc('id')->first();
+    }
+
     /** Terms that are running right now, for any shop. */
     public static function current(): Builder
     {

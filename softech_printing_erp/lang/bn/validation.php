@@ -5,6 +5,7 @@ return [
     'array' => ':attribute তালিকা থেকে বাছুন।',
     'boolean' => ':attribute ঠিকভাবে বাছুন।',
     'confirmed' => ':attribute আবার লিখলে একই হতে হবে।',
+    'current_password' => 'পাসওয়ার্ড ঠিক নেই।',
     'digits' => ':attribute :digits সংখ্যার হতে হবে।',
     'distinct' => 'একই সুবিধা একবার বাছুন।',
     'email' => 'একটি সঠিক ইমেইল ঠিকানা দিন।',

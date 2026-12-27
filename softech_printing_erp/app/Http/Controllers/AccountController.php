@@ -85,7 +85,42 @@ class AccountController extends Controller
 
         return $request->user()->hasVerifiedEmail()
             ? to_route('dashboard')
-            : Inertia::render('Account', ['mode' => 'verify']);
+            : Inertia::render('Account', [
+                'mode' => 'verify', 'verifyEmail' => $request->user()->email, 'changeEmailUrl' => route('verification.email'),
+            ]);
+    }
+
+    /**
+     * Puts right an address that was typed wrongly at registration, before it has been verified. The password is asked
+     * again, so that someone at an open computer cannot move the account to their own address. Links sent to the old
+     * address stop working, because each one is signed for the address it went to.
+     */
+    public function changeEmail(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->canSignIn(), 403);
+        if ($user->hasVerifiedEmail()) {
+            return to_route('dashboard');
+        }
+
+        $attributes = $request->validate([
+            'email' => ['required', 'string', 'email:rfc', 'max:191'],
+            'password' => ['bail', 'required', 'string', $this->validatePasswordBytes(...), 'current_password:web'],
+        ]);
+        $email = Str::lower($attributes['email']);
+        $taken = ValidationException::withMessages(['email' => __('This email address is already registered.')]);
+
+        if (User::query()->whereRaw('LOWER(email) = ?', [$email])->whereKeyNot($user->getKey())->exists()) {
+            throw $taken;
+        }
+        try {
+            $user->forceFill(['email' => $email])->save();
+        } catch (UniqueConstraintViolationException) {
+            throw $taken;
+        }
+        $user->sendEmailVerificationNotification();
+
+        return to_route('verification.notice')->with('status', 'verification-sent');
     }
 
     public function verify(EmailVerificationRequest $request): RedirectResponse

@@ -37,6 +37,11 @@ class ErrorPage
     {
         $key = Lang::has('errors.codes.'.$status, $locale, false) ? (string) $status : 'generic';
         $signedIn = rescue(fn (): bool => $request->user() !== null, false, false);
+        // A shop page refused because the plan has run out says so, and gives the owner the way to renew.
+        $expired = $status === 403 && $signedIn ? self::expiredShop($request) : null;
+        if ($expired !== null) {
+            $key = $expired['owner'] ? 'expired_owner' : 'expired_staff';
+        }
 
         $actions = $signedIn
             ? [['label' => trans('errors.dashboard', [], $locale), 'href' => route('dashboard'), 'primary' => true]]
@@ -44,6 +49,11 @@ class ErrorPage
                 ['label' => trans('errors.home', [], $locale), 'href' => route('home'), 'primary' => true],
                 ['label' => trans('errors.login', [], $locale), 'href' => route('login'), 'primary' => false],
             ];
+
+        if ($expired !== null && $expired['owner']) {
+            $actions[0]['primary'] = false;
+            array_unshift($actions, ['label' => trans('errors.renew', [], $locale), 'href' => route('subscription.billing.show', $expired['slug']), 'primary' => true]);
+        }
 
         $back = in_array($status, self::RETRYABLE, true) ? self::previousPage($request) : null;
 
@@ -58,6 +68,19 @@ class ErrorPage
             'text' => trans('errors.codes.'.$key.'.text', [], $locale),
             'actions' => $actions,
         ];
+    }
+
+    /** @return array{slug: string, owner: bool}|null the selected shop, when its plan has run out */
+    private static function expiredShop(Request $request): ?array
+    {
+        return rescue(function () use ($request): ?array {
+            $workspace = $request->routeIs('admin.*') ? null : WorkspaceAccess::selected($request);
+            if ($workspace === null || SubscriptionAccess::lapsed($workspace->tenant_id) === null) {
+                return null;
+            }
+
+            return ['slug' => $workspace->slug, 'owner' => WorkspaceAccess::ownedShops($request->user())->where('tenants.id', $workspace->tenant_id)->exists()];
+        }, null, false);
     }
 
     /** The page the person came from, only when it is on this same site (a link to a foreign page is never offered). */

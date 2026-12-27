@@ -11,9 +11,9 @@ type Row = {
     id: number | null; name: string | null; phone: string | null; url: string | null; due: string; oldest: string;
     invoices: { id: number; number: string; issuedAt: string; total: string; due: string; url: string }[];
 };
-type Props = { shop: JobShop; today: string; limit: number; total: string; invoices: number; customers: number; shown: number; rows: Row[] };
+type Props = { shop: JobShop; today: string; limit: number; total: string; invoices: number; customers: number; shown: number; rows: Row[]; exportUrl: string | null };
 
-export default function DuesReport({ shop, today, total, invoices, customers, shown, rows }: Props) {
+export default function DuesReport({ shop, today, total, invoices, customers, shown, rows, exportUrl }: Props) {
     const { locale, shopMenu } = usePage<SharedProps>().props;
     const copy = duesReportCopy[locale];
     const count = (value: number) => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(value);
@@ -69,6 +69,7 @@ export default function DuesReport({ shop, today, total, invoices, customers, sh
                 {shown < customers && <p className="text-sm text-slate-700">{copy.limit.replace(':shown', count(shown)).replace(':all', count(customers))}</p>}
                 <div className="flex flex-wrap gap-4 print:hidden">
                     <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
+                    {exportUrl && <a href={exportUrl} className={textLink} download><IconLabel icon="download">{copy.exportCsv}</IconLabel></a>}
                     {shopMenu?.urls.salesReport && <Link href={shopMenu.urls.salesReport} className={textLink}>{copy.sales}</Link>}
                 </div>
             </div>

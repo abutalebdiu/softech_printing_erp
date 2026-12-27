@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Models\User;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 
@@ -117,15 +118,26 @@ final class SalesReports
     }
 
     /**
+     * Whether this person may see customers' phone numbers: the same rule as for the customer pages, read from the last
+     * plan once it has run out, because collecting what is owed needs the number.
+     */
+    public static function maySeePhones(User $user, int $tenant): bool
+    {
+        $term = SubscriptionAccess::effective($tenant) ?? SubscriptionAccess::lapsed($tenant);
+
+        return SubscriptionAccess::hasModule($term, 'M12') && TenantRoles::canUseDocumentTools($user, $tenant);
+    }
+
+    /**
      * Everyone who owes money on a posted invoice, the biggest balance first, with each unpaid invoice. A phone number
-     * and a link to the customer's page are given only when $withContact is true, for people who may open customers.
+     * is given only when $withPhones is true, and a link to the customer's page only when $withLinks is.
      *
      * @return array{
      *     total: string, invoices: int, customers: int, shown: int,
      *     rows: list<array{id: int|null, name: string|null, phone: string|null, url: string|null, due: string, oldest: string, invoices: list<array{id: int, number: string, issuedAt: string, total: string, due: string, url: string}>}>
      * }
      */
-    public static function dues(object $workspace, bool $withContact = false): array
+    public static function dues(object $workspace, bool $withPhones = false, bool $withLinks = false): array
     {
         $zero = BigDecimal::zero()->toScale(2);
         $listing = SalesInvoices::query($workspace)
@@ -145,8 +157,8 @@ final class SalesReports
             $key = $invoice->customer_id === null ? 'walk-in' : 'c'.$invoice->customer_id;
             $groups[$key] ??= [
                 'id' => $invoice->customer_id === null ? null : (int) $invoice->customer_id, 'name' => $invoice->name,
-                'phone' => $withContact ? $invoice->phone : null,
-                'url' => $withContact && $invoice->customer_id !== null ? route('customers.edit', $invoice->customer_id) : null,
+                'phone' => $withPhones ? $invoice->phone : null,
+                'url' => $withLinks && $invoice->customer_id !== null ? route('customers.edit', $invoice->customer_id) : null,
                 'due' => $zero, 'oldest' => CarbonImmutable::parse($invoice->issued_at, 'UTC')->setTimezone(Cashbook::TIMEZONE)->toDateString(), 'invoices' => [],
             ];
             $groups[$key]['due'] = $groups[$key]['due']->plus($due);

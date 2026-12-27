@@ -37,6 +37,7 @@ class SalesInvoiceController extends Controller
             'shop' => $this->shop($workspace), 'branchId' => (int) $workspace->branch_id, 'submission' => Str::uuid()->toString(),
             'catalog' => ServiceSelection::services($workspace, ''), 'lookupUrl' => route('invoices.counter.lookup'),
             'postUrl' => route('invoices.counter.post'), 'invoicesUrl' => route('invoices.index'),
+            'firstServiceUrl' => ServiceSelection::firstServiceUrl($request, $workspace),
         ]);
     }
 
@@ -81,7 +82,8 @@ class SalesInvoiceController extends Controller
             ]);
 
         return Inertia::render('SalesInvoiceList', [
-            ...$this->navigation($workspace), 'isJobs' => false, 'onlyDue' => $onlyDue, 'records' => $rows, 'query' => ['q' => $term, ...$order],
+            ...$this->navigation($workspace, $this->readOnly($request)), 'isJobs' => false, 'onlyDue' => $onlyDue, 'records' => $rows, 'query' => ['q' => $term, ...$order],
+            'exportUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.invoices') : null,
         ]);
     }
 
@@ -107,6 +109,7 @@ class SalesInvoiceController extends Controller
 
         return Inertia::render('SalesInvoiceList', [
             ...$this->navigation($workspace), 'isJobs' => true, 'onlyDue' => false, 'records' => $rows, 'query' => ['q' => $term, 'sort' => 'created', 'dir' => 'desc'],
+            'exportUrl' => null,
         ]);
     }
 
@@ -158,7 +161,9 @@ class SalesInvoiceController extends Controller
         $voided = $record->state === 'void';
         // Nothing is owed on a voided invoice.
         $balance = [...InvoicePayments::balance($record), ...($voided ? ['due' => '0.00'] : [])];
-        $posted = $record->state === 'posted' && $record->currency === 'BDT';
+        // Nothing can be recorded on a page that is open only for reading.
+        $readOnly = $this->readOnly($request);
+        $posted = ! $readOnly && $record->state === 'posted' && $record->currency === 'BDT';
         $receivable = $posted && $balance['due'] !== '0.00' && ! str_starts_with($balance['due'], '-');
         $canRefund = $posted && ShopExpenses::canManage($request->user(), $workspace->tenant_id);
         $history = InvoicePayments::withRefundTotals(InvoicePayments::transactions($workspace))->where('invoice_id', $invoice)
@@ -176,7 +181,7 @@ class SalesInvoiceController extends Controller
             'shop' => $this->shop($workspace), 'number' => $record->invoice_no, 'issuedAt' => $this->issuedAt($record->issued_at),
             'jobNumber' => $record->job_no, 'customer' => $record->customer, 'items' => $items,
             'total' => Money::decimal((string) $record->total), 'postUrl' => null, 'backUrl' => route('invoices.index'),
-            'counterUrl' => $record->counter_key !== null ? route('invoices.counter') : null,
+            'counterUrl' => $record->counter_key !== null && ! $readOnly ? route('invoices.counter') : null,
             'letterhead' => $record->state === 'posted' ? ShopSettings::letterhead($workspace) : null,
             'voided' => $voided ? ['at' => $this->issuedAt($record->voided_at), 'reason' => $record->void_reason] : null,
             'voidUrl' => $canRefund ? route('invoices.void.form', $invoice) : null,
@@ -261,10 +266,15 @@ class SalesInvoiceController extends Controller
         });
     }
 
-    private function navigation(object $workspace): array
+    private function readOnly(Request $request): bool
     {
-        return ['shop' => $this->shop($workspace), 'indexUrl' => route('invoices.index'), 'jobsUrl' => route('invoices.jobs'),
-            'dueUrl' => route('invoices.index', ['due' => '1']), 'counterUrl' => route('invoices.counter')];
+        return (bool) $request->attributes->get('salesReadOnly', false);
+    }
+
+    private function navigation(object $workspace, bool $readOnly = false): array
+    {
+        return ['shop' => $this->shop($workspace), 'indexUrl' => route('invoices.index'), 'jobsUrl' => $readOnly ? null : route('invoices.jobs'),
+            'dueUrl' => route('invoices.index', ['due' => '1']), 'counterUrl' => $readOnly ? null : route('invoices.counter')];
     }
 
     private function shop(object $workspace): array

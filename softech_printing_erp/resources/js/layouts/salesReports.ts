@@ -23,13 +23,13 @@ export const duesReportCopy = {
         scope: 'যাদের বিলের টাকা এখনো পুরো জমা হয়নি, বেশি বাকি যার তার নাম আগে। বাকির দিন ধরা হয় বিল তৈরির তারিখ থেকে।',
         total: 'মোট বাকি', customers: 'গ্রাহক', invoices: 'বাকি বিল', walkIn: 'কাউন্টারের গ্রাহক (নাম ছাড়া)', since: 'সবচেয়ে পুরোনো বিল', due: 'বাকি', billTotal: 'বিলের মোট',
         empty: 'এই শাখায় কোনো বাকি নেই।', limit: 'সবচেয়ে বেশি বাকির :shown জন দেখানো হয়েছে, মোট :all জন গ্রাহকের বাকি আছে। মোট বাকির অঙ্কে সবার হিসাব ধরা।',
-        call: 'ফোন করুন', sales: 'বিক্রির রিপোর্ট দেখুন',
+        call: 'ফোন করুন', sales: 'বিক্রির রিপোর্ট দেখুন', exportCsv: 'বাকির তালিকা CSV নামান',
     },
     en: {
         title: 'Dues report', print: 'Print report', asOf: 'Balances as of :date',
         scope: 'People who have not paid in full, the biggest balance first. Age counts from the day the invoice was issued.',
         total: 'Total unpaid', customers: 'Customers', invoices: 'Unpaid invoices', walkIn: 'Counter customer (no name)', since: 'Oldest invoice', due: 'Unpaid', billTotal: 'Invoice total',
         empty: 'This branch has nothing unpaid.', limit: 'Showing the :shown customers who owe the most, out of :all with a balance. The total above includes everyone.',
-        call: 'Call', sales: 'Open the sales report',
+        call: 'Call', sales: 'Open the sales report', exportCsv: 'Download the dues (CSV)',
     },
 };

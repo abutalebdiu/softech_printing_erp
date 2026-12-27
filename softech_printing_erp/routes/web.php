@@ -32,6 +32,7 @@ use App\Http\Controllers\PrintCostController;
 use App\Http\Controllers\PrinterProfileController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\PurchaseInventoryController;
+use App\Http\Controllers\SalesExportController;
 use App\Http\Controllers\SalesInvoiceController;
 use App\Http\Controllers\SalesReportController;
 use App\Http\Controllers\ServiceJobController;
@@ -120,6 +121,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/email/verify', [AccountController::class, 'verificationNotice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [AccountController::class, 'verify'])
         ->middleware(['signed', 'throttle:6,1,verify:'])->name('verification.verify');
+    Route::put('/email/verify/address', [AccountController::class, 'changeEmail'])
+        ->middleware('throttle:6,1,address:')->name('verification.email');
     Route::post('/email/verification-notification', [AccountController::class, 'resendVerification'])
         ->middleware('throttle:6,1,resend:')->name('verification.send');
 
@@ -232,6 +235,8 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/app/reports/income-expense', IncomeExpenseReportController::class)->name('reports.income-expense');
             Route::get('/app/reports/sales', [SalesReportController::class, 'sales'])->name('reports.sales');
             Route::get('/app/reports/dues', [SalesReportController::class, 'dues'])->name('reports.dues');
+            Route::get('/app/exports/invoices.csv', [SalesExportController::class, 'invoices'])->middleware('throttle:10,1,export:')->name('exports.invoices');
+            Route::get('/app/exports/dues.csv', [SalesExportController::class, 'dues'])->middleware('throttle:10,1,export:')->name('exports.dues');
             Route::get('/app/cash-shifts', [CashShiftController::class, 'index'])->name('cash-shifts.index');
             Route::post('/app/cash-shifts', [CashShiftController::class, 'open'])->name('cash-shifts.open');
             Route::post('/app/cash-shifts/{shift}/close', [CashShiftController::class, 'close'])->whereNumber('shift')->name('cash-shifts.close');

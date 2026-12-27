@@ -4,14 +4,14 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import { jobButton, jobCopy, taka, type CustomerChoice, type JobShop, type Options, type ServiceChoice } from '../layouts/jobs';
 import { decimalText as decimal, lineAmount, sumAmounts } from '../layouts/lineTotal';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
-import ServiceLookup from '../layouts/ServiceLookup';
+import ServiceLookup, { NoServiceYet } from '../layouts/ServiceLookup';
 import { fieldControl, fieldError, ManagementField, shopName } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
 
 type Item = { service_id: number; quantity: string; quoted_price: string; quoted_unit: string };
-type Props = { shop: JobShop; branchId: number; submission: string; catalog: Options<ServiceChoice>; lookupUrl: string; postUrl: string; invoicesUrl: string };
+type Props = { shop: JobShop; branchId: number; submission: string; catalog: Options<ServiceChoice>; lookupUrl: string; postUrl: string; invoicesUrl: string; firstServiceUrl: string | null };
 
-export default function CounterSale({ shop, branchId, submission, catalog, lookupUrl, postUrl, invoicesUrl }: Props) {
+export default function CounterSale({ shop, branchId, submission, catalog, lookupUrl, postUrl, invoicesUrl, firstServiceUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const jobs = jobCopy[locale];
@@ -45,6 +45,7 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
 
     return <SalesInvoiceLayout shop={shop} title={copy.counterSale} error={errors.invoice ?? errors.branch_id ?? errors.submission ?? errors.items}>
         <Link className={textLink} href={invoicesUrl}>{copy.invoices}</Link>
+        {catalog.entries.length === 0 && <NoServiceYet url={firstServiceUrl} />}
         <div className="grid gap-3 md:grid-cols-2">
             <ServiceLookup type="service" url={lookupUrl} initial={catalog} select={add}
                 disabled={(entry) => form.processing || services.length >= 20 || services.some((service) => service.id === entry.id)}

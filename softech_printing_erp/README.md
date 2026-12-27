@@ -32,7 +32,9 @@ Open `/register` to create a local account and `/login` to sign in. When `MAIL_M
 
 **Forgotten password.** The sign-in page has **Forgot your password?**. Enter the account's email and a link goes to that address (`/forgot-password`, then `/reset-password/{token}`); the reply is the same whether or not an account exists, and nothing is sent to an account that cannot sign in. The link works for 60 minutes and once. The new password follows the same rules as registration (at least 12 characters, at most 72 bytes, typed twice). A reset signs the person out everywhere (their rows in the `sessions` table are deleted when `SESSION_DRIVER=database`, and the remember token changes) and does not sign them in; they sign in with the new password. Requests are limited to 6 per minute from one address. The mail is in the account's language (the Bangla lines are in `lang/bn.json`, the first Bangla text for the verification mail's footer too). With `MAIL_MAILER=log` the link is in the log, as for verification. Not done: a mail telling the person the password was changed, two-factor checks for platform reviewers on reset, and a real mail provider (the choice is the owner's).
 
-After verifying your email, open **Shop registration** in the workspace to submit a shop and its first branch. The registration page shows its pending status until the shop is verified. An active shop's branches then appear in the workspace.
+Until the address is verified, the verification page shows it, and **Wrong address?** changes it after asking the password again; the link sent to the old address stops working.
+
+After verifying your email, open **Shop registration** in the workspace to submit a shop and its first branch. The registration page shows its pending status until the shop is verified. An active shop's branches then appear in the workspace, and a single branch is chosen by itself. When there is nothing to do there, the workspace says why (the shop is waiting for verification, is suspended, or the person's access is stopped), and an owner whose shop has no service yet is sent to add the first one.
 
 ## Platform shop review
 
@@ -58,7 +60,9 @@ php artisan platform:plan-management grant planner@example.test
 
 After the authenticator challenge, use **Plans** at `/admin/plans` to publish a plan with its term, limits, and modules. Set the trial length to enable a free trial. Publishing a new version uses a new code. Only modules that give a shop something today can be put in a new plan (`PlanCatalog::AVAILABLE`; add a module there when it is built). An older plan that has another module shows it as *coming soon* on the public price list and on the shop's plan screens, and a plan with no file storage shows no storage line. Retiring a plan leaves existing subscriptions on their original terms. Replacing the authenticator key affects both platform capabilities when an account holds both.
 
-An owner of an active shop selects its branch in the workspace and opens **Shop plans**. The owner can start one free trial for the shop or open **Buy or renew a plan**.
+**When a plan runs out**, nothing new can be recorded. People with a sales role still open the invoice list, each invoice, the dues and the sales report of the selected branch, and owners, managers and accountants can download the invoices and the dues as CSV (UTF-8, one branch, names that look like spreadsheet formulas are quoted, phone numbers only if the last plan had the customer module). There is no time limit on reading. Other shop pages answer that the plan has run out, with a renew button for the owner, and the workspace says when it ended and when a paid renewal starts.
+
+An owner of an active shop selects its branch in the workspace and opens **Shop plans**. The owner can start one free trial for the shop or open **Buy or renew a plan**. A paid plan that has not started yet is shown under **Starts next**.
 
 ## Subscription payments
 
@@ -275,6 +279,8 @@ Open **Job board** from **Jobs**. Move a card by dragging it to the next stage o
 Select a branch in a shop with **Sales and accounting (M13)**. Owners, managers, cashiers and accountants see **Invoices**, **New sale**, **Cash shifts** and **Cashbook** in the workspace. Open **Invoices**, choose a job and issue its invoice. **Jobs to bill** shows each job's stage and total, with delivered and ready work first. The invoice copies the job's saved service lines, and issuing it again returns the same invoice. Jobs with a discount or tax rate are refused until a pricing workflow exists.
 
 In **New sale**, look up catalog services, enter quantities and optionally choose a customer. The server recalculates the total from the current catalog price and unit. If either changed after the lookup, remove the line and add it again. Submitting the same sale twice returns the same invoice, and a changed resubmission is refused. Invoices use the number `INV-` and eight digits, are in BDT with two decimal places, and cannot be edited or deleted.
+
+Owners, managers and accountants can **Download all invoices (CSV)** from the invoice list and the dues from the dues report. Each download is written to the audit log.
 
 ### Voiding a wrong invoice
 

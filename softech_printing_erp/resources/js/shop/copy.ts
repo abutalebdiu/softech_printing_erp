@@ -7,6 +7,11 @@ export const shopCopy = {
         chooseBranch: 'শাখা বাছুন', selectPlaceholder: 'একটি শাখা বাছুন', selectBranch: 'শাখা নির্বাচন করুন', changeBranch: 'শাখা বদলান',
         noBranch: 'আপনার অ্যাকাউন্টে এখনো কোনো শাখা যুক্ত করা হয়নি।', pickBranchFirst: 'কাজ শুরু করতে একটি শাখা বাছুন।',
         blocked: 'এই দোকানে এখন কাজ করা যাবে না। প্ল্যাটফর্ম কর্তৃপক্ষের সাথে যোগাযোগ করুন।',
+        pendingShop: 'যাচাই চলছে। প্ল্যাটফর্ম যাচাই করলে কাজ শুরু করতে পারবেন।', seeRegistration: 'নিবন্ধনের অবস্থা দেখুন',
+        accessStopped: 'অ্যাক্সেস থামানো', accessStoppedHelp: 'এই দোকানে আপনার অ্যাক্সেস থামানো আছে। দোকানের মালিকের সঙ্গে কথা বলুন।', registerShop: 'দোকান নিবন্ধন করুন',
+        planEnded: 'প্ল্যানের মেয়াদ :date তারিখে শেষ হয়েছে।', noPlan: 'এই দোকানে কোনো প্ল্যান চালু নেই।', planClosed: 'প্ল্যান চালু না হওয়া পর্যন্ত নতুন কাজ, বিল বা টাকা জমা নেওয়া যাবে না।',
+        planKept: 'পুরোনো বিল ও বাকি দেখা যাবে।', planNext: 'কেনা প্ল্যান :date থেকে চালু হবে।', askOwnerToRenew: 'দোকানের মালিককে প্ল্যান নবায়ন করতে বলুন।',
+        renewPlan: 'প্ল্যান নবায়ন করুন', choosePlan: 'প্ল্যান বাছুন', firstServiceHelp: 'কাজ বা বিল তৈরির আগে দোকানের সার্ভিস ও দাম লিখুন।', firstService: 'প্রথম সার্ভিস যোগ করুন',
         sections: {
             home: 'প্রথম পাতা', photo: 'ছবি ও সই', documents: 'কাগজ ও PDF', write: 'লিখুন ও ডিজাইন', jobs: 'কাজ ও প্রিন্ট', online: 'অনলাইন সেবা', customers: 'গ্রাহক ও অর্ডার',
             money: 'টাকা-পয়সা', reports: 'রিপোর্ট', settings: 'দোকানের সেটিং', platform: 'প্ল্যাটফর্ম',
@@ -29,6 +34,11 @@ export const shopCopy = {
         chooseBranch: 'Choose a branch', selectPlaceholder: 'Select a branch', selectBranch: 'Select branch', changeBranch: 'Change branch',
         noBranch: 'Your account has no assigned branch yet.', pickBranchFirst: 'Choose a branch to start working.',
         blocked: 'You cannot work in this shop now. Contact the platform team.',
+        pendingShop: 'Waiting for verification. You can start once the platform has verified the shop.', seeRegistration: 'See the registration',
+        accessStopped: 'Access stopped', accessStoppedHelp: 'Your access to this shop has been stopped. Talk to the shop owner.', registerShop: 'Register your shop',
+        planEnded: 'The plan ran out on :date.', noPlan: 'This shop has no running plan.', planClosed: 'New jobs, bills and payments are closed until a plan is running.',
+        planKept: 'Old bills and dues can still be opened.', planNext: 'The plan already bought starts on :date.', askOwnerToRenew: 'Ask the shop owner to renew the plan.',
+        renewPlan: 'Renew the plan', choosePlan: 'Choose a plan', firstServiceHelp: 'Write the shop’s services and prices before taking a job or making a bill.', firstService: 'Add the first service',
         sections: {
             home: 'Home', photo: 'Photo & signature', documents: 'Documents & PDF', write: 'Writing & design', jobs: 'Jobs & print', online: 'Online services', customers: 'Customers & orders',
             money: 'Money', reports: 'Reports', settings: 'Shop settings', platform: 'Platform',

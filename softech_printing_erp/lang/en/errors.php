@@ -6,7 +6,16 @@ return [
     'dashboard' => 'Go to my work page',
     'login' => 'Log in',
     'back' => 'Go back to the previous page',
+    'renew' => 'Renew the plan',
     'codes' => [
+        'expired_owner' => [
+            'title' => 'The plan has run out',
+            'text' => 'This page is closed until the plan is renewed. Old bills, dues and the sales report can still be opened from the menu.',
+        ],
+        'expired_staff' => [
+            'title' => 'The plan has run out',
+            'text' => 'This page is closed until the shop owner renews the plan. Old bills and dues can still be opened from the menu by people who handle money.',
+        ],
         '403' => [
             'title' => 'You do not have permission to see this page',
             'text' => 'Your account is not allowed to do this. If you need it, talk to the shop owner.',

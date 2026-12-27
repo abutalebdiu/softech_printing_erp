@@ -3,6 +3,7 @@
 namespace App;
 
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Request;
 
 final class ServiceSelection
 {
@@ -24,6 +25,17 @@ final class ServiceSelection
             ])->values(),
             'hasMore' => $rows->count() > 25,
         ];
+    }
+
+    /** Where an owner starts while the shop has no service to sell; null once there is one, and for other people. */
+    public static function firstServiceUrl(Request $request, object $workspace): ?string
+    {
+        if (ShopMenu::access($request, $request->user())['urls']['catalog'] === null || ServiceJobs::catalog($workspace)->exists()) {
+            return null;
+        }
+        $hasCategory = CatalogEntity::Category->query((int) $workspace->tenant_id)->where('active', true)->whereNull('archived_at')->exists();
+
+        return $hasCategory ? CatalogEntity::Service->url('create', $workspace->slug) : CatalogEntity::Category->url('index', $workspace->slug);
     }
 
     public static function customers(object $workspace, string $term, bool $maskPhones = false): array

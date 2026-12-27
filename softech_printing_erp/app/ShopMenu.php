@@ -47,7 +47,7 @@ final class ShopMenu
      * The selected shop and branch and what the person may do there. The dashboard reads the same result, so
      * the menu and the dashboard cannot disagree.
      *
-     * @return array{workspace: object|null, isOwner: bool, salesRole: bool, canWorkOnJobs: bool, urls: array<string, string|null>}
+     * @return array{workspace: object|null, isOwner: bool, salesRole: bool, canWorkOnJobs: bool, hasPlan: bool, urls: array<string, string|null>}
      */
     public static function access(Request $request, User $user): array
     {
@@ -69,6 +69,8 @@ final class ShopMenu
         $canQuote = $canManagePrices || ($workspace !== null && $has('M23') && PrintCostAccess::canQuote($user, $workspace->tenant_id));
         $salesRole = $workspace !== null && SalesInvoices::canAccess($user, $workspace->tenant_id, $term);
         $canManageSales = $salesRole && ShopExpenses::canManage($user, $workspace->tenant_id);
+        // A shop whose plan has run out keeps the links to what it can still read.
+        $readsSales = $salesRole || ($workspace !== null && $term === null && SalesInvoices::canReadAfterExpiry($user, $workspace->tenant_id));
         $voterSlipAccess = $workspace !== null && VoterSlips::authorization($workspace->tenant_id) !== null && VoterSlips::canUse($user, $workspace->tenant_id);
         $canWorkOnJobs = $hasCustomers && $documentRole;
         $tool = fn (string $module, string $route): ?string => $has($module) && $documentRole ? route($route) : null;
@@ -78,6 +80,7 @@ final class ShopMenu
             'isOwner' => $isOwner,
             'salesRole' => $salesRole,
             'canWorkOnJobs' => $canWorkOnJobs,
+            'hasPlan' => $term !== null,
             'urls' => [
                 'today' => route('dashboard'),
                 'photoStudio' => $tool('M03', 'photo.studio'),
@@ -100,14 +103,14 @@ final class ShopMenu
                 'templates' => $tool('M08', 'templates.index'),
                 'customers' => $tool('M12', 'customers.index'),
                 'counter' => $salesRole ? route('invoices.counter') : null,
-                'invoices' => $salesRole ? route('invoices.index') : null,
+                'invoices' => $readsSales ? route('invoices.index') : null,
                 'expenses' => $canManageSales ? route('expenses.index') : null,
                 'cashbook' => $salesRole ? route('cashbook.index') : null,
                 'cashShifts' => $salesRole ? route('cash-shifts.index') : null,
                 'bankReconciliation' => $canManageSales ? route('bank-reconciliation.index') : null,
                 'inventory' => $canManageSales ? route('inventory.stock') : null,
-                'salesReport' => $salesRole ? route('reports.sales') : null,
-                'duesReport' => $salesRole ? route('reports.dues') : null,
+                'salesReport' => $readsSales ? route('reports.sales') : null,
+                'duesReport' => $readsSales ? route('reports.dues') : null,
                 'incomeExpense' => $canManageSales ? route('reports.income-expense') : null,
                 'management' => $hasManagement ? route('manage.branches.index', $workspace->slug) : null,
                 'shopSettings' => $hasManagement && $isOwner ? route('manage.settings.edit', $workspace->slug) : null,

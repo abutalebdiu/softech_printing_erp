@@ -22,6 +22,7 @@ class SubscriptionController extends Controller
         $current = SubscriptionAccess::effective($workspace->tenant_id);
         $latest = $current ?? DB::table('subscriptions')->where('tenant_id', $workspace->tenant_id)->whereIn('state', ['trial', 'active', 'grace'])
             ->where('starts_at', '<=', now())->orderByDesc('starts_at')->orderByDesc('id')->first();
+        $next = SubscriptionAccess::scheduled($workspace->tenant_id);
         $available = DB::table('plans')->where('status', 'active')->where('trial_days', '>', 0)->orderBy('id')->paginate(12);
         $modules = PlanCatalog::modulesForPlans($available->getCollection()->pluck('id')->all());
 
@@ -34,6 +35,9 @@ class SubscriptionController extends Controller
                 'state' => $current?->state ?? 'expired',
                 'ends_at' => $latest->ends_at,
                 'terms' => SubscriptionAccess::terms($latest),
+            ],
+            'scheduled' => $next === null ? null : [
+                'starts_at' => $next->starts_at, 'ends_at' => $next->ends_at, 'terms' => SubscriptionAccess::terms($next),
             ],
             'plans' => $available->through(fn (object $plan): array => PlanCatalog::terms($plan, $modules->get($plan->id, collect()))),
             'moduleNames' => PlanCatalog::names(),

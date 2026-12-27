@@ -41,11 +41,13 @@ type Props = {
     today: Today | null;
     recentJobs: RecentJob[];
     invitations: Invitation[];
-    blockedShops: (Names & { slug: string; status: 'suspended' | 'archived' })[];
+    blockedShops: (Names & { slug: string; status: 'pending' | 'suspended' | 'archived' | 'access_stopped'; url: string | null })[];
+    planNotice: { endedAt: string | null; startsAt: string | null; renewUrl: string | null } | null;
+    firstServiceUrl: string | null;
 };
 
 export default function Workspace(props: Props) {
-    const { branches, selectedBranch, today, recentJobs, invitations, blockedShops } = props;
+    const { branches, selectedBranch, today, recentJobs, invitations, blockedShops, planNotice, firstServiceUrl } = props;
     const { locale, links, shopMenu, status, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const urls: MenuUrls = shopMenu?.urls ?? {};
     const { newJob: newJobUrl, jobs: jobsUrl, shopSettings: shopSettingsUrl, support: supportUrl } = urls;
@@ -59,6 +61,7 @@ export default function Workspace(props: Props) {
     const overview = props.shopOverview;
     const tasks = (overview ? overview.cards.flatMap((id) => quickTasks.filter((task) => task.id === id)) : quickTasks).filter((task) => urls[task.id]);
     const shopText = settingsCopy[locale];
+    const day = (value: string) => new Intl.DateTimeFormat(bangla ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' }).format(new Date(value));
 
     function branchName(branch: Branch) {
         const shop = bangla ? branch.shop_bn : branch.shop_en ?? branch.shop_bn;
@@ -102,10 +105,30 @@ export default function Workspace(props: Props) {
             )}
             {blockedShops.map((shop) => (
                 <p key={shop.slug} role="alert" className="mb-4 rounded-lg bg-amber-50 p-3 text-amber-950">
-                    <span className="font-semibold">{shopName(shop, locale)} · {shopStatusCopy[locale][shop.status]}</span><br />
-                    {copy.blocked}
+                    <span className="font-semibold">{shopName(shop, locale)} · {shop.status === 'access_stopped' ? copy.accessStopped : shopStatusCopy[locale][shop.status]}</span><br />
+                    {shop.status === 'access_stopped' ? copy.accessStoppedHelp : shop.status === 'pending' ? copy.pendingShop : copy.blocked}
+                    {shop.url && <> <Link href={shop.url} className={textLink}>{copy.seeRegistration}</Link></>}
                 </p>
             ))}
+            {planNotice && (
+                <section className="mb-5 space-y-2 rounded-xl border border-amber-400 bg-amber-50 p-4 text-amber-950">
+                    <p className="font-semibold">{planNotice.endedAt ? copy.planEnded.replace(':date', day(planNotice.endedAt)) : copy.noPlan}</p>
+                    <p>{copy.planClosed}{urls.invoices && ' ' + copy.planKept}</p>
+                    {planNotice.startsAt && <p>{copy.planNext.replace(':date', day(planNotice.startsAt))}</p>}
+                    {!planNotice.renewUrl && <p>{copy.askOwnerToRenew}</p>}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {planNotice.renewUrl && <Link href={planNotice.renewUrl} className={primaryButton + ' inline-flex items-center'}>{planNotice.endedAt ? copy.renewPlan : copy.choosePlan}</Link>}
+                        {urls.invoices && <Link href={urls.invoices} className={textLink}>{copy.items.invoices}</Link>}
+                        {urls.duesReport && <Link href={urls.duesReport} className={textLink}>{copy.items.duesReport}</Link>}
+                    </div>
+                </section>
+            )}
+            {firstServiceUrl && (
+                <section className="mb-5 space-y-2 rounded-xl border border-blue-300 bg-blue-50 p-4">
+                    <p>{copy.firstServiceHelp}</p>
+                    <Link href={firstServiceUrl} className={primaryButton + ' inline-flex items-center'}>{copy.firstService}</Link>
+                </section>
+            )}
             {invitations.length > 0 && (
                 <section className="mb-5 rounded-lg border border-slate-200 bg-white p-3">
                     <h2 className="font-semibold">{management.invitationTitle}</h2>
@@ -125,7 +148,9 @@ export default function Workspace(props: Props) {
                     </ul>
                 </section>
             )}
-            {branches.length === 0 && <p className="text-slate-700">{copy.noBranch}</p>}
+            {branches.length === 0 && blockedShops.length === 0 && invitations.length === 0 && (
+                <EmptyState message={copy.noBranch} action={urls.newShop && <Link href={urls.newShop} className={primaryButton + ' inline-flex items-center'}>{copy.registerShop}</Link>} />
+            )}
             {branches.length > 0 && !currentBranch && (
                 <section className="max-w-lg rounded-xl border border-slate-200 bg-white p-5">
                     <p className="mb-4 text-slate-700">{copy.pickBranchFirst}</p>

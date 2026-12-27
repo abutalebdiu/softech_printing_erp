@@ -6,10 +6,10 @@ import { jobCopy, jobStatusTone, taka, type JobShop, type JobStatus } from '../l
 import Pagination, { type Page } from '../layouts/Pagination';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
 import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
-import { EmptyState, StatusBadge } from '../layouts/ui';
+import { EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
 
 type Row = { id: number; number: string; customer: string | null; status?: JobStatus; total: string | null; due: string | null; issuedAt: string | null; url: string; void?: boolean };
-type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; isJobs: boolean; onlyDue: boolean; indexUrl: string; jobsUrl: string; dueUrl: string; counterUrl: string };
+type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; isJobs: boolean; onlyDue: boolean; indexUrl: string; jobsUrl: string | null; dueUrl: string; counterUrl: string | null; exportUrl: string | null };
 
 const listCopy = {
     bn: {
@@ -24,7 +24,7 @@ const listCopy = {
     },
 };
 
-export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue, indexUrl, jobsUrl, dueUrl, counterUrl }: Props) {
+export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue, indexUrl, jobsUrl, dueUrl, counterUrl, exportUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const words = listCopy[locale];
@@ -72,8 +72,9 @@ export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue
             <nav aria-label={copy.invoices} className="flex flex-wrap gap-x-4">
                 <Link href={indexUrl} className={tab} aria-current={isJobs || onlyDue ? undefined : 'page'}>{copy.invoices}</Link>
                 <Link href={dueUrl} className={tab} aria-current={onlyDue ? 'page' : undefined}>{copy.dueInvoices}</Link>
-                <Link href={jobsUrl} className={tab} aria-current={isJobs ? 'page' : undefined}>{copy.jobs}</Link>
-                <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>
+                {jobsUrl && <Link href={jobsUrl} className={tab} aria-current={isJobs ? 'page' : undefined}>{copy.jobs}</Link>}
+                {counterUrl && <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>}
+                {exportUrl && <a href={exportUrl} className={textLink} download><IconLabel icon="download">{copy.exportCsv}</IconLabel></a>}
             </nav>
             <ListTools label={isJobs ? words.searchJob : words.searchInvoice} hint={isJobs ? words.hintJob : words.hintInvoice} query={query}
                 total={records.total ?? records.data.length} choices={choices} />

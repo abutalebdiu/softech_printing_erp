@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\ServiceSelection;
 use App\ShopDashboard;
 use App\ShopMenu;
 use App\ShopSettings;
+use App\SubscriptionAccess;
 use App\WorkspaceAccess;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +33,11 @@ class WorkspaceController extends Controller
         if ($selectedBranch !== null && ! $branches->contains('id', $selectedBranch)) {
             $request->session()->forget('workspace_branch');
             $selectedBranch = null;
+        }
+        // With one branch there is nothing to choose.
+        if ($selectedBranch === null && $branches->count() === 1) {
+            $selectedBranch = (int) $branches->first()->id;
+            $request->session()->put('workspace_branch', $selectedBranch);
         }
 
         $access = ShopMenu::access($request, $request->user());
@@ -55,23 +64,49 @@ class WorkspaceController extends Controller
             'declineUrl' => route('manage.invitations.respond', [$invite->id, 'decline']),
         ]);
 
+        // Every reason a shop of theirs is closed to this person: the shop's own state, or their access to it.
         $blockedShops = DB::table('memberships')->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
             ->where('memberships.user_id', $request->user()->getKey())
-            ->where('memberships.status', 'active')
-            ->whereIn('tenants.status', ['suspended', 'archived'])
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $shop) => $shop->where('memberships.status', 'active')->whereIn('tenants.status', ['pending', 'suspended', 'archived']))
+                ->orWhere(fn (Builder $mine) => $mine->where('memberships.status', 'suspended')->where('tenants.status', 'active')))
             ->orderBy('tenants.id')->limit(10)
-            ->get(['tenants.slug', 'tenants.name_bn', 'tenants.name_en', 'tenants.status']);
+            ->get(['tenants.slug', 'tenants.name_bn', 'tenants.name_en', 'tenants.status', 'memberships.status as access'])
+            ->map(fn (object $shop): array => [
+                'slug' => $shop->slug, 'name_bn' => $shop->name_bn, 'name_en' => $shop->name_en,
+                'status' => $shop->access === 'suspended' ? 'access_stopped' : $shop->status,
+                'url' => $shop->status === 'pending' ? route('shops.registration.show', $shop->slug) : null,
+            ]);
 
         return Inertia::render('Workspace', [
             'branches' => $branches,
             'blockedShops' => $blockedShops,
             'selectedBranch' => $selectedBranch,
+            'planNotice' => $workspace !== null && ! $access['hasPlan'] ? $this->planNotice($workspace, $isOwner) : null,
+            'firstServiceUrl' => $salesRole || $canWorkOnJobs ? ServiceSelection::firstServiceUrl($request, $workspace) : null,
             'shopOverview' => $workspace === null ? null : ShopSettings::overview($workspace),
             'supportAnswered' => $isOwner ? DB::table('support_tickets')->where('tenant_id', $workspace->tenant_id)->where('state', 'answered')->count() : null,
             'today' => $salesRole || $canWorkOnJobs ? ShopDashboard::today($workspace, $salesRole, $canWorkOnJobs) : null,
             'recentJobs' => $canWorkOnJobs ? ShopDashboard::recentJobs($workspace) : [],
             'invitations' => $invitations,
         ]);
+    }
+
+    /**
+     * Why nothing can be done in a shop that has no running plan: it ran out, or there never was one.
+     *
+     * @return array{endedAt: ?string, startsAt: ?string, renewUrl: ?string}
+     */
+    private function planNotice(object $workspace, bool $isOwner): array
+    {
+        $last = SubscriptionAccess::lapsed((int) $workspace->tenant_id);
+        $next = SubscriptionAccess::scheduled((int) $workspace->tenant_id);
+
+        return [
+            'endedAt' => $last === null ? null : Carbon::parse($last->ends_at, 'UTC')->toIso8601String(),
+            'startsAt' => $next === null ? null : Carbon::parse($next->starts_at, 'UTC')->toIso8601String(),
+            'renewUrl' => ! $isOwner ? null : ($last === null ? route('subscription.show') : route('subscription.billing.show', $workspace->slug)),
+        ];
     }
 
     public function select(Request $request): RedirectResponse

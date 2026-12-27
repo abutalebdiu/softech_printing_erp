@@ -12,9 +12,19 @@ final class SalesInvoices
 {
     public static function canAccess(User $user, int $tenant, ?object $term): bool
     {
-        return SubscriptionAccess::hasModule($term, 'M13')
-            && TenantRoles::assignments($tenant, $user->getMorphClass())->where('model_has_roles.model_id', $user->getKey())
-                ->whereIn('roles.name', [TenantRoles::OWNER, 'manager', 'cashier', 'accountant'])->exists();
+        return SubscriptionAccess::hasModule($term, 'M13') && self::hasSalesRole($user, $tenant);
+    }
+
+    /** After its plan has run out, a shop still reads what it recorded: its bills, its dues and its sales report. */
+    public static function canReadAfterExpiry(User $user, int $tenant): bool
+    {
+        return self::hasSalesRole($user, $tenant) && SubscriptionAccess::hasModule(SubscriptionAccess::lapsed($tenant), 'M13');
+    }
+
+    private static function hasSalesRole(User $user, int $tenant): bool
+    {
+        return TenantRoles::assignments($tenant, $user->getMorphClass())->where('model_has_roles.model_id', $user->getKey())
+            ->whereIn('roles.name', [TenantRoles::OWNER, 'manager', 'cashier', 'accountant'])->exists();
     }
 
     public static function query(object $workspace): Builder

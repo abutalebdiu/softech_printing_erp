@@ -1,8 +1,21 @@
-import { useHttp, usePage } from '@inertiajs/react';
+import { Link, useHttp, usePage } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import type { SharedProps } from './AccountLayout';
+import { textLink, type SharedProps } from './AccountLayout';
 import { jobButton, jobCopy, type Options } from './jobs';
 import { fieldControl } from './ShopManagementLayout';
+import { Notice } from './ui';
+
+/** Shown while the shop has nothing to sell, when a search could only ever say that nothing was found. */
+export function NoServiceYet({ url }: { url: string | null }) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = jobCopy[locale];
+
+    return (
+        <Notice tone="neutral" spaced>
+            {copy.noService} {url ? <Link href={url} className={textLink}>{copy.addService}</Link> : copy.askOwnerForService}
+        </Notice>
+    );
+}
 
 export default function ServiceLookup<T extends { id: number }>({ url, type, initial, select, row, disabled, requireTerm = false }: {
     url: string; type: 'customer' | 'service'; initial?: Options<T>; select: (entry: T) => void;

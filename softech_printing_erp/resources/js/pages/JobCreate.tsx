@@ -3,16 +3,16 @@ import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import { JobLayout, jobButton, jobCopy, taka, type CustomerChoice, type JobShop, type Options, type Priority, type ServiceChoice } from '../layouts/jobs';
 import { decimalText, lineAmount, sumAmounts } from '../layouts/lineTotal';
-import Lookup from '../layouts/ServiceLookup';
+import Lookup, { NoServiceYet } from '../layouts/ServiceLookup';
 import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManagementLayout';
 
 type Line = { service: ServiceChoice; quantity: string };
 type Draft = { branch_id: number; submission: string; customer_id: number | null; priority: Priority; due_at: string; notes: string;
     items: { service_id: number; quantity: string; quoted_price: string }[] };
 type Props = { shop: JobShop; branchId: number; submission: string; customer: CustomerChoice | null; catalog: Options<ServiceChoice>;
-    storeUrl: string; lookupUrl: string; indexUrl: string };
+    storeUrl: string; lookupUrl: string; indexUrl: string; firstServiceUrl: string | null };
 
-export default function JobCreate({ shop, branchId, submission, customer, catalog, storeUrl, lookupUrl, indexUrl }: Props) {
+export default function JobCreate({ shop, branchId, submission, customer, catalog, storeUrl, lookupUrl, indexUrl, firstServiceUrl }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];
     const form = useForm<Draft>({ branch_id: branchId, submission, customer_id: customer?.id ?? null,
@@ -43,6 +43,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
 
     return (
         <JobLayout shop={shop} title={copy.newJob} backUrl={indexUrl}>
+            {catalog.entries.length === 0 && <NoServiceYet url={firstServiceUrl} />}
             <div className="grid gap-4 md:grid-cols-2">
                 <Lookup<CustomerChoice> type="customer" url={lookupUrl} select={choose}
                     disabled={(entry) => form.processing || chosen?.id === entry.id}

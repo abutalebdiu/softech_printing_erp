@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Cashbook;
 use App\SalesReports;
+use App\ShopExpenses;
 use App\ShopMenu;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,8 @@ class SalesReportController extends Controller
         return Inertia::render('DuesReport', [
             'shop' => $this->shop($workspace),
             'today' => now(Cashbook::TIMEZONE)->toDateString(), 'limit' => SalesReports::DUES_LIMIT,
-            ...SalesReports::dues($workspace, $canOpenCustomers),
+            'exportUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.dues') : null,
+            ...SalesReports::dues($workspace, SalesReports::maySeePhones($request->user(), (int) $workspace->tenant_id), $canOpenCustomers),
         ]);
     }
 
