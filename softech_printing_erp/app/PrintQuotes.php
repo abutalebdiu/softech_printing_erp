@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Models\User;
-use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -64,10 +63,5 @@ final class PrintQuotes
         return DB::table('quotes')->leftJoin('users', 'users.id', '=', 'quotes.created_by_user_id')
             ->where('quotes.tenant_id', $workspace->tenant_id)->where('quotes.branch_id', $workspace->branch_id)
             ->select(['quotes.id', 'quotes.quote_no', 'quotes.note', 'quotes.total', 'quotes.totals_snapshot', 'quotes.created_at', 'users.name as author']);
-    }
-
-    public static function recent(object $workspace): Paginator
-    {
-        return self::listing($workspace)->orderByDesc('quotes.id')->simplePaginate(25);
     }
 }

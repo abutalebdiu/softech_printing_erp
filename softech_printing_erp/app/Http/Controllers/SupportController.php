@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\OpenSupportTicketRequest;
 use App\Http\Requests\SupportMessageRequest;
+use App\ListQuery;
 use App\SupportTickets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,11 +17,20 @@ class SupportController extends Controller
     public function index(Request $request): Response
     {
         $shop = SupportTickets::ownedShop($request);
-        $tickets = SupportTickets::forShop($shop->id)->orderByRaw("CASE WHEN state = 'closed' THEN 1 ELSE 0 END")->orderByDesc('last_message_at')->orderByDesc('id')
-            ->paginate(15, ['id', 'subject', 'state', 'priority', 'last_message_at']);
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['latest' => 'desc', 'subject' => 'asc'], 'latest');
+        $listing = ListQuery::contains(SupportTickets::forShop($shop->id), $term, ['subject']);
+        if ($order['sort'] === 'subject') {
+            $listing->orderBy('subject', $order['dir'])->orderByDesc('id');
+        } else {
+            // Closed requests stay below the ones still waiting.
+            $listing->orderByRaw("CASE WHEN state = 'closed' THEN 1 ELSE 0 END")->orderBy('last_message_at', $order['dir'])->orderBy('id', $order['dir']);
+        }
+        $tickets = $listing->paginate(15, ['id', 'subject', 'state', 'priority', 'last_message_at'])->appends(ListQuery::carried($request, $term, $order));
 
         return Inertia::render('SupportTickets', [
             'shop' => ['name_bn' => $shop->name_bn, 'name_en' => $shop->name_en],
+            'query' => ['q' => $term, ...$order],
             'tickets' => $tickets->through(fn (object $ticket): array => [
                 ...(array) $ticket, 'url' => route('support.show', [$shop->slug, $ticket->id]),
             ]),

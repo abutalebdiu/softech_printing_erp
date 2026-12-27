@@ -151,7 +151,7 @@ class CustomerProfileTest extends TestCase
         ]);
     }
 
-    public function test_the_directory_uses_one_customer_query_as_the_list_grows(): void
+    public function test_the_directory_uses_the_same_two_customer_queries_as_the_list_grows(): void
     {
         [, $tenant, $branch] = $this->shop('customer-queries');
         $this->withSession(['workspace_branch' => $branch]);
@@ -164,12 +164,13 @@ class CustomerProfileTest extends TestCase
 
             return $queries->count();
         };
+        // One query counts the customers and one reads the page.
         $this->customer($tenant);
-        $this->assertSame(1, $count());
+        $this->assertSame(2, $count());
         for ($i = 0; $i < 28; $i++) {
             $this->customer($tenant);
         }
-        $this->assertSame(1, $count());
+        $this->assertSame(2, $count());
         $this->get(route('customers.index'))->assertInertia(fn (AssertableInertia $page) => $page
             ->has('customers.data', 25)->where('customers.next_page_url', route('customers.index', ['page' => 2])));
     }

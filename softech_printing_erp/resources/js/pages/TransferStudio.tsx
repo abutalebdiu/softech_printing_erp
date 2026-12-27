@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { renderCode } from '../codes/render';
 import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import DataTable, { type Column } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
@@ -86,6 +87,31 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
         form.post(url, { preserveScroll: true, onFinish: () => poll.start() });
     }
 
+    const words = locale === 'bn' ? { file: 'ফাইল', size: 'আকার', action: 'করণীয়' } : { file: 'File', size: 'Size', action: 'Action' };
+    const columns: Column<ReceivedFile>[] = [
+        {
+            id: 'name', header: words.file,
+            cell: (file) => <>
+                <span className="block wrap-anywhere font-semibold"><bdi>{file.name}</bdi></span>
+                {preview === file.id && file.previewUrl && <img src={file.previewUrl} alt={file.name}
+                    referrerPolicy="no-referrer" className="mt-2 block h-auto max-h-80 max-w-full rounded-lg object-contain" />}
+            </>,
+        },
+        { id: 'size', header: words.size, cell: (file) => <span className="whitespace-nowrap">{numbers.format(file.bytes / 1024)} KB</span> },
+        { id: 'keep', header: copy.retention, cell: (file) => dates.format(new Date(file.expiresAt)) },
+        {
+            id: 'action', header: words.action, end: true,
+            cell: (file) => <span className="inline-flex flex-wrap justify-end gap-2">
+                {file.previewUrl && <button type="button" aria-expanded={preview === file.id} className={transferButton}
+                    onClick={() => setPreview(preview === file.id ? null : file.id)}>
+                    {preview === file.id ? copy.hidePreview : copy.preview}
+                </button>}
+                <a href={file.downloadUrl} className={transferButton}>{copy.download}</a>
+                {file.jobUrl && <Link href={file.jobUrl} className={transferButton}>{copy.useForJob}</Link>}
+            </span>,
+        },
+    ];
+
     return (
         <TransferLayout shop={shop} studio>
             <div className="flex flex-wrap gap-2">
@@ -99,28 +125,8 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
 
             <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <h2 className="text-lg font-semibold">{copy.recent}</h2>
-                {files.data.length === 0 ? <p className="text-slate-600">{copy.noFiles}</p> : (
-                    <ul className="divide-y divide-slate-200">
-                        {files.data.map((file) => <li key={file.id} className="space-y-2 py-3">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="wrap-anywhere font-semibold"><bdi>{file.name}</bdi></p>
-                                    <p className="text-sm text-slate-600">{numbers.format(file.bytes / 1024)} KB · {copy.retention} {dates.format(new Date(file.expiresAt))}</p>
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    {file.previewUrl && <button type="button" aria-expanded={preview === file.id} className={transferButton}
-                                        onClick={() => setPreview(preview === file.id ? null : file.id)}>
-                                        {preview === file.id ? copy.hidePreview : copy.preview}
-                                    </button>}
-                                    <a href={file.downloadUrl} className={transferButton}>{copy.download}</a>
-                                    {file.jobUrl && <Link href={file.jobUrl} className={transferButton}>{copy.useForJob}</Link>}
-                                </div>
-                            </div>
-                            {preview === file.id && file.previewUrl && <img src={file.previewUrl} alt={file.name}
-                                referrerPolicy="no-referrer" className="block h-auto max-h-80 max-w-full rounded-lg object-contain" />}
-                        </li>)}
-                    </ul>
-                )}
+                {files.data.length === 0 ? <p className="text-slate-600">{copy.noFiles}</p>
+                    : <DataTable caption={copy.recent} columns={columns} rows={files.data} rowKey={(file) => file.id} />}
                 <Pagination page={files} locale={locale} />
             </section>
 

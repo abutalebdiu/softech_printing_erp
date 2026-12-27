@@ -69,12 +69,15 @@ class SalesInvoiceController extends Controller
         $onlyDue = $request->boolean('due');
         $term = ListQuery::term($request);
         $order = ListQuery::sort($request, ['issued' => 'desc', 'total' => 'desc'], 'issued');
+        $from = ListQuery::day($request, 'from');
+        $to = ListQuery::day($request, 'to');
         $listing = ListQuery::contains($this->withCustomer(SalesInvoices::query($workspace), 'invoices')
             ->select(['invoices.id', 'invoices.invoice_no', 'invoices.issued_at', 'invoices.total', 'invoices.state', 'customers.name as customer']), $term, ['invoices.invoice_no', 'customers.name']);
+        ListQuery::between($listing, 'invoices.issued_at', $from, $to);
         $rows = InvoicePayments::addBalance($listing, $workspace, $onlyDue)
             ->when($order['sort'] === 'total', fn (Builder $query) => $query->orderByRaw(InvoicePayments::minorUnits('invoices.total').' '.$order['dir'])->orderByDesc('invoices.id'),
                 fn (Builder $query) => $query->orderBy('invoices.issued_at', $order['dir'])->orderBy('invoices.id', $order['dir']))
-            ->paginate(25)->appends(['due' => $onlyDue ? '1' : null, ...ListQuery::carried($request, $term, $order)])
+            ->paginate(25)->appends(['due' => $onlyDue ? '1' : null, 'from' => $from, 'to' => $to, ...ListQuery::carried($request, $term, $order)])
             ->through(fn (object $row): array => [
                 'id' => (int) $row->id, 'number' => $row->invoice_no, 'customer' => $row->customer,
                 'total' => Money::decimal((string) $row->total), 'due' => $row->state === 'void' ? null : InvoicePayments::balance($row)['due'],
@@ -82,7 +85,7 @@ class SalesInvoiceController extends Controller
             ]);
 
         return Inertia::render('SalesInvoiceList', [
-            ...$this->navigation($workspace, $this->readOnly($request)), 'isJobs' => false, 'onlyDue' => $onlyDue, 'records' => $rows, 'query' => ['q' => $term, ...$order],
+            ...$this->navigation($workspace, $this->readOnly($request)), 'isJobs' => false, 'onlyDue' => $onlyDue, 'records' => $rows, 'query' => ['q' => $term, ...$order, ...array_filter(['from' => $from, 'to' => $to])],
             'exportUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.invoices') : null,
         ]);
     }

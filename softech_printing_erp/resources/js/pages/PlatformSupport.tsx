@@ -1,9 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
 import { textLink, type SharedProps } from '../layouts/AccountLayout';
+import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import PlatformLayout from '../layouts/PlatformLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { shopName } from '../layouts/ShopManagementLayout';
 import { platformDate } from '../layouts/shopStatus';
+import { tableCopy, type ListQuery } from '../layouts/table';
 import { Notice, StatusBadge } from '../layouts/ui';
 import Thread from '../support/Thread';
 import { stateLabel, supportCopy, type TicketMessage, type TicketState } from '../support/copy';
@@ -15,11 +17,16 @@ type Detail = {
     opener: string; assignee: string | null; mine: boolean; messages: TicketMessage[];
     replyUrl: string | null; closeUrl: string | null; assignUrl: string | null; priorityUrl: string | null; indexUrl: string;
 };
-type Props = { state: TicketState; tickets: Page<Row> | null; ticket: Detail | null };
+type Props = { state: TicketState; tickets: Page<Row> | null; ticket: Detail | null; query?: ListQuery };
+
+const listCopy = {
+    bn: { search: 'অনুরোধ খুঁজুন', hint: 'বিষয়, দোকানের নাম বা লিংক', subject: 'বিষয়', action: 'করণীয়', queue: 'কাজের ক্রমে (জরুরি আগে)', latest: 'নতুন বার্তা আগে', oldest: 'পুরোনো বার্তা আগে' },
+    en: { search: 'Find a request', hint: 'Subject, shop name or link', subject: 'Subject', action: 'Action', queue: 'Work order (urgent first)', latest: 'Latest message first', oldest: 'Oldest message first' },
+};
 
 const states: TicketState[] = ['open', 'answered', 'closed'];
 
-export default function PlatformSupport({ state, tickets, ticket }: Props) {
+export default function PlatformSupport({ state, tickets, ticket, query }: Props) {
     const { locale, links, status } = usePage<SharedProps>().props;
     const copy = supportCopy[locale];
     const tabs = { open: copy.tabOpen, answered: copy.tabAnswered, closed: copy.tabClosed };
@@ -49,6 +56,25 @@ export default function PlatformSupport({ state, tickets, ticket }: Props) {
         );
     }
 
+    const words = listCopy[locale];
+    const columns: Column<Row>[] = [
+        {
+            id: 'subject', header: words.subject,
+            cell: (row) => <>
+                <span className="wrap-anywhere font-semibold text-slate-950">{row.subject}</span>
+                {row.priority === 'urgent' && <span className="block text-sm font-semibold text-red-800">{copy.urgent}</span>}
+            </>,
+        },
+        { id: 'shop', header: copy.shop, cell: (row) => <>{shopName(row, locale)} · <bdi>{row.shop_code}</bdi></> },
+        { id: 'latest', header: copy.lastMessage, sortKey: 'latest', startsIn: 'desc', cell: (row) => platformDate(row.last_message_at, locale) },
+        { id: 'assigned', header: copy.assignedTo, cell: (row) => row.mine ? copy.mine : row.assignee ?? copy.nobody },
+        { id: 'action', header: words.action, end: true, cell: (row) => <Link href={row.url} className={textLink} aria-label={row.subject}>{copy.reply}</Link> },
+    ];
+    const choices: SortChoice[] = [
+        { sort: 'queue', dir: 'asc', label: words.queue },
+        { sort: 'latest', dir: 'desc', label: words.latest }, { sort: 'latest', dir: 'asc', label: words.oldest },
+    ];
+
     return (
         <PlatformLayout title={copy.platformTitle}>
             <nav className="mb-4 flex flex-wrap gap-x-4" aria-label={copy.platformTitle}>
@@ -57,19 +83,12 @@ export default function PlatformSupport({ state, tickets, ticket }: Props) {
                         aria-current={tab === state ? 'page' : undefined}>{tabs[tab]}</Link>
                 ))}
             </nav>
-            {tickets && tickets.data.length === 0 && <p className="rounded-lg border border-slate-200 p-4 text-slate-700">{copy.noTickets}</p>}
-            <ul className="divide-y divide-slate-200">
-                {tickets?.data.map((row) => (
-                    <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                        <div className="min-w-0 break-words">
-                            <h2 className="font-semibold text-slate-950">{row.priority === 'urgent' && <span className="text-red-800">{copy.urgent} · </span>}{row.subject}</h2>
-                            <p className="text-sm text-slate-700">{shopName(row, locale)} · {row.shop_code} · {platformDate(row.last_message_at, locale)}</p>
-                            <p className="text-sm text-slate-700">{copy.assignedTo} · {row.mine ? copy.mine : row.assignee ?? copy.nobody}</p>
-                        </div>
-                        <Link href={row.url} className={textLink} aria-label={row.subject}>{copy.reply}</Link>
-                    </li>
-                ))}
-            </ul>
+            {tickets && query && <>
+                <ListTools label={words.search} hint={words.hint} query={query} total={tickets.total ?? tickets.data.length} choices={choices} />
+                {tickets.data.length === 0
+                    ? <p className="rounded-lg border border-slate-200 p-4 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : copy.noTickets}</p>
+                    : <DataTable caption={copy.platformTitle} columns={columns} rows={tickets.data} rowKey={(row) => row.id} query={query} />}
+            </>}
             {tickets && <Pagination page={tickets} locale={locale} />}
         </PlatformLayout>
     );

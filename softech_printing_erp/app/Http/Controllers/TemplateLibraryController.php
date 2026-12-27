@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveTemplateRequest;
+use App\ListQuery;
 use App\TemplateLibrary;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,10 +19,17 @@ class TemplateLibraryController extends Controller
         $archived = $request->boolean('archived');
         $category = max(0, $request->integer('category'));
         $canManage = TemplateLibrary::canManage($request->user(), $workspace->tenant_id);
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['added' => 'asc', 'title' => 'asc'], 'added');
         $query = array_filter(['archived' => $archived ? '1' : null, 'category' => $category > 0 ? $category : null]);
-        $templates = TemplateLibrary::listing($workspace, $archived)
-            ->when($category > 0, fn ($builder) => $builder->where('templates.category_id', $category))
-            ->simplePaginate(25)->appends($query)->through(fn (object $row): array => [
+        $listing = TemplateLibrary::listing($workspace, $archived)->reorder()
+            ->when($category > 0, fn ($builder) => $builder->where('templates.category_id', $category));
+        ListQuery::contains($listing, $term, ['templates.title_bn', 'templates.title_en', 'templates.code']);
+        if ($order['sort'] === 'title') {
+            $listing->orderBy('templates.title_bn', $order['dir']);
+        }
+        $templates = $listing->orderBy('templates.id', $order['dir'])
+            ->paginate(25)->appends($query + ListQuery::carried($request, $term, $order))->through(fn (object $row): array => [
                 'id' => (int) $row->id, 'revision' => (int) $row->revision, 'code' => $row->code, 'type' => $row->type,
                 'title_bn' => $row->title_bn, 'title_en' => $row->title_en, 'status' => $row->status,
                 'category_bn' => $row->category_bn, 'category_en' => $row->category_en, 'locale' => $row->latest_locale,
@@ -33,7 +41,7 @@ class TemplateLibraryController extends Controller
 
         return Inertia::render('Templates', [
             'shop' => $this->shop($workspace), 'archived' => $archived, 'category' => $category > 0 ? $category : null,
-            'categories' => TemplateLibrary::categories($workspace->tenant_id), 'templates' => $templates,
+            'categories' => TemplateLibrary::categories($workspace->tenant_id), 'templates' => $templates, 'query' => ['q' => $term, ...$order],
             'currentUrl' => route('templates.index'), 'archiveUrl' => route('templates.index', ['archived' => '1']),
             'createUrl' => $canManage ? route('templates.create') : null, 'startersUrl' => $canManage ? route('templates.starters') : null,
         ]);

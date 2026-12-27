@@ -1,8 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import DataTable, { type Column } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopManagementLayout, { ManagementNav, managementCopy, shopName, type Names } from '../layouts/ShopManagementLayout';
 import { ConfirmPost } from '../layouts/ConfirmHost';
+import { StatusBadge } from '../layouts/ui';
 
 type Branch = Names & { id: number; code: string; address: string | null; phone: string | null; status: string; editUrl: string | null; stateUrl: string | null };
 type Props = {
@@ -21,6 +23,32 @@ export default function ShopBranches({ shop, branches, createUrl, indexUrl, staf
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = managementCopy[locale];
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
+    const words = locale === 'bn'
+        ? { name: 'শাখা', status: 'অবস্থা', address: 'ঠিকানা', phone: 'ফোন', action: 'করণীয়' }
+        : { name: 'Branch', status: 'Status', address: 'Address', phone: 'Phone', action: 'Action' };
+    const columns: Column<Branch>[] = [
+        { id: 'name', header: words.name, cell: (branch) => <span className="wrap-anywhere font-semibold text-slate-950">{shopName(branch, locale)}</span> },
+        {
+            id: 'status', header: words.status,
+            cell: (branch) => <StatusBadge tone={branch.status === 'active' ? 'success' : 'muted'} className="whitespace-nowrap">
+                {branch.code === 'MAIN' ? copy.main : branch.status === 'active' ? copy.active : copy.branchInactive}</StatusBadge>,
+        },
+        { id: 'address', header: words.address, cell: (branch) => <span className="wrap-anywhere">{branch.address ?? '—'}</span> },
+        { id: 'phone', header: words.phone, cell: (branch) => branch.phone ? <bdi className="whitespace-nowrap">{branch.phone}</bdi> : '—' },
+        {
+            id: 'action', header: words.action, end: true,
+            cell: (branch) => {
+                const name = shopName(branch, locale);
+
+                return <span className="inline-flex flex-wrap justify-end gap-x-4">
+                    {branch.editUrl && <Link href={branch.editUrl} className={textLink} aria-label={copy.edit + ' ' + name}>{copy.edit}</Link>}
+                    {branch.stateUrl && (archived
+                        ? <Link href={branch.stateUrl} method="post" as="button" className={textLink} aria-label={copy.restore + ' ' + name}>{copy.restore}</Link>
+                        : <ConfirmPost href={branch.stateUrl} className={textLink} label={copy.archive + ' ' + name} message={name + '\n' + copy.confirmArchive}>{copy.archive}</ConfirmPost>)}
+                </span>;
+            },
+        },
+    ];
 
     return (
         <ShopManagementLayout title={copy.branches} shop={shop} error={errors.branch} wide>
@@ -31,27 +59,7 @@ export default function ShopBranches({ shop, branches, createUrl, indexUrl, staf
             {remaining !== null && <p className="text-sm text-slate-700">{copy.branchSeats} · {number.format(remaining)}</p>}
             {archivedUrl && <Link href={archived ? indexUrl : archivedUrl} className={textLink}>{archived ? copy.current : copy.archived}</Link>}
             {branches.data.length === 0 && <p className="rounded-lg border border-slate-200 p-4 text-slate-700">{copy.noBranches}</p>}
-            <ul className="divide-y divide-slate-200">
-                {branches.data.map((branch) => {
-                    const name = shopName(branch, locale);
-                    return (
-                        <li key={branch.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                            <div className="min-w-0 break-words">
-                                <h2 className="font-semibold text-slate-950">{name}</h2>
-                                <p className="text-sm text-slate-700">{branch.code === 'MAIN' ? copy.main : branch.status === 'active' ? copy.active : copy.branchInactive}</p>
-                                {branch.address && <p className="mt-1 text-sm text-slate-700">{branch.address}</p>}
-                                {branch.phone && <p className="text-sm text-slate-700">{branch.phone}</p>}
-                            </div>
-                            <div className="flex flex-wrap gap-4">
-                                {branch.editUrl && <Link href={branch.editUrl} className={textLink} aria-label={copy.edit + ' ' + name}>{copy.edit}</Link>}
-                                {branch.stateUrl && (archived
-                                    ? <Link href={branch.stateUrl} method="post" as="button" className={textLink} aria-label={copy.restore + ' ' + name}>{copy.restore}</Link>
-                                    : <ConfirmPost href={branch.stateUrl} className={textLink} label={copy.archive + ' ' + name} message={name + '\n' + copy.confirmArchive}>{copy.archive}</ConfirmPost>)}
-                            </div>
-                        </li>
-                    );
-                })}
-            </ul>
+            {branches.data.length > 0 && <div className="mt-3"><DataTable caption={copy.branches} columns={columns} rows={branches.data} rowKey={(branch) => branch.id} /></div>}
             <Pagination page={branches} locale={locale} />
         </ShopManagementLayout>
     );

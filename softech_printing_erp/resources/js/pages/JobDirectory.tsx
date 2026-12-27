@@ -4,7 +4,7 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import { expenseDate } from '../layouts/expenses';
 import { JobLayout, JobPaymentBadge, jobCopy, jobStatusTone, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
-import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
+import { dhakaDay, isFiltered, tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
 
 type Props = { shop: JobShop; jobs: Page<Job>; query: ListQuery; customer: { name: string; url: string } | null; newUrl: string; allUrl: string; boardUrl: string;
@@ -67,9 +67,9 @@ export default function JobDirectory({ shop, jobs, query, customer, newUrl, allU
                 {filters.map((filter) => <Link key={filter.status} href={filter.url} aria-current={filter.selected ? 'page' : undefined}
                     className={textLink + ' aria-[current=page]:underline'}>{filter.status === 'all' ? copy.all : filter.status === 'unbilled' ? copy.notBilled : copy.status[filter.status]}</Link>)}
             </nav>
-            <ListTools label={words.search} hint={words.hint} query={query} total={jobs.total ?? jobs.data.length} choices={choices} />
+            <ListTools label={words.search} hint={words.hint} query={query} total={jobs.total ?? jobs.data.length} choices={choices} dates />
             {jobs.data.length === 0
-                ? <EmptyState message={query.q === '' ? copy.empty : tableCopy[locale].noMatch} />
+                ? <EmptyState message={isFiltered(query) ? tableCopy[locale].noMatch : copy.empty} />
                 : <DataTable caption={copy.jobs} columns={columns} rows={jobs.data} rowKey={(job) => job.id} query={query} />}
             <Pagination page={jobs} locale={locale} />
         </JobLayout>

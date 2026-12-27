@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SupportMessageRequest;
+use App\ListQuery;
 use App\SupportTickets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,19 +19,27 @@ class PlatformSupportController extends Controller
     {
         $state = $request->query('state');
         $state = in_array($state, SupportTickets::STATES, true) ? $state : 'open';
-        $tickets = DB::table('support_tickets')->join('tenants', 'tenants.id', '=', 'support_tickets.tenant_id')
+        $term = ListQuery::term($request);
+        // "queue" is the order of work: urgent first, then the longest waiting (open) or the latest (the others).
+        $order = ListQuery::sort($request, ['queue' => 'asc', 'latest' => 'desc'], 'queue');
+        $listing = DB::table('support_tickets')->join('tenants', 'tenants.id', '=', 'support_tickets.tenant_id')
             ->leftJoin('users as assignee', 'assignee.id', '=', 'support_tickets.assigned_user_id')
-            ->where('support_tickets.state', $state)
-            ->orderByRaw("CASE WHEN support_tickets.priority = 'urgent' THEN 0 ELSE 1 END")
-            ->when($state === 'open', fn ($query) => $query->orderBy('support_tickets.last_message_at'), fn ($query) => $query->orderByDesc('support_tickets.last_message_at'))
-            ->orderBy('support_tickets.id')
-            ->paginate(20, [
-                'support_tickets.id', 'support_tickets.subject', 'support_tickets.priority', 'support_tickets.last_message_at', 'support_tickets.assigned_user_id',
-                'tenants.name_bn', 'tenants.name_en', 'tenants.slug', 'assignee.name as assignee',
-            ])->appends(['state' => $state]);
+            ->where('support_tickets.state', $state);
+        ListQuery::contains($listing, $term, ['support_tickets.subject', 'tenants.name_bn', 'tenants.name_en', 'tenants.slug']);
+        if ($order['sort'] === 'latest') {
+            $listing->orderBy('support_tickets.last_message_at', $order['dir']);
+        } else {
+            $listing->orderByRaw("CASE WHEN support_tickets.priority = 'urgent' THEN 0 ELSE 1 END")
+                ->orderBy('support_tickets.last_message_at', $state === 'open' ? 'asc' : 'desc');
+        }
+        $tickets = $listing->orderBy('support_tickets.id')->paginate(20, [
+            'support_tickets.id', 'support_tickets.subject', 'support_tickets.priority', 'support_tickets.last_message_at', 'support_tickets.assigned_user_id',
+            'tenants.name_bn', 'tenants.name_en', 'tenants.slug', 'assignee.name as assignee',
+        ])->appends(['state' => $state, ...ListQuery::carried($request, $term, $order)]);
 
         return Inertia::render('PlatformSupport', [
             'state' => $state,
+            'query' => ['q' => $term, ...$order],
             'tickets' => $tickets->through(fn (object $ticket): array => [
                 'id' => $ticket->id, 'subject' => $ticket->subject, 'priority' => $ticket->priority, 'last_message_at' => $ticket->last_message_at,
                 'name_bn' => $ticket->name_bn, 'name_en' => $ticket->name_en, 'shop_code' => $ticket->slug,

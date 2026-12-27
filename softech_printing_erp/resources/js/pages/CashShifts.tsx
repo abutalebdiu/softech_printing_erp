@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import DataTable, { type Column } from '../layouts/DataTable';
 import { expenseCopy, expenseDate } from '../layouts/expenses';
 import { jobButton, jobDate, taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
@@ -26,7 +27,7 @@ const shiftCopy = {
         review: 'তথ্য দেখে নিন', confirmOpen: 'শিফট খোলা নিশ্চিত করুন', confirmClose: 'শিফট বন্ধ নিশ্চিত করুন',
         confirmDay: 'দিন বন্ধ নিশ্চিত করুন', edit: 'ফিরে যান', saving: 'সংরক্ষণ হচ্ছে…',
         afterClose: 'দিন বন্ধের পরে এই তারিখে নগদ লেনদেন জমা দেওয়া যাবে না।', otherActive: 'চালু শিফট দেখুন',
-        noShifts: 'এই তারিখে কোনো শিফট খোলা হয়নি।',
+        noShifts: 'এই তারিখে কোনো শিফট খোলা হয়নি।', cashier: 'ক্যাশিয়ার',
     },
     en: {
         title: 'Cash shifts', open: 'Open shift', close: 'Close shift', active: 'Active shift', history: 'Closed shifts',
@@ -34,7 +35,7 @@ const shiftCopy = {
         difference: 'Difference', daily: 'Daily cash totals', finalized: 'Cash day closed', finalize: 'Close the cash day',
         review: 'Review details', confirmOpen: 'Confirm opening', confirmClose: 'Confirm shift close', confirmDay: 'Confirm day close',
         edit: 'Go back', saving: 'Saving…', afterClose: 'Closing locks the cash entries for this date.', otherActive: 'View the active shift',
-        noShifts: 'No shift has been opened for this date.',
+        noShifts: 'No shift has been opened for this date.', cashier: 'Cashier',
     },
 };
 
@@ -48,6 +49,25 @@ export default function CashShifts({ shop, date, today, branchId, submission, ac
         event.preventDefault();
         form.get(indexUrl);
     }
+
+    const money = (value: string) => <bdi className="whitespace-nowrap">{taka(value, locale)}</bdi>;
+    const historyColumns: Column<ClosedShift>[] = [
+        {
+            id: 'cashier', header: copy.cashier,
+            cell: (shift) => <>
+                <span className="block wrap-anywhere font-medium">{shift.cashier}</span>
+                <span className="block text-sm text-slate-700">
+                    <time dateTime={shift.openedAt}>{jobDate(shift.openedAt, locale)}</time> – <time dateTime={shift.closedAt}>{jobDate(shift.closedAt, locale)}</time>
+                </span>
+            </>,
+        },
+        { id: 'opening', header: copy.opening, end: true, cell: (shift) => money(shift.totals.opening) },
+        { id: 'received', header: copy.received, end: true, cell: (shift) => money(shift.totals.received) },
+        { id: 'spent', header: copy.spent, end: true, cell: (shift) => money(shift.totals.spent) },
+        { id: 'expected', header: copy.expected, end: true, cell: (shift) => money(shift.totals.expected) },
+        { id: 'counted', header: copy.counted, end: true, cell: (shift) => money(shift.counted) },
+        { id: 'difference', header: copy.difference, end: true, cell: (shift) => <strong>{money(shift.difference)}</strong> },
+    ];
 
     return (
         <SalesInvoiceLayout shop={shop} title={copy.title} error={errors.shift ?? errors.branch_id ?? errors.date ?? errors.idempotency_key ?? errors.expected}>
@@ -80,15 +100,9 @@ export default function CashShifts({ shop, date, today, branchId, submission, ac
                 </section>
                 {history.data.length > 0 && <section className="rounded-xl border border-slate-200 p-3">
                     <h2 className="font-semibold">{copy.history}</h2>
-                    <ul className="divide-y divide-slate-200">
-                        {history.data.map((shift) => <li key={shift.id} className="space-y-2 py-2">
-                            <p className="break-words font-medium">{shift.cashier}</p>
-                            <p className="text-sm text-slate-700">
-                                <time dateTime={shift.openedAt}>{jobDate(shift.openedAt, locale)}</time> · <time dateTime={shift.closedAt}>{jobDate(shift.closedAt, locale)}</time>
-                            </p>
-                            <ShiftTotals locale={locale} totals={{ ...shift.totals, counted: shift.counted, difference: shift.difference }} />
-                        </li>)}
-                    </ul>
+                    <div className="mt-2">
+                        <DataTable caption={copy.history} columns={historyColumns} rows={history.data} rowKey={(shift) => shift.id} />
+                    </div>
                     <Pagination page={history} locale={locale} />
                 </section>}
             </div>

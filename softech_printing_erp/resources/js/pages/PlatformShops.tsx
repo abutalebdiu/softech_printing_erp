@@ -1,8 +1,10 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
+import { tableCopy, type ListQuery } from '../layouts/table';
 import { platformDate, shopEventCopy, shopStatusCopy, shopStatusStyle, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
 import { askConfirm } from '../layouts/confirm';
 
@@ -22,11 +24,17 @@ type Review = Shop & {
     actions: Action[];
     history: { event: ShopEvent; reason: string | null; actor: string | null; at: string }[];
 };
-type PageProps = { shop: Review } | { shop: null; shops: Queue; filters: { status: ShopStatus; q: string }; statuses: ShopStatus[] };
+type PageProps = { shop: Review } | { shop: null; shops: Queue; filters: { status: ShopStatus; q: string }; query: ListQuery; statuses: ShopStatus[] };
+type ShopRow = Queue['data'][number];
+
+const listCopy = {
+    bn: { hint: 'নাম বা লিংকের নাম', name: 'দোকান', registered: 'আবেদনের তারিখ', action: 'করণীয়', first: 'আগে আসা আগে', last: 'পরে আসা আগে', nameUp: 'নাম ধরে (শুরু থেকে)', nameDown: 'নাম ধরে (শেষ থেকে)' },
+    en: { hint: 'Name or link name', name: 'Shop', registered: 'Registered', action: 'Action', first: 'Waiting longest first', last: 'Newest first', nameUp: 'Name, A to Z', nameDown: 'Name, Z to A' },
+};
 
 const copy = {
     bn: {
-        title: 'দোকান', review: 'তথ্য দেখুন', search: 'নাম বা লিংক দিয়ে খুঁজুন', find: 'খুঁজুন', filter: 'দোকানের অবস্থা',
+        title: 'দোকান', review: 'তথ্য দেখুন', search: 'নাম বা লিংক দিয়ে খুঁজুন', filter: 'দোকানের অবস্থা',
         empty: 'এই তালিকায় কোনো দোকান নেই।', type: 'দোকানের ধরন', link: 'লিংকের নাম', branch: 'প্রথম শাখা', email: 'আবেদনকারীর ইমেইল',
         confirmed: 'দোকানের তথ্য আমি যাচাই করেছি।', submit: 'যাচাই সম্পন্ন করুন', back: 'দোকানের তালিকা', other: 'অন্যান্য',
         manage: 'দোকান চালু বা বন্ধ করুন', reason: 'কারণ লিখুন', reasonHelp: 'কারণটি শুধু প্ল্যাটফর্ম পরিচালকরা দেখবেন।',
@@ -40,7 +48,7 @@ const copy = {
         types: { studio: 'ডিজিটাল স্টুডিও', computer_shop: 'কম্পিউটারের দোকান', photocopy_shop: 'ফটোকপির দোকান', printing_press: 'প্রিন্টিং প্রেস' },
     },
     en: {
-        title: 'Shops', review: 'Review details', search: 'Search by name or link', find: 'Search', filter: 'Shop status',
+        title: 'Shops', review: 'Review details', search: 'Search by name or link', filter: 'Shop status',
         empty: 'There are no shops in this list.', type: 'Business type', link: 'Shop link name', branch: 'First branch', email: 'Registrant email',
         confirmed: 'I have reviewed the shop details.', submit: 'Verify shop', back: 'Shop list', other: 'Other',
         manage: 'Open or close the shop', reason: 'Reason', reasonHelp: 'Only platform administrators can see the reason.',
@@ -65,21 +73,26 @@ export default function PlatformShops(props: PageProps) {
 
     return props.shop
         ? <ShopReview shop={props.shop} title={shopName(props.shop)} />
-        : <ShopList shops={props.shops} filters={props.filters} statuses={props.statuses} title={labels.title} shopName={shopName} />;
+        : <ShopList shops={props.shops} filters={props.filters} query={props.query} statuses={props.statuses} title={labels.title} shopName={shopName} />;
 }
 
-function ShopList({ shops, filters, statuses, title, shopName }: {
-    shops: Queue; filters: { status: ShopStatus; q: string }; statuses: ShopStatus[]; title: string; shopName: (shop: Shop) => string;
+function ShopList({ shops, filters, query, statuses, title, shopName }: {
+    shops: Queue; filters: { status: ShopStatus; q: string }; query: ListQuery; statuses: ShopStatus[]; title: string; shopName: (shop: Shop) => string;
 }) {
     const { locale, links } = usePage<SharedProps>().props;
     const labels = copy[locale];
-    const form = useForm({ q: filters.q });
+    const words = listCopy[locale];
     const businessTypes: Record<string, string> = labels.types;
-
-    function search(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        router.get(links.platformShops, { status: filters.status, q: form.data.q });
-    }
+    const columns: Column<ShopRow>[] = [
+        { id: 'name', header: words.name, sortKey: 'name', startsIn: 'asc', cell: (shop) => <span className="wrap-anywhere font-semibold text-slate-950">{shopName(shop)}</span> },
+        { id: 'type', header: labels.type, cell: (shop) => businessTypes[shop.business_type] ?? labels.other },
+        { id: 'registered', header: words.registered, sortKey: 'registered', startsIn: 'asc', cell: (shop) => platformDate(shop.created_at, locale) },
+        { id: 'action', header: words.action, end: true, cell: (shop) => <Link href={shop.url} className={textLink} aria-label={`${labels.review} ${shopName(shop)}`}>{labels.review}</Link> },
+    ];
+    const choices: SortChoice[] = [
+        { sort: 'registered', dir: 'asc', label: words.first }, { sort: 'registered', dir: 'desc', label: words.last },
+        { sort: 'name', dir: 'asc', label: words.nameUp }, { sort: 'name', dir: 'desc', label: words.nameDown },
+    ];
 
     return (
         <PlatformLayout title={title}>
@@ -91,29 +104,10 @@ function ShopList({ shops, filters, statuses, title, shopName }: {
                     </Link>
                 ))}
             </nav>
-            <form onSubmit={search} role="search" className="mb-4 flex flex-wrap items-end gap-3">
-                <label className="min-w-0 flex-1 text-sm font-medium text-slate-700" htmlFor="q">
-                    {labels.search}
-                    <input id="q" type="search" maxLength={100} value={form.data.q} onChange={(event) => form.setData('q', event.target.value)}
-                        className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base" />
-                </label>
-                <button type="submit" className={primaryButton}>{labels.find}</button>
-            </form>
-            {shops.data.length === 0 ? (
-                <p className="rounded-xl border border-slate-200 bg-white p-6 text-slate-700">{labels.empty}</p>
-            ) : (
-                <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-                    {shops.data.map((shop) => (
-                        <li key={shop.url} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                            <div className="min-w-0">
-                                <p className="wrap-anywhere font-semibold text-slate-950">{shopName(shop)}</p>
-                                <p className="mt-1 text-sm text-slate-600">{businessTypes[shop.business_type] ?? labels.other} · {platformDate(shop.created_at, locale)}</p>
-                            </div>
-                            <Link href={shop.url} className={textLink}>{labels.review}</Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <ListTools label={labels.search} hint={words.hint} query={query} total={shops.total ?? shops.data.length} choices={choices} />
+            {shops.data.length === 0
+                ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : labels.empty}</p>
+                : <div className="rounded-xl bg-white"><DataTable caption={title} columns={columns} rows={shops.data} rowKey={(shop) => shop.url} query={query} /></div>}
             <Pagination page={shops} locale={locale} />
         </PlatformLayout>
     );

@@ -2,8 +2,10 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, TermPeriod, type Locale, type Payment, type PaymentState } from '../layouts/BillingDetails';
+import { ListTools } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
+import { tableCopy, type ListQuery } from '../layouts/table';
 import { Notice } from '../layouts/ui';
 import { ConfirmPost } from '../layouts/ConfirmHost';
 
@@ -54,7 +56,7 @@ function ReviewForm({ payment, locale }: { payment: ReviewPayment; locale: Local
 
 type Instructions = { published: boolean; url: string | null };
 
-export default function PlatformBilling({ state, payments, instructions }: { state: PaymentState; payments: Page<ReviewPayment>; instructions: Instructions }) {
+export default function PlatformBilling({ state, payments, query, instructions }: { state: PaymentState; payments: Page<ReviewPayment>; query: ListQuery; instructions: Instructions }) {
     const { locale, status, links, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const labels = billingCopy[locale];
 
@@ -74,7 +76,9 @@ export default function PlatformBilling({ state, payments, instructions }: { sta
             </div>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {errors.payment && <Notice tone="error" spaced>{errors.payment}</Notice>}
-            {payments.data.length === 0 && <p className="rounded-lg border border-slate-200 bg-white p-4 text-slate-700">{labels.noPayments}</p>}
+            <ListTools label={locale === 'bn' ? 'পেমেন্ট খুঁজুন' : 'Find a payment'} hint={locale === 'bn' ? 'রেফারেন্স, দোকানের নাম বা লিংক' : 'Reference, shop name or link'}
+                query={query} total={payments.total ?? payments.data.length} />
+            {payments.data.length === 0 && <p className="rounded-lg border border-slate-200 bg-white p-4 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : labels.noPayments}</p>}
             <ul className="space-y-3">
                 {payments.data.map((payment) => <li key={payment.id} className="rounded-xl border border-slate-200 bg-white p-4">
                     <h2 className="break-words text-lg font-semibold text-slate-950">{locale === 'bn' ? payment.name_bn : payment.name_en ?? payment.name_bn}</h2>

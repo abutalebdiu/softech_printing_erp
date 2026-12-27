@@ -2,6 +2,7 @@
 
 namespace App;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 
@@ -45,6 +46,30 @@ final class ListQuery
                 $group->orWhereRaw($column." LIKE ? ESCAPE '!'", [$pattern]);
             }
         });
+    }
+
+    /** A day chosen on a list page (`from` or `to`), or null when it is missing or not a real date. */
+    public static function day(Request $request, string $key): ?string
+    {
+        $value = $request->query($key);
+        if (! is_string($value) || preg_match('/\A(20[0-9]{2})-([0-9]{2})-([0-9]{2})\z/', $value, $parts) !== 1) {
+            return null;
+        }
+
+        return checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) ? $value : null;
+    }
+
+    /** Keep the rows whose instant falls on the chosen days, as days are counted in Bangladesh. Instants are stored in UTC. */
+    public static function between(Builder $query, string $column, ?string $from, ?string $to): Builder
+    {
+        if ($from !== null) {
+            $query->where($column, '>=', CarbonImmutable::parse($from, Cashbook::TIMEZONE)->utc()->toDateTimeString());
+        }
+        if ($to !== null) {
+            $query->where($column, '<', CarbonImmutable::parse($to, Cashbook::TIMEZONE)->addDay()->utc()->toDateTimeString());
+        }
+
+        return $query;
     }
 
     /**

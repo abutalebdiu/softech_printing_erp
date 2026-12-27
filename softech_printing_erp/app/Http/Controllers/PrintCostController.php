@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PrintJobRequest;
 use App\Http\Requests\SavePrintRatesRequest;
+use App\InvoicePayments;
+use App\ListQuery;
 use App\PrintCost;
 use App\PrintCostAccess;
 use App\PrintQuotes;
@@ -75,10 +77,17 @@ class PrintCostController extends Controller
     {
         $workspace = $request->attributes->get('printCostWorkspace');
         $canOpenJobs = $this->canOpenJobs($request);
-        $quotes = PrintQuotes::recent($workspace)->through(fn (object $quote): array => $this->quoteView($quote, $canOpenJobs));
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['date' => 'desc', 'total' => 'desc'], 'date');
+        $listing = ListQuery::contains(PrintQuotes::listing($workspace), $term, ['quotes.quote_no', 'quotes.note']);
+        if ($order['sort'] === 'total') {
+            $listing->orderByRaw(InvoicePayments::minorUnits('quotes.total').' '.$order['dir']);
+        }
+        $quotes = $listing->orderBy('quotes.id', $order['dir'])->paginate(25)->appends(ListQuery::carried($request, $term, $order))
+            ->through(fn (object $quote): array => $this->quoteView($quote, $canOpenJobs));
 
         return Inertia::render('PrintQuotes', [
-            'shop' => $this->shop($workspace), 'quotes' => $quotes, 'nav' => $this->nav($request, $workspace),
+            'shop' => $this->shop($workspace), 'quotes' => $quotes, 'query' => ['q' => $term, ...$order], 'nav' => $this->nav($request, $workspace),
         ]);
     }
 

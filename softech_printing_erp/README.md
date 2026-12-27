@@ -391,15 +391,23 @@ Not done: dates still look like `mm/dd/yyyy` in an English browser. Not verified
 
 ## Lists: search, sort and count
 
-The daily lists share one table (`resources/js/layouts/DataTable.tsx`) and one server helper (`App\ListQuery`): **Jobs**, **Invoices** (all, only the ones with a balance, and the jobs waiting for a bill), **Expenses**, **Stock**, **Suppliers** and **Purchase receipts**. Each has a search box, the number found (*4 in total*, *1 found*), a sort chosen by clicking a column heading (on a phone, where headings are hidden, by a *Sort by* menu) and 25 rows a page. On a wide screen a list is a real table; on a phone each row is a card with a label for every value.
+The lists share one table (`resources/js/layouts/DataTable.tsx`) and one server helper (`App\ListQuery`). On a wide screen a list is a real table; on a phone each row is a card with a label for every value. A list that can grow long has a search box, the number found (*4 in total*, *1 found*) and a sort chosen by clicking a column heading (on a phone, where headings are hidden, by a *Sort by* menu).
 
-- Search words are cut to one line and 60 characters. `%` and `_` are searched as themselves, and only the columns named in the code are searched (jobs: job number and customer name; invoices: invoice number and customer name; expenses: description and category; stock: code and product names; suppliers: name and phone; purchases: receipt number and supplier name). The customer list keeps its own search because it hides phone numbers.
+| With search, sort and count | Table only (short or already limited to one day or one product) |
+|---|---|
+| Jobs, invoices (and those with a balance), jobs waiting for a bill, expenses, stock, suppliers, purchase receipts, customers, saved quotes, services and categories, templates, printer profiles, bank reconciliation, staff, support requests; on the platform: shops, coupons, public pages, support requests | Cash book, closed cash shifts, stock movements, received files, branches |
+
+The platform payment review keeps one card per payment, because each carries its own form, and can be searched by reference or shop.
+
+**Jobs** and **invoices** can also be limited to chosen days (*From date*, *To date*): the day a job was made or a bill was issued, counted in Bangladesh time. Text that is not a real day is ignored.
+
+- Search words are cut to one line and 60 characters. `%` and `_` are searched as themselves, and only the columns named in the code are searched (jobs: job number and customer name; invoices: invoice number and customer name; expenses: description and category; stock: code and product names; suppliers: name and phone; purchases: receipt number and supplier name; quotes: number and note; services and categories: names and code; templates: titles and code; printers: name and code; bank: reference and invoice number; staff: name and email; support: subject, and on the platform also the shop; coupons: code; public pages: title and address; payments: reference and shop). The customer list sends its search in the request body, not the address, so names and phone numbers are not left in server logs; its matches are listed without re-sorting.
 - A sort comes only from the list the page allows (anything else falls back to the default), and page links, the status filters and the search keep each other.
 - Money is sorted by whole poisha (`InvoicePayments::minorUnits`). SQLite keeps money as text, and sorting the text would put 9.00 after 120.00.
 - Status badges always carry the meaning in words, never in colour alone: a job's status, *Urgent* and *Overdue* (a deadline in the past on a job that is not delivered or cancelled), *Paid* or *Balance ৳…* on an invoice, and *Active*, *Inactive* and *Low stock* on a product.
-- Lists now count their rows, so they run a second (count) query. The directory test fixes this at two queries for the jobs list.
+- Lists with a count run a second (count) query. A test fixes the customer list at two queries however long it grows.
 
-Not done: the other lists (customers, cashbook, bank reconciliation, cash shifts, catalogue, templates, printer profiles, quotes, staff, branches, support, files and the platform screens) keep their older layout. Not verified: screen readers, keyboard-only use, real phones, browsers other than Chrome, MySQL ordering locally (the tests run on SQLite), and lists with thousands of rows.
+Not done: date filters on other lists, filtering dues by customer or age, and exporting anything beyond the existing CSV files. Not verified: screen readers, keyboard-only use, real phones, browsers other than Chrome, MySQL ordering locally (the tests run on SQLite), and lists with thousands of rows.
 
 ## Public site
 

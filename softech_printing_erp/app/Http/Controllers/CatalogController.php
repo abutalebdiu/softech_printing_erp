@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\CatalogEntity;
 use App\CatalogEntries;
 use App\Http\Requests\SaveCatalogEntryRequest;
+use App\InvoicePayments;
+use App\ListQuery;
 use App\Money;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,11 +39,18 @@ class CatalogController extends Controller
                 ->orWhereRaw("name_en LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("code LIKE ? ESCAPE '!'", [$pattern]));
         }
-        if ($entity === CatalogEntity::Category) {
-            $query->orderBy('sort_order');
+        $sorts = ['order' => 'asc', 'name' => 'asc'] + ($entity === CatalogEntity::Service ? ['price' => 'desc'] : []);
+        $order = ListQuery::sort($request, $sorts, 'order');
+        if ($order['sort'] === 'name') {
+            $query->orderBy(app()->getLocale() === 'en' ? DB::raw('COALESCE(name_en, name_bn)') : 'name_bn', $order['dir']);
+        } elseif ($order['sort'] === 'price') {
+            $query->orderByRaw(InvoicePayments::minorUnits('base_price').' '.$order['dir']);
+        } elseif ($entity === CatalogEntity::Category) {
+            $query->orderBy('sort_order', $order['dir']);
         }
 
-        $entries = $query->orderBy('id')->paginate(25)->appends(['q' => $search, 'state' => $state]);
+        $entries = $query->orderBy('id', $order['dir'])->paginate(25)
+            ->appends(['state' => $state, ...ListQuery::carried($request, $search, $order)]);
         $categories = $entity === CatalogEntity::Service
             ? CatalogEntity::Category->query($workspace->tenant_id)->whereIn('id', $entries->getCollection()->pluck('category_id'))
                 ->get(['id', 'name_bn', 'name_en'])->keyBy('id')
@@ -58,7 +68,8 @@ class CatalogController extends Controller
             'entity' => $entity->value,
             'shop' => ['name_bn' => $workspace->name_bn, 'name_en' => $workspace->name_en],
             'entries' => $entries,
-            'filters' => ['q' => $search, 'state' => $state],
+            'query' => ['q' => $search, ...$order],
+            'state' => $state,
             'categoryUrl' => CatalogEntity::Category->url('index', $workspace->slug),
             'serviceUrl' => CatalogEntity::Service->url('index', $workspace->slug),
             'createUrl' => $entity->url('create', $workspace->slug),

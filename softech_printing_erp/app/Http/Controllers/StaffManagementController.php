@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveStaffRequest;
+use App\ListQuery;
 use App\ShopManagementAccess;
 use App\StaffManagement;
 use App\SubscriptionAccess;
@@ -19,19 +20,27 @@ class StaffManagementController extends Controller
     public function index(Request $request): Response
     {
         $workspace = ShopManagementAccess::authorize($request, ownerOnly: true);
-        $members = StaffManagement::members($workspace->tenant_id)->join('users', 'users.id', '=', 'memberships.user_id')
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['added' => 'asc', 'name' => 'asc'], 'added');
+        $listing = StaffManagement::members($workspace->tenant_id)->join('users', 'users.id', '=', 'memberships.user_id')
             ->leftJoin('branches', function (JoinClause $join): void {
                 $join->on('branches.id', '=', 'memberships.branch_id')->on('branches.tenant_id', '=', 'memberships.tenant_id');
-            })->orderBy('memberships.id')->paginate(25, [
-                'memberships.id', 'memberships.user_id', 'memberships.status', 'memberships.all_branches',
-                'users.name', 'users.email', 'branches.name_bn as branch_bn', 'branches.name_en as branch_en',
-            ]);
+            });
+        ListQuery::contains($listing, $term, ['users.name', 'users.email']);
+        if ($order['sort'] === 'name') {
+            $listing->orderBy('users.name', $order['dir']);
+        }
+        $members = $listing->orderBy('memberships.id', $order['dir'])->paginate(25, [
+            'memberships.id', 'memberships.user_id', 'memberships.status', 'memberships.all_branches',
+            'users.name', 'users.email', 'branches.name_bn as branch_bn', 'branches.name_en as branch_en',
+        ])->appends(ListQuery::carried($request, $term, $order));
         $roles = TenantRoles::assignments($workspace->tenant_id, $request->user()->getMorphClass())
             ->whereIn('model_has_roles.model_id', $members->getCollection()->pluck('user_id'))
             ->get(['model_has_roles.model_id', 'roles.name'])->groupBy('model_id');
 
         return Inertia::render('ShopStaff', [
             'shop' => ['name_bn' => $workspace->name_bn, 'name_en' => $workspace->name_en],
+            'query' => ['q' => $term, ...$order],
             'members' => $members->through(function (object $member) use ($workspace, $roles): array {
                 $names = $roles->get($member->user_id, collect())->pluck('name');
                 $owner = $names->contains(TenantRoles::OWNER);

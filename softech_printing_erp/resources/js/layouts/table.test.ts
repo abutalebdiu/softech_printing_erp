@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dhakaDay, listHref, tableCopy, toggledDirection } from './table.ts';
+import { dhakaDay, isFiltered, listHref, tableCopy, toggledDirection } from './table.ts';
 
 test('a new search keeps the other filters and starts on the first page', () => {
     assert.equal(listHref('/app/jobs?status=ready&page=3', { q: 'rahim' }), '/app/jobs?status=ready&q=rahim');
@@ -28,6 +28,14 @@ test('choosing a column starts it in its own direction and choosing it again rev
 test('a late evening in Bangladesh belongs to that day, not the next day in UTC', () => {
     assert.equal(dhakaDay('2026-12-18T17:59:59Z'), '2026-12-18');
     assert.equal(dhakaDay('2026-12-18T18:00:00Z'), '2026-12-19');
+});
+
+test('a search or a chosen day counts as a filter, a sort does not', () => {
+    const all = { q: '', sort: 'created', dir: 'desc' as const };
+    assert.equal(isFiltered(all), false);
+    assert.equal(isFiltered({ ...all, q: 'rahim' }), true);
+    assert.equal(isFiltered({ ...all, from: '2026-12-01' }), true);
+    assert.equal(isFiltered({ ...all, to: '2026-12-31' }), true);
 });
 
 test('the search and sort words exist in both languages with the same keys and placeholders', () => {

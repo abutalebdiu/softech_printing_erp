@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import DataTable, { type Column } from '../layouts/DataTable';
 import { expenseCopy } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
@@ -23,6 +24,20 @@ export default function Cashbook({ shop, date, today, indexUrl, expensesUrl, shi
         form.get(indexUrl);
     }
 
+    const words = locale === 'bn' ? { number: 'নম্বর', kind: 'ধরন', amount: 'পরিমাণ', description: 'বিবরণ' } : { number: 'Number', kind: 'Type', amount: 'Amount', description: 'Description' };
+    const columns: Column<Entry>[] = [
+        { id: 'number', header: words.number, cell: (entry) => <bdi className="whitespace-nowrap font-semibold">{entry.number}</bdi> },
+        {
+            id: 'kind', header: words.kind,
+            cell: (entry) => entry.type === 'refund' ? copy.refund : entry.type === 'expense_reversal' ? copy.reversal : entry.direction === 'in' ? copy.receipt : copy.expense,
+        },
+        { id: 'description', header: words.description, cell: (entry) => <span className="wrap-anywhere">{entry.description ?? '—'}</span> },
+        {
+            id: 'amount', header: words.amount, end: true,
+            cell: (entry) => <bdi className="whitespace-nowrap font-semibold">{taka(entry.direction === 'out' ? '-' + entry.amount : entry.amount, locale)}</bdi>,
+        },
+    ];
+
     return (
         <SalesInvoiceLayout shop={shop} title={copy.cashbook} error={errors.date}>
             <nav aria-label={copy.cashbook} className="flex flex-wrap gap-x-4">
@@ -43,17 +58,8 @@ export default function Cashbook({ shop, date, today, indexUrl, expensesUrl, shi
                 </div>)}
             </dl>
             {entries.data.length === 0 ? <p>{copy.noEntries}</p> : (
-                <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 px-3" aria-label={copy.cashEntry}>
-                    {/* A cancelled expense keeps its number, so the type is part of the key. */}
-                    {entries.data.map((entry) => <li key={entry.type + entry.number} className="flex flex-wrap justify-between gap-2 py-2">
-                        <div className="min-w-0">
-                            <p className="font-semibold">{entry.number} · {entry.type === 'refund' ? copy.refund : entry.type === 'expense_reversal' ? copy.reversal
-                                : entry.direction === 'in' ? copy.receipt : copy.expense}</p>
-                            {entry.description && <p className="wrap-anywhere">{entry.description}</p>}
-                        </div>
-                        <bdi className="font-semibold">{taka(entry.direction === 'out' ? '-' + entry.amount : entry.amount, locale)}</bdi>
-                    </li>)}
-                </ul>
+                // A cancelled expense keeps its number, so the type is part of the key.
+                <DataTable caption={copy.cashEntry} columns={columns} rows={entries.data} rowKey={(entry) => entry.type + entry.number} />
             )}
             <Pagination page={entries} locale={locale} />
         </SalesInvoiceLayout>

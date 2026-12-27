@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ApproveSubscriptionPaymentRequest;
+use App\ListQuery;
 use App\Money;
 use App\SitePages;
 use App\SubscriptionAccess;
 use App\SubscriptionPayment;
 use App\WorkspaceAccess;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,22 +24,25 @@ class PlatformBillingController extends Controller
         $state = $request->query('state');
         $state = in_array($state, ['paid', 'rejected'], true) ? $state : 'pending';
         $actor = $request->user();
+        $term = ListQuery::term($request);
         $payments = DB::table('subscription_payments')->join('tenants', 'tenants.id', '=', 'subscription_payments.tenant_id')
             ->join('subscriptions', function (JoinClause $join): void {
                 $join->on('subscriptions.id', '=', 'subscription_payments.subscription_id')
                     ->on('subscriptions.tenant_id', '=', 'subscription_payments.tenant_id');
             })->leftJoin('coupons', 'coupons.id', '=', 'subscription_payments.coupon_id')->where('subscription_payments.state', $state)->where('subscription_payments.submitted_by', '!=', $actor->getKey())
             ->whereNotIn('subscription_payments.tenant_id', WorkspaceAccess::ownedShops($actor)->select('tenants.id'))
+            ->tap(fn (Builder $query) => ListQuery::contains($query, $term, ['subscription_payments.submitted_ref', 'tenants.name_bn', 'tenants.name_en', 'tenants.slug']))
             ->orderByDesc('subscription_payments.id')->paginate(15, [
                 'subscription_payments.id', 'subscription_payments.amount', 'subscription_payments.submitted_ref',
                 'subscription_payments.created_at', 'subscription_payments.discount_amount', 'coupons.code as coupon_code', 'tenants.name_bn', 'tenants.name_en', 'tenants.slug',
                 'subscriptions.terms_snapshot', 'subscriptions.starts_at', 'subscriptions.ends_at',
-            ])->appends(['state' => $state]);
+            ])->appends(array_filter(['state' => $state, 'q' => $term]));
 
         $instructions = SitePages::platform()->where('slug', SitePages::PAYMENT_PAGE)->first(['id', 'state']);
 
         return Inertia::render('PlatformBilling', [
             'state' => $state,
+            'query' => ['q' => $term, 'sort' => '', 'dir' => 'desc'],
             'instructions' => [
                 'published' => $instructions?->state === 'published',
                 'url' => ! $actor->canManagePlans() ? null : ($instructions === null

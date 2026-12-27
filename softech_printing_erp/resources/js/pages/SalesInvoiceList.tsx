@@ -5,7 +5,7 @@ import { expenseDate } from '../layouts/expenses';
 import { jobCopy, jobStatusTone, taka, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
-import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
+import { dhakaDay, isFiltered, tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
 
 type Row = { id: number; number: string; customer: string | null; status?: JobStatus; total: string | null; due: string | null; issuedAt: string | null; url: string; void?: boolean };
@@ -77,9 +77,9 @@ export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue
                 {exportUrl && <a href={exportUrl} className={textLink} download><IconLabel icon="download">{copy.exportCsv}</IconLabel></a>}
             </nav>
             <ListTools label={isJobs ? words.searchJob : words.searchInvoice} hint={isJobs ? words.hintJob : words.hintInvoice} query={query}
-                total={records.total ?? records.data.length} choices={choices} />
+                total={records.total ?? records.data.length} choices={choices} dates={!isJobs} />
             {records.data.length === 0
-                ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : isJobs ? copy.emptyJobs : onlyDue ? copy.emptyDue : copy.emptyInvoices} />
+                ? <EmptyState message={isFiltered(query) ? tableCopy[locale].noMatch : isJobs ? copy.emptyJobs : onlyDue ? copy.emptyDue : copy.emptyInvoices} />
                 : <DataTable caption={isJobs ? copy.jobs : copy.invoices} columns={isJobs ? jobColumns : invoiceColumns} rows={records.data}
                     rowKey={(row) => row.id} query={isJobs ? undefined : query} />}
             <Pagination page={records} locale={locale} />

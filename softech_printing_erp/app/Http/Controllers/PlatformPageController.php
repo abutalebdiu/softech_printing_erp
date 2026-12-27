@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveSitePageRequest;
+use App\ListQuery;
 use App\PublicSite;
 use App\SitePages;
 use Illuminate\Http\RedirectResponse;
@@ -13,11 +14,17 @@ use Inertia\Response;
 /** The platform team's editor for public pages. Only plan managers reach it, after the second factor. */
 class PlatformPageController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $pages = SitePages::platform()->orderByDesc('updated_at')->orderByDesc('id')->paginate(20, ['id', 'slug', 'title_bn', 'title_en', 'state', 'published_at', 'updated_at']);
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['updated' => 'desc', 'title' => 'asc'], 'updated');
+        $pages = ListQuery::contains(SitePages::platform(), $term, ['slug', 'title_bn', 'title_en'])
+            ->orderBy($order['sort'] === 'title' ? 'title_bn' : 'updated_at', $order['dir'])->orderBy('id', $order['dir'])
+            ->paginate(20, ['id', 'slug', 'title_bn', 'title_en', 'state', 'published_at', 'updated_at'])
+            ->appends(ListQuery::carried($request, $term, $order));
 
         return Inertia::render('PlatformPages', [
+            'query' => ['q' => $term, ...$order],
             'pages' => $pages->through(fn (object $page): array => [
                 ...(array) $page,
                 'editUrl' => route('admin.pages.edit', $page->id),

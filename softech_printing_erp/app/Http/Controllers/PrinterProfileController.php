@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SavePrinterProfileRequest;
+use App\ListQuery;
 use App\PrinterProfiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,15 +18,21 @@ class PrinterProfileController extends Controller
         $workspace = $request->attributes->get('printerWorkspace');
         $archived = $request->boolean('archived');
         $canManage = PrinterProfiles::canManage($request->user(), $workspace->tenant_id);
-        $profiles = PrinterProfiles::query($workspace)->where('status', $archived ? 'archived' : 'active')->orderBy('id')
-            ->simplePaginate(25)->appends($archived ? ['archived' => '1'] : [])->through(fn (object $profile): array => [
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['added' => 'asc', 'name' => 'asc'], 'added');
+        $listing = ListQuery::contains(PrinterProfiles::query($workspace)->where('status', $archived ? 'archived' : 'active'), $term, ['name', 'code']);
+        if ($order['sort'] === 'name') {
+            $listing->orderBy('name', $order['dir']);
+        }
+        $profiles = $listing->orderBy('id', $order['dir'])->paginate(25)
+            ->appends([...($archived ? ['archived' => '1'] : []), ...ListQuery::carried($request, $term, $order)])->through(fn (object $profile): array => [
                 ...$this->profile($profile),
                 'editUrl' => $canManage && ! $archived ? route('printers.edit', $profile->id) : null,
                 'stateUrl' => $canManage ? route('printers.state', [$profile->id, $archived ? 'restore' : 'archive']) : null,
             ]);
 
         return Inertia::render('PrinterProfiles', [
-            'shop' => $this->shop($workspace), 'archived' => $archived, 'profiles' => $profiles,
+            'shop' => $this->shop($workspace), 'archived' => $archived, 'profiles' => $profiles, 'query' => ['q' => $term, ...$order],
             'currentUrl' => route('printers.index'), 'archiveUrl' => route('printers.index', ['archived' => '1']),
             'createUrl' => $canManage ? route('printers.create') : null,
         ]);

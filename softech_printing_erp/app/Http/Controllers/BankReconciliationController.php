@@ -6,6 +6,7 @@ use App\BankReconciliation;
 use App\Cashbook;
 use App\Http\Requests\ConfirmBankReconciliationRequest;
 use App\InvoicePayments;
+use App\ListQuery;
 use App\Money;
 use App\ShopExpenses;
 use Illuminate\Http\RedirectResponse;
@@ -21,17 +22,22 @@ class BankReconciliationController extends Controller
     {
         $workspace = $this->workspace($request);
         $matched = $request->boolean('matched');
-        $listing = BankReconciliation::listing($workspace);
-        if ($matched) {
-            $listing->whereNotNull('bank_reconciliations.payment_id')->orderByDesc('bank_reconciliations.confirmed_at');
+        $term = ListQuery::term($request);
+        $sorts = ($matched ? ['matched' => 'desc'] : []) + ['date' => 'desc', 'amount' => 'desc'];
+        $order = ListQuery::sort($request, $sorts, $matched ? 'matched' : 'date');
+        $listing = ListQuery::contains(BankReconciliation::listing($workspace), $term, ['payments.external_ref', 'invoices.invoice_no']);
+        $matched ? $listing->whereNotNull('bank_reconciliations.payment_id') : $listing->whereNull('bank_reconciliations.payment_id');
+        if ($order['sort'] === 'amount') {
+            $listing->orderByRaw(InvoicePayments::minorUnits('payments.amount').' '.$order['dir']);
         } else {
-            $listing->whereNull('bank_reconciliations.payment_id')->orderByDesc('payments.paid_at');
+            $listing->orderBy($order['sort'] === 'matched' ? 'bank_reconciliations.confirmed_at' : 'payments.paid_at', $order['dir']);
         }
 
         return Inertia::render('BankReconciliation', [
             'shop' => $this->shop($workspace), 'matched' => $matched,
             'pendingUrl' => route('bank-reconciliation.index'), 'matchedUrl' => route('bank-reconciliation.index', ['matched' => '1']),
-            'records' => $listing->orderByDesc('payments.id')->simplePaginate(25)->appends($matched ? ['matched' => '1'] : [])
+            'query' => ['q' => $term, ...$order],
+            'records' => $listing->orderByDesc('payments.id')->paginate(25)->appends([...($matched ? ['matched' => '1'] : []), ...ListQuery::carried($request, $term, $order)])
                 ->through(fn (object $payment): array => $this->transfer($payment)),
         ]);
     }

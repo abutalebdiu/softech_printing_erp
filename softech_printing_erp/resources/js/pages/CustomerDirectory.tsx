@@ -2,18 +2,26 @@ import { Link, useHttp, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { customerCopy } from '../layouts/customerCopy';
+import DataTable, { SortSelect, type Column, type SortChoice } from '../layouts/DataTable';
+import { expenseDate } from '../layouts/expenses';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopManagementLayout, { fieldControl, type Names } from '../layouts/ShopManagementLayout';
+import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
 
-type Customer = { id: number; name: string; phone: string | null; url: string };
+type Customer = { id: number; name: string; phone: string | null; url: string; added: string | null };
 type SearchResult = { customers: Customer[]; hasMore: boolean };
-type Props = { shop: Names; customers: Page<Customer>; archived: boolean; activeUrl: string; archiveUrl: string; searchUrl: string; createUrl: string };
+type Props = { shop: Names; customers: Page<Customer>; query: ListQuery; archived: boolean; activeUrl: string; archiveUrl: string; searchUrl: string; createUrl: string };
+
+const listCopy = {
+    bn: { added: 'যোগের তারিখ', phone: 'ফোন', nameUp: 'নাম ধরে (শুরু থেকে)', nameDown: 'নাম ধরে (শেষ থেকে)', newest: 'নতুন গ্রাহক আগে', oldest: 'পুরোনো গ্রাহক আগে' },
+    en: { added: 'Added', phone: 'Phone', nameUp: 'Name, A to Z', nameDown: 'Name, Z to A', newest: 'Newest first', oldest: 'Oldest first' },
+};
 
 export default function CustomerDirectory(props: Props) {
     return <Directory key={String(props.archived)} {...props} />;
 }
 
-function Directory({ shop, customers, archived, activeUrl, archiveUrl, searchUrl, createUrl }: Props) {
+function Directory({ shop, customers, query, archived, activeUrl, archiveUrl, searchUrl, createUrl }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = customerCopy[locale];
     const search = useHttp<{ term: string; archived: boolean }, SearchResult>({ term: '', archived });
@@ -31,6 +39,20 @@ function Directory({ shop, customers, archived, activeUrl, archiveUrl, searchUrl
     }
 
     const entries = result?.customers ?? customers.data;
+    const words = listCopy[locale];
+    const total = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(result ? result.customers.length : customers.total ?? customers.data.length);
+    const columns: Column<Customer>[] = [
+        { id: 'name', header: copy.name, sortKey: 'name', startsIn: 'asc', cell: (row) => <Link href={row.url} className={textLink + ' wrap-anywhere'}>{row.name}</Link> },
+        { id: 'phone', header: words.phone, cell: (row) => row.phone ? <bdi className="whitespace-nowrap">{row.phone}</bdi> : tableCopy[locale].none },
+        {
+            id: 'added', header: words.added, sortKey: 'added', startsIn: 'desc',
+            cell: (row) => row.added && <time className="whitespace-nowrap" dateTime={dhakaDay(row.added)}>{expenseDate(dhakaDay(row.added), locale)}</time>,
+        },
+    ];
+    const choices: SortChoice[] = [
+        { sort: 'name', dir: 'asc', label: words.nameUp }, { sort: 'name', dir: 'desc', label: words.nameDown },
+        { sort: 'added', dir: 'desc', label: words.newest }, { sort: 'added', dir: 'asc', label: words.oldest },
+    ];
 
     return (
         <ShopManagementLayout title={copy.title} shop={shop} wide>
@@ -59,16 +81,14 @@ function Directory({ shop, customers, archived, activeUrl, archiveUrl, searchUrl
                 </div>
                 {failed && <p role="alert" className="text-sm text-red-800">{copy.searchError}</p>}
             </form>
+            {/* A search is sent in the request body, so names and numbers are not left in addresses; its matches are not re-sorted. */}
+            <div className="mb-3 space-y-3">
+                <p role="status" className="text-sm text-slate-700">{(result ? tableCopy[locale].found : tableCopy[locale].total).replace(':count', total)}</p>
+                {!result && <SortSelect choices={choices} query={query} />}
+            </div>
             {entries.length === 0
                 ? <p className="text-slate-600">{result ? copy.noMatch : copy.empty}</p>
-                : <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
-                    {entries.map((entry) => <li key={entry.id}>
-                        <Link href={entry.url} className="flex min-h-13 flex-wrap items-center justify-between gap-x-4 px-4 py-2 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700">
-                            <span className="wrap-anywhere font-semibold text-blue-900">{entry.name}</span>
-                            {entry.phone && <bdi className="text-sm text-slate-700">{entry.phone}</bdi>}
-                        </Link>
-                    </li>)}
-                </ul>}
+                : <DataTable caption={copy.list} columns={columns} rows={entries} rowKey={(row) => row.id} query={result ? undefined : query} />}
             {result?.hasMore && <p className="mt-3 text-sm text-slate-700">{copy.more}</p>}
             {!result && <Pagination page={customers} locale={locale} />}
         </ShopManagementLayout>

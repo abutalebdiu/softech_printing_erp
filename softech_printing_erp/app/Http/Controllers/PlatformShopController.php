@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\AuditLog;
 use App\Http\Middleware\EnsurePlatformSecondFactor;
 use App\Http\Requests\ChangeShopStateRequest;
+use App\ListQuery;
 use App\Models\User;
 use App\ShopLifecycle;
 use Illuminate\Database\Query\Builder;
@@ -26,6 +27,7 @@ class PlatformShopController extends Controller
         ]);
         $status = $filters['status'] ?? 'pending';
         $search = $filters['q'] ?? '';
+        $order = ListQuery::sort($request, ['registered' => 'asc', 'name' => 'asc'], 'registered');
 
         $shops = DB::table('tenants')->where('status', $status)
             ->when($search !== '', function (Builder $query) use ($search): void {
@@ -36,7 +38,8 @@ class PlatformShopController extends Controller
                     }
                 });
             })
-            ->orderBy('id')
+            ->when($order['sort'] === 'name', fn (Builder $query) => $query->orderBy('name_bn', $order['dir']))
+            ->orderBy('id', $order['dir'])
             ->paginate(20, ['slug', 'name_bn', 'name_en', 'business_type', 'created_at'])
             ->withQueryString()
             ->through(fn (object $shop): array => [
@@ -51,6 +54,7 @@ class PlatformShopController extends Controller
             'shops' => $shops,
             'shop' => null,
             'filters' => ['status' => $status, 'q' => $search],
+            'query' => ['q' => $search, ...$order],
             'statuses' => ShopLifecycle::STATUSES,
         ]);
     }

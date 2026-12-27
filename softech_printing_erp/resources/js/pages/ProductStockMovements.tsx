@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import DataTable, { type Column } from '../layouts/DataTable';
 import { expenseDate } from '../layouts/expenses';
 import InventoryLayout, { inventoryCopy, inventoryQuantity, type InventoryLinks, type StockUnit } from '../layouts/inventory';
 import type { JobShop } from '../layouts/jobs';
@@ -20,6 +21,22 @@ export default function ProductStockMovements({ shop, nav, branchId, product, st
     const copy = inventoryCopy[locale];
     const name = shopName(product, locale);
     const kind = { purchase_receipt: copy.received, issue: copy.issued, count_adjustment: copy.adjusted };
+    const words = locale === 'bn' ? { date: 'তারিখ', kind: 'ধরন', note: 'কারণ বা রসিদ', change: 'পরিবর্তন' } : { date: 'Date', kind: 'Type', note: 'Reason or receipt', change: 'Change' };
+    const quantity = (value: string | null) => value === null ? '—' : <bdi>{inventoryQuantity(value, locale)}</bdi>;
+    const columns: Column<Movement>[] = [
+        { id: 'date', header: words.date, cell: (movement) => <time className="whitespace-nowrap font-semibold" dateTime={movement.date}>{expenseDate(movement.date, locale)}</time> },
+        { id: 'kind', header: words.kind, cell: (movement) => kind[movement.kind] },
+        {
+            id: 'note', header: words.note,
+            cell: (movement) => <>
+                {movement.reason && <span className="block wrap-anywhere">{movement.reason}</span>}
+                {movement.receipt ? <Link className={textLink} href={movement.receipt.url}>{movement.receipt.number}</Link> : !movement.reason && '—'}
+            </>,
+        },
+        { id: 'before', header: copy.before, end: true, cell: (movement) => quantity(movement.before) },
+        { id: 'change', header: words.change, end: true, cell: (movement) => <bdi className="whitespace-nowrap font-semibold">{movement.quantity.startsWith('-') ? '' : '+'}{inventoryQuantity(movement.quantity, locale)} {copy.units[product.unit]}</bdi> },
+        { id: 'after', header: copy.after, end: true, cell: (movement) => quantity(movement.after) },
+    ];
 
     return (
         <InventoryLayout shop={shop} nav={nav} tab="stock" title={copy.movements} error={errors.inventory ?? errors.branch_id ?? errors.revision ?? errors.submission ?? errors.unit ?? errors.action}>
@@ -29,21 +46,10 @@ export default function ProductStockMovements({ shop, nav, branchId, product, st
                 submission={submission} postUrl={postUrl} locale={locale} />
             <section className="my-4 rounded-xl border border-slate-200 p-3">
                 <h2 className="font-semibold">{copy.movements}</h2>
-                {movements.data.length === 0 ? <p className="mt-2">{copy.noMovements}</p> : (
-                    <ul className="divide-y divide-slate-200">
-                        {movements.data.map((movement) => <li key={movement.id} className="flex flex-wrap justify-between gap-2 py-2">
-                            <div className="min-w-0 space-y-1">
-                                <p className="font-semibold">{kind[movement.kind]} · <time dateTime={movement.date}>{expenseDate(movement.date, locale)}</time></p>
-                                {movement.reason && <p className="wrap-anywhere">{movement.reason}</p>}
-                                {movement.receipt && <Link className={textLink} href={movement.receipt.url}>{movement.receipt.number}</Link>}
-                                {movement.before !== null && movement.after !== null && <p className="text-sm text-slate-700">
-                                    {copy.before} <bdi>{inventoryQuantity(movement.before, locale)}</bdi> · {copy.after} <bdi>{inventoryQuantity(movement.after, locale)}</bdi>
-                                </p>}
-                            </div>
-                            <p className="font-semibold"><bdi>{movement.quantity.startsWith('-') ? '' : '+'}{inventoryQuantity(movement.quantity, locale)}</bdi> {copy.units[product.unit]}</p>
-                        </li>)}
-                    </ul>
-                )}
+                <div className="mt-2">
+                    {movements.data.length === 0 ? <p>{copy.noMovements}</p>
+                        : <DataTable caption={copy.movements} columns={columns} rows={movements.data} rowKey={(movement) => movement.id} />}
+                </div>
                 <Pagination page={movements} locale={locale} />
             </section>
         </InventoryLayout>

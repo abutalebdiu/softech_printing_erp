@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Coupons;
 use App\Http\Requests\SaveCouponRequest;
+use App\ListQuery;
 use App\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,13 +14,20 @@ use Inertia\Response;
 /** The platform team's coupons. Only plan managers reach it, after the second factor. */
 class PlatformCouponController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $coupons = Coupons::platform()->orderByDesc('id')->paginate(20);
+        $term = ListQuery::term($request);
+        $order = ListQuery::sort($request, ['added' => 'desc', 'code' => 'asc'], 'added');
+        $listing = ListQuery::contains(Coupons::platform(), $term, ['code']);
+        if ($order['sort'] === 'code') {
+            $listing->orderBy('code', $order['dir']);
+        }
+        $coupons = $listing->orderBy('id', $order['dir'])->paginate(20)->appends(ListQuery::carried($request, $term, $order));
         $uses = Coupons::useCounts($coupons->getCollection()->pluck('id')->all());
         $now = now()->toDateTimeString();
 
         return Inertia::render('PlatformCoupons', [
+            'query' => ['q' => $term, ...$order],
             'coupons' => $coupons->through(fn (object $coupon): array => [
                 'id' => $coupon->id, 'code' => $coupon->code, 'type' => $coupon->discount_type, 'value' => Money::decimal((string) $coupon->value),
                 'max_uses' => $coupon->max_uses, 'pending' => $uses[$coupon->id]['pending'], 'paid' => $uses[$coupon->id]['paid'],

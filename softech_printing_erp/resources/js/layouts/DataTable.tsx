@@ -1,7 +1,8 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { primaryButton, textLink, type SharedProps } from './AccountLayout';
-import { listHref, tableCopy, toggledDirection, type Direction, type ListQuery } from './table';
+import { jobButton } from './jobs';
+import { isFiltered, listHref, tableCopy, toggledDirection, type Direction, type ListQuery } from './table';
 import { IconLabel } from './ui';
 
 /*
@@ -48,8 +49,34 @@ export function SearchBox({ label, hint, value }: { label: string; hint: string;
     );
 }
 
+/** Two days that limit a list to what was made on them or between them. Either one may be left empty. */
+export function DateRange({ from, to }: { from: string; to: string }) {
+    const { url, props: { locale } } = usePage<SharedProps>();
+    const copy = tableCopy[locale];
+    const [days, setDays] = useState({ from, to });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        router.get(listHref(url, days));
+    }
+
+    return (
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+            {(['from', 'to'] as const).map((key) => (
+                <div key={key} className="min-w-40 flex-1 sm:max-w-52">
+                    <label htmlFor={'list-' + key} className="block font-medium">{copy[key]}</label>
+                    <input id={'list-' + key} type="date" min="2000-01-01" max="2100-12-31" className={field + ' mt-1 w-full'} value={days[key]}
+                        onChange={(event) => setDays({ ...days, [key]: event.currentTarget.value })} />
+                </div>
+            ))}
+            <button type="submit" className={jobButton}>{copy.showDays}</button>
+            {(from !== '' || to !== '') && <Link href={listHref(url, { from: null, to: null })} className={textLink}>{copy.clearDays}</Link>}
+        </form>
+    );
+}
+
 /** On a phone the table headers are hidden, so the sort is chosen here instead. */
-function SortSelect({ choices, query }: { choices: SortChoice[]; query: ListQuery }) {
+export function SortSelect({ choices, query }: { choices: SortChoice[]; query: ListQuery }) {
     const { url, props: { locale } } = usePage<SharedProps>();
     const copy = tableCopy[locale];
     const current = `${query.sort}:${query.dir}`;
@@ -67,8 +94,8 @@ function SortSelect({ choices, query }: { choices: SortChoice[]; query: ListQuer
     );
 }
 
-/** The search box, the sort control for phones, and how many rows were found. */
-export function ListTools({ label, hint, query, total, choices }: { label: string; hint: string; query: ListQuery; total: number; choices?: SortChoice[] }) {
+/** The search box, the sort control for phones, chosen days where a list has them, and how many rows were found. */
+export function ListTools({ label, hint, query, total, choices, dates = false }: { label: string; hint: string; query: ListQuery; total: number; choices?: SortChoice[]; dates?: boolean }) {
     const { props: { locale } } = usePage<SharedProps>();
     const copy = tableCopy[locale];
     const count = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(total);
@@ -79,7 +106,8 @@ export function ListTools({ label, hint, query, total, choices }: { label: strin
                 <SearchBox key={query.q} label={label} hint={hint} value={query.q} />
                 {choices && choices.length > 1 && <SortSelect choices={choices} query={query} />}
             </div>
-            <p role="status" className="text-sm text-slate-700">{(query.q === '' ? copy.total : copy.found).replace(':count', count)}</p>
+            {dates && <DateRange key={(query.from ?? '') + ':' + (query.to ?? '')} from={query.from ?? ''} to={query.to ?? ''} />}
+            <p role="status" className="text-sm text-slate-700">{(isFiltered(query) ? copy.found : copy.total).replace(':count', count)}</p>
         </div>
     );
 }

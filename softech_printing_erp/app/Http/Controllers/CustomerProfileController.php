@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\CustomerProfiles;
 use App\Http\Requests\SaveCustomerProfileRequest;
+use App\ListQuery;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,13 +19,19 @@ class CustomerProfileController extends Controller
     {
         $workspace = $request->attributes->get('customerWorkspace');
         $archived = $request->query('view') === 'archived';
-        $query = $this->directory($workspace, $archived);
+        $order = ListQuery::sort($request, ['name' => 'asc', 'added' => 'desc'], 'name');
+        $query = $this->directory($workspace, $archived)->reorder();
+        if ($order['sort'] === 'name') {
+            $query->orderBy('name', $order['dir']);
+        }
+        $query->orderBy('id', $order['dir']);
 
         return Inertia::render('CustomerDirectory', [
             'shop' => $this->shop($workspace),
-            'customers' => $query->simplePaginate(25, ['id', 'name', 'phone'])
-                ->appends($archived ? ['view' => 'archived'] : [])
+            'customers' => $query->paginate(25, ['id', 'name', 'phone', 'created_at'])
+                ->appends([...($archived ? ['view' => 'archived'] : []), ...ListQuery::carried($request, '', $order)])
                 ->through(fn (object $customer): array => $this->summary($customer)),
+            'query' => ['q' => '', ...$order],
             'archived' => $archived,
             'activeUrl' => route('customers.index'),
             'archiveUrl' => route('customers.index', ['view' => 'archived']),
@@ -38,7 +45,7 @@ class CustomerProfileController extends Controller
         $workspace = $request->attributes->get('customerWorkspace');
         $input = $request->validate(['term' => ['required', 'string', 'max:160'], 'archived' => ['required', 'boolean']]);
         $matches = CustomerProfiles::matching($this->directory($workspace, (bool) $input['archived']), $input['term'])
-            ->limit(26)->get(['id', 'name', 'phone']);
+            ->limit(26)->get(['id', 'name', 'phone', 'created_at']);
 
         return response()->json([
             'customers' => $matches->take(25)->map(fn (object $customer): array => $this->summary($customer))->values(),
@@ -124,7 +131,10 @@ class CustomerProfileController extends Controller
     /** @return array{id: int, name: string, phone: ?string, url: string} */
     private function summary(object $customer): array
     {
-        return ['id' => (int) $customer->id, 'name' => $customer->name, 'phone' => $customer->phone, 'url' => route('customers.edit', $customer->id)];
+        return [
+            'id' => (int) $customer->id, 'name' => $customer->name, 'phone' => $customer->phone, 'url' => route('customers.edit', $customer->id),
+            'added' => $customer->created_at === null ? null : Carbon::parse($customer->created_at)->toIso8601String(),
+        ];
     }
 
     /** @return array{name_bn: string, name_en: ?string} */

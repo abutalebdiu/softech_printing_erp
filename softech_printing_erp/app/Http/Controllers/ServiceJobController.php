@@ -44,13 +44,16 @@ class ServiceJobController extends Controller
         $billed = JobBilling::enabled($workspace);
         $unbilled = $billed && $request->query('billing') === JobBilling::UNBILLED;
         $status = $unbilled ? null : $status;
-        $carried = array_filter(['customer' => $customer?->id, 'q' => $term, 'sort' => $request->query('sort') === null ? null : $order['sort'], 'dir' => $request->query('dir') === null ? null : $order['dir']]);
+        $from = ListQuery::day($request, 'from');
+        $to = ListQuery::day($request, 'to');
+        $carried = array_filter(['customer' => $customer?->id, 'q' => $term, 'from' => $from, 'to' => $to, 'sort' => $request->query('sort') === null ? null : $order['sort'], 'dir' => $request->query('dir') === null ? null : $order['dir']]);
         $filters = array_filter(['status' => $status, 'billing' => $unbilled ? JobBilling::UNBILLED : null]) + $carried;
         $listing = $this->listing($workspace, $request->user()->getMorphClass())
             ->when($status, fn (Builder $query) => $query->where('service_jobs.status', $status))
             ->when($unbilled, fn (Builder $query) => JobBilling::deliveredUnbilled($query))
             ->when($customer, fn (Builder $query) => $query->where('service_jobs.customer_id', $customer->id));
         ListQuery::contains($listing, $term, ['service_jobs.job_no', 'customers.name']);
+        ListQuery::between($listing, 'service_jobs.created_at', $from, $to);
         if ($order['sort'] === 'due') {
             // Jobs without a deadline always come last.
             $listing->orderByRaw('service_jobs.due_at IS NULL')->orderBy('service_jobs.due_at', $order['dir'])->orderByDesc('service_jobs.id');
@@ -63,7 +66,7 @@ class ServiceJobController extends Controller
 
         return Inertia::render('JobDirectory', [
             'shop' => $this->shop($workspace),
-            'jobs' => $jobs, 'query' => ['q' => $term, ...$order],
+            'jobs' => $jobs, 'query' => ['q' => $term, ...$order, ...array_filter(['from' => $from, 'to' => $to])],
             'customer' => $customer === null ? null : ['name' => $customer->name, 'url' => route('customers.edit', $customer->id)],
             'newUrl' => route('jobs.create', $customer !== null && $customer->archived_at === null ? ['customer' => $customer->id] : []),
             'allUrl' => route('jobs.index'),
