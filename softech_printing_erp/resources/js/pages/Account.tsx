@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import { buttonClass, Field, fieldControl, Notice } from '../layouts/ui';
 
 const copy = {
     bn: {
@@ -27,8 +28,10 @@ const copy = {
     },
 };
 
-const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-field px-3 py-2 focus:border-blue-700 focus:outline-2 focus:outline-blue-700 aria-invalid:border-red-600';
-const linkClass = 'inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline';
+const inputClass = 'block ' + fieldControl;
+const linkClass = 'inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4';
+// The one main action of each of these pages.
+const mainButton = buttonClass('accent');
 
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 
@@ -55,12 +58,12 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
     if (mode === 'verify') {
         return (
             <AccountLayout title={labels.verify}>
-                <p className="text-slate-700">{labels.verifyHelp}</p>
-                <p className="mt-3 text-slate-700">{labels.sentTo} <bdi className="wrap-anywhere font-semibold">{verifyEmail}</bdi></p>
-                {status === 'verification-sent' && <p role="status" className="mt-3 text-green-800">{labels.sent}</p>}
+                <p>{labels.verifyHelp}</p>
+                <p className="mt-3">{labels.sentTo} <bdi className="wrap-anywhere font-bold">{verifyEmail}</bdi></p>
+                {status === 'verification-sent' && <Notice tone="success" className="mt-3">{labels.sent}</Notice>}
                 <div className="mt-5 flex flex-wrap items-center gap-4">
-                    <Link href={links.resend} method="post" as="button" className={primaryButton}>{labels.resend}</Link>
-                    <Link href={links.logout} method="post" as="button" className="min-h-11 px-2 font-semibold text-blue-800 hover:underline">{labels.logout}</Link>
+                    <Link href={links.resend} method="post" as="button" className={mainButton}>{labels.resend}</Link>
+                    <Link href={links.logout} method="post" as="button" className={linkClass}>{labels.logout}</Link>
                 </div>
                 <ChangeEmail url={changeEmailUrl} labels={labels} />
             </AccountLayout>
@@ -72,42 +75,34 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
 
     return (
         <AccountLayout title={title}>
-            {mode === 'login' && status === 'password-reset' && <p role="status" className="mb-4 text-green-800">{labels.changed}</p>}
-            {mode === 'forgot' && <p className="mb-4 text-slate-700">{labels.forgotHelp}</p>}
-            {mode === 'forgot' && status === 'reset-link-sent' && <p role="status" className="mb-4 text-green-800">{labels.linkSent}</p>}
+            {mode === 'login' && status === 'password-reset' && <Notice tone="success" spaced>{labels.changed}</Notice>}
+            {mode === 'forgot' && <p className="mb-4">{labels.forgotHelp}</p>}
+            {mode === 'forgot' && status === 'reset-link-sent' && <Notice tone="success" spaced>{labels.linkSent}</Notice>}
             {mode === 'reset' && form.errors.email && (
-                <p role="alert" className="mb-4 text-red-700">
-                    {form.errors.email} <Link href={links.forgot} className="font-semibold text-blue-800 underline">{labels.askNew}</Link>
-                </p>
+                <Notice tone="error" spaced>
+                    {form.errors.email} <Link href={links.forgot} className="inline-flex min-h-11 items-center font-bold underline">{labels.askNew}</Link>
+                </Notice>
             )}
             <form onSubmit={submit} className="space-y-4">
                 {registration && (
-                    <div>
-                        <label htmlFor="name" className="font-medium">{labels.name}</label>
+                    <Field id="name" label={labels.name} error={form.errors.name}>
                         <input id="name" name="name" autoComplete="name" required maxLength={120} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} className={inputClass} aria-invalid={!!form.errors.name} aria-describedby={form.errors.name ? 'name-error' : undefined} />
-                        {form.errors.name && <p id="name-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.name}</p>}
-                    </div>
+                    </Field>
                 )}
-                <div>
-                    <label htmlFor="email" className="font-medium">{labels.email}</label>
+                <Field id="email" label={labels.email} error={mode === 'reset' ? undefined : form.errors.email}>
                     <input id="email" name="email" type="email" autoComplete="email" required readOnly={mode === 'reset'} maxLength={registration ? 191 : 255} value={form.data.email} onChange={(event) => form.setData('email', event.target.value)} className={inputClass} aria-invalid={!!form.errors.email} aria-describedby={form.errors.email && mode !== 'reset' ? 'email-error' : undefined} />
-                    {form.errors.email && mode !== 'reset' && <p id="email-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.email}</p>}
-                </div>
+                </Field>
                 {mode !== 'forgot' && (
-                    <div>
-                        <label htmlFor="password" className="font-medium">{mode === 'reset' ? labels.newPassword : labels.password}</label>
+                    <Field id="password" label={mode === 'reset' ? labels.newPassword : labels.password} hint={choosing ? labels.hint : undefined} error={form.errors.password}>
                         <input id="password" name="password" type="password" autoComplete={choosing ? 'new-password' : 'current-password'} minLength={choosing ? 12 : undefined} maxLength={choosing ? 72 : undefined} required value={form.data.password} onChange={(event) => form.setData('password', event.target.value)} className={inputClass} aria-invalid={!!form.errors.password} aria-describedby={[choosing ? 'password-hint' : null, form.errors.password ? 'password-error' : null].filter(Boolean).join(' ') || undefined} />
-                        {choosing && <p id="password-hint" className="mt-1 text-sm text-slate-700">{labels.hint}</p>}
-                        {form.errors.password && <p id="password-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.password}</p>}
-                    </div>
+                    </Field>
                 )}
                 {choosing && (
-                    <div>
-                        <label htmlFor="password_confirmation" className="font-medium">{labels.confirm}</label>
+                    <Field id="password_confirmation" label={labels.confirm}>
                         <input id="password_confirmation" name="password_confirmation" type="password" autoComplete="new-password" required value={form.data.password_confirmation} onChange={(event) => form.setData('password_confirmation', event.target.value)} className={inputClass} />
-                    </div>
+                    </Field>
                 )}
-                <button type="submit" className={`${primaryButton} w-full`} disabled={form.processing}>{submitLabel}</button>
+                <button type="submit" className={`${mainButton} w-full`} disabled={form.processing}>{submitLabel}</button>
             </form>
             <div className="mt-4 flex flex-wrap gap-x-6">
                 {mode === 'login' && <Link href={links.forgot} className={linkClass}>{labels.forgot}</Link>}
@@ -129,21 +124,17 @@ function ChangeEmail({ url, labels }: { url: string; labels: (typeof copy)['bn']
     }
 
     return (
-        <details className="mt-6 rounded-lg border border-slate-200 p-3">
-            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-blue-800">{labels.wrongEmail}</summary>
-            <form onSubmit={submit} className="mt-2 space-y-4">
-                <div>
-                    <label htmlFor="new-email" className="font-medium">{labels.newEmail}</label>
+        <details className="mt-6 rounded-control border-2 border-dashed border-line px-3 py-1">
+            <summary className="min-h-11 cursor-pointer py-2 font-bold text-blue-700">{labels.wrongEmail}</summary>
+            <form onSubmit={submit} className="mt-2 space-y-4 pb-3">
+                <Field id="new-email" label={labels.newEmail} error={form.errors.email}>
                     <input id="new-email" type="email" autoComplete="email" required maxLength={191} value={form.data.email} className={inputClass}
                         onChange={(event) => form.setData('email', event.target.value)} aria-invalid={!!form.errors.email} aria-describedby={form.errors.email ? 'new-email-error' : undefined} />
-                    {form.errors.email && <p id="new-email-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.email}</p>}
-                </div>
-                <div>
-                    <label htmlFor="current-password" className="font-medium">{labels.yourPassword}</label>
+                </Field>
+                <Field id="current-password" label={labels.yourPassword} error={form.errors.password}>
                     <input id="current-password" type="password" autoComplete="current-password" required maxLength={72} value={form.data.password} className={inputClass}
                         onChange={(event) => form.setData('password', event.target.value)} aria-invalid={!!form.errors.password} aria-describedby={form.errors.password ? 'current-password-error' : undefined} />
-                    {form.errors.password && <p id="current-password-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.password}</p>}
-                </div>
+                </Field>
                 <button type="submit" className={primaryButton} disabled={form.processing}>{labels.changeEmail}</button>
             </form>
         </details>

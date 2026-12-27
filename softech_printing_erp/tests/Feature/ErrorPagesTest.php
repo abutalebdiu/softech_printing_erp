@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 use Tests\TestCase;
 
 class ErrorPagesTest extends TestCase
@@ -105,6 +106,22 @@ class ErrorPagesTest extends TestCase
     {
         $this->withHeaders($this->inertiaVisit())->get('/test-error/404')->assertNotFound()
             ->assertJsonPath('component', 'Error')->assertJsonPath('props.title', trans('errors.codes.404.title', [], 'bn'))->assertJsonPath('props.locale', 'bn');
+    }
+
+    public function test_too_many_tries_inside_the_app_still_gets_a_whole_error_page(): void
+    {
+        $try = fn () => $this->withCookie('app_locale', 'en')->withHeaders($this->inertiaVisit())
+            ->post(route('password.email'), ['email' => 'nobody@example.test']);
+        foreach (range(1, 6) as $attempt) {
+            $try();
+        }
+        // A real request starts from nothing: the earlier ones must not lend this one their shared data or language.
+        Inertia::flushShared();
+        app()->setLocale('bn');
+
+        // The page needs the shared words and links, which a limit that answers first would leave out.
+        $try()->assertStatus(429)->assertJsonPath('component', 'Error')
+            ->assertJsonPath('props.locale', 'en')->assertJsonPath('props.links.home', route('home'));
     }
 
     public function test_requests_that_ask_for_json_still_get_json(): void

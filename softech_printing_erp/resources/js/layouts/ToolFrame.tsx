@@ -1,32 +1,76 @@
 import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import Icon from '../shop/Icon';
 import { LanguageSwitch, textLink, type SharedProps, type SiteChrome, type SiteLink } from './chrome';
+import PublicHeader, { BrandMark } from './PublicHeader';
 import ShopLayout from './ShopLayout';
+import { buttonClass } from './ui';
 
-const navLink = 'inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
-const footerLink = 'inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+const navLink = 'inline-flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-white/10';
+const menuLink = 'flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-blue-50';
+const accountButton = 'inline-flex items-center justify-center text-center ' + buttonClass('accent');
+const secondButton = 'inline-flex items-center justify-center text-center ' + buttonClass('secondary');
+const footerLink = 'inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline';
 
-function FooterList({ label, links }: { label: string; links: SiteLink[] }) {
+/** The same header as the website. The last account link (register, or the workspace) is the one marigold button. */
+function ToolHeader({ site, homeLabel }: { site: SiteChrome; homeLabel: string }) {
+    const links = [{ label: homeLabel, href: site.home }, ...site.nav];
+    const main = site.account[site.account.length - 1];
+    const others = site.account.slice(0, -1);
+
+    return (
+        <PublicHeader brand={site.brand} home={site.home}>
+            <nav aria-label={site.navLabel} className="hidden items-center gap-1 lg:flex">
+                {links.map((link) => <a key={link.href} href={link.href} className={navLink}>{link.label}</a>)}
+            </nav>
+            <div className="flex items-center gap-2">
+                <LanguageSwitch onDark />
+                <div className="hidden items-center gap-2 lg:flex">
+                    {others.map((link) => <a key={link.href} href={link.href} className={navLink}>{link.label}</a>)}
+                    <a href={main.href} className={accountButton}>{main.label}</a>
+                </div>
+                <details className="group relative lg:hidden">
+                    <summary className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-control border border-white/50 px-3 font-medium hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+                        <Icon name="menu" className="size-5 group-open:hidden" />
+                        <Icon name="close" className="hidden size-5 group-open:block" />
+                        {site.menu}
+                    </summary>
+                    <nav aria-label={site.navLabel} className="on-paper absolute top-full right-0 z-30 mt-2 w-64 rounded-card border border-line bg-white p-2 text-ink shadow-lift">
+                        {links.map((link) => <a key={link.href} href={link.href} className={menuLink}>{link.label}</a>)}
+                        <div className="mt-2 grid gap-2 border-t-2 border-dashed border-line pt-3">
+                            <a href={main.href} className={accountButton}>{main.label}</a>
+                            {others.map((link) => <a key={link.href} href={link.href} className={secondButton}>{link.label}</a>)}
+                        </div>
+                    </nav>
+                </details>
+            </div>
+        </PublicHeader>
+    );
+}
+
+function FooterList({ label, links, className = '' }: { label: string; links: SiteLink[]; className?: string }) {
     return (
         <nav aria-label={label}>
-            <p className="font-semibold text-white">{label}</p>
-            <ul className="mt-2">{links.map((link) => <li key={link.href}><a href={link.href} className={footerLink}>{link.label}</a></li>)}</ul>
+            <p className="font-bold text-white">{label}</p>
+            <ul className={'mt-2 ' + className}>{links.map((link) => <li key={link.href}><a href={link.href} className={footerLink}>{link.label}</a></li>)}</ul>
         </nav>
     );
 }
 
 function PublicFooter({ site }: { site: SiteChrome }) {
     return (
-        <footer className="mt-8 bg-slate-950 text-slate-300 print:hidden">
+        <footer className="site on-navy mt-8 bg-blue-900 text-blue-100 print:hidden">
             <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-12">
-                <div className="md:col-span-5">
-                    <p className="text-lg font-bold text-white">{site.brand}</p>
-                    <p className="mt-2 max-w-sm">{site.tagline}</p>
+                <div className="md:col-span-4">
+                    <p className="flex items-center gap-2 font-heading text-xl font-bold text-white"><BrandMark />{site.brand}</p>
+                    <p className="mt-3 max-w-sm">{site.tagline}</p>
                 </div>
-                <div className="md:col-span-4"><FooterList label={site.toolsLabel} links={site.tools} /></div>
+                <div className="md:col-span-5"><FooterList label={site.toolsLabel} links={site.tools} className="grid grid-cols-2 gap-x-4" /></div>
                 <div className="md:col-span-3"><FooterList label={site.linksLabel} links={site.links} /></div>
             </div>
-            <p className="border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400 sm:px-6">{site.copyright}</p>
+            <div className="border-t border-white/15">
+                <p className="mx-auto max-w-6xl px-4 py-4 text-sm sm:px-6">{site.copyright}</p>
+            </div>
         </footer>
     );
 }
@@ -57,26 +101,14 @@ export default function ToolFrame({ title, homeLabel, width = 'max-w-5xl', class
         <>
             <Head title={title} />
             {site && <a href="#main" className="sr-only rounded-lg bg-white px-4 py-3 font-semibold text-blue-900 focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">{site.skip}</a>}
-            <header className="border-b border-slate-200 bg-white print:hidden">
-                {site ? (
-                    <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-6">
-                        <a href={site.home} className="inline-flex min-h-11 items-center text-lg font-bold text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{site.brand}</a>
-                        <nav aria-label={site.navLabel} className="order-last flex w-full flex-wrap lg:order-none lg:w-auto">
-                            <a href={site.home} className={navLink}>{homeLabel}</a>
-                            {site.nav.map((link) => <a key={link.href} href={link.href} className={navLink}>{link.label}</a>)}
-                        </nav>
-                        <div className="flex flex-wrap items-center gap-x-2">
-                            {site.account.map((link) => <a key={link.href} href={link.href} className={navLink}>{link.label}</a>)}
-                            <LanguageSwitch />
-                        </div>
-                    </div>
-                ) : (
+            {site ? <ToolHeader site={site} homeLabel={homeLabel} /> : (
+                <header className="border-b border-slate-200 bg-white print:hidden">
                     <nav className={'mx-auto flex min-h-17 items-center justify-between gap-4 px-4 sm:px-6 ' + width}>
                         <a href={links.home} className={textLink}>{homeLabel}</a>
                         <LanguageSwitch />
                     </nav>
-                )}
-            </header>
+                </header>
+            )}
             <main id="main" className={'mx-auto p-4 sm:p-6 lg:py-9 ' + width + ' ' + className}>{children}</main>
             {site && <PublicFooter site={site} />}
         </>

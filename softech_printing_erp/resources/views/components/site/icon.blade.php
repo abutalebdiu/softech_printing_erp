@@ -15,6 +15,12 @@
         'arrow' => 'M5 12h14M13 6l6 6-6 6',
         'menu' => 'M4 6h16M4 12h16M4 18h16',
         'close' => 'M6 6l12 12M18 6L6 18',
+        'search' => 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',
+        'clock' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2',
+        'clipboard' => 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
+        'receipt' => 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+        'wallet' => 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-3v3M16 14h3',
+        'chart' => 'M4 20h16M7 20v-8M12 20V6M17 20v-5',
     ];
 @endphp
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" {{ $attributes->class(['size-5']) }}><path d="{{ $paths[$name] }}"/></svg>

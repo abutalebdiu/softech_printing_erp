@@ -88,6 +88,23 @@
     }
 }
 
+/* The public website: one focus ring everywhere, marigold where the ground is navy. */
+@layer base {
+    .site :focus-visible {
+        outline: 3px solid var(--focus-ring, var(--color-blue-700));
+        outline-offset: 2px;
+    }
+
+    .on-navy {
+        --focus-ring: var(--color-accent);
+    }
+
+    /* A white panel lying on a navy ground. */
+    .on-paper {
+        --focus-ring: var(--color-blue-700);
+    }
+}
+
 /* Bangla is set one pixel larger (17px, not 16px): its fine marks and joined letters are hard to read small. */
 html[lang='bn'] {
     font-size: 106.25%;

@@ -102,6 +102,7 @@ final class PublicSite
             'home' => $home,
             'navLabel' => __('site.nav.label'),
             'skip' => __('site.nav.skip'),
+            'menu' => __('site.nav.menu'),
             'nav' => [
                 ['label' => __('site.nav.tools'), 'href' => $home.'#tools'],
                 ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale)],

@@ -8,6 +8,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Session\Middleware\StartSession;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [HandleInertiaRequests::class], replace: [StartSession::class => StartWebSession::class]);
         $middleware->redirectUsersTo(fn () => route('dashboard'));
+        // A limit on repeated tries must not answer before the language and the shared page data are in place, or the
+        // error page inside the app comes out blank.
+        $middleware->prependToPriorityList(ThrottleRequests::class, HandleInertiaRequests::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['authenticator_code', 'upload_pin']);

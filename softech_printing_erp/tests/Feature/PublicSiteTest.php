@@ -73,6 +73,26 @@ class PublicSiteTest extends TestCase
         $this->assertCount(10, PublicSite::tools());
     }
 
+    public function test_the_search_on_the_landing_page_knows_every_tool_by_its_bangla_and_english_name(): void
+    {
+        $page = $this->get(route('site.home', 'bn'))->assertOk();
+        foreach (PublicSite::tools() as $tool) {
+            $key = 'site.tools.'.$tool['key'].'.name';
+            $page->assertSee('data-tool="'.mb_strtolower(trans($key, [], 'bn').' '.trans($key, [], 'en')).'"', false);
+        }
+    }
+
+    public function test_the_landing_page_shows_the_shop_in_the_visitors_language(): void
+    {
+        foreach (['bn', 'en'] as $locale) {
+            $page = $this->get(route('site.home', $locale))->assertOk();
+            foreach (['dashboard-'.$locale.'.webp', 'dashboard-'.$locale.'-phone.webp'] as $picture) {
+                $this->assertFileExists(public_path('images/site/'.$picture));
+                $page->assertSee('images/site/'.$picture, false);
+            }
+        }
+    }
+
     public function test_a_signed_in_visitor_is_sent_to_the_workspace_instead_of_registration(): void
     {
         $this->actingAs(User::factory()->create());

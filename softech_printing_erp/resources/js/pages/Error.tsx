@@ -1,10 +1,7 @@
 import AccountLayout from '../layouts/AccountLayout';
+import { buttonClass } from '../layouts/ui';
 
 type ErrorAction = { label: string; href: string; primary: boolean };
-
-const base = 'inline-flex min-h-11 items-center justify-center rounded-lg border px-4 py-2.5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
-const primary = base + ' border-blue-700 bg-blue-700 text-white hover:bg-blue-800';
-const secondary = base + ' border-blue-700 bg-white text-blue-800 hover:bg-blue-50';
 
 /**
  * The error page for a visit made from inside the app (a link or a form). The words and buttons come from the server,
@@ -14,10 +11,10 @@ const secondary = base + ' border-blue-700 bg-white text-blue-800 hover:bg-blue-
 export default function Error({ code, title, text, actions }: { code: string; title: string; text: string; actions: ErrorAction[] }) {
     return (
         <AccountLayout title={title}>
-            <p className="text-sm text-slate-600">{code}</p>
-            <p className="mt-2 text-slate-800">{text}</p>
+            <p><span className="inline-block rounded-md border-2 border-current px-2 text-sm font-bold text-muted">{code}</span></p>
+            <p className="mt-3 text-lg">{text}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-                {actions.map((action) => <a key={action.href} href={action.href} className={action.primary ? primary : secondary}>{action.label}</a>)}
+                {actions.map((action) => <a key={action.href} href={action.href} className={'inline-flex items-center justify-center text-center ' + buttonClass(action.primary ? 'accent' : 'secondary')}>{action.label}</a>)}
             </div>
         </AccountLayout>
     );

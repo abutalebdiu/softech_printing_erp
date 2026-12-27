@@ -1,11 +1,11 @@
-@props(['href', 'variant' => 'primary'])
+@props(['href', 'variant' => 'primary', 'big' => false])
 @php
+    // The same looks as buttonClass() in resources/js/layouts/ui.tsx. Marigold is for the one main action of a screen.
     $styles = [
-        'primary' => 'bg-blue-700 text-white hover:bg-blue-800 focus-visible:outline-blue-700',
-        'secondary' => 'border border-slate-300 bg-white text-slate-900 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-blue-700',
-        'light' => 'bg-white text-blue-900 hover:bg-blue-50 focus-visible:outline-white',
-        'outline-light' => 'border border-white/50 text-white hover:bg-white/10 focus-visible:outline-white',
-        'ghost' => 'text-slate-800 hover:bg-slate-100 focus-visible:outline-blue-700',
+        'accent' => 'bg-accent text-on-accent shadow-sm hover:bg-accent-strong',
+        'primary' => 'bg-blue-700 text-white hover:bg-blue-800',
+        'secondary' => 'border-2 border-line bg-white text-blue-800 hover:border-blue-700',
+        'outline-light' => 'border-2 border-white/50 text-white hover:bg-white/10',
     ];
 @endphp
-<a href="{{ $href }}" {{ $attributes->class(['inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-2.5 font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2', $styles[$variant]]) }}>{{ $slot }}</a>
+<a href="{{ $href }}" {{ $attributes->class(['inline-flex items-center justify-center gap-2 rounded-control px-5 text-center font-bold', $big ? 'min-h-14 py-3 text-lg' : 'min-h-11 py-2.5', $styles[$variant]]) }}>{{ $slot }}</a>

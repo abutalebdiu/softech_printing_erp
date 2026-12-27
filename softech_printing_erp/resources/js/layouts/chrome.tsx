@@ -8,7 +8,7 @@ export type SiteLink = { label: string; href: string };
 
 /** The header and footer links of the public site, sent already translated for the free tool pages only. */
 export type SiteChrome = {
-    brand: string; home: string; navLabel: string; skip: string; nav: SiteLink[]; account: SiteLink[];
+    brand: string; home: string; navLabel: string; skip: string; menu: string; nav: SiteLink[]; account: SiteLink[];
     toolsLabel: string; tools: SiteLink[]; linksLabel: string; links: SiteLink[]; tagline: string; copyright: string;
 };
 
@@ -68,7 +68,7 @@ export function useDraftConfirmation(dirty: boolean, message: string): () => Pro
     return () => dirty ? askConfirm(message, { danger: true }) : Promise.resolve(true);
 }
 
-export function LanguageSwitch({ action }: { action?: string } = {}) {
+export function LanguageSwitch({ action, onDark = false }: { action?: string; /** For the navy header of the public pages. */ onDark?: boolean } = {}) {
     const { props: { locale, links }, url } = usePage<SharedProps>();
 
     useEffect(() => {
@@ -84,7 +84,8 @@ export function LanguageSwitch({ action }: { action?: string } = {}) {
     }
 
     return (
-        <button type="button" onClick={changeLanguage} lang={locale === 'bn' ? 'en' : 'bn'} className="min-h-11 rounded-lg border border-slate-300 px-4 font-medium hover:bg-slate-50">
+        <button type="button" onClick={changeLanguage} lang={locale === 'bn' ? 'en' : 'bn'}
+            className={'min-h-11 border font-medium ' + (onDark ? 'min-w-11 cursor-pointer rounded-control border-white/50 px-3 hover:bg-white/10' : 'rounded-lg border-slate-300 px-4 hover:bg-slate-50')}>
             {locale === 'bn' ? 'English' : 'বাংলা'}
         </button>
     );

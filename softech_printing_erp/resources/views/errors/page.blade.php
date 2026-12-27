@@ -9,37 +9,43 @@
     <title>{{ $blocks[0]['title'] }} — {{ __('site.brand', [], $blocks[0]['locale']) }}</title>
     <style>
         *{box-sizing:border-box}
-        body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem;background:#f8fafc;color:#10254d;font:1rem/1.6 Roboto,SolaimanLipi,system-ui,-apple-system,"Segoe UI","Kalpurush",sans-serif}
-        main{width:100%;max-width:34rem;background:#fff;border:1px solid #c3d2ec;border-radius:.75rem;padding:1.5rem;box-shadow:0 1px 2px rgb(15 23 42/.06)}
-        section+section{margin-top:1.5rem;padding-top:1.5rem;border-top:2px dashed #c3d2ec}
-        .brand{margin:0 0 .75rem;font-weight:700;color:#174ea6}
-        h1,h2{font-family:"Times New Roman",Tinos,SolaimanLipi,serif}
-        .code{margin:0;color:#475569;font-size:.875rem}
-        h1{margin:.25rem 0 .5rem;font-size:1.5rem;line-height:1.3}
-        p.text{margin:0 0 1rem;color:#334155}
+        body{margin:0;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:3rem 1rem;background:#eaf1fb linear-gradient(#174ea6,#174ea6) top/100% 9rem no-repeat;color:#10254d;font:1rem/1.6 Roboto,SolaimanLipi,system-ui,-apple-system,"Segoe UI","Kalpurush",sans-serif}
+        main{width:100%;max-width:34rem;background:#fff;border:1px solid #c3d2ec;border-radius:.75rem;box-shadow:0 2px 4px rgb(16 37 77/.08),0 14px 32px -14px rgb(16 37 77/.28)}
+        section+section{border-top:2px dashed #c3d2ec}
+        .stub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:1rem 1.5rem;border-bottom:2px dashed #c3d2ec}
+        .body{padding:1.25rem 1.5rem 1.5rem}
+        h1,h2,.brand{font-family:"Times New Roman",Tinos,SolaimanLipi,serif}
+        .brand{margin:0;font-size:1.2rem;font-weight:700;color:#174ea6}
+        .code{margin:0;padding:0 .5rem;border:2px solid currentColor;border-radius:.375rem;color:#47597f;font-size:.875rem;font-weight:700}
+        h1,h2{margin:0 0 .5rem;font-size:1.6rem;line-height:1.35}
+        p.text{margin:0 0 1.25rem}
         .actions{display:flex;flex-wrap:wrap;gap:.5rem}
-        a.button{display:inline-flex;align-items:center;min-height:2.75rem;padding:.5rem 1rem;border-radius:.5rem;border:1px solid #174ea6;color:#174ea6;font-weight:600;text-decoration:none;background:#fff}
-        a.button.primary{background:#174ea6;color:#fff}
+        a.button{display:inline-flex;align-items:center;min-height:2.75rem;padding:.5rem 1rem;border-radius:.625rem;border:2px solid #c3d2ec;color:#103a80;font-weight:700;text-decoration:none;background:#fff}
+        a.button.primary{border-color:#f6a821;background:#f6a821;color:#221600}
         a.button:hover{text-decoration:underline}
-        a.button:focus-visible{outline:2px solid #174ea6;outline-offset:2px}
+        a.button:focus-visible{outline:3px solid #174ea6;outline-offset:2px}
     </style>
 </head>
 <body>
 <main>
     @foreach ($blocks as $block)
         <section lang="{{ $block['locale'] }}">
-            <p class="brand">{{ __('site.brand', [], $block['locale']) }}</p>
-            <p class="code">{{ $block['code'] }}</p>
-            @if ($loop->first)
-                <h1>{{ $block['title'] }}</h1>
-            @else
-                <h2 style="margin:.25rem 0 .5rem;font-size:1.5rem;line-height:1.3">{{ $block['title'] }}</h2>
-            @endif
-            <p class="text">{{ $block['text'] }}</p>
-            <div class="actions">
-                @foreach ($block['actions'] as $action)
-                    <a class="button{{ $action['primary'] ? ' primary' : '' }}" href="{{ $action['href'] }}">{{ $action['label'] }}</a>
-                @endforeach
+            <div class="stub">
+                <p class="brand">{{ __('site.brand', [], $block['locale']) }}</p>
+                <p class="code">{{ $block['code'] }}</p>
+            </div>
+            <div class="body">
+                @if ($loop->first)
+                    <h1>{{ $block['title'] }}</h1>
+                @else
+                    <h2>{{ $block['title'] }}</h2>
+                @endif
+                <p class="text">{{ $block['text'] }}</p>
+                <div class="actions">
+                    @foreach ($block['actions'] as $action)
+                        <a class="button{{ $action['primary'] ? ' primary' : '' }}" href="{{ $action['href'] }}">{{ $action['label'] }}</a>
+                    @endforeach
+                </div>
             </div>
         </section>
     @endforeach

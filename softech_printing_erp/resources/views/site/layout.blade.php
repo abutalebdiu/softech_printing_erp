@@ -7,7 +7,10 @@
         ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale)],
         ['label' => __('site.nav.help'), 'href' => route('site.help', $locale)],
     ];
-    $linkClass = 'inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+    $navLink = 'inline-flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-white/10';
+    $menuLink = 'flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-blue-50';
+    $headerButton = 'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-control border border-white/50 px-3 font-medium hover:bg-white/10';
+    $footerLink = 'inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline';
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale }}">
@@ -34,21 +37,21 @@
         <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) !!}</script>
     @endforeach
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-        @vite('resources/css/app.css')
+        @vite(['resources/css/app.css', 'resources/js/site.ts'])
     @endif
 </head>
-<body class="bg-white text-slate-900 antialiased {{ $locale === 'bn' ? 'leading-8' : 'leading-7' }}">
+<body class="site bg-white text-ink antialiased">
     <a href="#main" class="sr-only rounded-lg bg-white px-4 py-3 font-semibold text-blue-900 focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">{{ __('site.nav.skip') }}</a>
 
-    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-            <a href="{{ $home }}" class="inline-flex min-h-11 items-center gap-2.5 text-lg font-bold text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-                <span class="hidden size-9 place-items-center rounded-xl bg-blue-700 text-white sm:grid"><x-site.icon name="camera" class="size-5" /></span>
+    <header class="on-navy sticky top-0 z-30 bg-blue-700 text-white">
+        <div class="mx-auto flex min-h-17 max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:px-6">
+            <a href="{{ $home }}" class="inline-flex min-h-11 min-w-0 items-center gap-2 font-heading text-lg font-bold sm:text-xl">
+                <x-site.brand-mark class="max-[399px]:hidden" />
                 {{ __('site.brand') }}
             </a>
             <nav aria-label="{{ __('site.nav.label') }}" class="hidden items-center gap-1 lg:flex">
                 @foreach ($links as $link)
-                    <a href="{{ $link['href'] }}" class="{{ $linkClass }}">{{ $link['label'] }}</a>
+                    <a href="{{ $link['href'] }}" class="{{ $navLink }}">{{ $link['label'] }}</a>
                 @endforeach
             </nav>
             <div class="flex items-center gap-2">
@@ -57,31 +60,31 @@
                     @method('PUT')
                     <input type="hidden" name="locale" value="{{ $other }}">
                     <input type="hidden" name="return_to" value="{{ $returnTo }}">
-                    <button type="submit" lang="{{ $other }}" class="min-h-11 rounded-full border border-slate-300 px-4 font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{{ $other === 'en' ? 'English' : 'বাংলা' }}</button>
+                    <button type="submit" lang="{{ $other }}" class="{{ $headerButton }}">{{ $other === 'en' ? 'English' : 'বাংলা' }}</button>
                 </form>
                 <div class="hidden items-center gap-2 lg:flex">
                     @auth
-                        <x-site.button :href="route('dashboard')">{{ __('site.nav.dashboard') }}</x-site.button>
+                        <x-site.button :href="route('dashboard')" variant="accent">{{ __('site.nav.dashboard') }}</x-site.button>
                     @else
-                        <x-site.button :href="route('login')" variant="ghost">{{ __('site.nav.login') }}</x-site.button>
-                        <x-site.button :href="route('register')">{{ __('site.nav.register') }}</x-site.button>
+                        <a href="{{ route('login') }}" class="{{ $navLink }}">{{ __('site.nav.login') }}</a>
+                        <x-site.button :href="route('register')" variant="accent">{{ __('site.nav.register') }}</x-site.button>
                     @endauth
                 </div>
                 <details class="group relative lg:hidden">
-                    <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-slate-300 px-4 font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
+                    <summary class="list-none {{ $headerButton }} [&::-webkit-details-marker]:hidden">
                         <x-site.icon name="menu" class="group-open:hidden" />
                         <x-site.icon name="close" class="hidden group-open:block" />
                         {{ __('site.nav.menu') }}
                     </summary>
-                    <div class="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                    <div class="on-paper absolute top-full right-0 mt-2 w-64 rounded-card border border-line bg-white p-2 text-ink shadow-lift">
                         @foreach ($links as $link)
-                            <a href="{{ $link['href'] }}" class="{{ $linkClass }} w-full">{{ $link['label'] }}</a>
+                            <a href="{{ $link['href'] }}" class="{{ $menuLink }}">{{ $link['label'] }}</a>
                         @endforeach
-                        <div class="mt-2 grid gap-2 border-t border-slate-200 pt-3">
+                        <div class="mt-2 grid gap-2 border-t-2 border-dashed border-line pt-3">
                             @auth
-                                <x-site.button :href="route('dashboard')">{{ __('site.nav.dashboard') }}</x-site.button>
+                                <x-site.button :href="route('dashboard')" variant="accent">{{ __('site.nav.dashboard') }}</x-site.button>
                             @else
-                                <x-site.button :href="route('register')">{{ __('site.nav.register') }}</x-site.button>
+                                <x-site.button :href="route('register')" variant="accent">{{ __('site.nav.register') }}</x-site.button>
                                 <x-site.button :href="route('login')" variant="secondary">{{ __('site.nav.login') }}</x-site.button>
                             @endauth
                         </div>
@@ -95,36 +98,36 @@
         @yield('content')
     </main>
 
-    <footer class="bg-slate-950 text-slate-300">
-        <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-12">
-            <div class="md:col-span-5">
-                <p class="text-lg font-bold text-white">{{ __('site.brand') }}</p>
-                <p class="mt-2 max-w-sm">{{ __('site.footer.tagline') }}</p>
+    <footer class="on-navy bg-blue-900 text-blue-100">
+        <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-12">
+            <div class="md:col-span-4">
+                <p class="flex items-center gap-2 font-heading text-xl font-bold text-white"><x-site.brand-mark />{{ __('site.brand') }}</p>
+                <p class="mt-3 max-w-sm">{{ __('site.footer.tagline') }}</p>
             </div>
-            <nav aria-label="{{ __('site.nav.tools') }}" class="md:col-span-4">
-                <p class="font-semibold text-white">{{ __('site.nav.tools') }}</p>
-                <ul class="mt-2">
+            <nav aria-label="{{ __('site.nav.tools') }}" class="md:col-span-5">
+                <p class="font-bold text-white">{{ __('site.nav.tools') }}</p>
+                <ul class="mt-2 grid grid-cols-2 gap-x-4">
                     @foreach (\App\PublicSite::tools() as $tool)
-                        <li><a href="{{ route($tool['route']) }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ __('site.tools.'.$tool['key'].'.name') }}</a></li>
+                        <li><a href="{{ route($tool['route']) }}" class="{{ $footerLink }}">{{ __('site.tools.'.$tool['key'].'.name') }}</a></li>
                     @endforeach
                 </ul>
             </nav>
             <nav aria-label="{{ __('site.footer.links') }}" class="md:col-span-3">
-                <p class="font-semibold text-white">{{ __('site.footer.links') }}</p>
+                <p class="font-bold text-white">{{ __('site.footer.links') }}</p>
                 <ul class="mt-2">
-                    <li><a href="{{ route('site.pricing', $locale) }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ __('site.nav.pricing') }}</a></li>
-                    <li><a href="{{ route('site.help', $locale) }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ __('site.nav.help') }}</a></li>
+                    <li><a href="{{ route('site.pricing', $locale) }}" class="{{ $footerLink }}">{{ __('site.nav.pricing') }}</a></li>
+                    <li><a href="{{ route('site.help', $locale) }}" class="{{ $footerLink }}">{{ __('site.nav.help') }}</a></li>
                     @foreach (\App\SitePages::footer($locale) as $footerPage)
-                        <li><a href="{{ route('site.page', [$locale, $footerPage['slug']]) }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ $footerPage['title'] }}</a></li>
+                        <li><a href="{{ route('site.page', [$locale, $footerPage['slug']]) }}" class="{{ $footerLink }}">{{ $footerPage['title'] }}</a></li>
                     @endforeach
                     @guest
-                        <li><a href="{{ route('login') }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ __('site.nav.login') }}</a></li>
+                        <li><a href="{{ route('login') }}" class="{{ $footerLink }}">{{ __('site.nav.login') }}</a></li>
                     @endguest
                 </ul>
             </nav>
         </div>
-        <div class="border-t border-white/10">
-            <p class="mx-auto max-w-6xl px-4 py-4 text-sm text-slate-400 sm:px-6">{{ __('site.footer.copy', ['year' => \App\PublicSite::digits((string) now()->year, $locale), 'brand' => __('site.brand')]) }}</p>
+        <div class="border-t border-white/15">
+            <p class="mx-auto max-w-6xl px-4 py-4 text-sm sm:px-6">{{ __('site.footer.copy', ['year' => \App\PublicSite::digits((string) now()->year, $locale), 'brand' => __('site.brand')]) }}</p>
         </div>
     </footer>
 </body>
