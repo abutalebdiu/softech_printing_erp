@@ -31,6 +31,72 @@ export const shopMenu: MenuSection[] = [
     { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformPlans', 'platformBilling'] },
 ];
 
+/**
+ * Other words people use for a page, so the menu search finds it by what they call it. Bangla and English words sit
+ * together, because a shopkeeper types whichever comes first to mind.
+ */
+export const menuWords: Record<LinkKey, string> = {
+    today: 'dashboard home হোম ড্যাশবোর্ড আজ',
+    photoStudio: 'passport stamp visa পাসপোর্ট স্ট্যাম্প ভিসা ছবি',
+    photoResize: 'resize compress kb রিসাইজ কেবি ছবি ছোট',
+    signatureResize: 'sign signature সাক্ষর স্বাক্ষর সিগনেচার সই',
+    idCopy: 'nid national id photocopy এনআইডি পরিচয়পত্র আইডি ফটোকপি ভোটার আইডি',
+    scanner: 'scan scanner স্ক্যান',
+    pdfTools: 'pdf merge split পিডিএফ জোড়া ভাগ',
+    codes: 'qr barcode কিউআর বারকোড',
+    banglaTools: 'bijoy unicode converter বিজয় ইউনিকোড কনভার্টার',
+    cvBuilder: 'cv resume biodata সিভি বায়োডাটা',
+    voterSlip: 'voter slip ভোটার স্লিপ',
+    newJob: 'new order job অর্ডার নতুন কাজ',
+    jobs: 'job order list অর্ডার কাজের তালিকা',
+    fileTransfer: 'upload mobile file আপলোড মোবাইল ফাইল',
+    printers: 'printer প্রিন্টার',
+    printCost: 'price estimate calculator দাম হিসাব খরচ',
+    printQuotes: 'quotation quote estimate কোটেশন',
+    printPrices: 'rate price রেট দাম',
+    templates: 'template letter application টেমপ্লেট চিঠি আবেদন',
+    customers: 'customer client কাস্টমার খরিদ্দার',
+    counter: 'sale sell pos receive money বিক্রি টাকা নিন বিল',
+    invoices: 'bill invoice receipt due বিল রসিদ বাকি',
+    expenses: 'expense cost খরচ ব্যয়',
+    cashbook: 'cash ক্যাশ নগদ',
+    cashShifts: 'shift drawer শিফট ড্রয়ার',
+    bankReconciliation: 'bank reconcile ব্যাংক মেলান',
+    inventory: 'stock inventory purchase supplier paper মজুত স্টক ক্রয় সরবরাহকারী কাগজ',
+    salesReport: 'sales report বিক্রি রিপোর্ট',
+    duesReport: 'due receivable বাকি পাওনা',
+    incomeExpense: 'profit loss income লাভ ক্ষতি আয় ব্যয়',
+    management: 'staff employee branch কর্মী শাখা',
+    shopSettings: 'setting logo address সেটিং লোগো ঠিকানা',
+    catalog: 'service price category সার্ভিস দাম ক্যাটাগরি',
+    subscription: 'plan subscription payment প্ল্যান মেয়াদ',
+    support: 'help support ticket সাহায্য সমস্যা',
+    newShop: 'register shop দোকান নিবন্ধন',
+    platformHome: 'platform dashboard প্ল্যাটফর্ম',
+    platformShops: 'shop verify দোকান যাচাই',
+    platformPlans: 'plan প্ল্যান',
+    platformBilling: 'payment review পেমেন্ট যাচাই',
+};
+
+type MenuNames = { sections: Record<SectionId, string>; items: Record<LinkKey, string> };
+
+/** The same letters can be stored in two ways in Bangla, so both sides are normalised before they are compared. */
+const plain = (text: string) => text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** The pages whose name, section or other word contains every word typed, in either language. */
+export function searchMenu(sections: ResolvedSection[], query: string, names: MenuNames[]) {
+    const words = plain(query).split(' ').filter(Boolean);
+    if (words.length === 0) return [];
+
+    return sections.flatMap((section) => section.items
+        .filter((item) => {
+            const text = plain([...names.flatMap((name) => [name.items[item.id], name.sections[section.id]]), menuWords[item.id]].join(' '));
+
+            return words.every((word) => text.includes(word));
+        })
+        .map((item) => ({ ...item, section: section.id })));
+}
+
 /** The six tasks shown as large cards, in this order. A card appears only when its page is available. */
 export const quickTasks: { id: LinkKey; icon: IconName }[] = [
     { id: 'photoStudio', icon: 'camera' },

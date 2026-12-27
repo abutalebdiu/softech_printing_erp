@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { shopCopy } from '../shop/copy';
 import Icon from '../shop/Icon';
-import { activeItem, resolveMenu } from '../shop/menu';
+import { activeItem, resolveMenu, searchMenu } from '../shop/menu';
 import { LanguageSwitch, type SharedProps } from './chrome';
 import PageTitle from './PageTitle';
 
@@ -30,6 +30,10 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
     const current = activeItem(menu, url);
     const [menuOpen, setMenuOpen] = useState(false);
     const [openSection, setOpenSection] = useState<string>(() => menu.find((section) => section.items.some((item) => item.id === current))?.id ?? menu[0]?.id ?? '');
+    const [find, setFind] = useState('');
+    const finding = find.trim() !== '';
+    const found = searchMenu(menu, find, [shopCopy.bn, shopCopy.en]);
+    const itemClass = (id: string) => 'flex min-h-11 rounded-lg px-3 hover:bg-slate-100 ' + focus + (id === current ? ' bg-blue-50 font-semibold text-blue-900' : ' text-slate-800');
 
     return (
         <>
@@ -64,7 +68,32 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
             <div className="mx-auto flex w-full max-w-[96rem] flex-col lg:flex-row">
                 <aside id="shop-menu" className={(menuOpen ? 'block' : 'hidden') + ' border-b border-slate-200 bg-white print:hidden lg:block lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r'}>
                     <nav aria-label={copy.nav} className="space-y-1 p-3 lg:sticky lg:top-16 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto">
-                        {menu.map((section) => {
+                        <div className="pb-1">
+                            <label htmlFor="menu-search" className="sr-only">{copy.findInMenu}</label>
+                            <input id="menu-search" type="search" value={find} placeholder={copy.findInMenu} autoComplete="off" enterKeyHint="go" maxLength={60}
+                                className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 focus:border-blue-700 focus:outline-2 focus:outline-blue-700"
+                                onChange={(event) => setFind(event.currentTarget.value)}
+                                onKeyDown={(event) => {
+                                    // Enter while a Bangla keyboard is still composing a letter must not leave the page.
+                                    if (event.key === 'Enter' && !event.nativeEvent.isComposing && found[0]) router.visit(found[0].href);
+                                    if (event.key === 'Escape') setFind('');
+                                }} />
+                        </div>
+                        {/* Always in the page, so that a screen reader hears the count change. */}
+                        <p role="status" className={finding ? 'px-3 text-sm text-slate-700' : 'sr-only'}>
+                            {!finding ? '' : found.length === 0 ? copy.menuNothing : copy.menuFound.replace(':count', new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(found.length))}
+                        </p>
+                        {finding && <ul>
+                            {found.map((item) => (
+                                <li key={item.id}>
+                                    <Link href={item.href} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' flex-col justify-center py-1'}>
+                                        {copy.items[item.id]}
+                                        <span className="text-sm font-normal text-slate-600">{copy.sections[item.section]}</span>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>}
+                        {!finding && menu.map((section) => {
                             const open = openSection === section.id;
                             const panel = 'shop-menu-' + section.id;
 
@@ -79,8 +108,7 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                                     <ul id={panel} hidden={!open} className="mb-1 ml-5 border-l border-slate-200 pl-2">
                                         {section.items.map((item) => (
                                             <li key={item.id}>
-                                                <Link href={item.href} aria-current={item.id === current ? 'page' : undefined}
-                                                    className={'flex min-h-11 items-center rounded-lg px-3 hover:bg-slate-100 ' + focus + (item.id === current ? ' bg-blue-50 font-semibold text-blue-900' : ' text-slate-800')}>
+                                                <Link href={item.href} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' items-center'}>
                                                     {copy.items[item.id]}
                                                 </Link>
                                             </li>

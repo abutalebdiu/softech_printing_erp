@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
+import ToolSteps from '../layouts/ToolSteps';
 import { pdfCopy } from '../pdf/copy';
 import { finishPdf, type CompressLevel, type FinishOptions, type FinishResult, type NumberPosition, type WatermarkStrength } from '../pdf/finish';
 import { exportPdf, loadImageEntry, loadPdfEntries, PdfInputError, pdfLimits, type PageEntry, type PdfIssue } from '../pdf/pages';
@@ -169,6 +170,7 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                 <PageTitle>{copy.title}</PageTitle>
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 text-slate-700">{copy.privacy}</p>
+                <ToolSteps chosen={pages.length > 0} />
             </div>
             <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <label className="block font-semibold text-slate-900" htmlFor="pdf-files">{copy.add}</label>

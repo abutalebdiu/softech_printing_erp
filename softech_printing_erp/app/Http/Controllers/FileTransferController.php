@@ -9,6 +9,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -27,7 +28,9 @@ class FileTransferController extends Controller
             'shop' => FileTransfers::shop($workspace),
             'createUrl' => route('transfer.issue'),
             'issued' => fn () => $this->issued($request, $workspace),
-            'available' => fn (): bool => $scanner->available(),
+            // The page asks again every few seconds and a silent scanner takes seconds to give up on, so the answer is
+            // remembered briefly. Making a link below still asks the scanner itself.
+            'available' => fn (): bool => Cache::remember('transfer.scanner-ready', now()->addSeconds(30), fn (): bool => $scanner->available()),
             'sessions' => fn () => FileTransfers::sessions($workspace)->orderByDesc('id')->limit(15)
                 ->select(['id', 'state', 'expires_at', 'max_files'])
                 ->selectSub(DB::table('files')->selectRaw('count(*)')

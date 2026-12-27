@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
+import ToolSteps from '../layouts/ToolSteps';
 import { canvasBlob } from '../photo/canvas';
 import { downloadPhoto, imageDocumentPdf } from '../photo/exports';
 import { papers } from '../photo/geometry';
@@ -103,6 +104,7 @@ export default function DocumentScanner({ shop }: { shop: { name_bn: string; nam
             <PageTitle>{copy.title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
+            <ToolSteps chosen={pages.length > 0} />
             <section className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <input id="scan-files" ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" hidden
                     onChange={(event) => {

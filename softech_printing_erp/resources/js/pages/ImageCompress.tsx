@@ -4,6 +4,7 @@ import { compressCopy } from '../compress/copy';
 import { LIMIT_KB, LONGEST_SIDES, QUALITY, SHRINK_ROUNDS, fitToLimit, outputName, savedPercent, shrunk, targetSize, wholeNumber } from '../compress/plan';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
+import ToolSteps from '../layouts/ToolSteps';
 import { IconLabel, Notice } from '../layouts/ui';
 import { canvasBlob } from '../photo/canvas';
 import { downloadPhoto } from '../photo/exports';
@@ -185,6 +186,7 @@ export default function ImageCompress() {
         <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
             <PageTitle>{copy.title}</PageTitle>
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
+            <ToolSteps chosen={items.length > 0} />
             <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
                 <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="compress-files">
                     <h2 id="compress-files" className="text-lg font-semibold">{copy.files}</h2>

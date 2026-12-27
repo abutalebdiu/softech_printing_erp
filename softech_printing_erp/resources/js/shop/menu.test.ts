@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shopCopy } from './copy.ts';
-import { activeItem, activeSectionIcon, quickTasks, resolveMenu, shopMenu } from './menu.ts';
+import { activeItem, activeSectionIcon, menuWords, quickTasks, resolveMenu, searchMenu, shopMenu } from './menu.ts';
 
 const everyItem = shopMenu.flatMap((section) => section.items);
 
@@ -17,6 +17,38 @@ test('every section and page has a name in Bangla and in English', () => {
     }
     assert.deepEqual(Object.keys(shopCopy.bn.sections), Object.keys(shopCopy.en.sections));
     assert.deepEqual(Object.keys(shopCopy.bn.items), Object.keys(shopCopy.en.items));
+});
+
+test('the menu can be searched by the Bangla name, the English name or another word people use', () => {
+    const menu = resolveMenu({ idCopy: '/app/tools/id-copy', inventory: '/app/inventory', invoices: '/app/invoices', signatureResize: '/app/tools/signature' });
+    const ids = (query: string) => searchMenu(menu, query, [shopCopy.bn, shopCopy.en]).map((item) => item.id);
+
+    assert.deepEqual(ids('আইডি'), ['idCopy']);
+    assert.deepEqual(ids('NID'), ['idCopy']);
+    assert.deepEqual(ids('  signature  '), ['signatureResize']);
+    assert.deepEqual(ids('স্বাক্ষর'), ['signatureResize']);
+    assert.deepEqual(ids('ক্রয়'), ['inventory']);
+    assert.deepEqual(ids('বাকি'), ['invoices']);
+    // A section name lists its pages, and every word typed must be found.
+    assert.deepEqual(ids('টাকা-পয়সা'), ['invoices', 'inventory']);
+    assert.deepEqual(ids('টাকা-পয়সা stock'), ['inventory']);
+    assert.deepEqual(ids(''), []);
+    assert.deepEqual(ids('zzz'), []);
+    // Only pages this person has an address for can be found.
+    assert.deepEqual(ids('passport'), []);
+});
+
+test('the two ways of writing a Bangla letter find the same page', () => {
+    const menu = resolveMenu({ inventory: '/app/inventory' });
+    const found = (query: string) => searchMenu(menu, query, [shopCopy.bn, shopCopy.en]).length;
+
+    assert.equal(found('ক্র\u09DF'), 1);
+    assert.equal(found('ক্র\u09AF\u09BC'), 1);
+});
+
+test('every page has other words to be found by', () => {
+    for (const item of everyItem) assert.ok(menuWords[item].trim() !== '', item);
+    assert.deepEqual(Object.keys(menuWords).sort(), [...everyItem].sort());
 });
 
 test('the sections follow the order of the menu table in the UI specification', () => {

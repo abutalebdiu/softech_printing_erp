@@ -66,6 +66,23 @@ class FileTransferTest extends TestCase
         $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('available', false)->where('issued', null));
     }
 
+    public function test_the_refreshing_page_does_not_ask_the_scanner_every_time_but_a_new_link_does(): void
+    {
+        [, , $branch] = $this->shop('transfer-scanner-memory');
+        $scanner = $this->mock(UploadMalwareScanner::class);
+        $scanner->shouldReceive('available')->times(3)->andReturn(true, false, false);
+        $ready = fn (bool $expected) => $this->withSession(['workspace_branch' => $branch])->get(route('transfer.studio'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('available', $expected));
+
+        $ready(true);
+        $ready(true);
+        // The scanner has stopped: the page may still say ready for a moment, but no link is made.
+        $this->post(route('transfer.issue'))->assertSessionHasErrors('scanner');
+        $this->assertDatabaseCount('upload_sessions', 0);
+        $this->travel(31)->seconds();
+        $ready(false);
+    }
+
     public function test_a_received_file_opens_a_new_job_with_its_name_in_the_note(): void
     {
         [$owner, $tenant, $branch] = $this->shop('transfer-job', ['M11', 'M12']);
