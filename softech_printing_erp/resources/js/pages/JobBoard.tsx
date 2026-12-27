@@ -10,7 +10,7 @@ type Column = { status: JobStatus; jobs: Page<Card> };
 type Props = { shop: JobShop; columns: Column[]; newUrl: string; indexUrl: string };
 
 export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
-    const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { locale, errors, links } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = jobCopy[locale];
     const [dragged, setDragged] = useState<Card | null>(null);
     const [saving, setSaving] = useState(false);
@@ -38,9 +38,12 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
     }
 
     return (
-        <JobLayout shop={shop} title={copy.board} backUrl={indexUrl} error={errors.status}>
-            <Link href={newUrl} className={primaryButton + ' mb-4 ml-3 inline-flex items-center'}><IconLabel icon="plus">{copy.newJob}</IconLabel></Link>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <JobLayout shop={shop} title={copy.board} backUrl={links.dashboard} error={errors.status}>
+            <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-3">
+                <Link href={indexUrl} className={textLink}>{copy.jobs}</Link>
+                <Link href={newUrl} className={primaryButton + ' inline-flex items-center'}><IconLabel icon="plus">{copy.newJob}</IconLabel></Link>
+            </div>
+            <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-5">
                 {columns.map(({ status, jobs }) => <section key={status} data-status={status} aria-labelledby={'column-' + status}
                     onDragOver={(event) => {
                         if (dragged?.next !== status || saving) return;
@@ -50,13 +53,16 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
                         if (dragged?.next !== status || event.dataTransfer.getData('text/plain') !== String(dragged.id)) return;
                         event.preventDefault();
                         void move(dragged);
-                    }} className={'min-w-0 rounded-xl border p-3 ' + (dragged?.next === status ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-slate-50')}>
-                    <h2 id={'column-' + status} className="font-semibold">{copy.status[status]}</h2>
-                    {jobs.data.length === 0 ? <p className="mt-2 text-sm text-slate-600">{copy.empty}</p> : <ul className="mt-2 space-y-2">
+                    }} className={'min-w-0 rounded-card border-2 p-2 ' + (dragged?.next === status ? 'border-blue-700 bg-blue-100' : 'border-transparent bg-carbon')}>
+                    <h2 id={'column-' + status} className={'border-b-[3px] px-1 pb-2 text-lg font-bold '
+                        + (status === 'ready' ? 'border-accent' : status === 'delivered' || status === 'cancelled' ? 'border-line' : 'border-blue-700')}>
+                        {copy.status[status]}
+                    </h2>
+                    {jobs.data.length === 0 ? <p className="mt-2 px-1 text-sm text-muted">{copy.empty}</p> : <ul className="mt-2 space-y-2">
                         {jobs.data.map((job) => <li key={job.id} draggable={!!job.next && !saving} onDragStart={(event) => drag(event, job)}
-                            onDragEnd={() => setDragged(null)} className="min-w-0 space-y-1 rounded-lg border border-slate-200 bg-white p-2">
-                            <Link href={job.url} className={textLink + ' wrap-anywhere'}>{job.number}</Link>
-                            <p className="wrap-anywhere text-sm">{job.customer ?? copy.walkIn}</p>
+                            onDragEnd={() => setDragged(null)} className={'min-w-0 space-y-1 rounded-card border border-line bg-white p-3 shadow-sm ' + (job.next ? 'cursor-grab' : '')}>
+                            <p className="border-b-2 border-dashed border-line pb-1"><Link href={job.url} className={textLink + ' wrap-anywhere text-lg'}>{job.number}</Link></p>
+                            <p className="wrap-anywhere text-sm font-semibold">{job.customer ?? copy.walkIn}</p>
                             <p className="wrap-anywhere text-sm text-slate-700">{job.assignee?.name ?? copy.unassigned}
                                 {job.assignee && !job.assignee.eligible && ' · ' + copy.inactiveWorker}</p>
                             {job.priority === 'urgent' && <p className="text-sm font-medium text-amber-900">{copy.priority.urgent}</p>}

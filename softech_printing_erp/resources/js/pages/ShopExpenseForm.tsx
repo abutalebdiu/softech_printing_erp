@@ -36,7 +36,7 @@ export default function ShopExpenseForm({ shop, today, branchId, submission, cat
     return (
         <SalesInvoiceLayout shop={shop} title={copy.add} error={errors.expense ?? errors.branch_id ?? errors.idempotency_key}>
             <Link href={indexUrl} className={textLink}>{copy.back}</Link>
-            <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-300 p-3">
+            <form onSubmit={submit} className="form-columns space-y-3">
                 {reviewing ? (
                     <div className="space-y-2">
                         <h2 className="font-semibold">{copy.review}</h2>

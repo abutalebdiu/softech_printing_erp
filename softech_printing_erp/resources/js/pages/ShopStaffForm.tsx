@@ -27,7 +27,7 @@ export default function ShopStaffForm({ shop, member, roles, branches, saveUrl, 
     return (
         <ShopManagementLayout title={member ? copy.staffEdit : copy.invite} shop={shop}>
             {member && <p className="mb-4 break-words text-slate-800">{member.name} · {member.email}</p>}
-            <form onSubmit={save} className="space-y-4">
+            <form onSubmit={save} className="form-columns space-y-4">
                 {!member && <ManagementField id="email" label={copy.staffEmail} error={form.errors.email}>
                     <input id="email" name="email" type="email" className={fieldControl} required maxLength={191} value={form.data.email}
                         {...fieldError('email', form.errors.email, 'staff-invite-hint')} onChange={(event) => form.setData('email', event.target.value)} />

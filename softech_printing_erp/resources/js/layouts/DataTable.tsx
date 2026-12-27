@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { primaryButton, textLink, type SharedProps } from './AccountLayout';
 import { jobButton } from './jobs';
 import { isFiltered, listHref, tableCopy, toggledDirection, type Direction, type ListQuery } from './table';
@@ -117,12 +117,27 @@ export default function DataTable<T>({ caption, columns, rows, rowKey, query }: 
 }) {
     const { url, props: { locale } } = usePage<SharedProps>();
     const copy = tableCopy[locale];
+    const box = useRef<HTMLDivElement>(null);
+    const [wider, setWider] = useState(false);
+
+    // A table that fits keeps its header row in view while a long list scrolls. One that is wider than its place
+    // scrolls sideways inside it instead: a box that scrolls cannot also hold the header to the top of the window.
+    useEffect(() => {
+        const place = box.current;
+        const table = place?.firstElementChild;
+        if (!place || !table) return;
+        const sizes = new ResizeObserver(() => setWider(table.scrollWidth > place.clientWidth));
+        sizes.observe(place);
+        sizes.observe(table);
+
+        return () => sizes.disconnect();
+    }, []);
 
     return (
-        <div className="rounded-card border border-line bg-white md:overflow-x-auto">
+        <div ref={box} className={'relative rounded-card border border-line bg-white ' + (wider ? 'md:overflow-x-auto' : 'md:max-xl:overflow-x-auto')}>
             <table role="table" className="block w-full text-left md:table">
                 <caption className="sr-only">{caption}</caption>
-                <thead role="rowgroup" className="hidden bg-carbon text-sm text-ink md:table-header-group">
+                <thead role="rowgroup" className={'hidden bg-carbon text-sm text-ink md:table-header-group ' + (wider ? '' : 'xl:sticky xl:top-16 xl:z-10')}>
                     <tr role="row">
                         {columns.map((column) => {
                             const sorted = query !== undefined && column.sortKey !== undefined && query.sort === column.sortKey;
@@ -147,7 +162,7 @@ export default function DataTable<T>({ caption, columns, rows, rowKey, query }: 
                     {rows.map((row) => (
                         <tr key={rowKey(row)} role="row" className="block px-3 py-3 hover:bg-blue-50 md:table-row md:p-0">
                             {columns.map((column, index) => (
-                                <td key={column.id} role="cell" className={'flex items-baseline justify-between gap-3 py-1 md:table-cell md:px-3 md:py-2 ' + (column.end ? 'md:text-right' : '')}>
+                                <td key={column.id} role="cell" className={'flex items-baseline justify-between gap-3 py-1 md:table-cell md:px-3 md:py-2 ' + (index === 0 ? 'mb-1 border-b-2 border-dashed border-line pb-2 font-bold md:mb-0 md:border-0 md:font-normal ' : '') + (column.end ? 'md:text-right' : '')}>
                                     {index > 0 && <span className="shrink-0 text-sm text-slate-700 md:hidden">{column.header}</span>}
                                     <span className={'min-w-0 break-words ' + (index > 0 ? 'text-right md:[text-align:inherit]' : '')}>{column.cell(row)}</span>
                                 </td>

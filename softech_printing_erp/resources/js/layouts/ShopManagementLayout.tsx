@@ -53,6 +53,11 @@ export function shopName(names: Names, locale: 'bn' | 'en'): string {
     return locale === 'en' ? names.name_en ?? names.name_bn : names.name_bn;
 }
 
+/** Whether the header's "Shop · branch" line already says this shop, or this shop and branch. */
+export function namedInHeader(heading: string | undefined, shop: string, branch?: string): boolean {
+    return heading !== undefined && (branch === undefined ? heading.startsWith(shop + ' · ') : heading === shop + ' · ' + branch);
+}
+
 export function fieldError(id: string, error?: string, hint?: string) {
     return { 'aria-invalid': !!error, 'aria-describedby': [hint, error ? id + '-error' : undefined].filter(Boolean).join(' ') || undefined };
 }
@@ -62,15 +67,28 @@ export function focusError(errors: Record<string, string>) {
 }
 
 export default function ShopManagementLayout({ title, shop, wide, children, error }: { title: string; shop: Names; wide?: boolean; children: ReactNode; error?: string }) {
-    const { locale, status } = usePage<SharedProps>().props;
+    const { locale, status, shopMenu } = usePage<SharedProps>().props;
+    const name = shopName(shop, locale);
     return (
         <AccountLayout title={title} wide={wide}>
-            <p className="mb-4 text-sm font-medium text-slate-700">{shopName(shop, locale)}</p>
+            {/* The header already names the selected shop; the page repeats a name only for another shop. */}
+            {/* The header is not printed, so paper still needs the name the screen leaves to the header. */}
+            <p className={'mb-4 text-sm font-medium text-slate-700' + (namedInHeader(shopMenu?.heading?.[locale], name) ? ' hidden print:block' : '')}>{name}</p>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {error && <Notice tone="error" spaced>{error}</Notice>}
             {children}
         </AccountLayout>
     );
+}
+
+/** The branch a page is about: on screen only when the header names a different shop or branch, on paper always. */
+export function BranchLine({ shop }: { shop: Names & { branch_bn: string; branch_en: string | null } }) {
+    const { locale, shopMenu } = usePage<SharedProps>().props;
+    const branch = locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn;
+
+    const named = namedInHeader(shopMenu?.heading?.[locale], shopName(shop, locale), branch);
+
+    return <p className={'text-sm font-semibold text-slate-700' + (named ? ' hidden print:block' : '')}>{branch}</p>;
 }
 
 export function ManagementNav({ branchUrl, staffUrl, settingsUrl, current }: { branchUrl: string; staffUrl: string | null; settingsUrl: string | null; current: 'branches' | 'staff' }) {

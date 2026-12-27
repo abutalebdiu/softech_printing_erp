@@ -6,7 +6,7 @@ import tinosBold from '../../fonts/Tinos-700.woff2';
 import tinos from '../../fonts/Tinos-400.woff2';
 import { textLink, type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
-import ShopManagementLayout from './ShopManagementLayout';
+import ShopManagementLayout, { BranchLine } from './ShopManagementLayout';
 
 export type Locale = 'bn' | 'en';
 export type FieldType = 'text' | 'textarea' | 'date' | 'number';
@@ -95,7 +95,7 @@ export function TemplateShell({ shop, title, backUrl, error, children }: {
         <ShopManagementLayout title={title} shop={shop} error={error} wide>
             <div className="space-y-4">
                 <div>
-                    <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
+                    <BranchLine shop={shop} />
                     {backUrl && <Link href={backUrl} className={textLink}>{templateCopy[locale].back}</Link>}
                 </div>
                 {children}

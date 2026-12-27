@@ -108,6 +108,9 @@ export function StatusBadge({ tone, children, className = '' }: { tone: BadgeTon
     );
 }
 
+/** The look of one choice in a row of filter links. Give the chosen one `aria-current`. */
+export const chipLink = 'inline-flex min-h-11 items-center rounded-full border-2 border-line bg-white px-4 font-semibold text-blue-800 hover:border-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 aria-[current]:border-blue-700 aria-[current]:bg-blue-700 aria-[current]:text-white';
+
 /** A button or link label with a picture in front of it. The picture is decoration; the words say what it does. */
 export function IconLabel({ icon, children }: { icon: IconName; children: ReactNode }) {
     return <span className="inline-flex items-center gap-2"><Icon name={icon} className="size-5 shrink-0" />{children}</span>;

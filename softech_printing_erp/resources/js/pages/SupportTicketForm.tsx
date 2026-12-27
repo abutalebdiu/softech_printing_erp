@@ -17,7 +17,7 @@ export default function SupportTicketForm({ shop, saveUrl, indexUrl }: { shop: N
 
     return (
         <ShopManagementLayout title={copy.formTitle} shop={shop}>
-            <form onSubmit={save} className="space-y-4" noValidate>
+            <form onSubmit={save} className="form-columns space-y-4" noValidate>
                 <ManagementField id="subject" label={copy.subject} error={form.errors.subject}>
                     <input id="subject" name="subject" className={fieldControl} required maxLength={180} value={form.data.subject}
                         {...fieldError('subject', form.errors.subject, 'subject-hint')} onChange={(event) => form.setData('subject', event.target.value)} />

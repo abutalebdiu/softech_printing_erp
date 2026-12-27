@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
-import ShopManagementLayout from './ShopManagementLayout';
+import ShopManagementLayout, { BranchLine } from './ShopManagementLayout';
 
 export type PrinterKind = 'document' | 'photo' | 'thermal';
 export type ColorMode = 'color' | 'grayscale';
@@ -40,7 +40,7 @@ export function PrinterLayout({ shop, title, backUrl, error, children }: {
     const { locale } = usePage<SharedProps>().props;
     return (
         <ShopManagementLayout title={title} shop={shop} error={error} wide>
-            <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
+            <BranchLine shop={shop} />
             {backUrl && <Link href={backUrl} className={textLink}>{printerCopy[locale].back}</Link>}
             {children}
         </ShopManagementLayout>

@@ -66,7 +66,7 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
                     <Link href={categoryCreateUrl} className={textLink}>{labels.categoryCreate}</Link>
                 </>
             ) : (
-                <form onSubmit={submit} className="space-y-4">
+                <form onSubmit={submit} className="form-columns space-y-4">
                     <Field id="code" label={labels.code} error={form.errors.code}>
                         <input id="code" name="code" value={form.data.code} required maxLength={32} className={control} {...errorProps('code', 'code-hint')} onChange={(event) => form.setData('code', event.target.value)} />
                         <p id="code-hint" className="mt-1 text-sm text-slate-600">{labels.codeHint}</p>

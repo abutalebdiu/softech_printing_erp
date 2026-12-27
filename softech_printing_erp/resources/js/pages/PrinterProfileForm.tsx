@@ -39,7 +39,7 @@ export default function PrinterProfileForm({ shop, branchId, profile, paperSizes
 
     return (
         <PrinterLayout shop={shop} title={profile ? copy.edit : copy.add} backUrl={indexUrl} error={errors.profile ?? errors.branch_id ?? errors.version}>
-            <form onSubmit={submit} className="max-w-xl space-y-4">
+            <form onSubmit={submit} className="form-columns max-w-4xl space-y-4">
                 <ManagementField id="name" label={copy.name} error={errors.name}>
                     <input id="name" required maxLength={120} className={fieldControl} value={data.name}
                         {...fieldError('name', errors.name)} onChange={(event) => form.setData('name', event.currentTarget.value)} />

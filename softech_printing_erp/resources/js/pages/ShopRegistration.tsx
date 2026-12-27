@@ -83,7 +83,7 @@ export default function ShopRegistration(props: PageProps) {
 
     return (
         <AccountLayout title={labels.title}>
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="form-columns space-y-4">
                 {fields.map((field) => {
                     const error = form.errors[field.key];
                     const help = 'help' in field ? field.help : undefined;

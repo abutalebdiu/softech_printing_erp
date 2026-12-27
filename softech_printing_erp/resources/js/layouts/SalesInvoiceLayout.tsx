@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
-import ShopManagementLayout from './ShopManagementLayout';
+import ShopManagementLayout, { BranchLine } from './ShopManagementLayout';
 
 export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'bank';
 
@@ -42,7 +42,7 @@ export default function SalesInvoiceLayout({ shop, title, children, error }: {
     const { locale } = usePage<SharedProps>().props;
     return (
         <ShopManagementLayout title={title} shop={shop} wide error={error}>
-            <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
+            <BranchLine shop={shop} />
             {children}
         </ShopManagementLayout>
     );

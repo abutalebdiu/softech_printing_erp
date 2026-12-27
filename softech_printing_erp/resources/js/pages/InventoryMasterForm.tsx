@@ -39,7 +39,7 @@ function ProductForm({ record, branchId, postUrl }: Extract<Props, { tab: 'stock
     }
 
     return (
-        <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-200 p-3">
+        <form onSubmit={submit} className="form-columns space-y-3">
             {fields.map(({ key, label, limit, required }) => <ManagementField key={key} id={key} label={label} error={form.errors[key]}>
                 <input id={key} className={fieldControl} maxLength={limit} required={required} value={form.data[key]} {...fieldError(key, form.errors[key])}
                     onChange={(event) => form.setData(key, event.currentTarget.value)} />
@@ -74,8 +74,8 @@ function SupplierForm({ record, branchId, postUrl, stateUrl }: Extract<Props, { 
     }
 
     return (
-        <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-200 p-3">
-            <fieldset disabled={record?.archived} className="space-y-3 disabled:opacity-70">
+        <form onSubmit={submit} className="space-y-3">
+            <fieldset disabled={record?.archived} className="form-columns space-y-3 disabled:opacity-70">
                 <ManagementField id="name" label={copy.name} error={form.errors.name}>
                     <input id="name" required maxLength={160} className={fieldControl} value={form.data.name}
                         {...fieldError('name', form.errors.name)} onChange={(event) => form.setData('name', event.currentTarget.value)} />

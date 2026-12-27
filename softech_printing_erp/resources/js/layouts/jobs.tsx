@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from './AccountLayout';
 import { askConfirm } from './confirm';
-import ShopManagementLayout, { type Names } from './ShopManagementLayout';
+import ShopManagementLayout, { type Names, BranchLine } from './ShopManagementLayout';
 import { StatusBadge, type BadgeTone } from './ui';
 
 export type JobStatus = 'received' | 'processing' | 'ready' | 'delivered' | 'cancelled';
@@ -24,6 +24,7 @@ export const jobCopy = {
         jobs: 'কাজের তালিকা', back: 'স্টুডিওতে ফিরুন', newJob: 'নতুন কাজ', all: 'সব কাজ', empty: 'কোনো কাজ পাওয়া যায়নি।',
         number: 'কাজ নম্বর', walkIn: 'সরাসরি গ্রাহক', customer: 'গ্রাহক', due: 'সময়সীমা', dhaka: 'ঢাকার সময়',
         status: { received: 'গ্রহণ করা হয়েছে', processing: 'কাজ চলছে', ready: 'তৈরি', delivered: 'হস্তান্তর হয়েছে', cancelled: 'বাতিল' },
+        stages: ['গ্রহণ', 'চলছে', 'তৈরি', 'হস্তান্তর'],
         priority: { normal: 'সাধারণ', urgent: 'জরুরি' }, priorityLabel: 'অগ্রাধিকার',
         chooseCustomer: 'গ্রাহক খুঁজুন', chooseService: 'সার্ভিস খুঁজুন', searchCustomer: 'নামের অংশ, পুরো ফোন নম্বর বা শেষের ৪ অঙ্ক',
         searchService: 'সার্ভিসের নাম বা কোডের শুরু', search: 'খুঁজুন', noMatches: 'কিছু পাওয়া যায়নি।',
@@ -50,6 +51,7 @@ export const jobCopy = {
         jobs: 'Jobs', back: 'Back to studio', newJob: 'New job', all: 'All jobs', empty: 'No jobs found.',
         number: 'Job number', walkIn: 'Walk-in customer', customer: 'Customer', due: 'Deadline', dhaka: 'Dhaka time',
         status: { received: 'Received', processing: 'Processing', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' },
+        stages: ['Received', 'Processing', 'Ready', 'Delivered'],
         priority: { normal: 'Normal', urgent: 'Urgent' }, priorityLabel: 'Priority',
         chooseCustomer: 'Find a customer', chooseService: 'Find a service', searchCustomer: 'Part of a name, full phone or its last 4 digits',
         searchService: 'Start of service name or code', search: 'Search', noMatches: 'No matches found.',
@@ -75,6 +77,28 @@ export const jobCopy = {
 };
 
 export const jobButton = 'min-h-11 rounded-control border-2 border-line bg-white px-3 py-2 font-semibold text-blue-900 hover:border-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
+
+const stageOrder: JobStatus[] = ['received', 'processing', 'ready', 'delivered'];
+
+/**
+ * A job's place on the way from the counter to handover, drawn as on a delivery slip. It is only a picture: the status
+ * stamp beside it says the same in words, so screen readers skip it. A cancelled job has no place on the way.
+ */
+export function StageTrack({ status, locale, className = '' }: { status: JobStatus; locale: 'bn' | 'en'; className?: string }) {
+    const at = stageOrder.indexOf(status);
+    if (at < 0) return null;
+
+    return (
+        <ol aria-hidden="true" className={'grid grid-cols-4 gap-1 text-center text-xs ' + className}>
+            {stageOrder.map((stage, index) => (
+                <li key={stage} className={'before:mb-1 before:block before:h-2 before:rounded '
+                    + (index < at ? 'text-muted before:bg-blue-900' : index === at ? 'font-bold text-ink before:bg-accent' : 'text-muted before:bg-blue-100')}>
+                    {jobCopy[locale].stages[index]}
+                </li>
+            ))}
+        </ol>
+    );
+}
 
 export function taka(value: string, locale: 'bn' | 'en') {
     const negative = value.startsWith('-');
@@ -111,7 +135,7 @@ export function JobLayout({ shop, title, backUrl, children, error }: {
     const copy = jobCopy[locale];
     return (
         <ShopManagementLayout title={title} shop={shop} wide error={error}>
-            <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
+            <BranchLine shop={shop} />
             {backUrl !== links.dashboard && <Link href={backUrl} className={textLink}>{copy.jobs}</Link>}
             {children}
         </ShopManagementLayout>

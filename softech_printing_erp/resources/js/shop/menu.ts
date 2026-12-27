@@ -107,6 +107,21 @@ export const quickTasks: { id: LinkKey; icon: IconName }[] = [
     { id: 'counter', icon: 'receipt' },
 ];
 
+/** The tasks the phone's bottom bar may hold, the most used first. */
+const barOrder: { id: LinkKey; icon: IconName }[] = [
+    { id: 'today', icon: 'home' }, { id: 'newJob', icon: 'plus' }, { id: 'jobs', icon: 'clipboard' }, { id: 'counter', icon: 'receipt' },
+    { id: 'customers', icon: 'users' }, { id: 'invoices', icon: 'file' }, { id: 'photoStudio', icon: 'camera' }, { id: 'idCopy', icon: 'idCard' },
+];
+
+/** The first four of them the person may open. The bar's fifth place is the menu button. */
+export function barItems(urls: MenuUrls): { id: LinkKey; icon: IconName; href: string }[] {
+    return barOrder.flatMap(({ id, icon }) => {
+        const href = urls[id];
+
+        return href ? [{ id, icon, href }] : [];
+    }).slice(0, 4);
+}
+
 export type MenuUrls = Partial<Record<LinkKey, string | null>>;
 export type ResolvedSection = { id: SectionId; icon: IconName; items: { id: LinkKey; href: string }[] };
 

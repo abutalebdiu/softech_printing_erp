@@ -111,7 +111,8 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
         });
     }
 
-    const section = 'min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4';
+    // A fieldset's legend is floated so it sits inside the box instead of cutting its top line.
+    const section = 'min-w-0 space-y-3 rounded-card border border-line bg-white p-4 [&>legend]:float-left [&>legend]:w-full [&>legend+*]:clear-both';
     const timeBox = 'min-h-11 rounded-lg border border-slate-300 bg-white px-3';
     const heading = 'text-lg font-semibold text-slate-900';
 
@@ -136,8 +137,8 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
                 </section>
 
                 <form onSubmit={save} className="space-y-6" noValidate>
-                    <section className={section} aria-labelledby="profile-heading">
-                        <h2 id="profile-heading" className={heading}>{copy.profileTitle}</h2>
+                    <section className={section + ' form-columns'} aria-labelledby="profile-heading">
+                        <h2 id="profile-heading" className={heading + ' col-span-full'}>{copy.profileTitle}</h2>
                         {([
                             ['name_bn', copy.nameBn, 'text', 160, true], ['name_en', copy.nameEn, 'text', 160, false], ['phone', copy.phone, 'tel', 20, false],
                             ['email', copy.email, 'email', 120, false],
@@ -260,7 +261,7 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
                     {form.isDirty && <p className="text-sm text-slate-700">{copy.starterChangeType}</p>}
                     {missing === 0 ? <p className="text-slate-700">{copy.starterAllDone}</p>
                         : <Link href={starterUrl} method="post" as="button" className={primaryButton} disabled={form.isDirty}>{copy.starterAdd}</Link>}
-                    <Link href={catalogUrl} className={textLink + ' block'}>{copy.catalog}</Link>
+                    <div><Link href={catalogUrl} className={textLink}>{copy.catalog}</Link></div>
                 </section>
             </div>
             <div className="mt-4 flex flex-wrap gap-x-4">

@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from './AccountLayout';
 import { taka, type JobShop } from './jobs';
-import ShopManagementLayout from './ShopManagementLayout';
+import ShopManagementLayout, { BranchLine } from './ShopManagementLayout';
 
 export type Locale = 'bn' | 'en';
 export type SizeRates = { bw: string | null; color: string | null; papers: { gsm: number; price: string }[]; lamination: { matt: string | null; gloss: string | null } };
@@ -153,7 +153,7 @@ export function PrintCostLayout({ shop, title, nav, current, children, error }: 
 
     return (
         <ShopManagementLayout title={title} shop={shop} error={error} wide>
-            <p className="text-sm font-semibold text-slate-700">{locale === 'bn' ? shop.branch_bn : shop.branch_en ?? shop.branch_bn}</p>
+            <BranchLine shop={shop} />
             <nav className="mb-2 flex flex-wrap gap-x-4" aria-label={copy.navLabel}>
                 <Link href={nav.calculator} className={item} aria-current={current === 'calculator' ? 'page' : undefined}>{copy.calculator}</Link>
                 <Link href={nav.quotes} className={item} aria-current={current === 'quotes' ? 'page' : undefined}>{copy.quotes}</Link>

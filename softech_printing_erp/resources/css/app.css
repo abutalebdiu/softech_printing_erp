@@ -139,6 +139,33 @@ html[lang='bn'] {
     }
 }
 
+/*
+ * A shop form on a wide screen: two columns of fields. Long text, notes, groups of choices and the buttons take the
+ * whole line, by what they are; anything else that must can say `col-span-full`.
+ */
+@layer components {
+    @media screen and (min-width: 64rem) {
+        .form-columns {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem 1.5rem;
+            align-items: start;
+        }
+
+        .form-columns > * {
+            margin-block: 0 !important;
+        }
+
+        .form-columns > :where(.col-span-full, button, p, fieldset, ul[role='alert'], :has(textarea), :has(> button)) {
+            grid-column: 1 / -1;
+        }
+
+        .form-columns > button {
+            justify-self: start;
+        }
+    }
+}
+
 /* The CV builder prints only its A4 page, on a named page so that no other page is changed. */
 @page cv {
     size: A4;

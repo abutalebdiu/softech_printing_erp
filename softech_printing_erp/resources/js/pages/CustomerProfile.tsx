@@ -69,7 +69,7 @@ function ProfileEditor({ shop, indexUrl, actionUrl, profile, latest, history }: 
             </div>
             {archived && <p className="my-2 rounded-lg bg-slate-100 px-3 py-2 text-slate-800">{copy.archivedProfile}</p>}
             <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                <form onSubmit={save} className="min-w-0 space-y-4">
+                <form onSubmit={save} className="form-columns min-w-0 space-y-4">
                     <ManagementField id="name" label={copy.name} error={form.errors.name}>
                         <input id="name" className={fieldControl} required maxLength={160} readOnly={readOnly} value={form.data.name}
                             onChange={(event) => form.setData('name', event.currentTarget.value)} {...fieldError('name', form.errors.name)} />

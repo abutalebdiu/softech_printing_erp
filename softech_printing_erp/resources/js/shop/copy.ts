@@ -1,6 +1,6 @@
 export const shopCopy = {
     bn: {
-        brand: 'ডিজিটাল স্টুডিও', menu: 'মেনু', closeMenu: 'মেনু বন্ধ করুন', skip: 'মূল অংশে যান', nav: 'দোকানের মেনু', findInMenu: 'মেনুতে খুঁজুন', menuFound: ':count টি পাতা', menuNothing: 'মেনুতে কিছু পাওয়া যায়নি।', signOut: 'লগআউট', help: 'সাহায্য', newTab: '(নতুন ট্যাবে খুলবে)',
+        brand: 'ডিজিটাল স্টুডিও', menu: 'মেনু', closeMenu: 'মেনু বন্ধ করুন', skip: 'মূল অংশে যান', nav: 'দোকানের মেনু', findInMenu: 'মেনুতে খুঁজুন', account: 'অ্যাকাউন্ট', narrowMenu: 'মেনু ছোট করুন', widenMenu: 'মেনু বড় করুন', mainTasks: 'প্রতিদিনের কাজ', menuFound: ':count টি পাতা', menuNothing: 'মেনুতে কিছু পাওয়া যায়নি।', signOut: 'লগআউট', help: 'সাহায্য', newTab: '(নতুন ট্যাবে খুলবে)',
         title: 'দোকানের কাজের পাতা', today: 'আজকের হিসাব', salesToday: 'আজকের বিক্রি', receivedToday: 'আজ হাতে পাওয়া টাকা', waitingJobs: 'অপেক্ষমাণ কাজ', due: 'বাকি টাকা',
         quick: 'দ্রুত কাজ', recent: 'সাম্প্রতিক কাজ', recentEmpty: 'এখনো কোনো কাজ নেই। নতুন কাজ শুরু করুন।', startJob: 'নতুন কাজ শুরু করুন',
         openJob: 'খুলুন', allJobs: 'সব কাজ দেখুন', walkIn: 'সরাসরি গ্রাহক', moreServices: 'আরও {count}টি সার্ভিস', urgent: 'জরুরি',
@@ -27,7 +27,7 @@ export const shopCopy = {
         },
     },
     en: {
-        brand: 'Digital Studio', menu: 'Menu', closeMenu: 'Close menu', skip: 'Skip to main content', nav: 'Shop menu', findInMenu: 'Search the menu', menuFound: ':count pages', menuNothing: 'Nothing in the menu matches.', signOut: 'Sign out', help: 'Help', newTab: '(opens in a new tab)',
+        brand: 'Digital Studio', menu: 'Menu', closeMenu: 'Close menu', skip: 'Skip to main content', nav: 'Shop menu', findInMenu: 'Search the menu', account: 'Account', narrowMenu: 'Narrow the menu', widenMenu: 'Widen the menu', mainTasks: 'Everyday tasks', menuFound: ':count pages', menuNothing: 'Nothing in the menu matches.', signOut: 'Sign out', help: 'Help', newTab: '(opens in a new tab)',
         title: 'Shop workspace', today: 'Today', salesToday: 'Sales today', receivedToday: 'Money received today', waitingJobs: 'Waiting jobs', due: 'Money due',
         quick: 'Quick tasks', recent: 'Recent jobs', recentEmpty: 'No jobs yet. Start a new job.', startJob: 'Start a new job',
         openJob: 'Open', allJobs: 'See all jobs', walkIn: 'Walk-in customer', moreServices: '+{count} more', urgent: 'Urgent',

@@ -18,10 +18,11 @@ export default function AccountLayout({ title, children, wide = false }: { title
     if (shopMenu) {
         return (
             <ShopLayout title={title} showTitle={false}>
-                <section className={'rounded-2xl border border-slate-200 bg-white shadow-sm ' + (wide ? 'p-4 sm:p-6' : 'max-w-2xl p-6 sm:p-8')}>
-                    <PageTitle className="mb-5">{title}</PageTitle>
-                    {children}
-                </section>
+                {/* On screen the title sits above the card. On paper both stay in one box, as printed pages always have. */}
+                <div className={(wide ? 'print:p-4 sm:print:p-6' : 'max-w-4xl print:max-w-2xl print:p-6 sm:print:p-8') + ' print:rounded-2xl print:border print:border-slate-200 print:bg-white print:shadow-sm'}>
+                    <PageTitle className="mb-4 print:mb-5">{title}</PageTitle>
+                    <section className="rounded-card border border-line bg-white p-4 sm:p-6 print:rounded-none print:border-0 print:bg-transparent print:p-0 sm:print:p-0">{children}</section>
+                </div>
             </ShopLayout>
         );
     }

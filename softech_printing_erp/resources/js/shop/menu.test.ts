@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shopCopy } from './copy.ts';
-import { activeItem, activeSectionIcon, menuWords, quickTasks, resolveMenu, searchMenu, shopMenu } from './menu.ts';
+import { activeItem, activeSectionIcon, barItems, menuWords, quickTasks, resolveMenu, searchMenu, shopMenu } from './menu.ts';
 
 const everyItem = shopMenu.flatMap((section) => section.items);
 
@@ -91,4 +91,13 @@ test('a page title takes the icon of the section its page is in, and none when t
     assert.equal(activeSectionIcon(menu, '/app'), 'home');
     assert.equal(activeSectionIcon(menu, '/app/unknown'), null);
     assert.equal(activeSectionIcon([], '/app'), null);
+});
+
+test('the phone bar holds the first four everyday tasks the person may open', () => {
+    const ids = (urls: Parameters<typeof barItems>[0]) => barItems(urls).map((item) => item.id);
+
+    assert.deepEqual(ids({ today: '/app', newJob: '/app/jobs/new', jobs: '/app/jobs', counter: '/app/counter', customers: '/app/customers' }), ['today', 'newJob', 'jobs', 'counter']);
+    // Without jobs and the counter, the next allowed pages take their places.
+    assert.deepEqual(ids({ today: '/app', idCopy: '/app/tools/id-copy', invoices: '/app/invoices', jobs: null }), ['today', 'invoices', 'idCopy']);
+    assert.deepEqual(ids({}), []);
 });

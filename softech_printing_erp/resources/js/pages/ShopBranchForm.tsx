@@ -23,7 +23,7 @@ export default function ShopBranchForm({ shop, branch, saveUrl, indexUrl }: { sh
 
     return (
         <ShopManagementLayout title={branch ? copy.branchEdit : copy.branchAdd} shop={shop}>
-            <form onSubmit={save} className="space-y-4">
+            <form onSubmit={save} className="form-columns space-y-4">
                 {branch ? <p className="text-sm text-slate-700">{copy.code} · {branch.code}</p> : (
                     <ManagementField id="code" label={copy.code} error={form.errors.code}>
                         <input id="code" name="code" className={fieldControl} required maxLength={24} value={form.data.code}

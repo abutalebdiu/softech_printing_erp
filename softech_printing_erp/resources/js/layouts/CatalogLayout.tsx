@@ -1,5 +1,7 @@
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import AccountLayout from './AccountLayout';
+import AccountLayout, { type SharedProps } from './AccountLayout';
+import { namedInHeader } from './ShopManagementLayout';
 import { fieldControl } from './ui';
 
 export type Entity = 'categories' | 'services';
@@ -54,10 +56,18 @@ export function localizedName(names: Names, locale: 'bn' | 'en'): string {
     return locale === 'en' ? names.name_en ?? names.name_bn : names.name_bn;
 }
 
+function ShopLine({ shop }: { shop: string }) {
+    const { locale, shopMenu } = usePage<SharedProps>().props;
+
+    const named = namedInHeader(shopMenu?.heading?.[locale], shop);
+
+    return <p className={'mb-4 text-sm font-medium text-slate-700' + (named ? ' hidden print:block' : '')}>{shop}</p>;
+}
+
 export default function CatalogLayout({ title, shop, wide, children }: { title: string; shop: string; wide?: boolean; children: ReactNode }) {
     return (
         <AccountLayout title={title} wide={wide}>
-            <p className="mb-4 text-sm font-medium text-slate-700">{shop}</p>
+            <ShopLine shop={shop} />
             {children}
         </AccountLayout>
     );
