@@ -23,9 +23,10 @@ final class SalesInvoices
             ->where('invoices.branch_id', $workspace->branch_id);
     }
 
+    /** The live invoice of a job. A voided one does not count: the job can be billed again. */
     public static function forJob(object $workspace, int $job): ?int
     {
-        $id = self::query($workspace)->where('service_job_id', $job)->value('id');
+        $id = self::query($workspace)->where('service_job_id', $job)->where('invoices.state', 'posted')->value('id');
 
         return $id === null ? null : (int) $id;
     }
@@ -176,7 +177,7 @@ final class SalesInvoices
         $number = 'INV-'.str_pad((string) $sequence, 8, '0', STR_PAD_LEFT);
         $fields = [
             'tenant_id' => $tenant, 'branch_id' => $workspace->branch_id, 'customer_id' => $customer,
-            'service_job_id' => $job, 'invoice_no' => $number, 'state' => 'posted', 'issued_at' => now(), 'counter_key' => $counterKey,
+            'service_job_id' => $job, 'job_slot' => $job === null ? null : 1, 'invoice_no' => $number, 'state' => 'posted', 'issued_at' => now(), 'counter_key' => $counterKey,
             'subtotal' => $total, 'discount' => '0.00', 'tax' => '0.00', 'total' => $total, 'currency' => 'BDT',
         ];
         $invoice = DB::table('invoices')->insertGetId($fields);
@@ -191,6 +192,42 @@ final class SalesInvoices
         ]);
 
         return $invoice;
+    }
+
+    /**
+     * Voids a wrong invoice with a reason: its sale is reversed in the ledger today and the job is free to be billed
+     * again or cancelled. Money that was received must be given back first, so a void never leaves a payment behind.
+     */
+    public static function void(object $workspace, User $actor, int $id, string $reason): void
+    {
+        DB::transaction(function () use ($workspace, $actor, $id, $reason): void {
+            self::lockWorkspace($workspace, $actor);
+            $tenant = (int) $workspace->tenant_id;
+            abort_unless(ShopExpenses::canManage($actor, $tenant), 403);
+            $invoice = self::query($workspace)->where('invoices.id', $id)->lockForUpdate()->firstOrFail();
+            if ($invoice->state === 'void') {
+                return;
+            }
+            $received = InvoicePayments::addBalance(self::query($workspace)->where('invoices.id', $id)->select(['invoices.total']), $workspace)->first();
+            if ($invoice->state !== 'posted' || InvoicePayments::balance($received)['received'] !== '0.00') {
+                throw ValidationException::withMessages(['reason' => __('sales_invoices.void_refund_first')]);
+            }
+
+            $now = now();
+            if (Money::decimal((string) $invoice->total) !== '0.00') {
+                SalesLedger::reverse($invoice, 'invoice:'.$id, [
+                    'entry_no' => 'JE-VOID-'.$invoice->invoice_no, 'source_type' => 'invoice_void', 'source_ref' => (string) $id,
+                    'posted_at' => $now, 'idempotency_key' => 'invoice_void:'.$id,
+                ], 'reason');
+            }
+            DB::table('invoices')->where('tenant_id', $tenant)->where('id', $id)->update([
+                'state' => 'void', 'voided_at' => $now, 'voided_by' => $actor->getKey(), 'void_reason' => $reason, 'job_slot' => null,
+                'version' => (int) $invoice->version + 1,
+            ]);
+            AuditLog::append('invoice.voided', 'invoice', $id, $tenant, $actor->getKey(), [
+                'branch_id' => $workspace->branch_id, 'service_job_id' => $invoice->service_job_id, 'invoice_no' => $invoice->invoice_no,
+            ]);
+        }, 3);
     }
 
     public static function lockWorkspace(object $workspace, User $actor): void

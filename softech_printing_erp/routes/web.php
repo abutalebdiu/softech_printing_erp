@@ -213,6 +213,8 @@ Route::middleware('auth')->group(function (): void {
                 Route::post('/{invoice}/payments', [SalesInvoiceController::class, 'receive'])->name('receive');
                 Route::get('/{invoice}/payments/{receipt}/refund', [SalesInvoiceController::class, 'refundForm'])->name('refund.form');
                 Route::post('/{invoice}/payments/{receipt}/refund', [SalesInvoiceController::class, 'refund'])->name('refund.post');
+                Route::get('/{invoice}/void', [SalesInvoiceController::class, 'voidForm'])->name('void.form');
+                Route::post('/{invoice}/void', [SalesInvoiceController::class, 'void'])->name('void.post');
             });
         Route::middleware([EncryptHistory::class, EnsureSalesInvoiceAccess::class])->group(function (): void {
             Route::prefix('app/bank-reconciliation')->name('bank-reconciliation.')->where(['payment' => '[1-9][0-9]{0,17}'])
@@ -224,6 +226,8 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/app/expenses', [ShopExpenseController::class, 'index'])->name('expenses.index');
             Route::get('/app/expenses/new', [ShopExpenseController::class, 'create'])->name('expenses.create');
             Route::post('/app/expenses', [ShopExpenseController::class, 'post'])->name('expenses.post');
+            Route::get('/app/expenses/{expense}/reverse', [ShopExpenseController::class, 'reverseForm'])->where('expense', '[1-9][0-9]{0,17}')->name('expenses.reverse.form');
+            Route::post('/app/expenses/{expense}/reverse', [ShopExpenseController::class, 'reverse'])->where('expense', '[1-9][0-9]{0,17}')->name('expenses.reverse.post');
             Route::get('/app/cashbook', [ShopExpenseController::class, 'cashbook'])->name('cashbook.index');
             Route::get('/app/reports/income-expense', IncomeExpenseReportController::class)->name('reports.income-expense');
             Route::get('/app/reports/sales', [SalesReportController::class, 'sales'])->name('reports.sales');

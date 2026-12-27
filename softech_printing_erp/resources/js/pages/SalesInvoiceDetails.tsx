@@ -5,14 +5,16 @@ import InvoicePaymentPanel, { type Payment, type Transaction } from '../layouts/
 import { PrintableBill, PrintableReceipt, printCopy, type Letterhead } from '../layouts/InvoicePrint';
 import { jobButton, jobCopy, jobDate, taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
+import { StatusBadge } from '../layouts/ui';
 
 type Item = { name_bn: string; name_en: string | null; unit: string | null; quantity: string; price: string; total: string };
 type Props = {
     shop: JobShop; number: string | null; jobNumber: string | null; customer: string | null; issuedAt: string | null;
     items: Item[]; total: string; backUrl: string; postUrl: string | null; payment: Payment | null; counterUrl: string | null; letterhead: Letterhead | null;
+    voided: { at: string; reason: string | null } | null; voidUrl: string | null;
 };
 
-export default function SalesInvoiceDetails({ shop, number, jobNumber, customer, issuedAt, items, total, backUrl, postUrl, payment, counterUrl, letterhead }: Props) {
+export default function SalesInvoiceDetails({ shop, number, jobNumber, customer, issuedAt, items, total, backUrl, postUrl, payment, counterUrl, letterhead, voided, voidUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const jobs = jobCopy[locale];
@@ -44,7 +46,17 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
                 <Link href={backUrl} className={textLink}>{number ? copy.invoices : copy.jobs}</Link>
                 {counterUrl && <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>}
                 {letterhead && number && <button type="button" className={textLink} onClick={() => window.print()}>{printing.printBill}</button>}
+                {voidUrl && <Link href={voidUrl} className={textLink}>{copy.voidInvoice}</Link>}
             </div>
+            {voided && (
+                <div className="my-3 space-y-1 rounded-xl border border-red-300 bg-red-50 p-3">
+                    <p className="flex flex-wrap items-center gap-2">
+                        <StatusBadge tone="danger">{copy.voided}</StatusBadge>
+                        <time className="text-sm text-slate-800" dateTime={voided.at}>{jobDate(voided.at, locale)}</time>
+                    </p>
+                    {voided.reason && <p className="wrap-anywhere">{copy.voidReason}: {voided.reason}</p>}
+                </div>
+            )}
             <div className="my-3 space-y-1">
                 <p className="break-words font-semibold">{customer ?? jobs.walkIn}</p>
                 {jobNumber && <p>{jobs.number} · {jobNumber}</p>}
@@ -78,7 +90,8 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
                     </div>
                 </form>
             ) : <button type="button" className={primaryButton} onClick={() => setConfirming(true)}>{copy.issue}</button>)}
-            {payment && <InvoicePaymentPanel payment={payment} locale={locale} onPrint={letterhead && number ? setReceipt : undefined} />}
+            {payment && (!voided || payment.history.data.length > 0)
+                && <InvoicePaymentPanel payment={payment} locale={locale} onPrint={letterhead && number ? setReceipt : undefined} />}
             {letterhead && number && payment && (receipt
                 ? <PrintableReceipt shop={shop} letterhead={letterhead} invoiceNumber={number} payment={receipt} due={payment.due} locale={locale} />
                 : <PrintableBill shop={shop} letterhead={letterhead} number={number} customer={customer} jobNumber={jobNumber} issuedAt={issuedAt}

@@ -5,6 +5,7 @@ namespace App;
 use Brick\Math\BigDecimal;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
@@ -53,13 +54,18 @@ final class ShopDashboard
             ])->all();
     }
 
+    /** Bills issued today minus bills voided today, the same way the sales report counts them. */
     private static function salesToday(object $workspace): string
     {
-        $start = CarbonImmutable::now(Cashbook::TIMEZONE)->startOfDay();
-        $minor = SalesInvoices::query($workspace)->where('invoices.state', 'posted')
-            ->where('invoices.issued_at', '>=', $start->utc()->toDateTimeString())
-            ->where('invoices.issued_at', '<', $start->addDay()->utc()->toDateTimeString())
-            ->selectRaw('COALESCE(SUM('.InvoicePayments::minorUnits('invoices.total').'), 0) AS minor')->value('minor');
+        $day = CarbonImmutable::now(Cashbook::TIMEZONE)->startOfDay();
+        $start = $day->utc()->toDateTimeString();
+        $end = $day->addDay()->utc()->toDateTimeString();
+        $total = InvoicePayments::minorUnits('invoices.total');
+        $minor = SalesInvoices::query($workspace)
+            ->where(fn (Builder $query) => $query->where('invoices.issued_at', '>=', $start)->orWhere('invoices.voided_at', '>=', $start))
+            ->selectRaw("COALESCE(SUM(CASE WHEN invoices.issued_at >= ? AND invoices.issued_at < ? THEN $total ELSE 0 END), 0)
+                - COALESCE(SUM(CASE WHEN invoices.voided_at >= ? AND invoices.voided_at < ? THEN $total ELSE 0 END), 0) AS minor", [$start, $end, $start, $end])
+            ->value('minor');
 
         return self::taka($minor);
     }

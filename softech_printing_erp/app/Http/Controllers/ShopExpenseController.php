@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Cashbook;
 use App\Http\Requests\PostShopExpenseRequest;
+use App\Http\Requests\ReversalReasonRequest;
 use App\InvoicePayments;
 use App\ListQuery;
 use App\Money;
@@ -36,7 +37,8 @@ class ShopExpenseController extends Controller
             ->through(fn (object $row): array => [
                 'number' => ShopExpenses::number($row->id), 'category' => ['name_bn' => $row->name_bn, 'name_en' => $row->name_en],
                 'description' => $row->description, 'date' => $row->expense_date, 'method' => $row->method,
-                'amount' => Money::decimal((string) $row->amount),
+                'amount' => Money::decimal((string) $row->amount), 'reversalReason' => $row->reversal_reason,
+                'reverseUrl' => $row->state === 'posted' ? route('expenses.reverse.form', $row->id) : null,
             ]);
 
         return Inertia::render('ShopExpenses', [
@@ -69,6 +71,33 @@ class ShopExpenseController extends Controller
         }
 
         return to_route('expenses.index')->with('status', __('shop_expenses.posted', ['number' => ShopExpenses::number($expense)]));
+    }
+
+    public function reverseForm(Request $request, int $expense): Response|RedirectResponse
+    {
+        $workspace = $this->expenseWorkspace($request);
+        $record = ShopExpenses::listing($workspace->tenant_id)->where('expenses.branch_id', $workspace->branch_id)
+            ->where('expenses.id', $expense)->firstOrFail();
+        if ($record->state !== 'posted') {
+            return to_route('expenses.index');
+        }
+
+        return Inertia::render('ShopExpenseReverse', [
+            'shop' => $this->shop($workspace), 'number' => ShopExpenses::number($expense), 'description' => $record->description,
+            'date' => $record->expense_date, 'method' => $record->method, 'amount' => Money::decimal((string) $record->amount),
+            'indexUrl' => route('expenses.index'), 'postUrl' => route('expenses.reverse.post', $expense),
+        ]);
+    }
+
+    public function reverse(ReversalReasonRequest $request, int $expense): RedirectResponse
+    {
+        try {
+            ShopExpenses::reverse($request->attributes->get('salesWorkspace'), $request->user(), $expense, $request->validated('reason'));
+        } catch (ValidationException $error) {
+            return to_route('expenses.reverse.form', $expense)->withErrors($error->errors());
+        }
+
+        return to_route('expenses.index')->with('status', __('shop_expenses.reversed', ['number' => ShopExpenses::number($expense)]));
     }
 
     public function cashbook(Request $request): Response|RedirectResponse

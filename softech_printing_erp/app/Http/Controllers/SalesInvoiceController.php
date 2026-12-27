@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PostCounterSaleRequest;
 use App\Http\Requests\ReceiveInvoicePaymentRequest;
 use App\Http\Requests\RefundInvoicePaymentRequest;
+use App\Http\Requests\ReversalReasonRequest;
 use App\InvoicePayments;
 use App\JobBilling;
 use App\ListQuery;
@@ -68,15 +69,15 @@ class SalesInvoiceController extends Controller
         $term = ListQuery::term($request);
         $order = ListQuery::sort($request, ['issued' => 'desc', 'total' => 'desc'], 'issued');
         $listing = ListQuery::contains($this->withCustomer(SalesInvoices::query($workspace), 'invoices')
-            ->select(['invoices.id', 'invoices.invoice_no', 'invoices.issued_at', 'invoices.total', 'customers.name as customer']), $term, ['invoices.invoice_no', 'customers.name']);
+            ->select(['invoices.id', 'invoices.invoice_no', 'invoices.issued_at', 'invoices.total', 'invoices.state', 'customers.name as customer']), $term, ['invoices.invoice_no', 'customers.name']);
         $rows = InvoicePayments::addBalance($listing, $workspace, $onlyDue)
             ->when($order['sort'] === 'total', fn (Builder $query) => $query->orderByRaw(InvoicePayments::minorUnits('invoices.total').' '.$order['dir'])->orderByDesc('invoices.id'),
                 fn (Builder $query) => $query->orderBy('invoices.issued_at', $order['dir'])->orderBy('invoices.id', $order['dir']))
             ->paginate(25)->appends(['due' => $onlyDue ? '1' : null, ...ListQuery::carried($request, $term, $order)])
             ->through(fn (object $row): array => [
                 'id' => (int) $row->id, 'number' => $row->invoice_no, 'customer' => $row->customer,
-                'total' => Money::decimal((string) $row->total), 'due' => InvoicePayments::balance($row)['due'], 'issuedAt' => $this->issuedAt($row->issued_at),
-                'url' => route('invoices.show', $row->id),
+                'total' => Money::decimal((string) $row->total), 'due' => $row->state === 'void' ? null : InvoicePayments::balance($row)['due'],
+                'issuedAt' => $this->issuedAt($row->issued_at), 'void' => $row->state === 'void', 'url' => route('invoices.show', $row->id),
             ]);
 
         return Inertia::render('SalesInvoiceList', [
@@ -92,7 +93,7 @@ class SalesInvoiceController extends Controller
             ->where('service_jobs.status', '!=', 'cancelled')
             ->whereExists(fn (Builder $query) => $query->selectRaw('1')->from('job_items')
                 ->whereColumn('job_items.tenant_id', 'service_jobs.tenant_id')->whereColumn('job_items.service_job_id', 'service_jobs.id'))
-            ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('invoices')
+            ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('invoices')->where('invoices.state', 'posted')
                 ->whereColumn('invoices.tenant_id', 'service_jobs.tenant_id')->whereColumn('invoices.service_job_id', 'service_jobs.id'))
             // Work the customer has, or may come for, comes first; it is the most urgent to bill.
             ->orderByRaw("CASE service_jobs.status WHEN 'delivered' THEN 0 WHEN 'ready' THEN 1 WHEN 'processing' THEN 2 ELSE 3 END")
@@ -128,7 +129,7 @@ class SalesInvoiceController extends Controller
             'shop' => $this->shop($workspace), 'number' => null, 'issuedAt' => null, 'jobNumber' => $source->job_no,
             'customer' => $source->customer, 'items' => array_map(fn (array $line): array => $this->item((object) $line), $snapshot['items']),
             'total' => $snapshot['total'], 'postUrl' => route('invoices.post', $job), 'backUrl' => route('invoices.jobs'), 'payment' => null,
-            'counterUrl' => null, 'letterhead' => null,
+            'counterUrl' => null, 'letterhead' => null, 'voided' => null, 'voidUrl' => null,
         ]);
     }
 
@@ -154,7 +155,9 @@ class SalesInvoiceController extends Controller
         $record = InvoicePayments::addBalance($listing, $workspace)->firstOrFail();
         $items = DB::table('invoice_items')->where('tenant_id', $workspace->tenant_id)->where('invoice_id', $invoice)
             ->orderBy('id')->get()->map(fn (object $line): array => $this->item($line));
-        $balance = InvoicePayments::balance($record);
+        $voided = $record->state === 'void';
+        // Nothing is owed on a voided invoice.
+        $balance = [...InvoicePayments::balance($record), ...($voided ? ['due' => '0.00'] : [])];
         $posted = $record->state === 'posted' && $record->currency === 'BDT';
         $receivable = $posted && $balance['due'] !== '0.00' && ! str_starts_with($balance['due'], '-');
         $canRefund = $posted && ShopExpenses::canManage($request->user(), $workspace->tenant_id);
@@ -175,6 +178,8 @@ class SalesInvoiceController extends Controller
             'total' => Money::decimal((string) $record->total), 'postUrl' => null, 'backUrl' => route('invoices.index'),
             'counterUrl' => $record->counter_key !== null ? route('invoices.counter') : null,
             'letterhead' => $record->state === 'posted' ? ShopSettings::letterhead($workspace) : null,
+            'voided' => $voided ? ['at' => $this->issuedAt($record->voided_at), 'reason' => $record->void_reason] : null,
+            'voidUrl' => $canRefund ? route('invoices.void.form', $invoice) : null,
             'payment' => [
                 ...$balance, 'history' => $history, 'postUrl' => $receivable ? route('invoices.receive', $invoice) : null,
                 'submission' => $receivable ? Str::uuid()->toString() : null,
@@ -216,6 +221,37 @@ class SalesInvoiceController extends Controller
         }
 
         return to_route('invoices.show', $invoice)->with('status', __('invoice_payments.refund_recorded', ['number' => InvoicePayments::number($refund, 'refund')]));
+    }
+
+    public function voidForm(Request $request, int $invoice): Response|RedirectResponse
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+        abort_unless(ShopExpenses::canManage($request->user(), $workspace->tenant_id), 403);
+        $listing = SalesInvoices::query($workspace)->where('invoices.id', $invoice)
+            ->select(['invoices.invoice_no', 'invoices.state', 'invoices.total', 'invoices.service_job_id']);
+        $record = InvoicePayments::addBalance($listing, $workspace)->firstOrFail();
+        if ($record->state !== 'posted') {
+            return to_route('invoices.show', $invoice);
+        }
+
+        return Inertia::render('InvoiceVoid', [
+            'shop' => $this->shop($workspace), 'invoiceNumber' => $record->invoice_no, 'total' => Money::decimal((string) $record->total),
+            'received' => InvoicePayments::balance($record)['received'], 'forJob' => $record->service_job_id !== null,
+            'backUrl' => route('invoices.show', $invoice), 'postUrl' => route('invoices.void.post', $invoice),
+        ]);
+    }
+
+    public function void(ReversalReasonRequest $request, int $invoice): RedirectResponse
+    {
+        $workspace = $request->attributes->get('salesWorkspace');
+        try {
+            SalesInvoices::void($workspace, $request->user(), $invoice, $request->validated('reason'));
+        } catch (ValidationException $error) {
+            return to_route('invoices.void.form', $invoice)->withErrors($error->errors());
+        }
+        $number = SalesInvoices::query($workspace)->where('invoices.id', $invoice)->value('invoice_no');
+
+        return to_route('invoices.show', $invoice)->with('status', __('sales_invoices.voided', ['number' => $number]));
     }
 
     private function withCustomer(Builder $query, string $table): Builder

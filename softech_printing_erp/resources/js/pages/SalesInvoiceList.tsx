@@ -8,7 +8,7 @@ import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
 import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState, StatusBadge } from '../layouts/ui';
 
-type Row = { id: number; number: string; customer: string | null; status?: JobStatus; total: string | null; due: string | null; issuedAt: string | null; url: string };
+type Row = { id: number; number: string; customer: string | null; status?: JobStatus; total: string | null; due: string | null; issuedAt: string | null; url: string; void?: boolean };
 type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; isJobs: boolean; onlyDue: boolean; indexUrl: string; jobsUrl: string; dueUrl: string; counterUrl: string };
 
 const listCopy = {
@@ -38,9 +38,13 @@ export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue
             id: 'date', header: words.date, sortKey: 'issued', startsIn: 'desc',
             cell: (row) => row.issuedAt && <time className="whitespace-nowrap" dateTime={dhakaDay(row.issuedAt)}>{expenseDate(dhakaDay(row.issuedAt), locale)}</time>,
         },
-        { id: 'total', header: words.total, sortKey: 'total', startsIn: 'desc', end: true, cell: (row) => row.total !== null && <bdi className="whitespace-nowrap font-semibold">{taka(row.total, locale)}</bdi> },
         {
-            id: 'balance', header: words.balance, end: true, cell: (row) => row.due === null ? null : row.due === '0.00'
+            id: 'total', header: words.total, sortKey: 'total', startsIn: 'desc', end: true,
+            cell: (row) => row.total !== null && <bdi className={'whitespace-nowrap font-semibold' + (row.void ? ' text-slate-600 line-through' : '')}>{taka(row.total, locale)}</bdi>,
+        },
+        {
+            id: 'balance', header: words.balance, end: true, cell: (row) => row.void ? <StatusBadge tone="muted" className="whitespace-nowrap">{copy.voided}</StatusBadge>
+                : row.due === null ? null : row.due === '0.00'
                 ? <StatusBadge tone="success" className="whitespace-nowrap">{words.paid}</StatusBadge>
                 : <StatusBadge tone="danger" className="whitespace-nowrap">{copy.due} <bdi>{taka(row.due, locale)}</bdi></StatusBadge>,
         },

@@ -29,8 +29,9 @@ final class Cashbook
         return DB::transaction(function () use ($cash, $start, $date): array {
             $totals = self::totals(clone $cash, $start);
             $entries = $cash->where('journal_entries.posted_at', '>=', $start)->leftJoin('expenses', function (JoinClause $join): void {
+                // A reversal points back to the expense's entry, so it shows the same description.
                 $join->on('expenses.tenant_id', '=', 'journal_entries.tenant_id')->on('expenses.branch_id', '=', 'journal_entries.branch_id')
-                    ->on('expenses.journal_entry_id', '=', 'journal_entries.id');
+                    ->on('expenses.journal_entry_id', '=', DB::raw('COALESCE(journal_entries.reversal_of_id, journal_entries.id)'));
             })->orderByDesc('journal_entries.posted_at')->orderByDesc('journal_entries.id')->orderByDesc('journal_lines.id')
                 ->simplePaginate(25, ['journal_entries.entry_no', 'journal_entries.source_type', 'journal_entries.source_ref',
                     'expenses.description', 'journal_lines.debit', 'journal_lines.credit'])
@@ -39,7 +40,7 @@ final class Cashbook
                     $number = match ($row->source_type) {
                         'payment' => InvoicePayments::number((int) $row->source_ref),
                         'refund' => InvoicePayments::number((int) $row->source_ref, 'refund'),
-                        'expense' => ShopExpenses::number((int) $row->source_ref),
+                        'expense', 'expense_reversal' => ShopExpenses::number((int) $row->source_ref),
                         default => $row->entry_no,
                     };
 

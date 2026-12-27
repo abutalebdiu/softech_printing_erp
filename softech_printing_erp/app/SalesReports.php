@@ -19,12 +19,13 @@ final class SalesReports
     public const DUES_LIMIT = 200;
 
     /**
-     * What was invoiced and what was taken in the period, in total, by payment method and by day.
+     * What was invoiced and what was taken in the period, in total, by payment method and by day. A voided bill counts on
+     * the day it was issued and is taken off on the day it was voided, so a day that has passed does not change.
      *
      * @return array{
-     *     totals: array{invoices: int, sales: string, received: string, refunded: string, net: string, stillDue: string},
+     *     totals: array{invoices: int, sales: string, voided: string, voidedBills: int, received: string, refunded: string, net: string, stillDue: string},
      *     methods: list<array{method: string, received: string, refunded: string, net: string}>,
-     *     days: list<array{date: string, invoices: int, sales: string, net: string}>
+     *     days: list<array{date: string, invoices: int, sales: string, voided: string, net: string}>
      * }
      */
     public static function daily(object $workspace, string $from, string $to): array
@@ -34,13 +35,13 @@ final class SalesReports
         $zero = BigDecimal::zero()->toScale(2);
         $day = fn (string $utc): string => CarbonImmutable::parse($utc, 'UTC')->setTimezone(Cashbook::TIMEZONE)->toDateString();
         $days = [];
-        $blank = fn (): array => ['invoices' => 0, 'sales' => $zero, 'net' => $zero];
-        $sales = $zero;
+        $blank = fn (): array => ['invoices' => 0, 'sales' => $zero, 'voided' => $zero, 'net' => $zero];
+        $sales = $voided = $zero;
         $stillDue = $zero;
-        $count = 0;
+        $count = $voidedBills = 0;
 
-        $listing = SalesInvoices::query($workspace)->select(['invoices.id', 'invoices.total', 'invoices.issued_at'])
-            ->where('invoices.state', 'posted')->where('invoices.currency', 'BDT')
+        $listing = SalesInvoices::query($workspace)->select(['invoices.id', 'invoices.total', 'invoices.issued_at', 'invoices.state'])
+            ->where('invoices.currency', 'BDT')
             ->where('invoices.issued_at', '>=', $start)->where('invoices.issued_at', '<', $end);
         $invoices = InvoicePayments::addBalance($listing, $workspace);
         foreach ($invoices->cursor() as $invoice) {
@@ -49,8 +50,23 @@ final class SalesReports
             $days[$date]['invoices']++;
             $days[$date]['sales'] = $days[$date]['sales']->plus((string) $invoice->total);
             $sales = $sales->plus((string) $invoice->total);
-            $stillDue = $stillDue->plus(BigDecimal::of(InvoicePayments::balance($invoice)['due']));
+            if ($invoice->state === 'posted') {
+                $stillDue = $stillDue->plus(BigDecimal::of(InvoicePayments::balance($invoice)['due']));
+            }
             $count++;
+        }
+
+        $cancelled = SalesInvoices::query($workspace)->where('invoices.state', 'void')->where('invoices.currency', 'BDT')
+            ->where('invoices.voided_at', '>=', $start)->where('invoices.voided_at', '<', $end)
+            ->select(['invoices.total', 'invoices.voided_at']);
+        foreach ($cancelled->cursor() as $invoice) {
+            $date = $day($invoice->voided_at);
+            $days[$date] ??= $blank();
+            $days[$date]['voided'] = $days[$date]['voided']->plus((string) $invoice->total);
+            $days[$date]['sales'] = $days[$date]['sales']->minus((string) $invoice->total);
+            $voided = $voided->plus((string) $invoice->total);
+            $sales = $sales->minus((string) $invoice->total);
+            $voidedBills++;
         }
 
         $methods = [];
@@ -85,12 +101,14 @@ final class SalesReports
         krsort($days);
         $byDay = [];
         foreach ($days as $date => $figures) {
-            $byDay[] = ['date' => $date, 'invoices' => $figures['invoices'], 'sales' => (string) $figures['sales'], 'net' => (string) $figures['net']];
+            $byDay[] = ['date' => $date, 'invoices' => $figures['invoices'], 'sales' => (string) $figures['sales'],
+                'voided' => (string) $figures['voided'], 'net' => (string) $figures['net']];
         }
 
         return [
             'totals' => [
-                'invoices' => $count, 'sales' => (string) $sales, 'received' => (string) $received, 'refunded' => (string) $refunded,
+                'invoices' => $count, 'sales' => (string) $sales, 'voided' => (string) $voided, 'voidedBills' => $voidedBills,
+                'received' => (string) $received, 'refunded' => (string) $refunded,
                 'net' => (string) $received->minus($refunded), 'stillDue' => (string) $stillDue,
             ],
             'methods' => $byMethod,

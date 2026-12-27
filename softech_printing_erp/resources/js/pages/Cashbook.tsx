@@ -44,9 +44,11 @@ export default function Cashbook({ shop, date, today, indexUrl, expensesUrl, shi
             </dl>
             {entries.data.length === 0 ? <p>{copy.noEntries}</p> : (
                 <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 px-3" aria-label={copy.cashEntry}>
-                    {entries.data.map((entry) => <li key={entry.number} className="flex flex-wrap justify-between gap-2 py-2">
+                    {/* A cancelled expense keeps its number, so the type is part of the key. */}
+                    {entries.data.map((entry) => <li key={entry.type + entry.number} className="flex flex-wrap justify-between gap-2 py-2">
                         <div className="min-w-0">
-                            <p className="font-semibold">{entry.number} · {entry.type === 'refund' ? copy.refund : entry.direction === 'in' ? copy.receipt : copy.expense}</p>
+                            <p className="font-semibold">{entry.number} · {entry.type === 'refund' ? copy.refund : entry.type === 'expense_reversal' ? copy.reversal
+                                : entry.direction === 'in' ? copy.receipt : copy.expense}</p>
                             {entry.description && <p className="wrap-anywhere">{entry.description}</p>}
                         </div>
                         <bdi className="font-semibold">{taka(entry.direction === 'out' ? '-' + entry.amount : entry.amount, locale)}</bdi>

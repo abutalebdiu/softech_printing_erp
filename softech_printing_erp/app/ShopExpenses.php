@@ -39,6 +39,35 @@ final class ShopExpenses
             ->select(['expenses.*', 'accounts.code', 'accounts.name_bn', 'accounts.name_en']);
     }
 
+    /**
+     * Takes a wrong expense back with a reason. Asking again for an expense that is already reversed changes nothing.
+     */
+    public static function reverse(object $workspace, User $actor, int $id, string $reason): void
+    {
+        DB::transaction(function () use ($workspace, $actor, $id, $reason): void {
+            SalesInvoices::lockWorkspace($workspace, $actor);
+            $tenant = (int) $workspace->tenant_id;
+            abort_unless(self::canManage($actor, $tenant), 403);
+            $expense = DB::table('expenses')->where('tenant_id', $tenant)->where('branch_id', $workspace->branch_id)
+                ->where('id', $id)->lockForUpdate()->firstOrFail();
+            if ($expense->state === 'reversed') {
+                return;
+            }
+
+            $now = now();
+            SalesLedger::reverse($expense, 'expense:'.$id, [
+                'entry_no' => 'JE-REV-EXP-'.$id, 'source_type' => 'expense_reversal', 'source_ref' => (string) $id,
+                'posted_at' => $now, 'idempotency_key' => 'expense_reversal:'.$id,
+            ], 'reason');
+            DB::table('expenses')->where('tenant_id', $tenant)->where('id', $id)->update([
+                'state' => 'reversed', 'reversed_at' => $now, 'reversed_by' => $actor->getKey(), 'reversal_reason' => $reason,
+            ]);
+            AuditLog::append('expense.reversed', 'expense', $id, $tenant, $actor->getKey(), [
+                'branch_id' => $workspace->branch_id, 'method' => $expense->method,
+            ]);
+        }, 3);
+    }
+
     /** @param array{branch_id: int, idempotency_key: string, category: string, description: string, expense_date: string, amount: string, method: string} $input */
     public static function post(object $workspace, User $actor, array $input): int
     {

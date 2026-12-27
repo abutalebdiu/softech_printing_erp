@@ -171,6 +171,7 @@ class ServiceJobController extends Controller
         $allowed = ServiceJobs::FLOW[$record->status];
         $canManage = $allowed !== [] && ServiceJobs::canManage($request->user(), $workspace->tenant_id);
         $invoice = SalesInvoices::forJob($workspace, $job);
+        $cancelBlocked = $canManage && $invoice !== null && in_array('cancelled', $allowed, true);
         if (! $canManage || $invoice !== null) {
             $allowed = array_values(array_diff($allowed, ['cancelled']));
         }
@@ -180,7 +181,7 @@ class ServiceJobController extends Controller
         return Inertia::render('JobDetails', [
             'shop' => $this->shop($workspace), 'job' => $this->summary($record, $record->status === 'cancelled' ? [] : JobBilling::states($workspace, [$job])), 'notes' => $record->notes,
             'items' => $items, 'subtotal' => (string) $subtotal, 'history' => $history,
-            'version' => (int) $record->version, 'allowed' => $allowed,
+            'version' => (int) $record->version, 'allowed' => $allowed, 'cancelBlocked' => $cancelBlocked,
             'statusUrl' => route('jobs.status', $job), 'indexUrl' => route('jobs.index'),
             'invoice' => $canBill ? [
                 'url' => $invoice === null ? route('invoices.preview', $job) : route('invoices.show', $invoice),

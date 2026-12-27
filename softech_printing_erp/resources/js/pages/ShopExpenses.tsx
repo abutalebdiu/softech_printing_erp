@@ -7,19 +7,21 @@ import Pagination, { type Page } from '../layouts/Pagination';
 import SalesInvoiceLayout, { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayout';
 import { shopName, type Names } from '../layouts/ShopManagementLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
-import { EmptyState } from '../layouts/ui';
+import { EmptyState, StatusBadge } from '../layouts/ui';
 
-type Row = { number: string; category: Names; description: string; date: string; method: PaymentMethod; amount: string };
+type Row = { number: string; category: Names; description: string; date: string; method: PaymentMethod; amount: string; reversalReason: string | null; reverseUrl: string | null };
 type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; createUrl: string; cashbookUrl: string };
 
 const listCopy = {
     bn: {
         search: 'খরচ খুঁজুন', hint: 'খরচের বিবরণ বা ধরন', number: 'খরচ নম্বর', category: 'ধরন', description: 'বিবরণ', date: 'তারিখ', method: 'মাধ্যম', amount: 'পরিমাণ',
         newest: 'নতুন খরচ আগে', oldest: 'পুরোনো খরচ আগে', biggest: 'বেশি টাকার খরচ আগে', smallest: 'কম টাকার খরচ আগে',
+        action: 'করণীয়', cancel: 'বাতিল করুন', cancelled: 'বাতিল', reason: 'বাতিলের কারণ',
     },
     en: {
         search: 'Find an expense', hint: 'Description or category', number: 'Expense number', category: 'Category', description: 'Description', date: 'Date', method: 'Method', amount: 'Amount',
         newest: 'Newest first', oldest: 'Oldest first', biggest: 'Largest amount first', smallest: 'Smallest amount first',
+        action: 'Action', cancel: 'Cancel', cancelled: 'Cancelled', reason: 'Reason',
     },
 };
 
@@ -31,13 +33,24 @@ export default function ShopExpenses({ shop, records, query, createUrl, cashbook
     const columns: Column<Row>[] = [
         { id: 'number', header: words.number, cell: (row) => <bdi className="whitespace-nowrap font-semibold">{row.number}</bdi> },
         { id: 'category', header: words.category, cell: (row) => shopName(row.category, locale) },
-        { id: 'description', header: words.description, cell: (row) => row.description },
+        {
+            id: 'description', header: words.description,
+            cell: (row) => row.reversalReason === null ? row.description : <>{row.description}<span className="block text-sm text-slate-700">{words.reason}: {row.reversalReason}</span></>,
+        },
         {
             id: 'date', header: words.date, sortKey: 'date', startsIn: 'desc',
             cell: (row) => <time className="whitespace-nowrap" dateTime={row.date}>{expenseDate(row.date, locale)}</time>,
         },
         { id: 'method', header: words.method, cell: (row) => paymentMethods[locale][row.method] },
-        { id: 'amount', header: words.amount, sortKey: 'amount', startsIn: 'desc', end: true, cell: (row) => <bdi className="whitespace-nowrap font-semibold">{taka(row.amount, locale)}</bdi> },
+        {
+            id: 'amount', header: words.amount, sortKey: 'amount', startsIn: 'desc', end: true,
+            cell: (row) => <bdi className={'whitespace-nowrap font-semibold' + (row.reverseUrl === null ? ' text-slate-600 line-through' : '')}>{taka(row.amount, locale)}</bdi>,
+        },
+        {
+            id: 'action', header: words.action, end: true,
+            cell: (row) => row.reverseUrl === null ? <StatusBadge tone="muted" className="whitespace-nowrap">{words.cancelled}</StatusBadge>
+                : <Link href={row.reverseUrl} className={textLink + ' whitespace-nowrap'} aria-label={`${words.cancel} ${row.number}`}>{words.cancel}</Link>,
+        },
     ];
     const choices: SortChoice[] = [
         { sort: 'date', dir: 'desc', label: words.newest }, { sort: 'date', dir: 'asc', label: words.oldest },

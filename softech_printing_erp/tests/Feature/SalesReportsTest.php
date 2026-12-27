@@ -51,23 +51,23 @@ class SalesReportsTest extends TestCase
         $this->get(route('reports.sales', ['from' => '2026-12-19', 'to' => '2026-12-19']))
             ->assertInertia(fn (AssertableInertia $page) => $page->component('SalesReport')
                 ->where('from', '2026-12-19')->where('to', '2026-12-19')->where('today', '2026-12-20')
-                ->where('totals', ['invoices' => 2, 'sales' => '80.20', 'received' => '40.00', 'refunded' => '3.00', 'net' => '37.00', 'stillDue' => '63.20'])
+                ->where('totals', ['invoices' => 2, 'sales' => '80.20', 'voided' => '0.00', 'voidedBills' => 0, 'received' => '40.00', 'refunded' => '3.00', 'net' => '37.00', 'stillDue' => '63.20'])
                 ->has('methods', 2)->where('methods.0', ['method' => 'cash', 'received' => '35.00', 'refunded' => '3.00', 'net' => '32.00'])
                 ->where('methods.1', ['method' => 'bkash', 'received' => '5.00', 'refunded' => '0.00', 'net' => '5.00'])
-                ->has('days', 1)->where('days.0', ['date' => '2026-12-19', 'invoices' => 2, 'sales' => '80.20', 'net' => '37.00']));
+                ->has('days', 1)->where('days.0', ['date' => '2026-12-19', 'invoices' => 2, 'sales' => '80.20', 'voided' => '0.00', 'net' => '37.00']));
 
         $this->get(route('reports.sales', ['from' => '2026-12-18', 'to' => '2026-12-19']))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('totals', ['invoices' => 3, 'sales' => '120.30', 'received' => '50.00', 'refunded' => '3.00', 'net' => '47.00', 'stillDue' => '73.30'])
-                ->has('days', 2)->where('days.0.date', '2026-12-19')->where('days.1', ['date' => '2026-12-18', 'invoices' => 1, 'sales' => '40.10', 'net' => '10.00']));
+                ->where('totals', ['invoices' => 3, 'sales' => '120.30', 'voided' => '0.00', 'voidedBills' => 0, 'received' => '50.00', 'refunded' => '3.00', 'net' => '47.00', 'stillDue' => '73.30'])
+                ->has('days', 2)->where('days.0.date', '2026-12-19')->where('days.1', ['date' => '2026-12-18', 'invoices' => 1, 'sales' => '40.10', 'voided' => '0.00', 'net' => '10.00']));
 
         $this->get(route('reports.sales'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('from', '2026-12-20')->where('to', '2026-12-20')
-            ->where('totals', ['invoices' => 1, 'sales' => '40.10', 'received' => '0.00', 'refunded' => '0.00', 'net' => '0.00', 'stillDue' => '40.10'])
+            ->where('totals', ['invoices' => 1, 'sales' => '40.10', 'voided' => '0.00', 'voidedBills' => 0, 'received' => '0.00', 'refunded' => '0.00', 'net' => '0.00', 'stillDue' => '40.10'])
             ->has('methods', 0)->has('days', 1));
 
         $this->get(route('reports.sales', ['from' => '2026-12-01', 'to' => '2026-12-17']))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('totals', ['invoices' => 0, 'sales' => '0.00', 'received' => '0.00', 'refunded' => '0.00', 'net' => '0.00', 'stillDue' => '0.00'])
+            ->where('totals', ['invoices' => 0, 'sales' => '0.00', 'voided' => '0.00', 'voidedBills' => 0, 'received' => '0.00', 'refunded' => '0.00', 'net' => '0.00', 'stillDue' => '0.00'])
             ->has('methods', 0)->has('days', 0));
     }
 

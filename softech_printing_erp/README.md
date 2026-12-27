@@ -276,6 +276,10 @@ Select a branch in a shop with **Sales and accounting (M13)**. Owners, managers,
 
 In **New sale**, look up catalog services, enter quantities and optionally choose a customer. The server recalculates the total from the current catalog price and unit. If either changed after the lookup, remove the line and add it again. Submitting the same sale twice returns the same invoice, and a changed resubmission is refused. Invoices use the number `INV-` and eight digits, are in BDT with two decimal places, and cannot be edited or deleted.
 
+### Voiding a wrong invoice
+
+Owners, managers and accountants open an invoice, choose **Void invoice** and give a reason. Money received on it has to be refunded first. The invoice stays in the list marked **Void**, its sale is reversed in the ledger on the day it is voided, and it can no longer take payments or be printed. A job whose invoice was voided can be billed again (the new invoice gets the next number) or cancelled; while a job has a live invoice it cannot be cancelled, and its page says so. A voided invoice cannot be brought back.
+
 ### Printing a bill or a receipt
 
 A posted invoice has a **Print invoice** button, and every line of its payment list has **Print receipt** (a refund prints as a refund receipt). Ctrl+P on the invoice prints the bill too. The printed page holds only the document: the shop's name, branch, address and phone from **Shop details** (and its logo, when one is set), the invoice number and date, the customer, each service with quantity, price and line total, the total, the net amount received and what is still due. A receipt shows its number, the invoice number, date, payment method and reference, the amount, and what is still due on the invoice at the time of printing. Black on white, no fixed page size: the layout fills whatever paper the print dialog chooses, so the same page works on an 80 mm roll, A5 and A4. It prints in the language the person is using. It is not a tax invoice: there is no VAT or discount line, because the shop's tax policy has not been decided.
@@ -290,7 +294,7 @@ Owners, managers and accountants can refund part or all of a receipt. A refund c
 
 ## Expenses and cashbook
 
-Owners, managers and accountants open **Shop expenses** and **Record expense**. Choose a category (supplies, rent, utilities, transport, repairs or other), the date, a description, the amount and how it was paid. The date cannot be in the future. Expenses cannot be edited or deleted after posting. **Cashbook** shows the cash received and spent on a chosen day, with the opening and closing balance in Dhaka time. Digital payments appear in the ledger and income report, not in the cashbook.
+Owners, managers and accountants open **Shop expenses** and **Record expense**. Choose a category (supplies, rent, utilities, transport, repairs or other), the date, a description, the amount and how it was paid. The date cannot be in the future. Expenses cannot be edited or deleted after posting. A wrong one is cancelled: **Cancel** on the expense list asks for a reason, keeps the expense in the list marked **Cancelled**, and posts a reversing entry dated today, so a cash expense shows as money coming back in today's cashbook. A cash expense cannot be cancelled once today's cash day is finalized. **Cashbook** shows the cash received and spent on a chosen day, with the opening and closing balance in Dhaka time. Digital payments appear in the ledger and income report, not in the cashbook.
 
 ## Cash shifts
 
@@ -312,7 +316,7 @@ Use a product's stock page to record an **issue** or a **count**. An issue canno
 
 Owners, managers, cashiers and accountants (anyone with an invoice role) open **Sales report** and **Dues report** under **Reports**. They show the selected branch only, in taka, and a shortcut on the dashboard's sales and due tiles opens them.
 
-**Sales report** shows one period (today by default; **Today**, **This month**, or any start and end date, at most 366 days, not in the future). Dates are Asia/Dhaka days and the stored times are UTC. *Sales* is the total of the posted invoices issued in the period. *Received* is the money taken in the period, which can include payments on older invoices, and *Net received* is received minus refunds. The page also shows what is still unpaid on those invoices, the received, refunded and net amounts by payment method (cash, bKash, Nagad, bank) and by day. Amounts are added as exact decimals in PHP rather than by the database, because SQLite can turn decimal text into floats.
+**Sales report** shows one period (today by default; **Today**, **This month**, or any start and end date, at most 366 days, not in the future). Dates are Asia/Dhaka days and the stored times are UTC. *Sales* is the total of the invoices issued in the period, less the invoices voided in it: a voided invoice counts on the day it was issued and is taken off on the day it was voided, so a day that has passed does not change. *Received* is the money taken in the period, which can include payments on older invoices, and *Net received* is received minus refunds. The page also shows what is still unpaid on those invoices, the received, refunded and net amounts by payment method (cash, bKash, Nagad, bank) and by day. Amounts are added as exact decimals in PHP rather than by the database, because SQLite can turn decimal text into floats.
 
 **Dues report** lists every posted invoice with a balance, grouped by customer, the biggest balance first, with each unpaid invoice, its date and its balance. Counter sales with no customer are grouped as one *Counter customer*. A customer's phone number and a link to the customer's page are shown only to people who can open **Customers** (module M12 and a document role), so a cashier or accountant without that access sees the name and the amounts only. The list shows at most 200 customers; the totals at the top always count everyone.
 
@@ -350,7 +354,7 @@ Documents are printed through a hidden browser frame, so there is no server-side
 
 ## Shop dashboard
 
-After a branch is chosen, **/app** shows today's sales, jobs waiting and money due, six quick tasks, and the five most recent jobs. Sales today are posted invoices issued today (Asia/Dhaka) for the selected branch. Money due is posted invoice totals minus receipts net of refunds. Waiting jobs are received, processing or ready. An invitation to join a shop names the role that is offered. Each figure and task appears only when the viewer's role and the shop's plan allow it, and nothing from another shop or branch is counted. The left menu is a source-controlled two-level manifest in `resources/js/shop/menu.ts`; an item with no address for the viewer is hidden, and so is a section left empty.
+After a branch is chosen, **/app** shows today's sales, jobs waiting and money due, six quick tasks, and the five most recent jobs. Sales today are the invoices issued today (Asia/Dhaka) for the selected branch, less the ones voided today. Money due is posted invoice totals minus receipts net of refunds. Waiting jobs are received, processing or ready. An invitation to join a shop names the role that is offered. Each figure and task appears only when the viewer's role and the shop's plan allow it, and nothing from another shop or branch is counted. The left menu is a source-controlled two-level manifest in `resources/js/shop/menu.ts`; an item with no address for the viewer is hidden, and so is a section left empty.
 
 ## Shop frame and menu
 

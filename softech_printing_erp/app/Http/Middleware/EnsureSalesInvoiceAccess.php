@@ -24,7 +24,7 @@ class EnsureSalesInvoiceAccess
         $request->attributes->set('salesWorkspace', $workspace);
 
         $response = $next($request);
-        if ($request->routeIs('invoices.receive', 'invoices.refund.post', 'invoices.counter.post', 'expenses.post', 'cash-shifts.open', 'cash-shifts.close', 'inventory.*', 'bank-reconciliation.confirm') && $response->isRedirection() && $request->session()->has('errors')) {
+        if ($request->routeIs('invoices.receive', 'invoices.refund.post', 'invoices.void.post', 'invoices.counter.post', 'expenses.post', 'expenses.reverse.post', 'cash-shifts.open', 'cash-shifts.close', 'inventory.*', 'bank-reconciliation.confirm') && $response->isRedirection() && $request->session()->has('errors')) {
             $request->session()->forget('_old_input');
         }
         $response->headers->add(['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);

@@ -10,9 +10,9 @@ import { IconLabel } from '../layouts/ui';
 
 type Props = {
     shop: JobShop; from: string; to: string; today: string; reportUrl: string; maxDays: number;
-    totals: { invoices: number; sales: string; received: string; refunded: string; net: string; stillDue: string };
+    totals: { invoices: number; sales: string; voided: string; voidedBills: number; received: string; refunded: string; net: string; stillDue: string };
     methods: { method: PaymentMethod; received: string; refunded: string; net: string }[];
-    days: { date: string; invoices: number; sales: string; net: string }[];
+    days: { date: string; invoices: number; sales: string; voided: string; net: string }[];
 };
 
 export default function SalesReport({ shop, from, to, today, reportUrl, totals, methods, days }: Props) {
@@ -58,6 +58,9 @@ export default function SalesReport({ shop, from, to, today, reportUrl, totals, 
                     <div className="rounded-xl border border-slate-200 p-3">
                         <dt className="text-sm text-slate-700">{copy.sales}</dt>
                         <dd className="wrap-anywhere text-lg font-semibold"><bdi>{taka(totals.sales, locale)}</bdi></dd>
+                        {totals.voidedBills > 0 && <dd className="mt-1 text-sm text-slate-700">
+                            {copy.voidedNote.replace(':count', new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(totals.voidedBills))} <bdi>{taka(totals.voided, locale)}</bdi>
+                        </dd>}
                     </div>
                     <div className="rounded-xl bg-slate-100 p-3">
                         <dt className="text-sm text-slate-700">{copy.net}</dt>
@@ -90,6 +93,7 @@ export default function SalesReport({ shop, from, to, today, reportUrl, totals, 
                                         <p className="flex flex-wrap justify-between gap-x-3"><time dateTime={row.date} className="font-medium">{expenseDate(row.date, locale)}</time><span className="wrap-anywhere font-semibold"><bdi>{taka(row.net, locale)}</bdi></span></p>
                                         <p className="text-sm text-slate-700">
                                             {copy.billCount.replace(':count', new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(row.invoices))} · {copy.salesOf} <bdi>{taka(row.sales, locale)}</bdi>
+                                            {row.voided !== '0.00' && <> · {copy.voidedDay} <bdi>{taka(row.voided, locale)}</bdi></>}
                                         </p>
                                     </li>
                                 ))}

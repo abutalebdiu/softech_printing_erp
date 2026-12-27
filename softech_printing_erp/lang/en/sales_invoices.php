@@ -7,4 +7,7 @@ return [
     'total_limit' => 'The invoice total exceeds the supported amount.',
     'account_unavailable' => 'The shop’s billing accounts are unavailable.',
     'invoiced_job' => 'An invoice has already been issued for this job.',
+    'voided' => 'Invoice :number is voided.',
+    'void_refund_first' => 'Give back the money received on this invoice before voiding it.',
+    'void_reason' => 'reason',
 ];

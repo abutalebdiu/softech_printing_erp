@@ -70,6 +70,35 @@ final class SalesLedger
         ], $code, $expense->method === 'cash' ? self::CASH : self::DIGITAL_RECEIPTS, $expense->amount, 'expense');
     }
 
+    /**
+     * Cancels an entry with a new one that swaps every debit and credit and points back to it. Nothing is edited. The new
+     * entry is dated when the correction is made, so a day that was already counted stays as it was.
+     *
+     * @param  string  $original  the idempotency key of the entry to cancel
+     * @param  array{entry_no: string, source_type: string, source_ref: string, posted_at: CarbonInterface, idempotency_key: string}  $entry
+     */
+    public static function reverse(object $scope, string $original, array $entry, string $errorField): void
+    {
+        $tenant = (int) $scope->tenant_id;
+        $source = DB::table('journal_entries')->where('tenant_id', $tenant)->where('branch_id', $scope->branch_id)
+            ->where('idempotency_key', $original)->value('id');
+        if ($source === null) {
+            throw ValidationException::withMessages([$errorField => __('sales_invoices.account_unavailable')]);
+        }
+        $lines = DB::table('journal_lines')->join('accounts', function (JoinClause $join): void {
+            $join->on('accounts.tenant_id', '=', 'journal_lines.tenant_id')->on('accounts.id', '=', 'journal_lines.account_id');
+        })->where('journal_lines.tenant_id', $tenant)->where('journal_lines.journal_entry_id', $source)->orderBy('journal_lines.id')
+            ->get(['journal_lines.account_id', 'journal_lines.customer_id', 'journal_lines.debit', 'journal_lines.credit', 'accounts.code']);
+        $shift = $lines->contains(fn (object $line): bool => (string) $line->code === self::CASH)
+            ? CashShifts::forCashPosting($scope, $entry['posted_at'], $errorField) : null;
+        $id = DB::table('journal_entries')->insertGetId(['tenant_id' => $tenant, 'branch_id' => $scope->branch_id, 'cash_shift_id' => $shift,
+            'reversal_of_id' => $source, ...$entry]);
+        DB::table('journal_lines')->insert($lines->map(fn (object $line): array => [
+            'tenant_id' => $tenant, 'journal_entry_id' => $id, 'account_id' => $line->account_id, 'customer_id' => $line->customer_id,
+            'debit' => Money::decimal((string) $line->credit), 'credit' => Money::decimal((string) $line->debit),
+        ])->all());
+    }
+
     /** @param array{entry_no: string, source_type: string, source_ref: string, posted_at: CarbonInterface, idempotency_key: string, reversal_of_id?: int} $entry */
     private static function post(object $scope, array $entry, string $debit, string $credit, string $amount, string $errorField): int
     {

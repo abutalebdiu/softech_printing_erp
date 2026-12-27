@@ -11,10 +11,10 @@ type Item = Names & { id: number; unit: string | null; quantity: string; price: 
 type History = { id: number; from: JobStatus | null; to: JobStatus; actor: string | null; note: string | null; date: string };
 type Assignment = { url: string; lookupUrl: string; options: Options<Worker> };
 type Props = { shop: JobShop; job: Job; notes: string | null; items: Item[]; subtotal: string; history: History[];
-    version: number; allowed: JobStatus[]; statusUrl: string; indexUrl: string; assignment: Assignment | null;
+    version: number; allowed: JobStatus[]; cancelBlocked: boolean; statusUrl: string; indexUrl: string; assignment: Assignment | null;
     invoice: { url: string; posted: boolean } | null };
 
-export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, statusUrl, indexUrl, assignment, invoice }: Props) {
+export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, cancelBlocked, statusUrl, indexUrl, assignment, invoice }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = jobCopy[locale];
 
@@ -49,6 +49,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
             {assignment && <AssignmentForm key={'assignment-' + version} assignment={assignment} current={job.assignee}
                 version={version} error={errors.assignment ?? errors.member_id} />}
             {allowed.length > 0 && <StatusForm key={version} allowed={allowed} version={version} url={statusUrl} payment={job.payment} />}
+            {cancelBlocked && <p className="mt-2 text-sm text-slate-700">{copy.cancelBlocked}</p>}
             <section className="mt-5 rounded-xl border border-slate-200 p-3">
                 <h2 className="font-semibold">{copy.history}</h2>
                 <ol className="divide-y divide-slate-200">
