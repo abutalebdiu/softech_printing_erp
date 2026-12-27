@@ -41,7 +41,7 @@ final class ServiceSelection
     public static function customers(object $workspace, string $term, bool $maskPhones = false): array
     {
         $query = CustomerProfiles::query($workspace)->whereNull('archived_at')->orderBy('name')->orderBy('id');
-        $rows = CustomerProfiles::matching($query, $term)->limit(26)->get(['id', 'name', 'phone']);
+        $rows = CustomerProfiles::matching($query, $term, $maskPhones)->limit(26)->get(['id', 'name', 'phone']);
 
         return ['entries' => $rows->take(25)->map(fn (object $customer): array => self::customer($customer, $maskPhones))->values(),
             'hasMore' => $rows->count() > 25];

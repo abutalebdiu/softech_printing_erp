@@ -3,7 +3,7 @@ import { useState, type DragEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { JobLayout, JobPaymentBadge, confirmDelivery, jobButton, jobCopy, jobDate, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
-import { IconLabel } from '../layouts/ui';
+import { IconLabel, StatusBadge } from '../layouts/ui';
 
 type Card = Job & { version: number; next: JobStatus | null; moveUrl: string };
 type Column = { status: JobStatus; jobs: Page<Card> };
@@ -62,6 +62,7 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
                             {job.priority === 'urgent' && <p className="text-sm font-medium text-amber-900">{copy.priority.urgent}</p>}
                             {job.payment && <p><JobPaymentBadge payment={job.payment} locale={locale} /></p>}
                             {job.due && <p className="text-sm text-slate-700">{copy.due} · {jobDate(job.due, locale)}</p>}
+                            {job.overdue && <p><StatusBadge tone="danger">{copy.overdue}</StatusBadge></p>}
                             {job.next && <button type="button" className={jobButton + ' mt-1 w-full text-sm'} disabled={saving}
                                 aria-label={job.number + ' · ' + copy.move + ' ' + copy.status[job.next]} onClick={() => void move(job)}>
                                 {copy.move} {copy.status[job.next]}

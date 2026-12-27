@@ -1,20 +1,24 @@
 import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import { JobLayout, JobPaymentBadge, confirmDelivery, jobButton, jobCopy, jobDate, taka, type Assignee, type Job, type JobPayment, type JobShop, type JobStatus, type Options, type Worker } from '../layouts/jobs';
+import { JobLayout, JobPaymentBadge, confirmDelivery, jobButton, jobCopy, jobDate, taka, type Assignee, type Job, type JobPayment, type JobShop, type JobStatus, type Options, type Priority, type Worker } from '../layouts/jobs';
 import { salesCopy } from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
 import { inventoryQuantity } from '../layouts/inventory';
+import { StatusBadge } from '../layouts/ui';
 
 type Item = Names & { id: number; unit: string | null; quantity: string; price: string; total: string };
-type History = { id: number; from: JobStatus | null; to: JobStatus; actor: string | null; note: string | null; date: string };
+type Changed<T> = { from: T; to: T };
+type Changes = { items?: (Names & { unit: string | null; from: string | null; to: string | null })[]; due?: Changed<string | null>;
+    priority?: Changed<Priority>; customer?: Changed<string | null>; notes?: boolean };
+type History = { id: number; from: JobStatus | null; to: JobStatus; actor: string | null; note: string | null; date: string; changes: Changes | null };
 type Assignment = { url: string; lookupUrl: string; options: Options<Worker> };
 type Props = { shop: JobShop; job: Job; notes: string | null; items: Item[]; subtotal: string; history: History[];
-    version: number; allowed: JobStatus[]; cancelBlocked: boolean; statusUrl: string; indexUrl: string; assignment: Assignment | null;
+    version: number; allowed: JobStatus[]; billedOpen: boolean; editUrl: string | null; statusUrl: string; indexUrl: string; assignment: Assignment | null;
     invoice: { url: string; posted: boolean } | null };
 
-export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, cancelBlocked, statusUrl, indexUrl, assignment, invoice }: Props) {
+export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, billedOpen, editUrl, statusUrl, indexUrl, assignment, invoice }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = jobCopy[locale];
 
@@ -25,9 +29,10 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
                 <p>{copy.status[job.status]} · {copy.priority[job.priority]}</p>
                 <p>{copy.assignee} · {job.assignee?.name ?? copy.unassigned}
                     {job.assignee && !job.assignee.eligible && ' · ' + copy.inactiveWorker}</p>
-                {job.due && <p>{copy.due} · {jobDate(job.due, locale)}</p>}
+                {job.due && <p>{copy.due} · {jobDate(job.due, locale)} {job.overdue && <StatusBadge tone="danger">{copy.overdue}</StatusBadge>}</p>}
                 {job.payment && <p><JobPaymentBadge payment={job.payment} locale={locale} /></p>}
                 {notes && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-slate-700">{notes}</p>}
+                {editUrl && <p><Link className={textLink} href={editUrl}>{copy.edit}</Link></p>}
             </div>
             <section className="my-4 rounded-xl border border-slate-200 p-3">
                 <h2 className="font-semibold">{copy.selected}</h2>
@@ -49,18 +54,42 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
             {assignment && <AssignmentForm key={'assignment-' + version} assignment={assignment} current={job.assignee}
                 version={version} error={errors.assignment ?? errors.member_id} />}
             {allowed.length > 0 && <StatusForm key={version} allowed={allowed} version={version} url={statusUrl} payment={job.payment} />}
-            {cancelBlocked && <p className="mt-2 text-sm text-slate-700">{copy.cancelBlocked}</p>}
+            {billedOpen && <p className="mt-2 text-sm text-slate-700">{copy.billedLocked}</p>}
             <section className="mt-5 rounded-xl border border-slate-200 p-3">
                 <h2 className="font-semibold">{copy.history}</h2>
                 <ol className="divide-y divide-slate-200">
                     {history.map((entry) => <li key={entry.id} className="space-y-1 py-2">
-                        <p className="font-medium">{entry.from && copy.status[entry.from] + ' → '}{copy.status[entry.to]}</p>
+                        <p className="font-medium">{entry.changes ? copy.edited : <>{entry.from && copy.status[entry.from] + ' → '}{copy.status[entry.to]}</>}</p>
                         <p className="text-sm text-slate-600"><time dateTime={entry.date}>{jobDate(entry.date, locale)}</time>{entry.actor && ' · ' + entry.actor}</p>
                         {entry.note && <p className="wrap-anywhere text-sm">{entry.note}</p>}
+                        {entry.changes && <ChangeList changes={entry.changes} />}
                     </li>)}
                 </ol>
             </section>
         </JobLayout>
+    );
+}
+
+/** What one correction changed, line by line. */
+function ChangeList({ changes }: { changes: Changes }) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = jobCopy[locale];
+    const amount = (value: string, unit: string | null) => inventoryQuantity(value, locale) + ' ' + (unit ? copy.units[unit as keyof typeof copy.units] ?? unit : '');
+    const due = (value: string | null) => value ? jobDate(value, locale) : copy.noDue;
+
+    return (
+        <ul className="list-disc ps-5 text-sm wrap-anywhere">
+            {changes.items?.map((item, index) => <li key={index}>
+                {locale === 'bn' ? item.name_bn : item.name_en ?? item.name_bn}{': '}
+                {item.from === null ? amount(item.to ?? '0', item.unit) + ' · ' + copy.added
+                    : item.to === null ? amount(item.from, item.unit) + ' · ' + copy.removed
+                        : amount(item.from, item.unit) + ' → ' + amount(item.to, item.unit)}
+            </li>)}
+            {changes.customer && <li>{copy.customer}: {changes.customer.from ?? copy.walkIn} → {changes.customer.to ?? copy.walkIn}</li>}
+            {changes.due && <li>{copy.due}: {due(changes.due.from)} → {due(changes.due.to)}</li>}
+            {changes.priority && <li>{copy.priorityLabel}: {copy.priority[changes.priority.from]} → {copy.priority[changes.priority.to]}</li>}
+            {changes.notes && <li>{copy.notesChanged}</li>}
+        </ul>
     );
 }
 
@@ -153,8 +182,8 @@ function StatusForm({ allowed, version, url, payment }: { allowed: JobStatus[]; 
                     {allowed.map((status) => <option key={status} value={status}>{copy.status[status]}</option>)}
                 </select>
             </ManagementField>
-            <ManagementField id="note" label={copy.note} error={form.errors.note}>
-                <input id="note" className={fieldControl} maxLength={255} value={form.data.note} readOnly={form.processing}
+            <ManagementField id="note" label={form.data.status === 'cancelled' ? copy.cancelReason : copy.note} error={form.errors.note}>
+                <input id="note" className={fieldControl} maxLength={255} value={form.data.note} readOnly={form.processing} required={form.data.status === 'cancelled'}
                     onChange={(event) => form.setData('note', event.currentTarget.value)} {...fieldError('note', form.errors.note)} />
             </ManagementField>
             <button type="submit" className={primaryButton} disabled={form.processing || !form.data.status}>{copy.change}</button>

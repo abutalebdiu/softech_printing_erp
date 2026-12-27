@@ -73,9 +73,10 @@ final class SalesInvoices
         return ['items' => $items, 'total' => self::invoiceTotal($total)];
     }
 
-    public static function post(object $workspace, User $actor, int $jobId): int
+    /** @param ?string $expectedTotal the total the person was shown, so that a job edited meanwhile is not billed unseen */
+    public static function post(object $workspace, User $actor, int $jobId, ?string $expectedTotal = null): int
     {
-        return DB::transaction(function () use ($workspace, $actor, $jobId): int {
+        return DB::transaction(function () use ($workspace, $actor, $jobId, $expectedTotal): int {
             self::lockWorkspace($workspace, $actor);
 
             $job = ServiceJobs::query($workspace)->where('service_jobs.id', $jobId)->lockForUpdate()->firstOrFail();
@@ -84,7 +85,12 @@ final class SalesInvoices
                 return $existing;
             }
 
-            return self::record($workspace, $actor, $job->customer_id, $jobId, self::snapshot($job));
+            $snapshot = self::snapshot($job);
+            if ($expectedTotal !== null && $expectedTotal !== $snapshot['total']) {
+                throw ValidationException::withMessages(['invoice' => __('sales_invoices.job_changed')]);
+            }
+
+            return self::record($workspace, $actor, $job->customer_id, $jobId, $snapshot);
         }, 3);
     }
 

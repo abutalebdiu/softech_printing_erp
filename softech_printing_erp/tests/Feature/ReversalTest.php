@@ -36,7 +36,7 @@ class ReversalTest extends TestCase
         $void = route('invoices.void.post', $invoice);
 
         $this->get($show)->assertInertia(fn (AssertableInertia $page) => $page->where('voidUrl', $form)->where('voided', null));
-        $this->get(route('jobs.show', $job))->assertInertia(fn (AssertableInertia $page) => $page->where('cancelBlocked', true)->where('allowed', ['processing']));
+        $this->get(route('jobs.show', $job))->assertInertia(fn (AssertableInertia $page) => $page->where('billedOpen', true)->where('editUrl', null)->where('allowed', ['processing']));
         $this->get($form)->assertInertia(fn (AssertableInertia $page) => $page->component('InvoiceVoid')
             ->where('total', '57.09')->where('received', '0.00')->where('forJob', true)->where('postUrl', $void));
 
@@ -68,7 +68,7 @@ class ReversalTest extends TestCase
             ->where('records.data.0.void', true)->where('records.data.0.due', null));
         $this->get(route('invoices.index', ['due' => '1']))->assertInertia(fn (AssertableInertia $page) => $page->has('records.data', 0));
         $this->get(route('invoices.jobs'))->assertInertia(fn (AssertableInertia $page) => $page->where('records.data.0.id', $job));
-        $this->get(route('jobs.show', $job))->assertInertia(fn (AssertableInertia $page) => $page->where('cancelBlocked', false)
+        $this->get(route('jobs.show', $job))->assertInertia(fn (AssertableInertia $page) => $page->where('billedOpen', false)
             ->where('allowed', ['processing', 'cancelled'])->where('job.payment.state', 'unbilled'));
 
         $again = $this->issueInvoice($job);

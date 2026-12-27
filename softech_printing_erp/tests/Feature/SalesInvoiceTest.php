@@ -137,7 +137,7 @@ class SalesInvoiceTest extends TestCase
         $this->assertDatabaseCount('journal_entries', 0);
 
         $cancelled = $this->createJob($tenant, $branch, '0.00');
-        $this->post(route('jobs.status', $cancelled), ['status' => 'cancelled', 'version' => 1])->assertSessionHasNoErrors();
+        $this->post(route('jobs.status', $cancelled), ['status' => 'cancelled', 'version' => 1, 'note' => 'Synthetic reason'])->assertSessionHasNoErrors();
         $this->post(route('invoices.post', $cancelled))->assertSessionHasErrors('invoice');
         $this->assertDatabaseCount('invoices', 1);
     }

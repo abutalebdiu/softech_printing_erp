@@ -1,6 +1,7 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { askConfirm } from '../layouts/confirm';
 import { JobLayout, jobButton, jobCopy, taka, type CustomerChoice, type JobShop, type Options, type Priority, type ServiceChoice } from '../layouts/jobs';
 import { decimalText, lineAmount, sumAmounts } from '../layouts/lineTotal';
 import Lookup, { NoServiceYet } from '../layouts/ServiceLookup';
@@ -8,17 +9,21 @@ import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManage
 
 type Line = { service: ServiceChoice; quantity: string };
 type Draft = { branch_id: number; submission: string; customer_id: number | null; priority: Priority; due_at: string; notes: string;
-    items: { service_id: number; quantity: string; quoted_price: string }[] };
+    version: number; items: { service_id: number; quantity: string; quoted_price: string }[] };
+/** Given when a job is being corrected rather than created. The price on each line is the one agreed for the job. */
+type Editing = { number: string; url: string; version: number; priority: Priority; notes: string; due_at: string; lines: Line[] };
 type Props = { shop: JobShop; branchId: number; submission: string; customer: CustomerChoice | null; catalog: Options<ServiceChoice>;
-    storeUrl: string; lookupUrl: string; indexUrl: string; firstServiceUrl: string | null };
+    storeUrl: string; lookupUrl: string; indexUrl: string; firstServiceUrl: string | null; job?: Editing };
 
-export default function JobCreate({ shop, branchId, submission, customer, catalog, storeUrl, lookupUrl, indexUrl, firstServiceUrl }: Props) {
+const toItems = (lines: Line[]) => lines.map(({ service, quantity }) => ({ service_id: service.id, quantity, quoted_price: service.price }));
+
+export default function JobCreate({ shop, branchId, submission, customer, catalog, storeUrl, lookupUrl, indexUrl, firstServiceUrl, job }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];
     const form = useForm<Draft>({ branch_id: branchId, submission, customer_id: customer?.id ?? null,
-        priority: 'normal', due_at: '', notes: '', items: [] });
+        priority: job?.priority ?? 'normal', due_at: job?.due_at ?? '', notes: job?.notes ?? '', version: job?.version ?? 1, items: toItems(job?.lines ?? []) });
     const [chosen, setChosen] = useState(customer);
-    const [lines, setLines] = useState<Line[]>([]);
+    const [lines, setLines] = useState<Line[]>(job?.lines ?? []);
     useDraftConfirmation(form.isDirty, copy.leave);
     const errors = Object.entries(form.errors).filter(([key]) => !['priority', 'due_at', 'notes'].includes(key));
     const amounts = lines.map(({ service, quantity }) => lineAmount(quantity, service.price));
@@ -26,7 +31,13 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
 
     function changeLines(next: Line[]) {
         setLines(next);
-        form.setData('items', next.map(({ service, quantity }) => ({ service_id: service.id, quantity, quoted_price: service.price })));
+        form.setData('items', toItems(next));
+    }
+
+    function add(service: ServiceChoice) {
+        // A service taken off and put back keeps the price agreed for this job.
+        const agreed = job?.lines.find((line) => line.service.id === service.id)?.service;
+        changeLines([...lines, { service: agreed ?? service, quantity: '1' }]);
     }
 
     function choose(entry: CustomerChoice | null) {
@@ -34,21 +45,28 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
         form.setData('customer_id', entry?.id ?? null);
     }
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.post(storeUrl, { preserveScroll: true });
+        const { due_at: due } = form.data;
+        // Dhaka has no daylight saving, so its offset can be written out.
+        if (due !== '' && due !== (job?.due_at ?? '') && new Date(due + ':00+06:00').getTime() < Date.now() && !(await askConfirm(copy.pastDue))) return;
+        form.submit(job ? 'put' : 'post', storeUrl, { preserveScroll: true });
     }
 
     const serviceName = (service: ServiceChoice) => locale === 'bn' ? service.name_bn : service.name_en ?? service.name_bn;
 
     return (
-        <JobLayout shop={shop} title={copy.newJob} backUrl={indexUrl}>
+        <JobLayout shop={shop} title={job ? copy.editJob : copy.newJob} backUrl={indexUrl}>
+            {job && <>
+                <p><Link href={job.url} className={textLink}><bdi>{job.number}</bdi> · {copy.backToJob}</Link></p>
+                <p className="mb-3 text-sm text-slate-700">{copy.keptPrice}</p>
+            </>}
             {catalog.entries.length === 0 && <NoServiceYet url={firstServiceUrl} />}
             <div className="grid gap-4 md:grid-cols-2">
                 <Lookup<CustomerChoice> type="customer" url={lookupUrl} select={choose}
                     disabled={(entry) => form.processing || chosen?.id === entry.id}
                     row={(entry) => <>{entry.name}{entry.phone && <bdi className="block text-slate-600">{entry.phone}</bdi>}</>} />
-                <Lookup type="service" url={lookupUrl} initial={catalog} select={(service: ServiceChoice) => changeLines([...lines, { service, quantity: '1' }])}
+                <Lookup type="service" url={lookupUrl} initial={catalog} select={add}
                     disabled={(entry) => form.processing || lines.length >= 20 || lines.some((line) => line.service.id === entry.id)}
                     row={(entry) => <>{serviceName(entry)} <span className="block text-slate-600">{entry.code} · {taka(entry.price, locale)}</span></>} />
             </div>
@@ -103,7 +121,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
                 {errors.length > 0 && <ul role="alert" className="list-disc ps-5 text-sm text-red-800">
                     {errors.map(([key, error]) => <li key={key}>{error}</li>)}
                 </ul>}
-                <button className={primaryButton} type="submit" disabled={form.processing || !lines.length}>{form.processing ? copy.saving : copy.save}</button>
+                <button className={primaryButton} type="submit" disabled={form.processing || !lines.length}>{form.processing ? copy.saving : job ? copy.saveChanges : copy.save}</button>
             </form>
         </JobLayout>
     );

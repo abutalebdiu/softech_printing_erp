@@ -256,9 +256,9 @@ Run Laravel's scheduler so `transfers:prune` removes expired files and unusable 
 
 ## Customer profiles and consent
 
-Select an accessible branch in a shop with **Customers and jobs (M12)**, then open **Customers**. Owners, managers and operators use the shop's customer directory from their assigned branches. Add a name and optional phone number, email or address. Enter a Bangladeshi mobile number or an international number with its country code. Bangla and English digits are accepted. Customers with the same number have separate profiles.
+Select an accessible branch in a shop with **Customers and jobs (M12)**, then open **Customers**. Owners, managers and operators use the shop's customer directory from their assigned branches. Add a name and optional phone number, email or address. Enter a Bangladeshi mobile number or an international number with its country code. Bangla and English digits are accepted. When another profile already has the number, saving says whose it is and offers to open it; the person can still save a separate profile, since a family may share a number.
 
-Search by the start of a name or the whole phone number. The search is submitted in the request body. Open a profile to edit it, archive it, or record the customer's decision about using their contact details for job updates. Each change of decision adds a history entry. Archived profiles stay in **Archive** and can be restored. Refusal or withdrawal can still be recorded there. [Inertia standalone requests](https://laravel.com/inertia/docs/http-requests)
+Search by any part of a name, the whole phone number, or its last four digits or more. Where the number is shown masked (counter sales), only the four digits that are shown can be searched. The search is submitted in the request body. Open a profile to edit it, archive it, or record the customer's decision about using their contact details for job updates. Each change of decision adds a history entry. Archived profiles stay in **Archive** and can be restored. Refusal or withdrawal can still be recorded there. [Inertia standalone requests](https://laravel.com/inertia/docs/http-requests)
 
 ## Service jobs
 
@@ -266,7 +266,11 @@ Select a branch with **Customers and jobs (M12)** and open **Jobs**. In **New jo
 
 Each new job gets a short number, `JOB-1001`, `JOB-1002` and so on, counted separately for each shop (a shop's branches share one count), so it can be said on the phone or written on a token. Saving the same form twice returns the same job and uses no number. Jobs saved before this change keep their old long numbers. The number's look (the `JOB-` prefix and the first number 1001) is set in one place, `ServiceJobs::NUMBER_PREFIX` and `FIRST_NUMBER`; the next number is kept in a small table, `service_job_sequences`, which is not in the approved table catalogue (the migration says why: it is the only way that locks nothing else and reads nothing from the job list). Not done: finding a job by its number on the job list (that comes with the search work), and a number per branch or a shop-chosen prefix.
 
-Move the job through **Received**, **Processing**, **Ready** and **Delivered**. Owners and managers can also cancel an unfinished job. Each change adds a history entry. Open **Customer jobs** from a customer profile to see that customer's jobs in the selected branch.
+Move the job through **Received**, **Processing**, **Ready** and **Delivered**. Owners and managers can also cancel an unfinished job, and must write why. Each change adds a history entry. Open **Customer jobs** from a customer profile to see that customer's jobs in the selected branch.
+
+**Edit the job** changes an unfinished job that has no live invoice: quantities, services, customer, priority, deadline and notes. Anyone who can create jobs can do it. A service already on the job keeps the price agreed for it; one added now takes today's price. The history says who changed what. A job with an invoice is changed after the invoice is voided. If the job was edited while someone was looking at the bill preview and the total differs, the invoice is not issued until they look again.
+
+A deadline in the past is asked about before saving. Late work is marked **Overdue** on the job page, the list and the board, and the board lists open work by deadline, jobs without one last.
 
 Owners and managers can use **Assign worker** on an unfinished job. Search by name or choose an active, verified owner, manager or operator who can work in the job's branch. Clearing or changing an assignment records an audit event. If the worker loses access, the saved assignment is marked unavailable so it can be changed. The assigned worker is visible in the job list and on the board.
 

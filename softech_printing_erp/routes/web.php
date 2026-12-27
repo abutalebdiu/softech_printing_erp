@@ -165,6 +165,8 @@ Route::middleware('auth')->group(function (): void {
                 Route::post('/', [ServiceJobController::class, 'store'])->name('store');
                 Route::post('/lookup', [ServiceJobController::class, 'lookup'])->name('lookup');
                 Route::get('/{job}', [ServiceJobController::class, 'show'])->name('show');
+                Route::get('/{job}/edit', [ServiceJobController::class, 'edit'])->name('edit');
+                Route::put('/{job}', [ServiceJobController::class, 'update'])->name('update');
                 Route::post('/{job}/status', [ServiceJobController::class, 'status'])->name('status');
                 Route::post('/{job}/assignees', [ServiceJobController::class, 'assignees'])->name('assignees');
                 Route::post('/{job}/assignment', [ServiceJobController::class, 'assignment'])->name('assignment');

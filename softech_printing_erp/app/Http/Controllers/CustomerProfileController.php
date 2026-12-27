@@ -82,7 +82,7 @@ class CustomerProfileController extends Controller
     public function save(SaveCustomerProfileRequest $request, ?int $customer = null): RedirectResponse
     {
         $id = CustomerProfiles::save($request->attributes->get('customerWorkspace'), $request->user()->getKey(),
-            $request->profile(), $customer, $request->validated('revision'));
+            $request->profile(), $customer, $request->validated('revision'), $request->boolean('confirm_duplicate'));
 
         return to_route('customers.edit', $id)->with('status', __('customers.saved'));
     }

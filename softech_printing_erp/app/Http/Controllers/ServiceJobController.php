@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\CustomerProfiles;
 use App\Http\Requests\CreateServiceJobRequest;
+use App\Http\Requests\UpdateServiceJobRequest;
 use App\JobAssignments;
 use App\JobBilling;
 use App\ListQuery;
@@ -89,8 +90,12 @@ class ServiceJobController extends Controller
         }
         $lists = [];
         foreach ($statuses as $status) {
-            $lists[$status] = (clone $listing)->where('service_jobs.status', $status)->orderByDesc('service_jobs.id')
-                ->simplePaginate(12, pageName: $status.'_page')->appends($pages);
+            $column = (clone $listing)->where('service_jobs.status', $status);
+            // Open work is ordered by deadline, so that late work is on the first page; finished work newest first.
+            if (ServiceJobs::FLOW[$status] !== []) {
+                $column->orderByRaw('service_jobs.due_at IS NULL')->orderBy('service_jobs.due_at');
+            }
+            $lists[$status] = $column->orderByDesc('service_jobs.id')->simplePaginate(12, pageName: $status.'_page')->appends($pages);
         }
         // One look at the money for every card on the board; a cancelled job has none to collect.
         $billing = JobBilling::states($workspace, collect($lists)->except('cancelled')
@@ -125,6 +130,54 @@ class ServiceJobController extends Controller
             'storeUrl' => route('jobs.store'), 'lookupUrl' => route('jobs.lookup'), 'indexUrl' => route('jobs.index'),
             'firstServiceUrl' => ServiceSelection::firstServiceUrl($request, $workspace),
         ]);
+    }
+
+    public function edit(Request $request, int $job): Response|RedirectResponse
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        $record = ServiceJobs::query($workspace)->where('service_jobs.id', $job)->firstOrFail();
+        if (! ServiceJobs::editable($workspace, $record)) {
+            return to_route('jobs.show', $job)->withErrors(['status' => __('jobs.not_editable')]);
+        }
+        $customer = $record->customer_id === null ? null
+            : CustomerProfiles::query($workspace)->where('id', $record->customer_id)->firstOrFail(['id', 'name', 'phone']);
+        $lines = DB::table('job_items')->leftJoin('services', function (JoinClause $join): void {
+            $join->on('services.tenant_id', '=', 'job_items.tenant_id')->on('services.id', '=', 'job_items.service_id');
+        })->where('job_items.tenant_id', $workspace->tenant_id)->where('job_items.service_job_id', $job)->orderBy('job_items.id')
+            ->get(['job_items.*', 'services.code']);
+
+        return Inertia::render('JobCreate', [
+            'shop' => $this->shop($workspace), 'branchId' => (int) $workspace->branch_id,
+            'submission' => Str::uuid()->toString(),
+            'customer' => $customer === null ? null : ServiceSelection::customer($customer),
+            'catalog' => ServiceSelection::services($workspace, ''),
+            'storeUrl' => route('jobs.update', $job), 'lookupUrl' => route('jobs.lookup'), 'indexUrl' => route('jobs.index'),
+            'firstServiceUrl' => null,
+            'job' => [
+                'number' => $record->job_no, 'url' => route('jobs.show', $job), 'version' => (int) $record->version,
+                'priority' => $record->priority, 'notes' => $record->notes ?? '',
+                'due_at' => $record->due_at === null ? '' : Carbon::parse($record->due_at, 'UTC')->setTimezone('Asia/Dhaka')->format('Y-m-d\TH:i'),
+                // The price on each line is the one agreed for this job, not today's.
+                'lines' => $lines->map(function (object $line): array {
+                    $options = json_decode($line->options ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+
+                    return [
+                        'service' => [
+                            'id' => (int) $line->service_id, 'code' => $line->code ?? '', 'name_bn' => $line->description_snapshot,
+                            'name_en' => $options['name_en'] ?? null, 'unit' => $options['unit'] ?? '', 'price' => Money::decimal((string) $line->unit_price),
+                        ],
+                        'quantity' => (string) BigDecimal::of((string) $line->quantity)->strippedOfTrailingZeros(),
+                    ];
+                })->all(),
+            ],
+        ]);
+    }
+
+    public function update(UpdateServiceJobRequest $request, int $job): RedirectResponse
+    {
+        ServiceJobs::update($request->attributes->get('customerWorkspace'), $request->user()->getKey(), $job, $request->validated());
+
+        return to_route('jobs.show', $job)->with('status', __('jobs.updated'));
     }
 
     public function lookup(Request $request): JsonResponse
@@ -168,11 +221,13 @@ class ServiceJobController extends Controller
             ->map(fn (object $event): array => [
                 'id' => (int) $event->id, 'from' => $event->from_status, 'to' => $event->to_status,
                 'actor' => $event->actor, 'note' => $event->note, 'date' => $this->date($event->created_at),
+                'changes' => $event->changes === null ? null : $this->changes(json_decode($event->changes, true, flags: JSON_THROW_ON_ERROR)),
             ]);
         $allowed = ServiceJobs::FLOW[$record->status];
         $canManage = $allowed !== [] && ServiceJobs::canManage($request->user(), $workspace->tenant_id);
         $invoice = SalesInvoices::forJob($workspace, $job);
-        $cancelBlocked = $canManage && $invoice !== null && in_array('cancelled', $allowed, true);
+        $editable = $allowed !== [] && $invoice === null;
+        $billedOpen = $allowed !== [] && $invoice !== null;
         if (! $canManage || $invoice !== null) {
             $allowed = array_values(array_diff($allowed, ['cancelled']));
         }
@@ -182,7 +237,8 @@ class ServiceJobController extends Controller
         return Inertia::render('JobDetails', [
             'shop' => $this->shop($workspace), 'job' => $this->summary($record, $record->status === 'cancelled' ? [] : JobBilling::states($workspace, [$job])), 'notes' => $record->notes,
             'items' => $items, 'subtotal' => (string) $subtotal, 'history' => $history,
-            'version' => (int) $record->version, 'allowed' => $allowed, 'cancelBlocked' => $cancelBlocked,
+            'version' => (int) $record->version, 'allowed' => $allowed, 'billedOpen' => $billedOpen,
+            'editUrl' => $editable ? route('jobs.edit', $job) : null,
             'statusUrl' => route('jobs.status', $job), 'indexUrl' => route('jobs.index'),
             'invoice' => $canBill ? [
                 'url' => $invoice === null ? route('invoices.preview', $job) : route('invoices.show', $invoice),
@@ -293,6 +349,22 @@ class ServiceJobController extends Controller
                 'id' => (int) $job->assigned_membership_id, 'name' => $job->worker_name, 'eligible' => (bool) $job->worker_available,
             ],
         ];
+    }
+
+    /**
+     * A change in a job's history, ready to show: the saved record, with the deadline as a time the page can format.
+     *
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
+    private function changes(array $changes): array
+    {
+        if (isset($changes['due_at'])) {
+            $changes['due'] = ['from' => $this->date($changes['due_at']['from']), 'to' => $this->date($changes['due_at']['to'])];
+            unset($changes['due_at']);
+        }
+
+        return $changes;
     }
 
     private function date(?string $value): ?string

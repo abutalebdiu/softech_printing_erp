@@ -37,7 +37,10 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (postUrl && confirming && !form.processing) form.post(postUrl);
+        if (!postUrl || !confirming || form.processing) return;
+        // The total on the screen goes along, so a job edited meanwhile is not billed unseen.
+        form.transform(() => ({ expected_total: total }));
+        form.post(postUrl);
     }
 
     return (

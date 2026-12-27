@@ -36,6 +36,7 @@ class SaveCustomerProfileRequest extends FormRequest
             'email' => ['nullable', 'email:rfc', 'max:191'],
             'address' => ['nullable', 'string', 'max:500'],
             'revision' => [$this->route('customer') === null ? 'nullable' : 'required', 'string', 'size:64'],
+            'confirm_duplicate' => ['nullable', 'boolean'],
         ];
     }
 

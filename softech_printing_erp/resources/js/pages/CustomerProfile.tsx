@@ -31,9 +31,16 @@ function ProfileEditor({ shop, indexUrl, actionUrl, profile, latest, history }: 
     const leave = useDraftConfirmation(form.isDirty, copy.leave);
     const archived = profile?.archived ?? false;
     const readOnly = archived || form.processing || changingArchive;
+    // Set when another profile already has the number: the address of that profile.
+    const duplicate = (form.errors as Record<string, string>).duplicate;
 
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        store(false);
+    }
+
+    function store(sharedPhone: boolean) {
+        form.transform((data) => ({ ...data, confirm_duplicate: sharedPhone }));
         form.submit(profile ? 'put' : 'post', actionUrl, {
             preserveScroll: true,
             onSuccess: (page) => {
@@ -71,6 +78,10 @@ function ProfileEditor({ shop, indexUrl, actionUrl, profile, latest, history }: 
                         <input id="phone" className={fieldControl} type="tel" maxLength={32} readOnly={readOnly} value={form.data.phone}
                             onChange={(event) => form.setData('phone', event.currentTarget.value)} {...fieldError('phone', form.errors.phone)} />
                     </ManagementField>
+                    {duplicate && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                        <Link href={duplicate} className={textLink}>{copy.viewProfile}</Link>
+                        <button type="button" className={secondaryButton} disabled={form.processing} onClick={() => store(true)}>{copy.saveAnyway}</button>
+                    </div>}
                     <ManagementField id="email" label={copy.email} error={form.errors.email}>
                         <input id="email" className={fieldControl} type="email" maxLength={191} readOnly={readOnly} value={form.data.email}
                             onChange={(event) => form.setData('email', event.currentTarget.value)} {...fieldError('email', form.errors.email)} />

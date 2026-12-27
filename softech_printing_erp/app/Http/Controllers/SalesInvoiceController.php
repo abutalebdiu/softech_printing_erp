@@ -139,7 +139,8 @@ class SalesInvoiceController extends Controller
     public function post(Request $request, int $job): RedirectResponse
     {
         try {
-            $invoice = SalesInvoices::post($request->attributes->get('salesWorkspace'), $request->user(), $job);
+            $expected = $request->input('expected_total');
+            $invoice = SalesInvoices::post($request->attributes->get('salesWorkspace'), $request->user(), $job, is_string($expected) ? $expected : null);
         } catch (ValidationException $error) {
             return to_route('invoices.preview', $job)->withErrors($error->errors());
         }

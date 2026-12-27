@@ -75,29 +75,10 @@ final class ServiceJobs
             $now = now();
             $rows = [];
             foreach ($input['items'] as $index => $line) {
-                $service = $services->get($line['service_id']);
-                $field = 'items.'.$index.'.service_id';
-                if ($service === null) {
-                    throw ValidationException::withMessages([$field => __('jobs.service_unavailable')]);
-                }
-                if (ServiceFields::fractionNotAllowed($service->unit, (string) $line['quantity'])) {
-                    throw ValidationException::withMessages(['items.'.$index.'.quantity' => __('jobs.whole_quantity')]);
-                }
-                $price = Money::decimal((string) $service->base_price);
-                if ($price !== Money::decimal($line['quoted_price'])) {
-                    throw ValidationException::withMessages([$field => __('jobs.price_changed')]);
-                }
-                $rows[] = [
-                    'tenant_id' => $workspace->tenant_id, 'service_id' => $service->id,
-                    'description_snapshot' => $service->name_bn,
-                    'quantity' => (string) BigDecimal::of($line['quantity'])->toScale(3),
-                    'unit_price' => $price, 'tax_rate' => '0.000', 'discount' => '0.00',
-                    'options' => json_encode(['name_en' => $service->name_en, 'unit' => $service->unit], JSON_THROW_ON_ERROR),
-                    'created_at' => $now, 'updated_at' => $now,
-                ];
+                $rows[] = self::newLine((int) $workspace->tenant_id, $services->get($line['service_id']), $line, $index);
             }
 
-            $deadline = isset($input['due_at']) ? CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $input['due_at'], 'Asia/Dhaka')->utc() : null;
+            $deadline = self::deadline($input['due_at'] ?? null);
             $id = DB::table('service_jobs')->insertGetId([
                 'tenant_id' => $workspace->tenant_id, 'branch_id' => $workspace->branch_id, 'customer_id' => $customer,
                 'job_no' => self::nextNumber((int) $workspace->tenant_id), 'public_ref' => $reference,
@@ -110,6 +91,171 @@ final class ServiceJobs
 
             return $id;
         }, 3);
+    }
+
+    /** Work that can still be corrected: not finished, not cancelled, and without a live invoice. */
+    public static function editable(object $workspace, object $job): bool
+    {
+        return self::FLOW[$job->status] !== [] && SalesInvoices::forJob($workspace, (int) $job->id) === null;
+    }
+
+    /**
+     * Corrects a job that has not been billed. A service already on the job keeps the price agreed for it; a service
+     * added now takes today's price. What changed goes into the job's history.
+     *
+     * @param  array{version: int, customer_id?: ?int, priority: string, due_at?: ?string, notes?: ?string, items: list<array{service_id: int, quantity: string, quoted_price: string}>}  $input
+     */
+    public static function update(object $workspace, int $actor, int $id, array $input): void
+    {
+        DB::transaction(function () use ($workspace, $actor, $id, $input): void {
+            $query = self::query($workspace)->where('service_jobs.id', $id);
+            $job = (clone $query)->lockForUpdate()->firstOrFail();
+            if (! self::editable($workspace, $job)) {
+                throw ValidationException::withMessages(['job' => __('jobs.not_editable')]);
+            }
+            if ((int) $job->version !== (int) $input['version']) {
+                throw ValidationException::withMessages(['job' => __('jobs.job_changed')]);
+            }
+
+            $changes = [];
+            $customer = isset($input['customer_id']) ? (int) $input['customer_id'] : null;
+            $previous = $job->customer_id === null ? null : (int) $job->customer_id;
+            if ($customer !== $previous) {
+                $next = $customer === null ? null
+                    : CustomerProfiles::query($workspace)->where('id', $customer)->whereNull('archived_at')->lockForUpdate()->first(['name']);
+                if ($customer !== null && $next === null) {
+                    throw ValidationException::withMessages(['customer_id' => __('jobs.customer_unavailable')]);
+                }
+                // The names as they were then, like the service names on the lines; the design keeps no keys inside JSON.
+                $changes['customer'] = [
+                    'from' => $previous === null ? null : CustomerProfiles::query($workspace)->where('id', $previous)->value('name'),
+                    'to' => $next?->name,
+                ];
+            }
+            $items = self::updateLines($workspace, $id, $input['items']);
+            if ($items !== []) {
+                $changes['items'] = $items;
+            }
+            $deadline = self::deadline($input['due_at'] ?? null)?->format('Y-m-d H:i:s');
+            $oldDeadline = $job->due_at === null ? null : CarbonImmutable::parse($job->due_at, 'UTC')->format('Y-m-d H:i:s');
+            if ($deadline !== $oldDeadline) {
+                $changes['due_at'] = ['from' => $oldDeadline, 'to' => $deadline];
+            }
+            if ($input['priority'] !== $job->priority) {
+                $changes['priority'] = ['from' => $job->priority, 'to' => $input['priority']];
+            }
+            if (($input['notes'] ?? null) !== $job->notes) {
+                $changes['notes'] = true;
+            }
+            if ($changes === []) {
+                return;
+            }
+
+            $query->update([
+                'customer_id' => $customer, 'priority' => $input['priority'], 'due_at' => $deadline, 'notes' => $input['notes'] ?? null,
+                'version' => (int) $job->version + 1, 'updated_at' => now(),
+            ]);
+            DB::table('job_status_logs')->insert([
+                'tenant_id' => $workspace->tenant_id, 'service_job_id' => $id, 'actor_user_id' => $actor,
+                'from_status' => $job->status, 'to_status' => $job->status, 'note' => null,
+                'changes' => json_encode($changes, JSON_THROW_ON_ERROR), 'created_at' => now(),
+            ]);
+            AuditLog::append('job.updated', 'service_job', $id, $workspace->tenant_id, $actor, [
+                'branch_id' => $workspace->branch_id, 'fields' => array_keys($changes),
+            ]);
+        }, 3);
+    }
+
+    /**
+     * Makes the job's lines match the ones asked for, inside the caller's transaction.
+     *
+     * @param  list<array{service_id: int, quantity: string, quoted_price: string}>  $wanted
+     * @return list<array{name_bn: string, name_en: ?string, unit: ?string, from: ?string, to: ?string}> the lines that changed
+     */
+    private static function updateLines(object $workspace, int $id, array $wanted): array
+    {
+        $tenant = (int) $workspace->tenant_id;
+        $lines = fn (): Builder => DB::table('job_items')->where('tenant_id', $tenant)->where('service_job_id', $id);
+        $current = $lines()->orderBy('id')->lockForUpdate()->get()->keyBy('service_id');
+        $added = array_values(array_diff(array_map('intval', array_column($wanted, 'service_id')), $current->keys()->map(fn ($key): int => (int) $key)->all()));
+        $services = self::catalog($workspace)->whereIn('services.id', $added)->orderBy('services.id')->lockForUpdate()
+            ->get(['services.id', 'services.name_bn', 'services.name_en', 'services.unit', 'services.base_price'])->keyBy('id');
+
+        $changes = [];
+        $change = function (object $line, ?string $from, ?string $to) use (&$changes): void {
+            $options = json_decode($line->options ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+            $changes[] = ['name_bn' => $line->description_snapshot, 'name_en' => $options['name_en'] ?? null, 'unit' => $options['unit'] ?? null, 'from' => $from, 'to' => $to];
+        };
+        $kept = [];
+        foreach ($wanted as $index => $line) {
+            $old = $current->get((int) $line['service_id']);
+            if ($old === null) {
+                $row = self::newLine($tenant, $services->get((int) $line['service_id']), $line, $index);
+                DB::table('job_items')->insert([...$row, 'service_job_id' => $id]);
+                $change((object) $row, null, $row['quantity']);
+
+                continue;
+            }
+            $kept[] = (int) $old->id;
+            $unit = json_decode($old->options ?? '{}', true, flags: JSON_THROW_ON_ERROR)['unit'] ?? '';
+            if (ServiceFields::fractionNotAllowed($unit, (string) $line['quantity'])) {
+                throw ValidationException::withMessages(['items.'.$index.'.quantity' => __('jobs.whole_quantity')]);
+            }
+            if (Money::decimal((string) $old->unit_price) !== Money::decimal($line['quoted_price'])) {
+                throw ValidationException::withMessages(['items.'.$index.'.service_id' => __('jobs.price_changed')]);
+            }
+            $quantity = (string) BigDecimal::of($line['quantity'])->toScale(3);
+            $before = (string) BigDecimal::of((string) $old->quantity)->toScale(3);
+            if ($quantity !== $before) {
+                $lines()->where('id', $old->id)->update(['quantity' => $quantity, 'updated_at' => now()]);
+                $change($old, $before, $quantity);
+            }
+        }
+        foreach ($current as $old) {
+            if (in_array((int) $old->id, $kept, true)) {
+                continue;
+            }
+            // A voided invoice may still point at this line. It keeps its own copy of the name and the amounts.
+            DB::table('invoice_items')->where('tenant_id', $tenant)->where('job_item_id', $old->id)->update(['job_item_id' => null]);
+            $lines()->where('id', $old->id)->delete();
+            $change($old, (string) BigDecimal::of((string) $old->quantity)->toScale(3), null);
+        }
+
+        return $changes;
+    }
+
+    /**
+     * A line for a service added to a job now, at today's price.
+     *
+     * @param  array{service_id: int, quantity: string, quoted_price: string}  $line
+     * @return array<string, mixed>
+     */
+    private static function newLine(int $tenant, ?object $service, array $line, int $index): array
+    {
+        $field = 'items.'.$index.'.service_id';
+        if ($service === null) {
+            throw ValidationException::withMessages([$field => __('jobs.service_unavailable')]);
+        }
+        if (ServiceFields::fractionNotAllowed($service->unit, (string) $line['quantity'])) {
+            throw ValidationException::withMessages(['items.'.$index.'.quantity' => __('jobs.whole_quantity')]);
+        }
+        $price = Money::decimal((string) $service->base_price);
+        if ($price !== Money::decimal($line['quoted_price'])) {
+            throw ValidationException::withMessages([$field => __('jobs.price_changed')]);
+        }
+
+        return [
+            'tenant_id' => $tenant, 'service_id' => $service->id, 'description_snapshot' => $service->name_bn,
+            'quantity' => (string) BigDecimal::of($line['quantity'])->toScale(3),
+            'unit_price' => $price, 'tax_rate' => '0.000', 'discount' => '0.00',
+            'options' => json_encode(['name_en' => $service->name_en, 'unit' => $service->unit], JSON_THROW_ON_ERROR),
+            'created_at' => now(), 'updated_at' => now(),
+        ];
+    }
+
+    private static function deadline(?string $value): ?CarbonImmutable
+    {
+        return $value === null ? null : CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $value, 'Asia/Dhaka')->utc();
     }
 
     /** @param bool $confirmedUnpaid the person has seen that the work is not billed or not fully paid, and hands it over anyway */
@@ -132,6 +278,9 @@ final class ServiceJobs
             }
             if ($target === 'cancelled' && SalesInvoices::forJob($workspace, $id) !== null) {
                 throw ValidationException::withMessages(['status' => __('sales_invoices.invoiced_job')]);
+            }
+            if ($target === 'cancelled' && trim((string) $note) === '') {
+                throw ValidationException::withMessages(['note' => __('jobs.cancel_reason')]);
             }
             $unpaid = [];
             if ($target === 'delivered') {

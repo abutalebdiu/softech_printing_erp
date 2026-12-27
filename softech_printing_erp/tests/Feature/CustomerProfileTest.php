@@ -52,7 +52,12 @@ class CustomerProfileTest extends TestCase
         $this->withSession(['workspace_branch' => $branch]);
         $this->post(route('customers.store'), ['name' => 'পরীক্ষা এক', 'phone' => '০১৭০০ ০০০০০০', 'email' => 'one@example.test', 'address' => 'পরীক্ষার ঠিকানা'])
             ->assertRedirect()->assertSessionHasNoErrors();
-        $this->post(route('customers.store'), ['name' => 'পরীক্ষা দুই', 'phone' => '+8801700000000'])->assertRedirect()->assertSessionHasNoErrors();
+        // A second profile with the number is warned about first, and saved once the person says so.
+        $this->post(route('customers.store'), ['name' => 'পরীক্ষা দুই', 'phone' => '+8801700000000'])
+            ->assertSessionHasErrors(['phone', 'duplicate' => route('customers.edit', DB::table('customers')->where('tenant_id', $tenant)->value('id'))]);
+        $this->assertDatabaseMissing('customers', ['name' => 'পরীক্ষা দুই']);
+        $this->post(route('customers.store'), ['name' => 'পরীক্ষা দুই', 'phone' => '+8801700000000', 'confirm_duplicate' => true])
+            ->assertRedirect()->assertSessionHasNoErrors();
         $this->post(route('customers.store'), ['name' => 'Sample % sign'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(2, DB::table('customers')->where('tenant_id', $tenant)->where('phone', '+8801700000000')->count());
 
@@ -63,7 +68,12 @@ class CustomerProfileTest extends TestCase
             $this->assertNull(parse_url($entry['url'], PHP_URL_QUERY));
         }
         $this->postJson(route('customers.search'), ['term' => 'পরীক্ষা', 'archived' => false])->assertOk()->assertJsonCount(2, 'customers');
-        $this->postJson(route('customers.search'), ['term' => '%', 'archived' => false])->assertOk()->assertJsonCount(0, 'customers');
+        $this->postJson(route('customers.search'), ['term' => '%', 'archived' => false])->assertOk()->assertJsonCount(1, 'customers')
+            ->assertJsonPath('customers.0.name', 'Sample % sign');
+        // Any part of a name, or the last digits of a phone.
+        $this->postJson(route('customers.search'), ['term' => 'দুই', 'archived' => false])->assertOk()->assertJsonCount(1, 'customers');
+        $this->postJson(route('customers.search'), ['term' => '০০০০', 'archived' => false])->assertOk()->assertJsonCount(2, 'customers');
+        $this->postJson(route('customers.search'), ['term' => '000', 'archived' => false])->assertOk()->assertJsonCount(0, 'customers');
         $this->get(route('customers.search'))->assertMethodNotAllowed();
         $this->assertStringNotContainsString('one@example.test', DB::table('audit_logs')->where('event_code', 'customer.created')->first()->changes);
 
