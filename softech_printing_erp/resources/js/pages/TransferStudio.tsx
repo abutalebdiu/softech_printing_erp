@@ -1,12 +1,12 @@
 import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { renderCode } from '../codes/render';
 import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { type Column } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
 import { askConfirm } from '../layouts/confirm';
+import useQrImage from '../layouts/useQrImage';
 
 type Issued = { id: number; url: string; pin: string; expiresAt: string };
 type Session = { id: number; state: 'active' | 'expired' | 'revoked'; expiresAt: string; received: number; maxFiles: number; revokeUrl: string };
@@ -21,23 +21,8 @@ const refresh = { only: ['sessions', 'files', 'available'] };
 function IssuedLink({ issued }: { issued: Issued }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
-    const [qrUrl, setQrUrl] = useState<string | null>(null);
+    const qrUrl = useQrImage(issued.url);
     const [notice, setNotice] = useState<'copied' | 'copyError' | null>(null);
-
-    useEffect(() => {
-        let url: string | null = null;
-        let cancelled = false;
-        renderCode('qr', issued.url).then((blob) => {
-            if (!cancelled) {
-                url = URL.createObjectURL(blob);
-                setQrUrl(url);
-            }
-        }).catch(() => setQrUrl(null));
-        return () => {
-            cancelled = true;
-            if (url) URL.revokeObjectURL(url);
-        };
-    }, [issued.url]);
 
     return (
         <section className="grid items-start gap-4 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:grid-cols-[auto_1fr]">

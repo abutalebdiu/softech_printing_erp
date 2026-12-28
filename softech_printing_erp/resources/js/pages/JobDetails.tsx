@@ -7,6 +7,7 @@ import { fieldControl, fieldError, ManagementField, type Names } from '../layout
 import { askConfirm } from '../layouts/confirm';
 import { inventoryQuantity } from '../layouts/inventory';
 import { StatusBadge } from '../layouts/ui';
+import useQrImage from '../layouts/useQrImage';
 
 type Item = Names & { id: number; unit: string | null; quantity: string; price: string; total: string };
 type Changed<T> = { from: T; to: T };
@@ -14,11 +15,12 @@ type Changes = { items?: (Names & { unit: string | null; from: string | null; to
     priority?: Changed<Priority>; customer?: Changed<string | null>; notes?: boolean };
 type History = { id: number; from: JobStatus | null; to: JobStatus; actor: string | null; note: string | null; date: string; changes: Changes | null };
 type Assignment = { url: string; lookupUrl: string; options: Options<Worker> };
+type Tracking = { url: string; issued: string | null; active: boolean; until: string | null; canShare: boolean };
 type Props = { shop: JobShop; job: Job; notes: string | null; items: Item[]; subtotal: string; history: History[];
     version: number; allowed: JobStatus[]; billedOpen: boolean; editUrl: string | null; statusUrl: string; indexUrl: string; assignment: Assignment | null;
-    invoice: { url: string; posted: boolean } | null };
+    invoice: { url: string; posted: boolean } | null; tracking: Tracking };
 
-export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, billedOpen, editUrl, statusUrl, indexUrl, assignment, invoice }: Props) {
+export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, billedOpen, editUrl, statusUrl, indexUrl, assignment, invoice, tracking }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = jobCopy[locale];
 
@@ -55,6 +57,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
                 version={version} error={errors.assignment ?? errors.member_id} />}
             {allowed.length > 0 && <StatusForm key={version} allowed={allowed} version={version} url={statusUrl} payment={job.payment} />}
             {billedOpen && <p className="mt-2 text-sm text-slate-700">{copy.billedLocked}</p>}
+            <CustomerLink key={tracking.issued ?? ''} tracking={tracking} error={errors.tracking} />
             <section className="mt-5 rounded-xl border border-slate-200 p-3">
                 <h2 className="font-semibold">{copy.history}</h2>
                 <ol className="divide-y divide-slate-200">
@@ -156,6 +159,70 @@ function AssignmentForm({ assignment, current, version, error }: {
                 <button type="submit" className={primaryButton} disabled={form.processing || original === form.data.member_id}>{copy.saveAssignment}</button>
             </form>
         </section>
+    );
+}
+
+/** The private page a customer can be given for this job. The link is shown only right after it is made. */
+function CustomerLink({ tracking, error }: { tracking: Tracking; error?: string }) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = jobCopy[locale];
+    const form = useForm({});
+
+    async function make() {
+        if (tracking.active && !(await askConfirm(copy.linkRemakeConfirm))) return;
+        form.post(tracking.url, { preserveScroll: true });
+    }
+
+    async function stop() {
+        if (!(await askConfirm(copy.linkStopConfirm, { danger: true }))) return;
+        form.delete(tracking.url, { preserveScroll: true });
+    }
+
+    return (
+        <section className="my-4 space-y-3 rounded-xl border border-slate-200 p-3">
+            <h2 className="font-semibold">{copy.customerLink}</h2>
+            <p className="text-sm text-slate-600">{copy.linkHint}</p>
+            {tracking.issued ? <NewLink url={tracking.issued} />
+                : tracking.active && <p>{copy.linkActive} {tracking.until && copy.linkUntil.replace('{date}', jobDate(tracking.until, locale))}</p>}
+            {!tracking.canShare && !tracking.active && <p className="text-sm text-slate-700">{copy.linkClosed}</p>}
+            {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+            <div className="flex flex-wrap gap-2">
+                {tracking.canShare && <button type="button" className={jobButton} disabled={form.processing} onClick={() => void make()}>
+                    {tracking.active ? copy.linkRemake : copy.linkMake}
+                </button>}
+                {tracking.active && <button type="button" className={jobButton} disabled={form.processing} onClick={() => void stop()}>{copy.linkStop}</button>}
+            </div>
+        </section>
+    );
+}
+
+function NewLink({ url }: { url: string }) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = jobCopy[locale];
+    const qr = useQrImage(url);
+    const [notice, setNotice] = useState<'linkCopied' | 'linkCopyFailed' | null>(null);
+
+    async function copyLink() {
+        try {
+            await navigator.clipboard.writeText(url);
+            setNotice('linkCopied');
+        } catch {
+            setNotice('linkCopyFailed');
+        }
+    }
+
+    return (
+        <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50 p-3">
+            <p className="font-semibold">{copy.linkOnce}</p>
+            <label htmlFor="customer-link" className="block text-sm">{copy.linkLabel}</label>
+            <input id="customer-link" readOnly value={url} dir="ltr" className={fieldControl + ' text-sm'} onFocus={(event) => event.currentTarget.select()} />
+            <button type="button" className={jobButton} onClick={() => void copyLink()}>{copy.linkCopy}</button>
+            {notice && <p role="status" className="text-sm">{copy[notice]}</p>}
+            {qr && <div className="space-y-1">
+                <img src={qr} alt={copy.linkQr} className="size-40 rounded border border-blue-200 bg-white [image-rendering:pixelated]" />
+                <p className="text-sm text-slate-600">{copy.linkQrHint}</p>
+            </div>}
+        </div>
     );
 }
 

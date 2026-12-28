@@ -89,6 +89,7 @@ return [
                 'numbers' => 'A short number and a status for every job: received, processing, ready, delivered',
                 'board' => 'See on the board who holds each job and which ones are late',
                 'customers' => 'A customer\'s phone, address and past jobs',
+                'link' => 'The customer opens a link on their own phone to see whether the work is done',
                 'warning' => 'A warning before handing over a job that is unpaid or not billed',
             ]],
             'billing' => ['title' => 'Bills and payments', 'items' => [

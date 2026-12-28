@@ -24,4 +24,7 @@ return [
     'assignment_saved' => 'Staff assignment saved.',
     'assignment_changed' => 'The job changed or closed. Check the current job before assigning staff.',
     'worker_unavailable' => 'This worker is unavailable for this branch. Choose another worker.',
+    'tracking_created' => 'The customer link is ready.',
+    'tracking_revoked' => 'The customer link is turned off.',
+    'tracking_closed' => 'This work was closed more than 30 days ago, so a link cannot be made for it.',
 ];

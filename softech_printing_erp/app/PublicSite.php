@@ -24,7 +24,7 @@ final class PublicSite
      * the wording is under `site.facilities` in lang/{bn,en}. Only built features belong here.
      */
     private const FACILITIES = [
-        'jobs' => ['icon' => 'clipboard', 'items' => ['numbers' => ['M12'], 'board' => ['M12'], 'customers' => ['M12'], 'warning' => ['M12', 'M13']]],
+        'jobs' => ['icon' => 'clipboard', 'items' => ['numbers' => ['M12'], 'board' => ['M12'], 'customers' => ['M12'], 'link' => ['M12'], 'warning' => ['M12', 'M13']]],
         'billing' => ['icon' => 'receipt', 'items' => ['invoice' => ['M13'], 'dues' => ['M13'], 'print' => ['M13'], 'void' => ['M13']]],
         'accounts' => ['icon' => 'chart', 'items' => ['cash' => ['M13'], 'shifts' => ['M13'], 'bank' => ['M13'], 'reports' => ['M13']]],
         'studio' => ['icon' => 'camera', 'items' => ['photo' => ['M03', 'M04'], 'papers' => ['M05', 'M06', 'M07'], 'transfer' => ['M11'], 'templates' => ['M08']]],

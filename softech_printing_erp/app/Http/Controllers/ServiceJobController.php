@@ -8,6 +8,7 @@ use App\Http\Requests\CreateServiceJobRequest;
 use App\Http\Requests\UpdateServiceJobRequest;
 use App\JobAssignments;
 use App\JobBilling;
+use App\JobTracking;
 use App\ListQuery;
 use App\Money;
 use App\PrintCostAccess;
@@ -281,6 +282,12 @@ class ServiceJobController extends Controller
             'version' => (int) $record->version, 'allowed' => $allowed, 'billedOpen' => $billedOpen,
             'editUrl' => $editable ? route('jobs.edit', $job) : null,
             'statusUrl' => route('jobs.status', $job), 'indexUrl' => route('jobs.index'),
+            'tracking' => [
+                'url' => route('jobs.tracking.store', $job),
+                // The new link, for the one page view that follows making it.
+                'issued' => $request->session()->get('tracking.job') === $job ? $request->session()->get('tracking.link') : null,
+                ...JobTracking::state($workspace, $job),
+            ],
             'invoice' => $canBill ? [
                 'url' => $invoice === null ? route('invoices.preview', $job) : route('invoices.show', $invoice),
                 'posted' => $invoice !== null,
@@ -334,6 +341,26 @@ class ServiceJobController extends Controller
         }
 
         return redirect($destination)->with('status', __('jobs.assignment_saved'));
+    }
+
+    public function share(Request $request, int $job): RedirectResponse
+    {
+        $destination = route('jobs.show', $job);
+        try {
+            $token = JobTracking::issue($request->attributes->get('customerWorkspace'), $request->user()->getKey(), $job);
+        } catch (ValidationException $error) {
+            throw $error->redirectTo($destination);
+        }
+
+        return redirect($destination)->with('tracking.job', $job)->with('tracking.link', route('track.show', $token))
+            ->with('status', __('jobs.tracking_created'));
+    }
+
+    public function unshare(Request $request, int $job): RedirectResponse
+    {
+        JobTracking::revoke($request->attributes->get('customerWorkspace'), $request->user()->getKey(), $job);
+
+        return to_route('jobs.show', $job)->with('status', __('jobs.tracking_revoked'));
     }
 
     private function listing(object $workspace, string $modelType): Builder

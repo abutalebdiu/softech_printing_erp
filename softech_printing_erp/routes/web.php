@@ -15,6 +15,7 @@ use App\Http\Controllers\FileTransferController;
 use App\Http\Controllers\IdCopyController;
 use App\Http\Controllers\ImageCompressController;
 use App\Http\Controllers\IncomeExpenseReportController;
+use App\Http\Controllers\JobTrackingController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PdfToolsController;
 use App\Http\Controllers\PhotoResizeController;
@@ -104,6 +105,10 @@ Route::prefix('receive/{token}')->where(['token' => '[A-Za-z0-9]{48}'])
         Route::put('/', [TransferUploadController::class, 'language'])->middleware('throttle:12,1,transfer-language:')->name('language');
     });
 
+// The private link a shop gives a customer to see one job; no account is needed.
+Route::get('/track/{token}', [JobTrackingController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')
+    ->middleware('throttle:60,1,track:')->name('track.show');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AccountController::class, 'loginForm'])->name('login');
     Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:login');
@@ -170,6 +175,8 @@ Route::middleware('auth')->group(function (): void {
                 Route::post('/{job}/status', [ServiceJobController::class, 'status'])->name('status');
                 Route::post('/{job}/assignees', [ServiceJobController::class, 'assignees'])->name('assignees');
                 Route::post('/{job}/assignment', [ServiceJobController::class, 'assignment'])->name('assignment');
+                Route::post('/{job}/tracking', [ServiceJobController::class, 'share'])->middleware('throttle:30,1,track-issue:')->name('tracking.store');
+                Route::delete('/{job}/tracking', [ServiceJobController::class, 'unshare'])->name('tracking.destroy');
             });
         Route::prefix('app/printers')->name('printers.')->where(['printer' => '[1-9][0-9]{0,17}'])
             ->middleware([EncryptHistory::class, EnsurePrinterAccess::class])->group(function (): void {

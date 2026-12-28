@@ -296,6 +296,8 @@ final class ServiceJobs
                 'status' => $target, 'version' => $version + 1,
                 'completed_at' => $target === 'delivered' ? now() : null,
                 'updated_at' => now(),
+                // Once the work is over, a customer's link to it runs for a limited time only.
+                ...(self::FLOW[$target] === [] ? ['tracking_expires_at' => now()->addDays(JobTracking::DAYS_AFTER_CLOSE)] : []),
             ]);
             self::record($workspace, $actor->getKey(), $id, $job->status, $target, $note, $unpaid);
         }, 3);
