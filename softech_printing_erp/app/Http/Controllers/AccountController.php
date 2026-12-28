@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\BdLocations;
 use App\Models\User;
 use Closure;
 use Illuminate\Auth\Events\Registered;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,7 +28,7 @@ class AccountController extends Controller
 
     public function registrationForm(): Response
     {
-        return Inertia::render('Account', ['mode' => 'register']);
+        return Inertia::render('Account', ['mode' => 'register', 'locations' => BdLocations::all()]);
     }
 
     public function login(Request $request): RedirectResponse
@@ -56,6 +58,9 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:191'],
             'password' => ['bail', 'required', 'string', 'min:12', 'confirmed', $this->validatePasswordBytes(...)],
+            'district' => ['bail', 'required', 'string', Rule::in(BdLocations::districts())],
+            'upazila' => ['bail', 'required', 'string', Rule::in(BdLocations::areas($request->string('district')->value()))],
+            'address' => ['required', 'string', 'max:500'],
         ]);
         $attributes['email'] = Str::lower($attributes['email']);
 

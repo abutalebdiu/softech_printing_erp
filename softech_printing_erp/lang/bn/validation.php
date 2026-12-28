@@ -27,7 +27,10 @@ return [
     'string' => ':attribute লিখুন।',
     'unique' => ':attribute আগে থেকেই ব্যবহার হচ্ছে।',
     'attributes' => [
+        'address' => 'ঠিকানা',
         'authenticator_code' => 'অথেন্টিকেটর কোড',
+        'district' => 'জেলা',
+        'upazila' => 'থানা/উপজেলা',
         'branch_id' => 'শাখা',
         'branch_limit' => 'শাখার সীমা',
         'branch_name_bn' => 'শাখার বাংলা নাম',

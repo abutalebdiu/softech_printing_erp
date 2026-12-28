@@ -38,14 +38,31 @@ class AccountAccessTest extends TestCase
             'email' => 'DEMO@EXAMPLE.TEST',
             'password' => 'test-passphrase-1',
             'password_confirmation' => 'test-passphrase-1',
+            'district' => 'Dhaka',
+            'upazila' => 'Mirpur',
+            'address' => 'House 1, Road 2',
         ])->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'demo@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($user);
-        $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => 'pending', 'locale' => 'bn', 'email_verified_at' => null]);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => 'pending', 'locale' => 'bn', 'email_verified_at' => null, 'district' => 'Dhaka', 'upazila' => 'Mirpur', 'address' => 'House 1, Road 2']);
         $this->assertTrue(Hash::check('test-passphrase-1', $user->password));
         Notification::assertSentTo($user, VerifyEmail::class);
         $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+    }
+
+    public function test_registration_needs_an_upazila_of_the_chosen_district_and_an_address(): void
+    {
+        $this->post(route('register'), [
+            'name' => 'Demo Owner',
+            'email' => 'demo@example.test',
+            'password' => 'test-passphrase-1',
+            'password_confirmation' => 'test-passphrase-1',
+            'district' => 'Feni',
+            'upazila' => 'Mirpur',
+        ])->assertSessionHasErrors(['upazila', 'address'])->assertSessionDoesntHaveErrors('district');
+
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_matching_signed_link_activates_pending_account(): void
