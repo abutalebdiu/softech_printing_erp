@@ -48,6 +48,22 @@ test('good rows are kept with Bangla digits turned into Latin ones', () => {
     assert.equal(result.issues.length, 0);
 });
 
+test('a father, mother or address is kept when it is usable, and left empty and counted when it is not', () => {
+    const columns: Mapping = { ...mapping, father: 5, mother: 6, address: 7 };
+    const result = checkRows([
+        ['1', 'নমুনা এক', '999999900001', 'কেন্দ্র', 'ওয়ার্ড', 'নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম'],
+        ['2', 'নমুনা দুই', '999999900002', 'কেন্দ্র', 'ওয়ার্ড', '', 'নমুনা মাতা', 'মোবাইল ০১৭০০০০০০০০'],
+        ['3', 'নমুনা তিন', '999999900003', 'কেন্দ্র', 'ওয়ার্ড', 'পিতা\ufffd', 'মা'.repeat(LIMITS.mother), ''],
+    ], columns);
+
+    assert.equal(result.voters.length, 3, 'the voter is kept even when an extra line cannot be');
+    assert.deepEqual([result.voters[0].father, result.voters[0].mother, result.voters[0].address], ['নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম']);
+    assert.deepEqual(Object.keys(result.voters[1]).sort(), ['area', 'centre', 'mother', 'name', 'serial', 'voterNo']);
+    assert.deepEqual(Object.keys(result.voters[2]).sort(), ['area', 'centre', 'name', 'serial', 'voterNo']);
+    assert.equal(result.blanked, 2);
+    assert.deepEqual(guessColumns(['নাম', 'ভোটার নম্বর', 'পিতা', 'মাতার নাম', 'ঠিকানা']), { name: 0, voterNo: 1, father: 2, mother: 3, address: 4 });
+});
+
 test('every bad row is left out and counted by its reason, and nothing is repaired', () => {
     const rows = [
         ['1', 'Ok One', '999999900001', 'Centre A', 'Ward 1'],

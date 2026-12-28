@@ -236,6 +236,39 @@ class VoterSlipTest extends TestCase
             ->has('batches', 2)->where('batches.0.units', 500)->where('batches.1.units', 25)->missing('batches.0.name'));
     }
 
+    public function test_candidate_slips_need_the_candidates_approval_and_the_candidate_is_written_down_once(): void
+    {
+        [$tenant, $branch, $owner] = $this->shopWithOwner('candidate-shop');
+        $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        $printed = fn (array $more = []) => $this->from(route('voter-slips.show'))
+            ->post(route('voter-slips.printed'), ['batch' => (string) Str::uuid(), 'count' => 4, ...$more]);
+        $noted = fn () => DB::table('audit_logs')->where('tenant_id', $tenant)->where('event_code', VoterSlips::CANDIDATE_PRINTED)->orderBy('id')->pluck('changes');
+
+        foreach ([
+            [['candidate' => 'Invented Candidate'], 'candidate_approved'],
+            [['candidate' => 'Invented Candidate', 'candidate_approved' => 0], 'candidate_approved'],
+            [['candidate' => '', 'candidate_approved' => 1], 'candidate'],
+            [['candidate' => str_repeat('a', VoterSlips::CANDIDATE_NAME_LIMIT + 1), 'candidate_approved' => 1], 'candidate'],
+            [['candidate_approved' => 1], 'candidate_approved'],
+        ] as [$bad, $field]) {
+            $printed($bad)->assertSessionHasErrors($field);
+        }
+        $this->assertSame(0, DB::table('usage_logs')->where('metric', VoterSlips::METRIC)->count(), 'a refused batch is not counted');
+        $this->assertCount(0, $noted());
+
+        $printed()->assertSessionHasNoErrors();
+        $this->assertCount(0, $noted(), 'plain slips name nobody');
+        $printed(['candidate' => 'Invented Candidate', 'candidate_approved' => 1])->assertSessionHasNoErrors();
+        $printed(['candidate' => 'Invented Candidate', 'candidate_approved' => 1])->assertSessionHasNoErrors();
+        $printed(['candidate' => 'Another Invented', 'candidate_approved' => 1])->assertSessionHasNoErrors();
+
+        $this->assertSame(4, DB::table('usage_logs')->where('metric', VoterSlips::METRIC)->count());
+        $this->assertSame(['Invented Candidate', 'Another Invented'], $noted()->map(fn (string $changes) => json_decode($changes, true)['candidate'])->all());
+        $this->assertTrue(VoterSlips::history($tenant)->contains(fn (array $entry) => $entry['event'] === VoterSlips::CANDIDATE_PRINTED));
+        $this->assertSame('active', VoterSlips::authorization($tenant)['state'], 'a candidate note is not an authorization decision');
+    }
+
     public function test_loading_a_list_is_recorded_with_a_count_and_a_last_day_inside_what_the_reviewer_allowed(): void
     {
         [$tenant, $branch, $owner] = $this->shopWithOwner('load-shop');

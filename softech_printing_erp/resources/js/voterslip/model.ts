@@ -1,18 +1,21 @@
 /**
  * M09 voter slip: the list, its checks and the lookup. Everything here runs in the browser of one computer. The
- * list is never sent anywhere. Only these five fields are ever kept, because they are all a slip shows.
+ * list is never sent anywhere. Only the fields a slip shows are ever kept: the five a plain slip shows, and, when
+ * the person asks for them for a candidate's slip, father, mother and address.
  */
-export type Voter = { serial: string; name: string; voterNo: string; centre: string; area: string };
+export type Voter = { serial: string; name: string; voterNo: string; centre: string; area: string; father?: string; mother?: string; address?: string };
 export type Field = keyof Voter;
-export const FIELDS: Field[] = ['serial', 'name', 'voterNo', 'centre', 'area'];
+/** The extra fields only a candidate's slip shows. A voter is kept without them when they are missing or unfit. */
+export const EXTRA_FIELDS = ['father', 'mother', 'address'] as const;
+export const FIELDS: Field[] = ['serial', 'name', 'voterNo', 'centre', 'area', ...EXTRA_FIELDS];
 /** Fields a row cannot be kept without. */
 export const REQUIRED: Field[] = ['name', 'voterNo', 'centre'];
 
 export const LIMITS = {
-    serial: 10, name: 120, centre: 150, area: 120,
+    serial: 10, name: 120, centre: 150, area: 120, father: 120, mother: 120, address: 200,
     voterNo: { min: 4, max: 20 },
     printerName: 60, printerAddress: 100,
-    rows: 50_000, batch: 500, results: 10, shown: 50, files: 40,
+    rows: 50_000, batch: 500, results: 10, shown: 50, files: 200,
     /** Letters needed before a name search answers, and digits before a number search answers. */
     nameChars: 3, numberDigits: 6,
     passphrase: 10, file: 25 * 1024 * 1024,
@@ -166,6 +169,9 @@ const aliases: Record<Field, string[]> = {
     voterNo: ['voterno', 'voternumber', 'voterid', 'votersno', 'ভোটারনং', 'ভোটারনম্বর', 'ভোটারনাম্বার', 'ভোটারআইডি'],
     centre: ['centre', 'center', 'pollingcentre', 'pollingcenter', 'votecentre', 'votecenter', 'ভোটকেন্দ্র', 'কেন্দ্র', 'কেন্দ্রেরনাম'],
     area: ['area', 'ward', 'union', 'এলাকা', 'ওয়ার্ড', 'ইউনিয়ন'],
+    father: ['father', 'fathername', 'fathersname', 'পিতা', 'পিতারনাম', 'বাবা', 'বাবারনাম'],
+    mother: ['mother', 'mothername', 'mothersname', 'মাতা', 'মাতারনাম', 'মা', 'মায়েরনাম'],
+    address: ['address', 'ঠিকানা'],
 };
 
 function headerKey(text: string): string {
@@ -268,6 +274,8 @@ export type Checked = {
     issues: Issue[];
     counts: Record<IssueCode, number>;
     tooMany: boolean;
+    /** Voters kept with a father, mother or address left empty because what was there could not be used. */
+    blanked: number;
 };
 
 const emptyCounts = (): Record<IssueCode, number> => ({
@@ -275,13 +283,15 @@ const emptyCounts = (): Record<IssueCode, number> => ({
 });
 
 /**
- * Checks every row against the five-field layout and keeps the good ones (FR-09-06). A voter number seen twice is
- * kept once, the first time (FR-09-07). Rows that fail are left out and counted: nothing is guessed or repaired.
+ * Checks every row against the layout and keeps the good ones (FR-09-06). A voter number seen twice is kept once,
+ * the first time (FR-09-07). Rows that fail are left out and counted: nothing is guessed or repaired. A father,
+ * mother or address that cannot be used (broken, too long, or holding a long number) is left empty and counted,
+ * and the voter is still kept.
  * `firstLine` is the line number in the file of the first row given, so a message can point at the right line.
  * `fixed` is a value for a field that has no column: every row gets it. A field with a column always uses the column.
  */
 export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1, fixed: Partial<Record<Field, string>> = {}): Checked {
-    const result: Checked = { voters: [], rowsRead: rows.length, issues: [], counts: emptyCounts(), tooMany: rows.length > LIMITS.rows };
+    const result: Checked = { voters: [], rowsRead: rows.length, issues: [], counts: emptyCounts(), tooMany: rows.length > LIMITS.rows, blanked: 0 };
     if (result.tooMany) return result;
 
     const seen = new Set<string>();
@@ -315,7 +325,17 @@ export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1, fix
         if (seen.has(voterNo)) return fail(line, 'duplicateNumber');
 
         seen.add(voterNo);
-        result.voters.push({ serial, name, voterNo, centre, area });
+        const voter: Voter = { serial, name, voterNo, centre, area };
+        let blanked = false;
+        for (const field of EXTRA_FIELDS) {
+            const text = cell(row, field);
+            if (text === '') continue;
+            const column = mapping[field];
+            if ((column !== undefined && brokenText(row[column] ?? '')) || hasLongNumber(text) || text.length > LIMITS[field]) blanked = true;
+            else voter[field] = text;
+        }
+        if (blanked) result.blanked++;
+        result.voters.push(voter);
     });
 
     return result;
@@ -432,16 +452,18 @@ export function sampleCsv(): string {
 
 export type SlipLang = 'bn' | 'en';
 
-/** What a slip may say. A plain information slip: no symbol, candidate, party, photograph or appeal for a vote. */
+/** The words of a slip. A plain slip has no symbol, candidate, party, photograph or appeal for a vote (candidate.ts has the other kind). */
 export const slipWords = {
     bn: {
         heading: 'ভোটার স্লিপ', serial: 'ক্রমিক নং', name: 'নাম', voterNo: 'ভোটার নম্বর', centre: 'ভোট কেন্দ্র', area: 'এলাকা', date: 'ভোটের তারিখ',
         note: 'এই স্লিপ শুধু তথ্যের জন্য। এটি ভোটের কার্ড নয়।', printer: 'মুদ্রণ', quantity: 'সংখ্যা', printedOn: 'মুদ্রণের তারিখ',
+        father: 'পিতা', mother: 'মাতা', address: 'ঠিকানা', voterArea: 'ভোটার এলাকা', voterNoShort: 'ভোটার নং',
         months: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'],
     },
     en: {
         heading: 'Voter slip', serial: 'Serial no.', name: 'Name', voterNo: 'Voter number', centre: 'Polling centre', area: 'Area', date: 'Voting date',
         note: 'This slip is for information only. It is not a voter card.', printer: 'Printed by', quantity: 'Copies', printedOn: 'Printed on',
+        father: 'Father', mother: 'Mother', address: 'Address', voterArea: 'Voter area', voterNoShort: 'Voter no.',
         months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     },
 } as const;
@@ -479,13 +501,20 @@ export function slipContent(voter: Voter, lang: SlipLang, election: string, date
         { label: words.area, value: voter.area },
         { label: words.date, value: showDate(date, lang) },
     ].filter((row) => row.value !== '');
-    const name = cleanText(printer?.name ?? '');
-    const printed = printer === null || name === '' ? [] : [
-        words.printer + ': ' + [name, cleanText(printer.address)].filter((part) => part !== '').join(', '),
-        words.quantity + ': ' + digits(String(printer.quantity)) + ' · ' + words.printedOn + ': ' + showDate(printer.date, lang),
-    ];
+    return { heading: words.heading, subheading: election, rows, note: words.note, printer: printerLines(printer, lang) };
+}
 
-    return { heading: words.heading, subheading: election, rows, note: words.note, printer: printed };
+/** The printer's line of a slip as two lines: who and where, then how many and when. None without a printer's name. */
+export function printerLines(printer: Printer | null, lang: SlipLang): string[] {
+    const words = slipWords[lang];
+    const name = cleanText(printer?.name ?? '');
+    if (printer === null || name === '') return [];
+    const quantity = lang === 'bn' ? toBanglaDigits(String(printer.quantity)) : String(printer.quantity);
+
+    return [
+        words.printer + ': ' + [name, cleanText(printer.address)].filter((part) => part !== '').join(', '),
+        words.quantity + ': ' + quantity + ' · ' + words.printedOn + ': ' + showDate(printer.date, lang),
+    ];
 }
 
 /**

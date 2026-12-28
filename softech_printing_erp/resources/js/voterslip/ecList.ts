@@ -6,9 +6,9 @@
  *     ভোটার নং: <number>
  *     পিতা: …   মাতা: …   পেশা: …, জন্ম তারিখ: …   ঠিকানা: …
  *
- * Only the serial, the name, the voter number and the voter area are taken. Father, mother, occupation, date of birth
- * and address are never read into the result, because a slip does not show them and nothing needs them kept. The
- * polling centre is not in this list at all, so it is not guessed: the person types it once.
+ * The serial, the name, the voter number and the voter area are taken. Father, mother and address are read into the
+ * result only when asked for (a candidate's slip shows them); occupation and date of birth never are. The polling
+ * centre is not in this list at all, so it is not guessed: the person types it once.
  *
  * Pure: the text of each cell is passed through `decode` first (ecFont.ts does that for the Commission's font), and
  * this file has no value import from another file, so it is tested in Node with invented text only.
@@ -16,7 +16,7 @@
 import type { Line } from './pdfRows';
 
 export type EcRead = {
-    /** serial, name, voter number, area: one row per block that could be read. */
+    /** serial, name, voter number, area, and father, mother, address when asked for: one row per block that could be read. */
     rows: string[][];
     /** Blocks found, and how many of them lacked a voter number and were left out. */
     blocks: number;
@@ -32,6 +32,10 @@ const UNION = new RegExp('^ইউনি' + YO + 'ন[^:]*:\\s*(.+)$', 's');
 const WARD = new RegExp('^ও' + YO + 'ার্ড\\s*নম্বর[^:]*:\\s*(\\S+)');
 /** The word for ward as normalised text spells it. */
 const WARD_WORD = 'ও\u09af\u09bcার্ড';
+const FATHER = /^পিতা\s*:\s*(.*)$/s;
+const MOTHER = /^মাতা\s*:\s*(.*)$/s;
+const JOB = /^পেশা\s*:/;
+const ADDRESS = /^ঠিকানা\s*:\s*(.*)$/s;
 /** Cells whose left edges differ by less than this are in one column. */
 const COLUMN_GAP = 12;
 
@@ -55,6 +59,31 @@ function firstMatch(cells: Placed[], pattern: RegExp): string {
     return '';
 }
 
+/**
+ * The text after a label, with the lines that follow it up to the next label. A line that sits much further down than
+ * the lines of this block do (a page number or a footer under the last block) is not part of it.
+ */
+function labelled(cells: Placed[], label: RegExp, spacing: number): string {
+    const at = cells.findIndex((cell) => label.test(cell.text));
+    if (at < 0) return '';
+    const parts = [label.exec(cells[at].text)?.[1] ?? ''];
+    for (let next = at + 1; next < cells.length; next++) {
+        const cell = cells[next];
+        if ([FATHER, MOTHER, JOB, ADDRESS, NUMBER].some((other) => other.test(cell.text))) break;
+        if (cells[next - 1].y - cell.y > spacing * 1.6) break;
+        parts.push(cell.text);
+    }
+
+    return parts.join(' ').replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '');
+}
+
+/** How far apart the lines of one block are: the smallest real gap between two of them. */
+function lineSpacing(cells: Placed[]): number {
+    const gaps = cells.slice(1).map((cell, index) => cells[index].y - cell.y).filter((gap) => gap > 2);
+
+    return gaps.length === 0 ? 0 : Math.min(...gaps);
+}
+
 function readBlock(lines: string[]): { serial: string; name: string; voterNo: string } | null {
     const first = SERIAL.exec(lines[0]);
     if (!first) return null;
@@ -69,7 +98,7 @@ function readBlock(lines: string[]): { serial: string; name: string; voterNo: st
  * Reads the pages of a Commission list. Returns null when the pages do not look like one (fewer than three serial and
  * voter-number lines), so the caller can try the ordinary table reading instead.
  */
-export function readEcList(pages: Line[][], decode: (text: string) => string): EcRead | null {
+export function readEcList(pages: Line[][], decode: (text: string) => string, extras = false): EcRead | null {
     const rows: string[][] = [];
     let blocks = 0;
     let unread = 0;
@@ -105,23 +134,29 @@ export function readEcList(pages: Line[][], decode: (text: string) => string): E
         }
 
         columns.forEach((column, columnIndex) => {
-            let block: string[] | null = null;
-            let top = 0;
+            let block: Placed[] | null = null;
             const close = () => {
                 if (block === null) return;
                 blocks++;
-                const read = readBlock(block);
-                if (read) found.push({ y: top, column: columnIndex, row: [read.serial, read.name, read.voterNo, area] });
-                else unread++;
+                const read = readBlock(block.map((cell) => cell.text));
+                if (read) {
+                    const row = [read.serial, read.name, read.voterNo, area];
+                    if (extras) {
+                        const spacing = lineSpacing(block);
+                        row.push(labelled(block, FATHER, spacing), labelled(block, MOTHER, spacing), labelled(block, ADDRESS, spacing));
+                    }
+                    found.push({ y: block[0].y, column: columnIndex, row });
+                } else {
+                    unread++;
+                }
                 block = null;
             };
             for (const cell of column.sort((a, b) => b.y - a.y || a.x - b.x)) {
                 if (SERIAL.test(cell.text)) {
                     close();
-                    block = [cell.text];
-                    top = cell.y;
+                    block = [cell];
                 } else if (block !== null) {
-                    block.push(cell.text);
+                    block.push(cell);
                 }
             }
             close();

@@ -13,7 +13,28 @@ const TEXT_SCALE: Record<PerSheet, number> = { 8: 1, 6: 1.15, 4: 1.45 };
 /** The smallest writing, in millimetres: about 6 point. */
 const SMALLEST = 2.2;
 
-type Placed = { size: number; lines: string[] };
+export const SLIP_FONT = '"Roboto", "SolaimanLipi", "Nirmala UI", "Vrinda", "Kalpurush", "Segoe UI", system-ui, sans-serif';
+
+export type Placed = { size: number; lines: string[] };
+
+/**
+ * The biggest writing, from `fontSize` millimetres down, at which the text goes into `max` millimetres on at most
+ * `most` lines. `unit` is how many pixels the canvas gives one millimetre.
+ */
+export function fitText(ctx: CanvasRenderingContext2D, unit: number, text: string, weight: string, fontSize: number, max: number, most = 1): Placed {
+    const font = (size: number) => {
+        ctx.font = weight + ' ' + size * unit + 'px ' + SLIP_FONT;
+    };
+    const fits = (line: string) => ctx.measureText(line).width <= max * unit;
+    for (let current = fontSize; current > SMALLEST; current -= 0.2) {
+        font(current);
+        const lines = wrapText(text, fits, current > fontSize * 0.85 ? 1 : most);
+        if (lines) return { size: current, lines };
+    }
+    font(SMALLEST);
+
+    return { size: SMALLEST, lines: wrapText(text, fits, most) ?? [text] };
+}
 
 /** A canvas draws with whatever fonts have arrived and does not wait, so they are asked for before drawing. */
 export function loadSlipFonts(): Promise<unknown> {
@@ -35,7 +56,6 @@ export function drawSlip(canvas: HTMLCanvasElement, content: SlipContent, perShe
     const unit = canvas.width / width;
     const t = TEXT_SCALE[perSheet];
     const stacked = perSheet === 4;
-    const family = '"Roboto", "SolaimanLipi", "Nirmala UI", "Vrinda", "Kalpurush", "Segoe UI", system-ui, sans-serif';
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -48,20 +68,9 @@ export function drawSlip(canvas: HTMLCanvasElement, content: SlipContent, perShe
     ctx.fillStyle = '#000000';
 
     const font = (weight: string, fontSize: number) => {
-        ctx.font = weight + ' ' + fontSize * unit + 'px ' + family;
+        ctx.font = weight + ' ' + fontSize * unit + 'px ' + SLIP_FONT;
     };
-    /** The biggest writing, from `fontSize` down, at which the text goes into `max` millimetres on at most `most` lines. */
-    const place = (text: string, weight: string, fontSize: number, max: number, most = 1): Placed => {
-        const fits = (line: string) => ctx.measureText(line).width <= max * unit;
-        for (let current = fontSize; current > SMALLEST; current -= 0.2) {
-            font(weight, current);
-            const lines = wrapText(text, fits, current > fontSize * 0.85 ? 1 : most);
-            if (lines) return { size: current, lines };
-        }
-        font(weight, SMALLEST);
-
-        return { size: SMALLEST, lines: wrapText(text, fits, most) ?? [text] };
-    };
+    const place = (text: string, weight: string, fontSize: number, max: number, most = 1): Placed => fitText(ctx, unit, text, weight, fontSize, max, most);
     /** Positions are in millimetres. The width given to the canvas squeezes a line that still does not fit. */
     const write = (line: string, weight: string, fontSize: number, x: number, y: number, max: number) => {
         font(weight, fontSize);

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
  * M09, the restricted authorized voter slip module. The server only knows whether a shop holds a written
  * authorization that is still running, and how many slips a shop printed in a batch. It never receives a
  * voter's name, number or any other voter data: the list is read, kept (encrypted) and printed on one computer.
+ * A candidate's slips are the one case where it learns a name: the candidate's, not a voter's.
  *
  * The authorization is not a plan module. A platform reviewer records it as an append-only audit event for the
  * shop (FR-09-01, 09-15), and the newest event decides. Nothing here can be reached from the public free tools.
@@ -26,6 +27,8 @@ final class VoterSlips
 
     public const DATASET = 'voter_slip_dataset';
 
+    public const CANDIDATE = 'voter_slip_candidate';
+
     public const RECORDED = 'voter_slip.authorization_recorded';
 
     public const REVOKED = 'voter_slip.authorization_revoked';
@@ -33,6 +36,8 @@ final class VoterSlips
     public const IMPORTED = 'voter_slip.dataset_imported';
 
     public const WIPED = 'voter_slip.dataset_wiped';
+
+    public const CANDIDATE_PRINTED = 'voter_slip.candidate_printed';
 
     public const METRIC = 'voter_slip_printed';
 
@@ -45,6 +50,8 @@ final class VoterSlips
     public const BATCH_LIMIT = 500;
 
     public const RETENTION_LIMIT = 365;
+
+    public const CANDIDATE_NAME_LIMIT = 60;
 
     /** The most rows one list may hold on a computer. */
     public const DATASET_LIMIT = 50000;
@@ -178,7 +185,21 @@ final class VoterSlips
     }
 
     /**
-     * What happened to a shop's authorization and to the list kept on its computer. Counts and dates only.
+     * FR-09-15: the first time a shop prints slips for a candidate, that is written down with the shop's word that it
+     * holds the candidate's written approval. How many were printed stays with the batches, as for any other slip.
+     */
+    public static function noteCandidate(int $tenantId, int $actorId, string $name): void
+    {
+        $known = DB::table('audit_logs')->where('tenant_id', $tenantId)->where('subject_type', self::CANDIDATE)->pluck('changes')
+            ->contains(fn (string $changes): bool => (json_decode($changes, true)['candidate'] ?? null) === $name);
+        if (! $known) {
+            AuditLog::append(self::CANDIDATE_PRINTED, self::CANDIDATE, $tenantId, $tenantId, $actorId, ['candidate' => $name, 'approval_confirmed' => true]);
+        }
+    }
+
+    /**
+     * What happened to a shop's authorization and to the list kept on its computer, and whose candidate slips it
+     * printed. Counts, dates and candidates' names only.
      *
      * @return Collection<int, array{event: string, actor: ?string, at: string, details: array<string, mixed>}>
      */
@@ -186,7 +207,7 @@ final class VoterSlips
     {
         return DB::table('audit_logs')->leftJoin('users', 'users.id', '=', 'audit_logs.user_id')
             ->where('audit_logs.tenant_id', $tenantId)
-            ->whereIn('audit_logs.subject_type', [self::AUTHORIZATION, self::DATASET])
+            ->whereIn('audit_logs.subject_type', [self::AUTHORIZATION, self::DATASET, self::CANDIDATE])
             ->orderByDesc('audit_logs.id')->limit(20)
             ->get(['audit_logs.event_code', 'audit_logs.changes', 'audit_logs.created_at', 'users.name as actor'])
             ->map(fn (object $entry): array => [

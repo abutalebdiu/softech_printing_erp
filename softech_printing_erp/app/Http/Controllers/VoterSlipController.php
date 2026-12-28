@@ -17,7 +17,8 @@ use Inertia\Response;
 /**
  * M09 for a shop (FR-09-02 to 09-15). The list of voters is read, kept encrypted and printed in the browser of one
  * computer. This controller serves the page and takes in only counts and dates: how many slips a batch printed,
- * that a list was loaded or deleted. It never receives a voter's name or number.
+ * that a list was loaded or deleted, and for candidate slips the candidate's name. It never receives a voter's name
+ * or number.
  */
 class VoterSlipController extends Controller
 {
@@ -57,7 +58,10 @@ class VoterSlipController extends Controller
         ];
     }
 
-    /** FR-09-11 and 09-12: a print batch is recorded as a count. Its slips are not listed anywhere. */
+    /**
+     * FR-09-11 and 09-12: a print batch is recorded as a count. Its slips are not listed anywhere. A batch of candidate
+     * slips also says whose, and that the shop holds that candidate's written approval (FR-09-15).
+     */
     public function printed(Request $request): RedirectResponse
     {
         $workspace = $request->attributes->get('voterSlipWorkspace');
@@ -65,6 +69,8 @@ class VoterSlipController extends Controller
         $batch = $request->validate([
             'batch' => ['required', 'uuid'],
             'count' => ['required', 'integer', 'min:1', 'max:'.VoterSlips::BATCH_LIMIT],
+            'candidate' => ['sometimes', 'required', 'string', 'max:'.VoterSlips::CANDIDATE_NAME_LIMIT],
+            'candidate_approved' => $request->has('candidate') ? ['required', 'accepted'] : ['prohibited'],
         ]);
 
         UsageLog::record(
@@ -74,6 +80,9 @@ class VoterSlipController extends Controller
             'voter-slip:'.$batch['batch'],
             (string) $batch['count'],
         );
+        if (isset($batch['candidate'])) {
+            VoterSlips::noteCandidate($workspace->tenant_id, $request->user()->getKey(), $batch['candidate']);
+        }
 
         return back();
     }

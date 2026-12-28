@@ -4,8 +4,11 @@ import { type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import { downloadPhoto } from '../photo/exports';
 import { slipCopy, type SlipCopy } from '../voterslip/copy';
+import CandidatePanel, { CandidateSlip, type SlipKind } from '../voterslip/CandidatePanel';
+import { emptyCandidate, previewVoter, readCandidate, slipsPerPage, type Candidate } from '../voterslip/candidate';
+import { candidatePdf } from '../voterslip/candidatePdf';
 import {
-    addToBatch, areasOf, centres, checkRows, cleanText, daysUntil, decodeText, FIELDS, isSpreadsheet, latestExpiry, LAYOUTS, LIMITS, lookup, looksGarbled, partsOf,
+    addToBatch, areasOf, centres, checkRows, cleanText, daysUntil, decodeText, EXTRA_FIELDS, FIELDS, isSpreadsheet, latestExpiry, LAYOUTS, LIMITS, lookup, looksGarbled, partsOf,
     PER_SHEET_CHOICES, readPdfRows, readTable, REQUIRED, sampleCsv, sampleVoters, slipContent, toBanglaDigits, toLatinDigits, votersAt, withCentres,
     type Field, type Ignored, type Mapping, type PerSheet, type Printer, type SlipContent, type SlipLang, type Table, type Voter,
 } from '../voterslip/model';
@@ -103,6 +106,26 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
     const number = useMemo(() => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD'), [locale]);
     const day = (value: string) => new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' }).format(new Date(value + 'T12:00:00+06:00'));
     const noticeRef = useRef<HTMLDivElement>(null);
+    // The candidate is kept here, above the list, so locking the list does not lose what was typed and uploaded.
+    const candidateKey = 'voter-slip-candidate-' + shop.id;
+    const [kind, setKind] = useState<SlipKind>('plain');
+    const [approved, setApproved] = useState(false);
+    const [candidate, setCandidate] = useState<Candidate>(() => readCandidate(stored(candidateKey), locale));
+    const [candidateSaved, setCandidateSaved] = useState(true);
+    const changeCandidate = (change: Partial<Candidate>) => {
+        setCandidate((current) => ({ ...current, ...change }));
+        // Another name is another candidate, whose approval has not been given yet.
+        if (change.name !== undefined && change.name !== candidate.name) setApproved(false);
+    };
+
+    useEffect(() => {
+        try {
+            window.localStorage.setItem(candidateKey, JSON.stringify(candidate));
+            setCandidateSaved(true);
+        } catch {
+            setCandidateSaved(false);
+        }
+    }, [candidate, candidateKey]);
 
     function say(text: string, problem = false) {
         setNotice({ text, problem });
@@ -123,6 +146,9 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
         setMeta(null);
         setPhase('none');
         setBusy(false);
+        setCandidate(emptyCandidate(locale));
+        setApproved(false);
+        setKind('plain');
         say(reason === 'expired' ? copy.local.wipedExpired : reason === 'authorization_ended' ? copy.local.wipedEnded : copy.local.wipedManual);
         void send(datasetUrl, { event: 'wiped', rows: found.rows, reason });
 
@@ -235,7 +261,8 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
             )}
 
             {phase === 'open' && voters && allowed && (
-                <Desk copy={copy} locale={locale} shop={shop} voters={voters} election={authorization.election ?? ''} today={today} printedUrl={printedUrl} />
+                <Desk copy={copy} locale={locale} shop={shop} voters={voters} election={authorization.election ?? ''} today={today} printedUrl={printedUrl}
+                    kind={kind} onKind={setKind} candidate={candidate} onCandidate={changeCandidate} approved={approved} onApproved={setApproved} saved={candidateSaved} />
             )}
 
             <Card id="history-title" title={copy.history.title}>
@@ -253,6 +280,14 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
             </Card>
         </ToolFrame>
     );
+}
+
+function stored(key: string): string | null {
+    try {
+        return window.localStorage.getItem(key);
+    } catch {
+        return null;
+    }
 }
 
 /** One slip on screen, drawn by the same code as the PDF, so it is what comes out of the printer. */
@@ -332,6 +367,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     const readId = useRef(0);
     const fileInput = useRef<HTMLInputElement>(null);
     const [chosenNames, setChosenNames] = useState<string[]>([]);
+    const [keepExtra, setKeepExtra] = useState(true);
     const [passphrase, setPassphrase] = useState('');
     const [again, setAgain] = useState('');
     const [until, setUntil] = useState('');
@@ -344,14 +380,18 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     const areas = useMemo(() => (commission && table ? areasOf(table.rows, 3) : []), [commission, table]);
     const view = useMemo<Table | null>(() => {
         if (!table || !commission) return table;
-        const names = text.columnNames;
-
         return {
-            header: [names.serial, names.name, names.voterNo, names.area, names.centre], rows: withCentres(table.rows, 3, centreFor),
-            mapping: { serial: 0, name: 1, voterNo: 2, area: 3, centre: 4 }, columns: 5,
+            header: [...(table.header ?? []), text.columnNames.centre], rows: withCentres(table.rows, 3, centreFor),
+            mapping: { ...table.mapping, centre: table.columns }, columns: table.columns + 1,
         };
     }, [table, commission, centreFor, text]);
-    const activeMapping = commission && view ? view.mapping : mapping;
+    // Without the tick, a father, mother or address column of the file is not read into the list.
+    const activeMapping = useMemo<Mapping>(() => {
+        const chosen = { ...(commission && view ? view.mapping : mapping) };
+        if (!keepExtra) EXTRA_FIELDS.forEach((field) => delete chosen[field]);
+
+        return chosen;
+    }, [commission, view, mapping, keepExtra]);
     const checked = useMemo(() => (view ? checkRows(view.rows, activeMapping, fromPdf ? 1 : view.header ? 2 : 1, fixed) : null), [view, activeMapping, fromPdf, fixed]);
     const columnName = (index: number) => (view?.header?.[index] ? view.header[index] : text.column + ' ' + number.format(index + 1));
 
@@ -381,7 +421,11 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     /** Takes the rows of one or more Commission lists: serial, name, voter number and area. The centre is typed per area. */
     function takeCommission(rows: string[][], unread: number, files: number, total: number) {
         const names = text.columnNames;
-        const found: Table = { header: [names.serial, names.name, names.voterNo, names.area], rows, mapping: { serial: 0, name: 1, voterNo: 2, area: 3 }, columns: 4 };
+        const extra = rows[0]?.length === 7;
+        const found: Table = {
+            header: [names.serial, names.name, names.voterNo, names.area, ...(extra ? [names.father, names.mother, names.address] : [])], rows,
+            mapping: { serial: 0, name: 1, voterNo: 2, area: 3, ...(extra ? { father: 4, mother: 5, address: 6 } : {}) }, columns: extra ? 7 : 4,
+        };
         setTable(found);
         setMapping(found.mapping);
         setIgnored(null);
@@ -400,7 +444,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             if (readId.current !== id) return;
             setReading(null);
             if (result.truncated) return refuse(text.pdfTruncated);
-            const listed = readCommissionList(result.layout);
+            const listed = readCommissionList(result.layout, keepExtra);
             if (listed) {
                 if (listed.rows.length === 0) return refuse(text.empty);
 
@@ -441,7 +485,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             }
             if (readId.current !== id) return;
             if (result.truncated) return refuse(file.name + ': ' + text.pdfTruncated);
-            const listed = readCommissionList(result.layout);
+            const listed = readCommissionList(result.layout, keepExtra);
             if (!listed || listed.rows.length === 0) return refuse(file.name + ': ' + text.notCommission);
             for (const row of listed.rows) rows.push(row);
             unread += listed.unread;
@@ -450,6 +494,20 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
         }
         setReading(null);
         takeCommission(rows, unread, files.length, total);
+    }
+
+    /** A list already read holds what was asked for then, so it is read again after the tick changes. */
+    function changeKeepExtra(keep: boolean) {
+        setKeepExtra(keep);
+        if (!table && !reading) return;
+        readId.current++;
+        setTable(null);
+        setIgnored(null);
+        setCommission(null);
+        setReading(null);
+        setFileProblem(null);
+        setChosenNames([]);
+        if (fileInput.current) fileInput.current.value = '';
     }
 
     async function pick(chosen: FileList | null) {
@@ -531,6 +589,14 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     return (
         <Card id="load-title" title={text.title}>
             <form onSubmit={submit} className="space-y-5" noValidate>
+                <div>
+                    <label className="flex min-h-11 cursor-pointer items-start gap-3 font-medium text-slate-900">
+                        <input id="load-extra" type="checkbox" className="mt-1 size-5 shrink-0" checked={keepExtra} aria-describedby="load-extra-hint" onChange={(event) => changeKeepExtra(event.currentTarget.checked)} />
+                        {text.keepExtra}
+                    </label>
+                    <p id="load-extra-hint" className="text-sm text-slate-600">{text.keepExtraHint}</p>
+                </div>
+
                 <div className="space-y-1.5">
                     <label htmlFor="load-file" className="block font-semibold text-slate-900">{text.file}</label>
                     <FilePicker id="load-file" inputRef={fileInput} multiple names={chosenNames} accept=".csv,.tsv,.txt,.pdf,.xlsx,.xls,text/csv,text/plain,application/pdf" describedBy="load-file-hint"
@@ -576,7 +642,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
                             ) : (
                                 <>
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        {FIELDS.map((field: Field) => (
+                                        {FIELDS.filter((field) => keepExtra || !(EXTRA_FIELDS as readonly Field[]).includes(field)).map((field: Field) => (
                                             <div key={field} className="min-w-0 space-y-1.5">
                                                 <label htmlFor={'map-' + field} className="block font-medium text-slate-900">{text.fields[field]}</label>
                                                 <select id={'map-' + field} className={control} value={mapping[field] ?? ''}
@@ -611,7 +677,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
                             )}
                             {(view.header === null || fromPdf) && (
                                 <div className="min-w-0">
-                                    {commission && <Message tone="info">{text.commissionNote}</Message>}
+                                    {commission && <Message tone="info">{view.columns > 5 ? text.commissionNoteExtra : text.commissionNote}</Message>}
                                     {commission && commission.unread > 0 && <Message tone="problem">{number.format(commission.unread)} {text.commissionUnread}</Message>}
                                     {fromPdf && <Message tone="info">{text.pdfCheck}</Message>}
                                     <p className="text-sm font-medium text-slate-700">{text.sampleRows}</p>
@@ -630,6 +696,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
                             {checked.tooMany && <Message tone="problem">{text.tooMany}</Message>}
                             {!checked.tooMany && checked.voters.length === 0 && <Message tone="problem">{text.nothingKept}</Message>}
                             {problems.columns && <Message tone="problem">{problems.columns}</Message>}
+                            {checked.blanked > 0 && <Message tone="info">{number.format(checked.blanked)} {text.blanked}</Message>}
                             {checked.issues.length > 0 && (
                                 <details className="rounded-lg border border-slate-200 p-3">
                                     <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-slate-900">{text.issueTitle}</summary>
@@ -695,8 +762,10 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     );
 }
 
-function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
+function Desk({ copy, locale, shop, voters, election, today, printedUrl, kind, onKind, candidate, onCandidate, approved, onApproved, saved }: {
     copy: SlipCopy; locale: 'bn' | 'en'; shop: Shop; voters: Voter[]; election: string; today: string; printedUrl: string;
+    kind: SlipKind; onKind: (kind: SlipKind) => void; candidate: Candidate; onCandidate: (change: Partial<Candidate>) => void;
+    approved: boolean; onApproved: (approved: boolean) => void; saved: boolean;
 }) {
     const [centre, setCentre] = useState('');
     const [query, setQuery] = useState('');
@@ -723,6 +792,11 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
     const printerName = typedName ?? (lang === 'en' ? shop.name_en ?? shop.name_bn : shop.name_bn);
     const printerAddress = typedAddress ?? (lang === 'en' ? shop.address_en : shop.address_bn) ?? '';
     const nameMissing = printerOn && cleanText(printerName) === '';
+    const forCandidate = kind === 'candidate';
+    // A candidate's slips need the candidate's name and their written approval.
+    const candidateMissing = forCandidate && (cleanText(candidate.name) === '' || !approved);
+    const blocked = nameMissing || candidateMissing;
+    const hasExtra = useMemo(() => voters.some((voter) => voter.father || voter.mother || voter.address), [voters]);
 
     /** The printer's line for a job of `total` slips, or none when it is switched off. */
     function printerFor(total: number): Printer | null {
@@ -736,8 +810,13 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
      * open) the file is not handed over. When the server cannot be reached it is, and the person is told.
      */
     async function printSlips(list: Voter[], total: number, fileName: string, done: string): Promise<{ text: string; problem: boolean; saved: boolean }> {
-        const pdf = await batchPdf(list, lang, election, date, perSheet, printerFor(total));
-        const unsent = await send(printedUrl, { batch: crypto.randomUUID(), count: list.length });
+        const pdf = forCandidate
+            ? await candidatePdf(list, lang, date, candidate, printerFor(total))
+            : await batchPdf(list, lang, election, date, perSheet, printerFor(total));
+        const unsent = await send(printedUrl, {
+            batch: crypto.randomUUID(), count: list.length,
+            ...(forCandidate ? { candidate: cleanText(candidate.name), candidate_approved: 1 } : {}),
+        });
         if (unsent?.refused) return { text: unsent.message ?? copy.batch.refused, problem: true, saved: false };
         downloadPhoto(pdf, fileName);
 
@@ -745,7 +824,7 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
     }
 
     async function make() {
-        if (batch.length === 0 || making || nameMissing) return;
+        if (batch.length === 0 || making || blocked) return;
         setMaking(true);
         setResult(null);
         try {
@@ -762,7 +841,7 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
     /** The slips of one place, one part at a time (at most 500 to a PDF). Each PDF is counted like any other batch. */
     async function makePart(index: number) {
         const part = parts[index];
-        if (!part || making || nameMissing) return;
+        if (!part || making || blocked) return;
         setMaking(true);
         setAreaResult(null);
         try {
@@ -778,6 +857,13 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
 
     return (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="min-w-0 lg:col-span-2">
+                <Card id="kind-title" title={copy.candidate.title}>
+                    <CandidatePanel copy={copy} lang={lang} kind={kind} onKind={onKind} candidate={candidate} onChange={onCandidate} approved={approved} onApproved={onApproved}
+                        voter={batch[0] ?? previewVoter(lang)} date={date} printer={printerFor(batch.length || slipsPerPage(candidate.design))} hasExtra={hasExtra} saved={saved} number={number} />
+                </Card>
+            </div>
+
             <Card id="find-title" title={copy.find.title}>
                 <div className="space-y-1.5">
                     <label htmlFor="find-centre" className="block font-semibold text-slate-900">{copy.find.centre}</label>
@@ -847,7 +933,7 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
                         ))}
                     </div>
                 </fieldset>
-                <fieldset className="space-y-2">
+                {!forCandidate && <fieldset className="space-y-2">
                     <legend className="font-semibold text-slate-900">{copy.batch.perSheet}</legend>
                     <div className="flex flex-wrap gap-3">
                         {PER_SHEET_CHOICES.map((option) => (
@@ -858,11 +944,11 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
                         ))}
                     </div>
                     <p className="text-sm text-slate-700">{copy.batch.size}: {digits(String(LAYOUTS[perSheet].width))} × {digits(String(LAYOUTS[perSheet].height))} {copy.batch.mm}</p>
-                </fieldset>
-                <div>
+                </fieldset>}
+                {!forCandidate && <div>
                     <p className="font-semibold text-slate-900">{copy.batch.election}</p>
                     <p className="text-slate-800 wrap-anywhere">{election}</p>
-                </div>
+                </div>}
                 <div className="max-w-xs space-y-1.5">
                     <label htmlFor="slip-date" className="block font-semibold text-slate-900">{copy.batch.date}</label>
                     <input id="slip-date" type="date" className={control} value={date} aria-describedby="slip-date-hint" onChange={(event) => setDate(event.currentTarget.value)} />
@@ -909,15 +995,21 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
                 <figure className="min-w-0 space-y-2">
                     <figcaption>
                         <span className="block font-semibold text-slate-900">{copy.batch.previewTitle}</span>
-                        <span className="block text-sm text-slate-600">{batch.length > 0 ? copy.batch.previewFirst : copy.batch.previewSample}</span>
+                        <span className="block text-sm text-slate-600">{batch.length > 0 ? copy.batch.previewFirst : forCandidate ? copy.candidate.previewSample : copy.batch.previewSample}</span>
                     </figcaption>
-                    <SlipPreview content={slipContent(batch[0] ?? sampleVoters(1)[0], lang, election, date, printerFor(batch.length || perSheet))} perSheet={perSheet} />
+                    {forCandidate ? (
+                        <CandidateSlip id="slip-preview" candidate={candidate} design={candidate.design} voter={batch[0] ?? previewVoter(lang)} lang={lang} date={date}
+                            printer={printerFor(batch.length || slipsPerPage(candidate.design))} dpi={300} label={copy.batch.previewTitle} />
+                    ) : (
+                        <SlipPreview content={slipContent(batch[0] ?? sampleVoters(1)[0], lang, election, date, printerFor(batch.length || perSheet))} perSheet={perSheet} />
+                    )}
                 </figure>
-                <p className="text-sm text-slate-600">{copy.batch.sheets}</p>
+                {!forCandidate && <p className="text-sm text-slate-600">{copy.batch.sheets}</p>}
                 <p className="text-sm text-slate-600">{copy.batch.deleteAfter}</p>
                 {result && <Message tone={result.problem ? 'problem' : 'info'}>{result.text}</Message>}
+                {candidateMissing && <Message tone="problem">{copy.candidate.approvalNeeded}</Message>}
                 <div className="flex flex-wrap gap-3">
-                    <button type="button" className={primaryButton} disabled={batch.length === 0 || making || nameMissing} onClick={() => void make()}>{making ? copy.batch.making : copy.batch.make}</button>
+                    <button type="button" className={primaryButton} disabled={batch.length === 0 || making || blocked} onClick={() => void make()}>{making ? copy.batch.making : copy.batch.make}</button>
                     <button type="button" className={secondaryButton} disabled={batch.length === 0 || making} onClick={() => setBatch([])}>{copy.batch.clear}</button>
                 </div>
             </Card>
@@ -939,12 +1031,13 @@ function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
                             <p className="font-semibold text-slate-900">{number.format(parts.reduce((total, part) => total + part.length, 0))} {copy.area.people} · {number.format(parts.length)} {copy.area.parts}</p>
                             <div className="flex flex-wrap gap-3">
                                 {parts.map((part, index) => (
-                                    <button key={index} type="button" className={secondaryButton} disabled={making || nameMissing} onClick={() => void makePart(index)}>
+                                    <button key={index} type="button" className={secondaryButton} disabled={making || blocked} onClick={() => void makePart(index)}>
                                         {making ? copy.area.making : copy.area.part + ' ' + number.format(index + 1) + ' · ' + number.format(part.length) + ' ' + copy.area.slips}
                                     </button>
                                 ))}
                             </div>
                             {nameMissing && <Message tone="problem">{copy.batch.printerNameNeeded}</Message>}
+                            {candidateMissing && <Message tone="problem">{copy.candidate.approvalNeeded}</Message>}
                             <p className="text-sm text-slate-600">{copy.batch.deleteAfter}</p>
                         </div>
                     )}

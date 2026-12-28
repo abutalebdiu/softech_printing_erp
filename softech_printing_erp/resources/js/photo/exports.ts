@@ -69,7 +69,8 @@ export function sheetPdf(jpeg: ArrayBuffer, size: Dimensions, sheet: Sheet, mark
 
 export type ImageBox = Dimensions & Point;
 
-type PdfImage = { jpeg: ArrayBuffer; size: Dimensions; boxes: ImageBox[] };
+/** A JPEG, or a black-and-white picture of one bit a dot packed with zlib (`bits`). */
+type PdfImage = ({ jpeg: ArrayBuffer; bits?: never } | { bits: ArrayBuffer; jpeg?: never }) & { size: Dimensions; boxes: ImageBox[] };
 type PdfPage = { images: PdfImage[]; paper: Dimensions; marks?: Line[]; rotation?: number };
 
 export function imagePagePdf(images: PdfImage[], paper: Dimensions, marks: Line[] = []): Blob {
@@ -101,17 +102,29 @@ export function imageDocumentPdf(pages: PdfPage[]): Blob {
 
     append('%PDF-1.4\n');
     object('<< /Type /Catalog /Pages 2 0 R >>');
-    let nextPageId = 3;
-    const kids = pages.map(({ images }) => {
-        const reference = nextPageId + ' 0 R';
-        nextPageId += images.length + 2;
-        return reference;
+    // A picture whose bytes are the very same as an earlier page's is written once and placed again.
+    const written = new Map<ArrayBuffer, number>();
+    let nextId = 3;
+    const planned = pages.map(({ images }) => {
+        const pageId = nextId++;
+        const fresh: PdfImage[] = [];
+        const ids = images.map((image) => {
+            const data = image.bits ?? image.jpeg;
+            let id = written.get(data);
+            if (id === undefined) {
+                id = nextId++;
+                written.set(data, id);
+                fresh.push(image);
+            }
+            return id;
+        });
+        return { pageId, ids, fresh, contentId: nextId++ };
     });
-    object('<< /Type /Pages /Count ' + pages.length + ' /Kids [' + kids.join(' ') + '] >>');
+    object('<< /Type /Pages /Count ' + pages.length + ' /Kids [' + planned.map(({ pageId }) => pageId + ' 0 R').join(' ') + '] >>');
 
-    for (const { images, paper, marks = [], rotation = 0 } of pages) {
-        const firstImageId = offsets.length + 2;
-        const imageResources = images.map((_, index) => '/Copy' + index + ' ' + (firstImageId + index) + ' 0 R').join(' ');
+    for (const [number, { images, paper, marks = [], rotation = 0 }] of pages.entries()) {
+        const { ids, fresh, contentId } = planned[number];
+        const imageResources = ids.map((id, index) => '/Copy' + index + ' ' + id + ' 0 R').join(' ');
         const placements = images.flatMap(({ boxes }, index) => boxes.map(({ x, y, width, height }) =>
             ['q', points(width), '0 0', points(height), points(x), points(paper.height - y - height), 'cm /Copy' + index + ' Do Q'].join(' '),
         ));
@@ -121,10 +134,11 @@ export function imageDocumentPdf(pages: PdfPage[]): Blob {
         const content = [...placements, '0.35 G 0.35 w', ...lines].join('\n');
         object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + points(paper.width) + ' ' + points(paper.height)
             + ']' + (rotation ? ' /Rotate ' + rotation : '')
-            + ' /Resources << /XObject << ' + imageResources + ' >> >> /Contents ' + (images.length + firstImageId) + ' 0 R >>');
-        for (const { jpeg, size } of images) {
-            object('<< /Type /XObject /Subtype /Image /Width ' + size.width + ' /Height ' + size.height
-                + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpeg.byteLength + ' >>', jpeg);
+            + ' /Resources << /XObject << ' + imageResources + ' >> >> /Contents ' + contentId + ' 0 R >>');
+        for (const { jpeg, bits, size } of fresh) {
+            const data = bits ?? jpeg;
+            const coded = bits ? ' /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode' : ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode';
+            object('<< /Type /XObject /Subtype /Image /Width ' + size.width + ' /Height ' + size.height + coded + ' /Length ' + data.byteLength + ' >>', data);
         }
         object('<< /Length ' + encoder.encode(content).byteLength + ' >>', content);
     }

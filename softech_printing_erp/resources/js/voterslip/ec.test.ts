@@ -110,6 +110,27 @@ test('father, mother, job, birth date and address are never in what is returned'
     assert.equal(read.rows.every((row) => row.length === 4), true);
 });
 
+test('father, mother and address are read only when asked for, with an address that runs onto a second line', () => {
+    const lines = page('নমুনা এলাকা', [[v(1), v(2), v(3)]]);
+    // The first block's address goes on for one more line, just below it in the same column.
+    const address = lines.find((entry) => entry.cells.some((cell) => cell.text.startsWith('ঠিকানা')));
+    assert.ok(address);
+    lines.splice(lines.indexOf(address) + 1, 0, line(address.y - 10, [[columns[0], 'নমুনা থানা,']]));
+    const read = readEcList([lines], same, true);
+    assert.ok(read);
+    assert.deepEqual(read.rows[0].slice(4), ['নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম, নমুনা ডাকঘর নমুনা থানা']);
+    assert.deepEqual(read.rows[1].slice(4), ['নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম, নমুনা ডাকঘর']);
+    assert.equal(JSON.stringify(read).includes('কৃষক'), false, 'the job is never read');
+    assert.equal(JSON.stringify(read).includes('১৯৮০'), false, 'nor the date of birth');
+});
+
+test('a page number under the last block does not become part of an address', () => {
+    // The footer sits far below the blocks, in the column of the second one.
+    const read = readEcList([page('নমুনা এলাকা', [[v(1), v(2), v(3)]])], same, true);
+    assert.ok(read);
+    assert.deepEqual(read.rows.map((row) => row[6]), Array(3).fill('নমুনা গ্রাম, নমুনা ডাকঘর'));
+});
+
 test('a name that wraps onto a second line is joined, and a block with no voter number is left out and counted', () => {
     const wrapped: Voter = { ...v(1, 'নমুনা অনেক লম্বা'), wrap: 'কাল্পনিক নাম' };
     const noNumber: Voter = { ...v(2), number: '' };

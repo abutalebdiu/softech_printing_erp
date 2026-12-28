@@ -294,7 +294,7 @@ Priority: P1 / expansion
 
 - FR-09-08: Authorized lookup.
 
-- FR-09-09: Neutral slip template.
+- FR-09-09: Slip templates: a neutral slip, and a candidate slip (the candidate's photo, symbol and name with the voter's details) made only with that candidate's written approval. No party name and no leader's photo; no slip bigger than 5 × 3 inches.
 
 - FR-09-10: Batch PDF.
 
@@ -1487,7 +1487,7 @@ Table budget: 37 core application tables + 13 baseline framework/package tables 
 
 ### Restricted election module M09 (not central application tables)
 
-During development use synthetic records only. Store authorization review state, tenant entitlement, expiry and aggregate permitted print usage in existing subscription/usage/audit data. A separate isolated encrypted local data design may be approved only after written legal review, access-control and retention approval. No centralized voter registry, no cloud syncing of voter data, no political profiling/targeting, no turnout tracking. Neutral informational print only. No detailed actual voter schema or file ingestion implementation before authorization.
+During development use synthetic records only. Store authorization review state, tenant entitlement, expiry and aggregate permitted print usage in existing subscription/usage/audit data. A separate isolated encrypted local data design may be approved only after written legal review, access-control and retention approval. No centralized voter registry, no cloud syncing of voter data, no political profiling/targeting, no turnout tracking. Print only: neutral informational slips, or a candidate's slips with that candidate's written approval, the candidate's name kept in the audit log. No detailed actual voter schema or file ingestion implementation before authorization.
 
 ## 3. ERD
 

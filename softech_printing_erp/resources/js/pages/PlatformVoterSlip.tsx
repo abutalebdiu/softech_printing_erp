@@ -47,6 +47,7 @@ const copy = {
         events: {
             'voter_slip.authorization_recorded': 'অনুমোদন লেখা হয়েছে', 'voter_slip.authorization_revoked': 'অনুমোদন বাতিল হয়েছে',
             'voter_slip.dataset_imported': 'দোকানের কম্পিউটারে তালিকা রাখা হয়েছে', 'voter_slip.dataset_wiped': 'দোকানের কম্পিউটার থেকে তালিকা মোছা হয়েছে',
+            'voter_slip.candidate_printed': 'প্রার্থী স্লিপ ছাপা শুরু (দোকান বলেছে প্রার্থীর লিখিত অনুমোদন আছে)',
         },
         wipe: { manual: 'দোকান নিজে মুছেছে', expired: 'রাখার শেষ দিন পার হয়েছে', authorization_ended: 'অনুমোদন শেষ বা বাতিল' },
     },
@@ -68,6 +69,7 @@ const copy = {
         events: {
             'voter_slip.authorization_recorded': 'Authorization recorded', 'voter_slip.authorization_revoked': 'Authorization ended',
             'voter_slip.dataset_imported': 'A list was kept on the shop computer', 'voter_slip.dataset_wiped': 'The list was deleted from the shop computer',
+            'voter_slip.candidate_printed': 'Candidate slips first printed (the shop says it holds the candidate\'s written approval)',
         },
         wipe: { manual: 'The shop deleted it', expired: 'The last day passed', authorization_ended: 'The authorization ended' },
     },
@@ -97,6 +99,7 @@ export default function PlatformVoterSlip({ shop, authorization, insider, histor
     const detail = (entry: Entry) => {
         const { details } = entry;
         const parts: string[] = [];
+        if (details.candidate) parts.push(String(details.candidate));
         if (details.reference) parts.push(String(details.reference) + (details.valid_from ? ' · ' + day(String(details.valid_from)) + ' – ' + day(String(details.valid_to)) : ''));
         if (details.rows !== undefined) parts.push(number.format(Number(details.rows)) + ' ' + labels.rows);
         if (details.expires_on) parts.push(labels.until + ' ' + day(String(details.expires_on)));
