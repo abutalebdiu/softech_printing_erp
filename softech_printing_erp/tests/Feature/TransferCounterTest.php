@@ -528,6 +528,21 @@ class TransferCounterTest extends TestCase
         $this->assertSame([], Storage::disk('transfer')->allFiles());
     }
 
+    public function test_the_counter_takes_files_with_scanning_switched_off_but_still_needs_the_code(): void
+    {
+        config(['file-transfer.scan' => false, 'file-transfer.clamav_port' => 0]);
+        [$owner, $tenant, $branch] = $this->shop('counter-no-scan');
+        $counter = $this->makeCounter($owner, $tenant, $branch);
+        $this->becomeGuest();
+
+        $this->get($counter['url'])->assertInertia(fn (AssertableInertia $page) => $page->where('available', true));
+        $this->send($counter['url'], $this->wrong($counter['code']))->assertSessionHasErrors('upload_code');
+        $this->assertDatabaseCount('files', 0);
+        $this->send($counter['url'], $counter['code'])->assertSessionHasNoErrors();
+
+        $this->assertSame('unscanned', DB::table('files')->value('scan_status'));
+    }
+
     public function test_the_poster_has_the_qr_but_never_the_code_and_warns_about_a_local_address(): void
     {
         $this->scanner();

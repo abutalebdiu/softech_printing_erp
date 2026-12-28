@@ -65,7 +65,9 @@ final class FileTransfers
             $join->on('upload_sessions.id', '=', 'files.upload_session_id')
                 ->on('upload_sessions.tenant_id', '=', 'files.tenant_id');
         })->where('files.tenant_id', $workspace->tenant_id)->where('upload_sessions.branch_id', $workspace->branch_id)
-            ->where('files.scan_status', 'clean')->where('files.expires_at', '>', now())->whereNull('files.deleted_at');
+            // Files taken while no scan was required are not handed out once one is required again.
+            ->whereIn('files.scan_status', UploadMalwareScanner::required() ? ['clean'] : ['clean', 'unscanned'])
+            ->where('files.expires_at', '>', now())->whereNull('files.deleted_at');
     }
 
     /** @return array{name_bn: string, name_en: ?string, branch_bn: string, branch_en: ?string} */
@@ -185,7 +187,7 @@ final class FileTransfers
                     $paths[] = $path;
                     $hash = hash_file('sha256', $document->getPathname());
                     if ($hash === false || $disk->putFileAs($directory, $document, $name) !== $path) {
-                        throw new RuntimeException('Could not save the scanned transfer file.');
+                        throw new RuntimeException('Could not save the transfer file.');
                     }
                     DB::table('files')->insert([
                         'tenant_id' => $current->tenant_id,
@@ -195,7 +197,7 @@ final class FileTransfers
                         'mime' => $mime,
                         'size_bytes' => $document->getSize(),
                         'sha256' => $hash,
-                        'scan_status' => 'clean',
+                        'scan_status' => UploadMalwareScanner::required() ? 'clean' : 'unscanned',
                         'sensitivity' => 'private',
                         'expires_at' => $expires,
                         'metadata' => json_encode(['batch' => $batch, ...$details], JSON_THROW_ON_ERROR),

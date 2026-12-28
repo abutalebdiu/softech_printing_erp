@@ -14,10 +14,10 @@ import PdfPreview from '../transfer/PdfPreview';
 
 type Issued = { id: number; url: string; pin: string; expiresAt: string };
 type Session = { id: number; state: 'active' | 'expired' | 'revoked'; expiresAt: string; received: number; maxFiles: number; revokeUrl: string };
-type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null; previewKind: 'image' | 'pdf' | null; jobUrl: string | null; counter: boolean; counterName: string | null; sender: string | null; mobile: string | null };
+type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null; previewKind: 'image' | 'pdf' | null; jobUrl: string | null; counter: boolean; counterName: string | null; sender: string | null; mobile: string | null; unscanned: boolean };
 type Props = {
     shop: TransferShop; createUrl: string; issued: Issued | null;
-    studioUrl: string; available: boolean; counters: Counters; selectedCounter: number | null; sessions: Session[]; files: Page<ReceivedFile>;
+    studioUrl: string; available: boolean; scanning: boolean; counters: Counters; selectedCounter: number | null; sessions: Session[]; files: Page<ReceivedFile>;
 };
 
 const refresh = { only: ['counters', 'sessions', 'files', 'available'] };
@@ -54,7 +54,7 @@ function IssuedLink({ issued }: { issued: Issued }) {
     );
 }
 
-export default function TransferStudio({ shop, createUrl, studioUrl, issued, available, counters, selectedCounter, sessions, files }: Props) {
+export default function TransferStudio({ shop, createUrl, studioUrl, issued, available, scanning, counters, selectedCounter, sessions, files }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
@@ -85,7 +85,8 @@ export default function TransferStudio({ shop, createUrl, studioUrl, issued, ava
             id: 'name', header: words.file,
             cell: (file) => <>
                 <span className="block wrap-anywhere font-semibold"><bdi>{file.name}</bdi></span>
-                {file.counter && <span className="mt-1 block space-y-1">
+                {file.unscanned && <StatusBadge tone="warning" className="mt-1">{copy.unscanned}</StatusBadge>}
+                {file.counter &&<span className="mt-1 block space-y-1">
                     <StatusBadge tone="info">{file.counterName ?? copy.counterBadge}</StatusBadge>
                     {file.sender && <span className="block wrap-anywhere text-sm font-normal">{copy.sentBy}: <bdi>{file.sender}</bdi></span>}
                     {file.mobile && <a href={`tel:${file.mobile}`} dir="ltr" className={textLink}>{file.mobile}</a>}
@@ -120,6 +121,7 @@ export default function TransferStudio({ shop, createUrl, studioUrl, issued, ava
                 <button type="button" className={transferButton} disabled={form.processing} onClick={() => router.reload(refresh)}>{copy.refresh}</button>
             </div>
             {!available && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.studioUnavailable}</p>}
+            {!scanning && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.scanOff}</p>}
             {visibleLink && <IssuedLink key={visibleLink.id} issued={visibleLink} />}
             <CounterPanel counters={counters} busy={form.processing} error={(form.errors as Record<string, string | undefined>).name}
                 onAction={mutate} onOpenName={() => form.clearErrors()} />

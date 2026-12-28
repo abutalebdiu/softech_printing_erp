@@ -39,6 +39,7 @@ class FileTransferController extends Controller
             'available' => fn (): bool => Cache::remember('transfer.scanner-ready', now()->addSeconds(30), fn (): bool => $scanner->available()),
             'counters' => fn (): array => TransferCounter::panel($request, $workspace),
             'selectedCounter' => $onlyCounter ?: null,
+            'scanning' => UploadMalwareScanner::required(),
             // The counter's daily inboxes are not links anyone was given, so they are not listed with the links.
             'sessions' => fn () => FileTransfers::sessions($workspace)->whereNull('counter_date')->orderByDesc('id')->limit(15)
                 ->select(['id', 'state', 'expires_at', 'max_files'])
@@ -60,7 +61,7 @@ class FileTransferController extends Controller
                 })
                 ->when($onlyCounter > 0, fn (Builder $query) => $query->where('upload_sessions.upload_counter_id', $onlyCounter))
                 ->orderByDesc('files.id')
-                ->simplePaginate(12, ['files.id', 'files.original_name', 'files.mime', 'files.size_bytes', 'files.expires_at', 'files.metadata', 'upload_sessions.counter_date', 'upload_counters.name as counter_name'])
+                ->simplePaginate(12, ['files.id', 'files.original_name', 'files.mime', 'files.size_bytes', 'files.scan_status', 'files.expires_at', 'files.metadata', 'upload_sessions.counter_date', 'upload_counters.name as counter_name'])
                 ->withQueryString()
                 ->through(fn (object $file): array => [
                     'id' => (int) $file->id,
@@ -70,6 +71,7 @@ class FileTransferController extends Controller
                     'sender' => $file->counter_date === null ? null : (json_decode($file->metadata, true)['customer'] ?? null),
                     'mobile' => $file->counter_date === null ? null : (json_decode($file->metadata, true)['mobile'] ?? null),
                     'bytes' => (int) $file->size_bytes,
+                    'unscanned' => $file->scan_status === 'unscanned',
                     'expiresAt' => Carbon::parse($file->expires_at)->toIso8601String(),
                     'downloadUrl' => route('transfer.download', $file->id),
                     'previewUrl' => $this->previewKind($file->mime) === null ? null : route('transfer.preview', $file->id),

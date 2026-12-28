@@ -99,6 +99,49 @@ class FileTransferTest extends TestCase
         }
     }
 
+    public function test_only_the_word_off_switches_scanning_off(): void
+    {
+        $before = $_SERVER['M11_SCAN'] ?? null;
+        try {
+            foreach (['off' => false, 'OFF' => false, 'on' => true, 'false' => true, 'no' => true, 'of' => true, '' => true] as $value => $scan) {
+                $_SERVER['M11_SCAN'] = $value;
+                $this->assertSame($scan, (require config_path('file-transfer.php'))['scan'], "M11_SCAN={$value}");
+            }
+        } finally {
+            if ($before === null) {
+                unset($_SERVER['M11_SCAN']);
+            } else {
+                $_SERVER['M11_SCAN'] = $before;
+            }
+        }
+    }
+
+    public function test_with_scanning_switched_off_files_are_taken_and_marked_until_it_is_on_again(): void
+    {
+        [$owner, , $branch] = $this->shop('transfer-no-scan');
+        // No scanner answers on this port, so anything that still asked one would refuse the file.
+        config(['file-transfer.scan' => false, 'file-transfer.clamav_port' => 0]);
+        $link = $this->issue($branch);
+        $this->becomeGuest();
+        $this->get($link['url'])->assertInertia(fn (AssertableInertia $page) => $page->where('available', true));
+        $this->upload($link, [$this->png()])->assertSessionHasNoErrors();
+        $this->upload($link, [UploadedFile::fake()->create('sample.svg', 1, 'image/svg+xml')])->assertSessionHasErrors('documents.0');
+        $this->upload($link, [UploadedFile::fake()->createWithContent('broken.png', "\x89PNG\r\n\x1a\n")])
+            ->assertSessionHasErrors(['documents' => __('transfer.image', [], 'bn')]);
+        $this->assertSame(['unscanned'], DB::table('files')->pluck('scan_status')->all());
+        $download = route('transfer.download', DB::table('files')->value('id'));
+
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('scanning', false)->where('available', true)->where('files.data.0.unscanned', true));
+        $this->get($download)->assertOk();
+
+        config(['file-transfer.scan' => true]);
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('scanning', true)->has('files.data', 0));
+        $this->get($download)->assertNotFound();
+    }
+
     public function test_a_received_file_opens_a_new_job_with_its_name_in_the_note(): void
     {
         [$owner, $tenant, $branch] = $this->shop('transfer-job', ['M11', 'M12']);

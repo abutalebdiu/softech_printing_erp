@@ -220,6 +220,9 @@ class TransferUploadController extends Controller
                 }
             }
 
+            if (! UploadMalwareScanner::required()) {
+                continue;
+            }
             $verdict = $scanner->scan($document);
             if ($verdict !== true) {
                 throw ValidationException::withMessages(['documents' => __($verdict === false ? 'transfer.rejected' : 'transfer.scanner')]);
