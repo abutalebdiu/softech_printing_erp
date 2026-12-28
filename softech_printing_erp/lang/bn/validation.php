@@ -29,8 +29,8 @@ return [
     'attributes' => [
         'address' => 'ঠিকানা',
         'authenticator_code' => 'অথেন্টিকেটর কোড',
-        'district' => 'জেলা',
-        'upazila' => 'থানা/উপজেলা',
+        'district_id' => 'জেলা',
+        'upazila_id' => 'থানা/উপজেলা',
         'branch_id' => 'শাখা',
         'branch_limit' => 'শাখার সীমা',
         'branch_name_bn' => 'শাখার বাংলা নাম',

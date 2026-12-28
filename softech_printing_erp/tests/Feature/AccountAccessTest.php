@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -38,14 +39,14 @@ class AccountAccessTest extends TestCase
             'email' => 'DEMO@EXAMPLE.TEST',
             'password' => 'test-passphrase-1',
             'password_confirmation' => 'test-passphrase-1',
-            'district' => 'Dhaka',
-            'upazila' => 'Mirpur',
+            'district_id' => $this->district('Dhaka'),
+            'upazila_id' => $this->upazila('Mirpur'),
             'address' => 'House 1, Road 2',
         ])->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'demo@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($user);
-        $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => 'pending', 'locale' => 'bn', 'email_verified_at' => null, 'district' => 'Dhaka', 'upazila' => 'Mirpur', 'address' => 'House 1, Road 2']);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => 'pending', 'locale' => 'bn', 'email_verified_at' => null, 'district_id' => $this->district('Dhaka'), 'upazila_id' => $this->upazila('Mirpur'), 'address' => 'House 1, Road 2']);
         $this->assertTrue(Hash::check('test-passphrase-1', $user->password));
         Notification::assertSentTo($user, VerifyEmail::class);
         $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
@@ -58,9 +59,9 @@ class AccountAccessTest extends TestCase
             'email' => 'demo@example.test',
             'password' => 'test-passphrase-1',
             'password_confirmation' => 'test-passphrase-1',
-            'district' => 'Feni',
-            'upazila' => 'Mirpur',
-        ])->assertSessionHasErrors(['upazila', 'address'])->assertSessionDoesntHaveErrors('district');
+            'district_id' => $this->district('Feni'),
+            'upazila_id' => $this->upazila('Mirpur'),
+        ])->assertSessionHasErrors(['upazila_id', 'address'])->assertSessionDoesntHaveErrors('district_id');
 
         $this->assertDatabaseCount('users', 0);
     }
@@ -166,5 +167,15 @@ class AccountAccessTest extends TestCase
             'id' => $user->getKey(),
             'hash' => sha1($user->getEmailForVerification()),
         ]);
+    }
+
+    private function district(string $name): int
+    {
+        return (int) DB::table('districts')->where('name_en', $name)->value('id');
+    }
+
+    private function upazila(string $name): int
+    {
+        return (int) DB::table('upazilas')->where('name_en', $name)->value('id');
     }
 }

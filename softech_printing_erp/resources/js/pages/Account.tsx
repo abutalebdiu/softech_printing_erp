@@ -1,12 +1,14 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import PlaceSelect from '../layouts/PlaceSelect';
+import type { District } from '../layouts/places';
 import { buttonClass, Field, fieldControl, Notice } from '../layouts/ui';
 
 const copy = {
     bn: {
         login: 'লগইন করুন', register: 'অ্যাকাউন্ট খুলুন', verify: 'ইমেইল যাচাই করুন',
-        district: 'জেলা', upazila: 'থানা/উপজেলা', address: 'ঠিকানা', choose: 'বেছে নিন', chooseDistrict: 'আগে জেলা বেছে নিন',
+        district: 'জেলা', upazila: 'থানা/উপজেলা', address: 'ঠিকানা', choose: 'লিখে খুঁজুন বা বেছে নিন', chooseDistrict: 'আগে জেলা বেছে নিন', noPlace: 'এই নামে কিছু পাওয়া যায়নি',
         name: 'নাম', email: 'ইমেইল', password: 'পাসওয়ার্ড', confirm: 'পাসওয়ার্ড আবার লিখুন',
         logout: 'লগআউট', resend: 'আবার ইমেইল পাঠান', sent: 'যাচাইয়ের লিংক আবার পাঠানো হয়েছে।',
         verifyHelp: 'আপনার ইনবক্সে পাঠানো লিংকে চাপ দিন। তারপর দোকানের কাজের পাতায় যেতে পারবেন।',
@@ -18,7 +20,7 @@ const copy = {
     },
     en: {
         login: 'Sign in', register: 'Create an account', verify: 'Verify your email',
-        district: 'District', upazila: 'Thana/Upazila', address: 'Address', choose: 'Choose', chooseDistrict: 'Choose a district first',
+        district: 'District', upazila: 'Thana/Upazila', address: 'Address', choose: 'Type to search or choose', chooseDistrict: 'Choose a district first', noPlace: 'Nothing found by that name',
         name: 'Name', email: 'Email', password: 'Password', confirm: 'Confirm password',
         logout: 'Sign out', resend: 'Resend email', sent: 'A new verification link was sent.',
         verifyHelp: 'Open the link we sent to your inbox to continue to the shop workspace.',
@@ -36,19 +38,16 @@ const linkClass = 'inline-flex min-h-11 items-center font-bold text-blue-700 und
 const mainButton = buttonClass('accent');
 
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
-type Place = { en: string; bn: string };
-type District = Place & { areas: Place[] };
 
 export default function Account({ mode, token = '', email = '', verifyEmail = '', changeEmailUrl = '', locations = [] }: {
     mode: Mode; token?: string; email?: string; verifyEmail?: string; changeEmailUrl?: string; locations?: District[];
 }) {
     const { locale, links, status } = usePage<SharedProps>().props;
     const labels = copy[locale];
-    const form = useForm({ name: '', email, password: '', password_confirmation: '', district: '', upazila: '', address: '' });
+    const form = useForm({ name: '', email, password: '', password_confirmation: '', district_id: '' as number | '', upazila_id: '' as number | '', address: '' });
     const registration = mode === 'register';
     const choosing = registration || mode === 'reset';
-    const byName = (places: Place[]) => [...places].sort((first, second) => first[locale].localeCompare(second[locale], locale));
-    const areas = locations.find((district) => district.en === form.data.district)?.areas ?? [];
+    const areas = locations.find((district) => district.id === form.data.district_id)?.areas ?? [];
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -100,17 +99,13 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
                 </Field>
                 {registration && (
                     <>
-                        <Field id="district" label={labels.district} error={form.errors.district}>
-                            <select id="district" name="district" required value={form.data.district} onChange={(event) => form.setData((data) => ({ ...data, district: event.target.value, upazila: '' }))} className={inputClass} aria-invalid={!!form.errors.district} aria-describedby={form.errors.district ? 'district-error' : undefined}>
-                                <option value="">{labels.choose}</option>
-                                {byName(locations).map((district) => <option key={district.en} value={district.en}>{district[locale]}</option>)}
-                            </select>
+                        <Field id="district_id" label={labels.district} error={form.errors.district_id}>
+                            <PlaceSelect id="district_id" places={locations} value={form.data.district_id} locale={locale} required placeholder={labels.choose} empty={labels.noPlace} error={form.errors.district_id}
+                                onChange={(district_id) => form.setData((data) => ({ ...data, district_id, upazila_id: '' }))} />
                         </Field>
-                        <Field id="upazila" label={labels.upazila} error={form.errors.upazila}>
-                            <select id="upazila" name="upazila" required disabled={areas.length === 0} value={form.data.upazila} onChange={(event) => form.setData('upazila', event.target.value)} className={inputClass} aria-invalid={!!form.errors.upazila} aria-describedby={form.errors.upazila ? 'upazila-error' : undefined}>
-                                <option value="">{areas.length === 0 ? labels.chooseDistrict : labels.choose}</option>
-                                {byName(areas).map((area) => <option key={area.en} value={area.en}>{area[locale]}</option>)}
-                            </select>
+                        <Field id="upazila_id" label={labels.upazila} error={form.errors.upazila_id}>
+                            <PlaceSelect key={form.data.district_id} id="upazila_id" places={areas} value={form.data.upazila_id} locale={locale} required disabled={areas.length === 0} placeholder={areas.length === 0 ? labels.chooseDistrict : labels.choose} empty={labels.noPlace} error={form.errors.upazila_id}
+                                onChange={(upazila_id) => form.setData('upazila_id', upazila_id)} />
                         </Field>
                         <Field id="address" label={labels.address} error={form.errors.address}>
                             <textarea id="address" name="address" autoComplete="street-address" required maxLength={500} rows={3} value={form.data.address} onChange={(event) => form.setData('address', event.target.value)} className={inputClass} aria-invalid={!!form.errors.address} aria-describedby={form.errors.address ? 'address-error' : undefined} />

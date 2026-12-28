@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'district', 'upazila', 'address'])]
+#[Fillable(['name', 'email', 'password', 'district_id', 'upazila_id', 'address'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_last_used_step'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {

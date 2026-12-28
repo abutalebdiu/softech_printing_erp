@@ -22,6 +22,7 @@ use App\Http\Controllers\PhotoResizeController;
 use App\Http\Controllers\PhotoWorkspaceController;
 use App\Http\Controllers\PlatformBillingController;
 use App\Http\Controllers\PlatformCouponController;
+use App\Http\Controllers\PlatformCustomerController;
 use App\Http\Controllers\PlatformDashboardController;
 use App\Http\Controllers\PlatformPageController;
 use App\Http\Controllers\PlatformPlanController;
@@ -362,6 +363,7 @@ Route::middleware('auth')->group(function (): void {
                 ->middleware([EnsurePlatformAccess::class, EnsurePlatformSecondFactor::class])->name('home');
 
             Route::middleware([EnsurePlatformShopReviewer::class, EnsurePlatformSecondFactor::class])->group(function (): void {
+                Route::get('/customers', PlatformCustomerController::class)->name('customers.index');
                 Route::get('/shops', [PlatformShopController::class, 'index'])->name('shops.index');
                 Route::get('/shops/{shop}', [PlatformShopController::class, 'show'])->name('shops.show');
                 Route::post('/shops/{shop}/verify', [PlatformShopController::class, 'verify'])->name('shops.verify');

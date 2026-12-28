@@ -58,8 +58,8 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:191'],
             'password' => ['bail', 'required', 'string', 'min:12', 'confirmed', $this->validatePasswordBytes(...)],
-            'district' => ['bail', 'required', 'string', Rule::in(BdLocations::districts())],
-            'upazila' => ['bail', 'required', 'string', Rule::in(BdLocations::areas($request->string('district')->value()))],
+            'district_id' => ['bail', 'required', 'integer', Rule::in(BdLocations::districtIds())],
+            'upazila_id' => ['bail', 'required', 'integer', Rule::in(BdLocations::areaIds($request->integer('district_id')))],
             'address' => ['required', 'string', 'max:500'],
         ]);
         $attributes['email'] = Str::lower($attributes['email']);

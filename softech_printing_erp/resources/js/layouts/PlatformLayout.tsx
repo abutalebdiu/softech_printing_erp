@@ -12,11 +12,11 @@ const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 const platformCopy = {
     bn: {
         brand: 'প্ল্যাটফর্ম পরিচালনা', nav: 'প্ল্যাটফর্ম পরিচালনা', menu: 'মেনু', closeMenu: 'মেনু বন্ধ করুন', skip: 'মূল অংশে যান', help: 'সাহায্য', newTab: '(নতুন ট্যাবে খুলবে)', signOut: 'লগআউট',
-        dashboard: 'ড্যাশবোর্ড', plans: 'প্ল্যান', coupons: 'কুপন', pages: 'পাতা', shops: 'দোকান', voterSlips: 'ভোটার স্লিপ', support: 'সহায়তা', billing: 'পেমেন্ট যাচাই', workspace: 'কাজের পাতা',
+        dashboard: 'ড্যাশবোর্ড', plans: 'প্ল্যান', coupons: 'কুপন', pages: 'পাতা', customers: 'গ্রাহক', shops: 'দোকান', voterSlips: 'ভোটার স্লিপ', support: 'সহায়তা', billing: 'পেমেন্ট যাচাই', workspace: 'কাজের পাতা',
     },
     en: {
         brand: 'Platform administration', nav: 'Platform administration', menu: 'Menu', closeMenu: 'Close menu', skip: 'Skip to main content', help: 'Help', newTab: '(opens in a new tab)', signOut: 'Sign out',
-        dashboard: 'Dashboard', plans: 'Plans', coupons: 'Coupons', pages: 'Pages', shops: 'Shops', voterSlips: 'Voter slips', support: 'Support', billing: 'Payment review', workspace: 'Workspace',
+        dashboard: 'Dashboard', plans: 'Plans', coupons: 'Coupons', pages: 'Pages', customers: 'Customers', shops: 'Shops', voterSlips: 'Voter slips', support: 'Support', billing: 'Payment review', workspace: 'Workspace',
     },
 } as const;
 
@@ -53,7 +53,8 @@ export default function PlatformLayout({ title, children }: { title: string; chi
             { id: 'pages', icon: 'file', href: links.platformPages } as Entry,
         ] : []),
         ...(canReviewShops ? [
-            { id: 'shops', icon: 'users', href: links.platformShops } as Entry,
+            { id: 'customers', icon: 'users', href: links.platformCustomers } as Entry,
+            { id: 'shops', icon: 'home', href: links.platformShops } as Entry,
             { id: 'voterSlips', icon: 'printer', href: links.platformVoterSlips } as Entry,
             { id: 'support', icon: 'help', href: links.platformSupport } as Entry,
         ] : []),
