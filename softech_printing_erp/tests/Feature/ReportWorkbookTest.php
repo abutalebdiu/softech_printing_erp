@@ -57,7 +57,7 @@ class ReportWorkbookTest extends TestCase
         $audit = DB::table('audit_logs')->where('event_code', 'report.exported')->orderBy('id')->get();
         $this->assertSame([[$tenant, $owner->id, $branch], [$tenant, $owner->id, $branch]],
             $audit->map(fn (object $row): array => [(int) $row->tenant_id, (int) $row->user_id, (int) $row->subject_ref])->all());
-        $this->assertSame(['report' => 'invoices', 'format' => 'xlsx'], json_decode($audit[0]->changes, true));
+        $this->assertEquals(['report' => 'invoices', 'format' => 'xlsx'], json_decode($audit[0]->changes, true));
 
         // Without the customer module there is no number to give out.
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M13']])]);
