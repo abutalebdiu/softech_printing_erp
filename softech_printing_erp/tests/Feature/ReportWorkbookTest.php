@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\InvoicePayments;
 use App\Models\User;
+use App\ShopExpenses;
 use App\TenantRoles;
 use App\Xlsx;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -142,8 +144,11 @@ class ReportWorkbookTest extends TestCase
         $entries = $sheets['নগদ লেনদেন'];
         $this->assertCount(28, $entries);
         $this->assertSame(['নম্বর', 'ধরন', 'বিবরণ', 'টাকার পরিমাণ'], $entries[0]);
-        $this->assertSame(['EXP-00000026', 'খরচ', 'চা 25', 'amount:-0.10'], $entries[1]);
-        $this->assertSame(['RCT-00000001', 'জমা', '', 'amount:57.09'], $entries[27]);
+        // These numbers come from row ids, which on MySQL do not start again for each test.
+        $expense = ShopExpenses::number((int) DB::table('expenses')->where('branch_id', $branch)->max('id'));
+        $receipt = InvoicePayments::number((int) DB::table('payments')->where('branch_id', $branch)->value('id'));
+        $this->assertSame([$expense, 'খরচ', 'চা 25', 'amount:-0.10'], $entries[1]);
+        $this->assertSame([$receipt, 'জমা', '', 'amount:57.09'], $entries[27]);
 
         // The next day opens with what this one closed with.
         $this->travelTo(Carbon::parse('2026-12-28 06:00:00', 'UTC'));
