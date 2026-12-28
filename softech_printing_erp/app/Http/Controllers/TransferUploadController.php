@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\CustomerProfiles;
 use App\FileTransfers;
 use App\TransferCounter;
 use App\UploadMalwareScanner;
@@ -26,6 +27,7 @@ class TransferUploadController extends Controller
             'action' => $session === null ? null : $request->fullUrl(),
             'received' => $session !== null && $request->session()->pull('transfer.received') === $session->id,
             'counter' => false,
+            'counterName' => null,
         ]);
     }
 
@@ -76,6 +78,7 @@ class TransferUploadController extends Controller
             'action' => $counter === null ? null : $request->url(),
             'received' => $counter !== null && $request->session()->pull('transfer.counter_received') === $counter->id,
             'counter' => true,
+            'counterName' => $counter?->name,
         ]);
     }
 
@@ -94,14 +97,21 @@ class TransferUploadController extends Controller
             if (is_string($name)) {
                 $request->merge(['customer_name' => TransferCounter::cleanName($name) ?: null]);
             }
+            $mobile = $request->input('customer_mobile');
+            if (is_string($mobile)) {
+                $request->merge(['customer_mobile' => CustomerProfiles::normalizePhone($mobile) ?: null]);
+            }
             $identity = $request->validate([
                 'upload_code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
                 'batch' => ['required', 'string', 'regex:/\A[a-f0-9]{32}\z/'],
-                'customer_name' => ['nullable', 'string', 'max:'.TransferCounter::NAME_LENGTH],
+                'customer_name' => ['required', 'string', 'max:'.TransferCounter::NAME_LENGTH],
+                'customer_mobile' => ['nullable', 'string', 'regex:'.CustomerProfiles::PHONE_PATTERN],
             ], [
                 'upload_code.required' => __('transfer.code'),
                 'upload_code.regex' => __('transfer.code'),
+                'customer_name.required' => __('transfer.name_required'),
                 'customer_name.max' => __('transfer.name', ['limit' => TransferCounter::NAME_LENGTH]),
+                'customer_mobile.regex' => __('customers.phone_format'),
             ]);
             $address = TransferCounter::address($request);
             // Nothing below, the scanner included, is done for someone who does not know today's code.
@@ -118,7 +128,7 @@ class TransferUploadController extends Controller
                         fn (): ?object => TransferCounter::intake($token) === null ? null : $inbox,
                         $identity['batch'],
                         $documents,
-                        array_filter(['customer' => $identity['customer_name'] ?? null]),
+                        array_filter(['customer' => $identity['customer_name'], 'mobile' => $identity['customer_mobile'] ?? null]),
                     );
                 });
             }
@@ -139,7 +149,7 @@ class TransferUploadController extends Controller
 
     /**
      * @param  object|null  $context  the link or counter that takes files; null when there is none, which answers 410
-     * @param  array{action: ?string, received: bool, counter: bool}  $props
+     * @param  array{action: ?string, received: bool, counter: bool, counterName: ?string}  $props
      */
     private function page(Request $request, UploadMalwareScanner $scanner, ?object $context, int $remaining, array $props): Response
     {

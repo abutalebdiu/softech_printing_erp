@@ -6,8 +6,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,14 +18,18 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * A branch's permanent counter QR (FR-11-01): one printed address that takes files together with today's code from the
- * shop's screen. The address is open to anyone who has seen the printout, so every limit here assumes a stranger.
+ * The permanent QR of a branch's counters (FR-11-01): each is one printed address that takes files together with that
+ * counter's code of the day from the shop's screen. The address is open to anyone who has seen the printout, so every
+ * limit here assumes a stranger.
  */
 final class TransferCounter
 {
     public const TIMEZONE = 'Asia/Dhaka';
 
-    /** The files one branch takes through its counter QR in a Dhaka day. */
+    /** The counter QRs one branch may have, the switched-off ones included. */
+    public const MAX_COUNTERS = 10;
+
+    /** The files one counter QR takes in a Dhaka day. */
     public const DAILY_FILES = 150;
 
     /** The most of those that one sender may use, so that one phone cannot use up the day. */
@@ -41,10 +47,16 @@ final class TransferCounter
 
     private const DAY_SECONDS = 86_400;
 
-    public static function of(object $workspace): ?object
+    /** @return Collection<int, object> the branch's counters, the oldest first */
+    public static function all(object $workspace): Collection
     {
-        return DB::table('upload_counters')
-            ->where('tenant_id', $workspace->tenant_id)->where('branch_id', $workspace->branch_id)->first();
+        return self::query($workspace)->orderBy('id')->get();
+    }
+
+    /** A counter of this branch; null for one of another branch or shop. */
+    public static function find(object $workspace, int $id): ?object
+    {
+        return self::query($workspace)->where('id', $id)->first();
     }
 
     /** Owners and managers decide whether there is a counter QR; operators only use it. */
@@ -54,18 +66,20 @@ final class TransferCounter
             ->whereIn('roles.name', [TenantRoles::OWNER, 'manager'])->exists();
     }
 
-    /** Makes the branch's counter QR. A branch that already has one keeps it. */
-    public static function create(object $workspace, int $actor): void
+    /** Makes a counter QR with a name no other counter of the branch has. */
+    public static function create(object $workspace, string $name, int $actor): void
     {
-        self::change($workspace, function (?object $counter) use ($workspace, $actor): void {
-            if ($counter !== null) {
-                return;
+        self::locked($workspace, function () use ($workspace, $name, $actor): void {
+            if (self::query($workspace)->count() >= self::MAX_COUNTERS) {
+                throw ValidationException::withMessages(['name' => __('transfer.counter_limit', ['limit' => self::MAX_COUNTERS])]);
             }
+            self::requireFreeName($workspace, $name);
             $now = now();
             $id = DB::table('upload_counters')->insertGetId([
                 ...self::newToken(),
                 'tenant_id' => $workspace->tenant_id,
                 'branch_id' => $workspace->branch_id,
+                'name' => $name,
                 'code_version' => 1,
                 'state' => 'active',
                 'created_at' => $now,
@@ -75,11 +89,22 @@ final class TransferCounter
         });
     }
 
-    /** A new address and QR. The old printout stops working at once. */
-    public static function replace(object $workspace, int $actor): void
+    public static function rename(object $workspace, int $id, string $name, int $actor): void
     {
-        self::change($workspace, function (?object $counter) use ($workspace, $actor): void {
-            abort_if($counter === null, 404);
+        self::change($workspace, $id, function (object $counter) use ($workspace, $name, $actor): void {
+            if ($counter->name === $name) {
+                return;
+            }
+            self::requireFreeName($workspace, $name, $counter->id);
+            DB::table('upload_counters')->where('id', $counter->id)->update(['name' => $name, 'updated_at' => now()]);
+            self::audit('transfer.counter_renamed', $counter->id, $workspace, $actor);
+        });
+    }
+
+    /** A new address and QR. The old printout stops working at once. */
+    public static function replace(object $workspace, int $id, int $actor): void
+    {
+        self::change($workspace, $id, function (object $counter) use ($workspace, $actor): void {
             DB::table('upload_counters')->where('id', $counter->id)->update([
                 ...self::newToken(),
                 'code_version' => $counter->code_version + 1,
@@ -90,10 +115,9 @@ final class TransferCounter
         });
     }
 
-    public static function setActive(object $workspace, bool $active, int $actor): void
+    public static function setActive(object $workspace, int $id, bool $active, int $actor): void
     {
-        self::change($workspace, function (?object $counter) use ($workspace, $active, $actor): void {
-            abort_if($counter === null, 404);
+        self::change($workspace, $id, function (object $counter) use ($workspace, $active, $actor): void {
             $state = $active ? 'active' : 'off';
             if ($counter->state === $state) {
                 return;
@@ -103,10 +127,9 @@ final class TransferCounter
         });
     }
 
-    public static function changeCode(object $workspace, int $actor): void
+    public static function changeCode(object $workspace, int $id, int $actor): void
     {
-        self::change($workspace, function (?object $counter) use ($workspace, $actor): void {
-            abort_if($counter === null, 404);
+        self::change($workspace, $id, function (object $counter) use ($workspace, $actor): void {
             $next = clone $counter;
             do {
                 $next->code_version++;
@@ -185,6 +208,7 @@ final class TransferCounter
         DB::table('upload_sessions')->insertOrIgnore([
             'tenant_id' => $counter->tenant_id,
             'branch_id' => $counter->branch_id,
+            'upload_counter_id' => $counter->id,
             'counter_date' => $date,
             // No link and no PIN lead here: the address is thrown away and nothing matches a dash.
             'token_hash' => hash('sha256', Str::random(48)),
@@ -281,29 +305,78 @@ final class TransferCounter
     /** @return array<string, mixed> what the studio page shows about the branch's counter QR */
     public static function panel(Request $request, object $workspace): array
     {
-        $counter = self::of($workspace);
-        $on = $counter?->state === 'active';
+        $counters = self::all($workspace);
+        // Today's files of every counter in one query; none is made for a branch without a counter.
+        $received = $counters->isEmpty() ? collect() : DB::table('files')->join('upload_sessions', function (JoinClause $join): void {
+            $join->on('upload_sessions.id', '=', 'files.upload_session_id')->on('upload_sessions.tenant_id', '=', 'files.tenant_id');
+        })->where('upload_sessions.tenant_id', $workspace->tenant_id)->where('upload_sessions.branch_id', $workspace->branch_id)
+            ->where('upload_sessions.counter_date', self::today())->groupBy('upload_sessions.upload_counter_id')
+            ->selectRaw('upload_sessions.upload_counter_id as counter_id, count(*) as total')->pluck('total', 'counter_id');
 
         return [
             'canManage' => self::canManage($request->user(), $workspace->tenant_id),
-            'state' => $counter === null ? 'none' : ($on ? 'on' : 'off'),
-            'url' => $on ? self::url($counter) : null,
-            'code' => $on ? self::code($counter) : null,
-            'paused' => $on && self::paused($counter),
             'localOnly' => self::localOnly($request->getHost()),
-            'received' => $counter === null ? 0 : self::receivedToday($counter),
             'dailyLimit' => self::DAILY_FILES,
-            'createUrl' => route('transfer.counter.store'),
-            'replaceUrl' => route('transfer.counter.replace'),
-            'stateUrl' => route('transfer.counter.state'),
-            'codeUrl' => route('transfer.counter.code'),
-            'posterUrl' => route('transfer.counter.poster'),
+            'maxCounters' => self::MAX_COUNTERS,
+            'suggestedName' => self::suggestedName($counters),
+            'createUrl' => route('transfer.counters.store'),
+            'list' => $counters->map(function (object $counter) use ($received): array {
+                $on = $counter->state === 'active';
+
+                return [
+                    'id' => (int) $counter->id,
+                    'name' => $counter->name,
+                    'state' => $on ? 'on' : 'off',
+                    'url' => $on ? self::url($counter) : null,
+                    'code' => $on ? self::code($counter) : null,
+                    'paused' => $on && self::paused($counter),
+                    'received' => (int) ($received[$counter->id] ?? 0),
+                    'filterUrl' => route('transfer.studio', ['counter' => $counter->id]),
+                    'renameUrl' => route('transfer.counters.rename', $counter->id),
+                    'replaceUrl' => route('transfer.counters.replace', $counter->id),
+                    'stateUrl' => route('transfer.counters.state', $counter->id),
+                    'codeUrl' => route('transfer.counters.code', $counter->id),
+                    'posterUrl' => route('transfer.counters.poster', $counter->id),
+                ];
+            })->all(),
         ];
+    }
+
+    private static function query(object $workspace): Builder
+    {
+        return DB::table('upload_counters')->where('tenant_id', $workspace->tenant_id)->where('branch_id', $workspace->branch_id);
+    }
+
+    /** @throws ValidationException */
+    private static function requireFreeName(object $workspace, string $name, ?int $except = null): void
+    {
+        if (self::query($workspace)->where('name', $name)->when($except !== null, fn (Builder $query) => $query->where('id', '!=', $except))->exists()) {
+            throw ValidationException::withMessages(['name' => __('transfer.counter_name_taken')]);
+        }
+    }
+
+    /**
+     * The name offered for the next counter: "Counter 2" and so on, in the staff's language.
+     *
+     * @param  Collection<int, object>  $counters
+     */
+    private static function suggestedName(Collection $counters): string
+    {
+        $number = $counters->count();
+        do {
+            $digits = (string) ++$number;
+            if (app()->getLocale() === 'bn') {
+                $digits = strtr($digits, ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']);
+            }
+            $name = __('transfer.counter_default', ['number' => $digits]);
+        } while ($counters->contains('name', $name));
+
+        return $name;
     }
 
     private static function inbox(object $counter, string $date): ?object
     {
-        return FileTransfers::sessions($counter)->where('counter_date', $date)->first();
+        return FileTransfers::sessions($counter)->where('upload_counter_id', $counter->id)->where('counter_date', $date)->first();
     }
 
     /** @return list<array{string, int, int}> key, limit and seconds; the sender's own limits come first */
@@ -345,13 +418,27 @@ final class TransferCounter
         return ['token_hash' => hash('sha256', $token), 'token_encrypted' => Crypt::encryptString($token)];
     }
 
-    /** @param Closure(?object): void $change */
-    private static function change(object $workspace, Closure $change): void
+    /**
+     * Changes one counter of the branch.
+     *
+     * @param  Closure(object): void  $change
+     */
+    private static function change(object $workspace, int $id, Closure $change): void
     {
-        DB::transaction(function () use ($workspace, $change): void {
-            // The branch row is locked, so that two people cannot make two counters at once.
+        self::locked($workspace, function () use ($workspace, $id, $change): void {
+            $counter = self::find($workspace, $id);
+            abort_if($counter === null, 404);
+            $change($counter);
+        });
+    }
+
+    /** @param Closure(): void $work */
+    private static function locked(object $workspace, Closure $work): void
+    {
+        DB::transaction(function () use ($workspace, $work): void {
+            // The branch row is locked, so that two people cannot take one name or pass the limit at the same moment.
             DB::table('branches')->where('tenant_id', $workspace->tenant_id)->where('id', $workspace->branch_id)->lockForUpdate()->first();
-            $change(self::of($workspace));
+            $work();
         });
     }
 

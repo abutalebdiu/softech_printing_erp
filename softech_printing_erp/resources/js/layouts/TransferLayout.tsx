@@ -14,8 +14,8 @@ export type TransferShop = {
 
 export const transferButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 
-export default function TransferLayout({ shop, studio, languageAction, children }: {
-    shop: TransferShop | null; studio?: boolean; languageAction?: string; children: ReactNode;
+export default function TransferLayout({ shop, counterName, studio, languageAction, children }: {
+    shop: TransferShop | null; counterName?: string | null; studio?: boolean; languageAction?: string; children: ReactNode;
 }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
@@ -26,7 +26,7 @@ export default function TransferLayout({ shop, studio, languageAction, children 
     const heading = (
         <div>
             <PageTitle>{title}</PageTitle>
-            {shop && <p className="mt-1 font-medium text-blue-900">{shopName} · {branchName}</p>}
+            {shop && <p className="mt-1 font-medium text-blue-900">{shopName} · {branchName}{counterName && <> · <bdi>{counterName}</bdi></>}</p>}
         </div>
     );
 

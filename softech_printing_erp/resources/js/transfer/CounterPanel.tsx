@@ -1,93 +1,163 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
 import { type SharedProps } from '../layouts/AccountLayout';
 import { transferCopy } from '../layouts/TransferCopy';
 import { transferButton } from '../layouts/TransferLayout';
 import { askConfirm } from '../layouts/confirm';
-import { Button, Card, Notice } from '../layouts/ui';
+import { Button, Card, Notice, StatusBadge } from '../layouts/ui';
 import useQrImage from '../layouts/useQrImage';
 
-export type Counter = {
-    canManage: boolean; state: 'none' | 'on' | 'off'; url: string | null; code: string | null;
-    paused: boolean; localOnly: boolean; received: number; dailyLimit: number;
-    createUrl: string; replaceUrl: string; stateUrl: string; codeUrl: string; posterUrl: string;
+type Counter = {
+    id: number; name: string; state: 'on' | 'off'; url: string | null; code: string | null; paused: boolean; received: number;
+    filterUrl: string; renameUrl: string; replaceUrl: string; stateUrl: string; codeUrl: string; posterUrl: string;
 };
 
-function CounterQr({ url }: { url: string }) {
+export type Counters = {
+    canManage: boolean; localOnly: boolean; dailyLimit: number; maxCounters: number; suggestedName: string;
+    createUrl: string; list: Counter[];
+};
+
+/** Posts to one of the panel's addresses; `done` runs when the answer comes without an error. */
+export type CounterAction = (url: string, data?: Record<string, string | boolean>, done?: () => void) => void;
+
+function CounterQr({ name, url }: { name: string; url: string }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const image = useQrImage(url);
 
     return image && (
         <div className="grid justify-items-center gap-2">
-            <img src={image} alt={copy.counterQr} className="size-48 rounded-control border border-line bg-white [image-rendering:pixelated]" />
-            <a href={image} download="counter-qr.png" className={transferButton}>{copy.saveQr}</a>
+            <img src={image} alt={`${copy.counterQr}: ${name}`} className="size-40 rounded-control border border-line bg-white [image-rendering:pixelated]" />
+            <a href={image} download={`${name}.png`} className={transferButton}>{copy.saveQr}</a>
         </div>
     );
 }
 
-/** The branch's printed counter QR on the studio page: the QR, today's code and, for an owner or manager, its switches. */
-export default function CounterPanel({ counter, busy, onAction }: {
-    counter: Counter; busy: boolean; onAction: (url: string, data?: Record<string, boolean>) => void;
+function NameForm({ id, initial, busy, error, save, onSave, onCancel }: {
+    id: string; initial: string; busy: boolean; error?: string; save: string; onSave: (name: string) => void; onCancel: () => void;
+}) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = transferCopy[locale];
+    const [name, setName] = useState(initial);
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!busy) onSave(name);
+    }
+
+    return (
+        <form onSubmit={submit} className="w-full space-y-2">
+            <label htmlFor={id} className="block font-semibold">{copy.counterName}</label>
+            <input id={id} type="text" required autoFocus maxLength={40} aria-invalid={error ? true : undefined}
+                className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+                value={name} onChange={(event) => setName(event.currentTarget.value)} />
+            {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+            <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={busy}>{save}</Button>
+                <Button variant="secondary" onClick={onCancel}>{copy.cancel}</Button>
+            </div>
+        </form>
+    );
+}
+
+/** The branch's printed counter QRs on the studio page: each with its QR, today's PIN and, for an owner or manager, its switches. */
+export default function CounterPanel({ counters, busy, error, onAction, onOpenName }: {
+    counters: Counters; busy: boolean; error?: string; onAction: CounterAction; onOpenName: () => void;
 }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
+    // Which name is being written: a new counter's, or an existing one's.
+    const [naming, setNaming] = useState<'new' | number | null>(null);
+    const on = counters.list.filter((counter) => counter.state === 'on');
+    const off = counters.list.filter((counter) => counter.state === 'off');
+    const canAdd = counters.canManage && counters.list.length < counters.maxCounters;
 
-    function replace() {
+    function open(which: 'new' | number) {
+        onOpenName();
+        setNaming(which);
+    }
+
+    const close = () => setNaming(null);
+
+    function replace(counter: Counter) {
         void askConfirm(copy.replaceAsk, { danger: true }).then((yes) => yes && onAction(counter.replaceUrl));
     }
 
-    const replaceButton = <Button variant="secondary" disabled={busy} onClick={replace}>{copy.counterReplace}</Button>;
+    function switchOff(counter: Counter) {
+        void askConfirm(copy.offAsk, { danger: true }).then((yes) => yes && onAction(counter.stateUrl, { active: false }));
+    }
+
+    const rename = (counter: Counter) => (
+        <NameForm id={`counter-name-${counter.id}`} initial={counter.name} busy={busy} error={error} save={copy.saveName}
+            onSave={(name) => onAction(counter.renameUrl, { name }, close)} onCancel={close} />
+    );
 
     return (
-        <Card title={copy.counterTitle}>
-            {counter.state === 'none' && (
-                <div className="space-y-3">
+        <Card title={copy.counterTitle} actions={canAdd && counters.list.length > 0 && naming !== 'new'
+            && <Button disabled={busy} onClick={() => open('new')}>{copy.counterAdd}</Button>}>
+            <div className="space-y-4">
+                {counters.list.length === 0 && <>
                     <p>{copy.counterIntro}</p>
-                    {counter.canManage
-                        ? <Button disabled={busy} onClick={() => onAction(counter.createUrl)}>{copy.counterCreate}</Button>
-                        : <p className="text-muted">{copy.counterAskOwner}</p>}
-                </div>
-            )}
-            {counter.state === 'off' && (
-                <div className="space-y-3">
-                    <Notice tone="neutral">{copy.counterOffNote}</Notice>
-                    {counter.canManage && (
-                        <div className="flex flex-wrap gap-2">
-                            <Button disabled={busy} onClick={() => onAction(counter.stateUrl, { active: true })}>{copy.counterOn}</Button>
-                            {replaceButton}
-                        </div>
-                    )}
-                </div>
-            )}
-            {counter.state === 'on' && (
-                <div className="space-y-4">
-                    {counter.localOnly && <Notice tone="error">{copy.counterLocal}</Notice>}
-                    {counter.paused && <Notice tone="error">{copy.counterPaused}</Notice>}
-                    {counter.received >= counter.dailyLimit && <Notice tone="neutral">{copy.counterFullStudio}</Notice>}
-                    {counter.url === null && <Notice tone="error">{copy.counterLost}</Notice>}
-                    <div className="grid items-start gap-4 sm:grid-cols-[1fr_auto]">
-                        <div className="space-y-3 text-center sm:text-start">
-                            <p className="font-semibold">{copy.todayCode}</p>
-                            <p dir="ltr" className="font-mono text-5xl font-bold tracking-widest tabular-nums" data-counter-code>{counter.code}</p>
-                            <p className="text-sm text-muted">{copy.codeHint}</p>
-                            <Button variant="secondary" disabled={busy} onClick={() => onAction(counter.codeUrl)}>{copy.newCode}</Button>
-                            <p className="text-sm">{copy.counterToday}: {numbers.format(counter.received)} / {numbers.format(counter.dailyLimit)}</p>
-                        </div>
-                        {counter.url !== null && <CounterQr url={counter.url} />}
-                    </div>
-                    <div className="flex flex-wrap gap-2 border-t-2 border-dashed border-line pt-4">
-                        {counter.url !== null && <Link href={counter.posterUrl} className={transferButton}>{copy.poster}</Link>}
-                        {counter.canManage && <>
-                            {replaceButton}
-                            <Button variant="secondary" disabled={busy}
-                                onClick={() => void askConfirm(copy.offAsk, { danger: true }).then((yes) => yes && onAction(counter.stateUrl, { active: false }))}>
-                                {copy.counterOff}
-                            </Button>
-                        </>}
-                    </div>
-                </div>
-            )}
+                    {!counters.canManage && <p className="text-muted">{copy.counterAskOwner}</p>}
+                    {canAdd && naming !== 'new' && <Button disabled={busy} onClick={() => open('new')}>{copy.counterCreate}</Button>}
+                </>}
+                {naming === 'new' && <NameForm id="counter-name-new" initial={counters.suggestedName} busy={busy} error={error} save={copy.counterAdd}
+                    onSave={(name) => onAction(counters.createUrl, { name }, close)} onCancel={close} />}
+                {counters.localOnly && on.length > 0 && <Notice tone="error">{copy.counterLocal}</Notice>}
+
+                {on.length > 0 && <ul className="grid items-start gap-4 lg:grid-cols-2">
+                    {on.map((counter) => (
+                        <li key={counter.id} className="space-y-3 rounded-card border border-line p-4" data-counter={counter.id}>
+                            {naming === counter.id ? rename(counter) : (
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className="min-w-0 break-words text-lg font-bold"><bdi>{counter.name}</bdi></h3>
+                                    <StatusBadge tone="success">{copy.active}</StatusBadge>
+                                </div>
+                            )}
+                            {counter.paused && <Notice tone="error">{copy.counterPaused}</Notice>}
+                            {counter.received >= counters.dailyLimit && <Notice tone="neutral">{copy.counterFullStudio}</Notice>}
+                            {counter.url === null && <Notice tone="error">{copy.counterLost}</Notice>}
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div className="space-y-2">
+                                    <p className="font-semibold">{copy.todayCode}</p>
+                                    <p dir="ltr" className="font-mono text-4xl font-bold tracking-widest tabular-nums" data-counter-code>{counter.code}</p>
+                                    <p className="text-sm">{copy.counterToday}: {numbers.format(counter.received)} / {numbers.format(counters.dailyLimit)}</p>
+                                    <Button variant="secondary" disabled={busy} onClick={() => onAction(counter.codeUrl)}>{copy.newCode}</Button>
+                                </div>
+                                {counter.url !== null && <CounterQr name={counter.name} url={counter.url} />}
+                            </div>
+                            <div className="flex flex-wrap gap-2 border-t-2 border-dashed border-line pt-3">
+                                {counter.url !== null && <Link href={counter.posterUrl} className={transferButton}>{copy.poster}</Link>}
+                                {counters.canManage && <>
+                                    <Button variant="secondary" disabled={busy} onClick={() => open(counter.id)}>{copy.rename}</Button>
+                                    <Button variant="secondary" disabled={busy} onClick={() => replace(counter)}>{copy.counterReplace}</Button>
+                                    <Button variant="secondary" disabled={busy} onClick={() => switchOff(counter)}>{copy.counterOff}</Button>
+                                </>}
+                            </div>
+                        </li>
+                    ))}
+                </ul>}
+                {on.length > 0 && <p className="text-sm text-muted">{copy.codeHint}</p>}
+
+                {off.length > 0 && <ul className="divide-y divide-slate-200 rounded-card border border-line">
+                    {off.map((counter) => (
+                        <li key={counter.id} className="flex flex-wrap items-center justify-between gap-3 p-3" data-counter={counter.id}>
+                            {naming === counter.id ? rename(counter) : <>
+                                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                    <strong className="break-words"><bdi>{counter.name}</bdi></strong>
+                                    <StatusBadge tone="warning">{copy.revoked}</StatusBadge>
+                                </span>
+                                {counters.canManage && <span className="flex flex-wrap gap-2">
+                                    <Button disabled={busy} onClick={() => onAction(counter.stateUrl, { active: true })}>{copy.counterOn}</Button>
+                                    <Button variant="secondary" disabled={busy} onClick={() => open(counter.id)}>{copy.rename}</Button>
+                                    <Button variant="secondary" disabled={busy} onClick={() => replace(counter)}>{copy.counterReplace}</Button>
+                                </span>}
+                            </>}
+                        </li>
+                    ))}
+                </ul>}
+            </div>
         </Card>
     );
 }

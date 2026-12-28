@@ -6,19 +6,22 @@ import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { type TransferShop } from '../layouts/TransferLayout';
 import { Notice } from '../layouts/ui';
 
-type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; received: boolean; available: boolean; counter: boolean };
+type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; received: boolean; available: boolean; counter: boolean; counterName: string | null };
 
 function batchId() {
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** One form for both ways in: a temporary link asks for its PIN, the counter QR for today's code and, if wanted, a name. */
-export default function TransferUpload({ shop, action, remaining, maxMiB, received, available, counter }: Props) {
+/**
+ * One form for both ways in. A temporary link asks for its PIN and the files. The counter QR asks for a name, a mobile
+ * number if wanted, the files and then today's PIN.
+ */
+export default function TransferUpload({ shop, action, remaining, maxMiB, received, available, counter, counterName }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
-    const form = useForm<{ upload_pin: string; upload_code: string; customer_name: string; documents: File[]; batch: string }>({
-        upload_pin: '', upload_code: '', customer_name: '', documents: [], batch: '',
+    const form = useForm<{ upload_pin: string; upload_code: string; customer_name: string; customer_mobile: string; documents: File[]; batch: string }>({
+        upload_pin: '', upload_code: '', customer_name: '', customer_mobile: '', documents: [], batch: '',
     });
     const secret = counter ? 'upload_code' : 'upload_pin';
     const left = counter ? copy.atOnce : copy.remaining;
@@ -39,28 +42,40 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, receiv
         });
     }
 
+    const secretField = (
+        <div className="space-y-1">
+            <label htmlFor="upload-pin" className="block font-semibold">{counter ? copy.todayCode : copy.pin}</label>
+            {/* The counter's PIN is on the shop's screen for anyone there to read, so it is typed in the open. */}
+            <input id="upload-pin" type={counter ? 'text' : 'password'} inputMode="numeric" autoComplete="off" maxLength={6} required
+                className="min-h-11 w-full rounded-lg border border-slate-300 px-3" aria-describedby={counter ? 'upload-pin-hint' : undefined}
+                value={form.data[secret]} onChange={(event) => form.setData(secret, event.currentTarget.value)} />
+            {counter && <p id="upload-pin-hint" className="text-sm text-slate-600">{copy.todayCodeHint}</p>}
+        </div>
+    );
+
     return (
-        <TransferLayout shop={shop} languageAction={action ?? undefined}>
+        <TransferLayout shop={shop} counterName={counterName} languageAction={action ?? undefined}>
             {received && <p role="status" className="rounded-lg bg-green-50 p-3 font-medium text-green-900">{copy.success}</p>}
             {!action ? <Notice tone="neutral">{counter ? copy.counterUnavailable : copy.unavailable}</Notice>
                 : !remaining ? <Notice tone="neutral">{counter ? copy.counterFull : copy.full}</Notice>
                 : !available ? <Notice tone="neutral">{copy.scanUnavailable}</Notice>
                 : <form onSubmit={send} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                     <p className="text-slate-700">{copy.privacy}</p>
-                    <div className="space-y-1">
-                        <label htmlFor="upload-pin" className="block font-semibold">{counter ? copy.todayCode : copy.pin}</label>
-                        {/* The code is on the shop's screen for anyone there to read, so it is typed in the open. */}
-                        <input id="upload-pin" type={counter ? 'text' : 'password'} inputMode="numeric" autoComplete="off" maxLength={6} required
-                            className="min-h-11 w-full rounded-lg border border-slate-300 px-3" aria-describedby={counter ? 'upload-pin-hint' : undefined}
-                            value={form.data[secret]} onChange={(event) => form.setData(secret, event.currentTarget.value)} />
-                        {counter && <p id="upload-pin-hint" className="text-sm text-slate-600">{copy.todayCodeHint}</p>}
-                    </div>
-                    {counter && <div className="space-y-1">
-                        <label htmlFor="upload-name" className="block font-semibold">{copy.yourName}</label>
-                        <input id="upload-name" type="text" autoComplete="name" maxLength={40}
-                            className="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-                            value={form.data.customer_name} onChange={(event) => form.setData('customer_name', event.currentTarget.value)} />
-                    </div>}
+                    {!counter && secretField}
+                    {counter && <>
+                        <div className="space-y-1">
+                            <label htmlFor="upload-name" className="block font-semibold">{copy.yourName}</label>
+                            <input id="upload-name" type="text" autoComplete="name" maxLength={40} required
+                                className="min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                                value={form.data.customer_name} onChange={(event) => form.setData('customer_name', event.currentTarget.value)} />
+                        </div>
+                        <div className="space-y-1">
+                            <label htmlFor="upload-mobile" className="block font-semibold">{copy.yourMobile}</label>
+                            <input id="upload-mobile" type="tel" autoComplete="tel" maxLength={20}
+                                className="min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                                value={form.data.customer_mobile} onChange={(event) => form.setData('customer_mobile', event.currentTarget.value)} />
+                        </div>
+                    </>}
                     <div className="space-y-1">
                         <label htmlFor="upload-files" className="block font-semibold">{copy.files}</label>
                         <FilePicker inputRef={picker} id="upload-files" multiple required describedBy="transfer-limits" names={form.data.documents.map((file) => file.name)}
@@ -75,6 +90,7 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, receiv
                         </p>
                         {overLimit && <p role="alert" className="text-sm text-red-800">{left} {numbers.format(remaining)}.</p>}
                     </div>
+                    {counter && secretField}
                     {errors.length > 0 && <ul role="alert" className="list-disc space-y-1 ps-5 text-sm text-red-800">
                         {errors.map((error, index) => <li key={index}>{error}</li>)}
                     </ul>}

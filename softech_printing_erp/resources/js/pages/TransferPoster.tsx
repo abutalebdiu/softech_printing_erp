@@ -9,19 +9,19 @@ import { Button, IconLabel, Notice } from '../layouts/ui';
 import useQrImage from '../layouts/useQrImage';
 
 type Props = {
-    shop: TransferShop; url: string; localOnly: boolean; studioUrl: string;
+    shop: TransferShop; counterName: string; url: string; localOnly: boolean; studioUrl: string;
     maxMiB: number; maxFiles: number; keptHours: number;
 };
 
 /** The sheet itself, in both languages whatever the staff's language is, because anyone may be standing at the counter. */
-function Sheet({ shop, image, maxMiB, maxFiles, keptHours }: Pick<Props, 'shop' | 'maxMiB' | 'maxFiles' | 'keptHours'> & { image: string | null }) {
+function Sheet({ shop, counterName, image, maxMiB, maxFiles, keptHours }: Pick<Props, 'shop' | 'counterName' | 'maxMiB' | 'maxFiles' | 'keptHours'> & { image: string | null }) {
     const bn = transferCopy.bn;
     const en = transferCopy.en;
     const fill = (text: string, locale: 'bn-BD' | 'en-BD') => {
         const number = new Intl.NumberFormat(locale);
         return text.replace(':files', number.format(maxFiles)).replace(':mib', number.format(maxMiB)).replace(':hours', number.format(keptHours));
     };
-    const steps = [[bn.posterScan, en.posterScan], [bn.posterCode, en.posterCode], [bn.posterSend, en.posterSend]];
+    const steps = [[bn.posterScan, en.posterScan], [bn.posterFill, en.posterFill], [bn.posterSend, en.posterSend]];
 
     return (
         <div className="poster-page space-y-4 text-center text-black">
@@ -34,6 +34,7 @@ function Sheet({ shop, image, maxMiB, maxFiles, keptHours }: Pick<Props, 'shop' 
                 <p className="text-2xl font-bold">{bn.posterTitle}</p>
                 <p className="text-xl font-bold" lang="en">{en.posterTitle}</p>
             </div>
+            <p className="text-2xl font-bold break-words"><bdi>{counterName}</bdi></p>
             {image && <img src={image} alt={bn.counterQr} className="mx-auto h-auto w-full max-w-72 [image-rendering:pixelated] print:w-[95mm] print:max-w-none" />}
             <ol className="space-y-2 text-left">
                 {steps.map(([first, second], index) => (

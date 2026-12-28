@@ -45,8 +45,8 @@ class TransferCounterTest extends TestCase
         $this->assertStringNotContainsString($token, $row->token_encrypted);
         $this->assertMatchesRegularExpression('/\A[0-9]{6}\z/', $counter['code']);
         $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('counter.state', 'on')->where('counter.url', $counter['url'])->where('counter.code', $counter['code'])
-            ->where('counter.canManage', true)->where('counter.received', 0)->where('counter.localOnly', true));
+            ->where('counters.list.0.state', 'on')->where('counters.list.0.url', $counter['url'])->where('counters.list.0.code', $counter['code'])
+            ->where('counters.canManage', true)->where('counters.list.0.received', 0)->where('counters.localOnly', true));
 
         $this->becomeGuest();
         $this->get($counter['url'])->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('Cache-Control', 'no-store, private')
@@ -58,7 +58,7 @@ class TransferCounterTest extends TestCase
         $batch = bin2hex(random_bytes(16));
         $payload = [
             'upload_code' => $this->banglaDigits($counter['code']), 'batch' => $batch,
-            'customer_name' => "  রহিম\u{202E}\n  উদ্দিন ", 'documents' => [$this->png(), $this->pdf()],
+            'customer_name' => "  রহিম\u{202E}\n  উদ্দিন ", 'customer_mobile' => '০১৭১২-৩৪৫৬৭৮', 'documents' => [$this->png(), $this->pdf()],
         ];
         $this->post($counter['url'], $payload)->assertRedirect($counter['url'])->assertSessionHasNoErrors();
         // A repeated send of the same batch saves nothing twice.
@@ -70,19 +70,38 @@ class TransferCounterTest extends TestCase
         $this->assertDatabaseCount('files', 2);
         $file = DB::table('files')->where('mime', 'image/png')->first();
         $this->assertSame('রহিম উদ্দিন', json_decode($file->metadata, true)['customer']);
+        $this->assertSame('+8801712345678', json_decode($file->metadata, true)['mobile']);
         $received = DB::table('audit_logs')->where('event_code', 'transfer.received')->sole();
         $this->assertTrue(json_decode($received->changes, true)['counter']);
         $this->assertStringNotContainsString('রহিম', $received->changes);
+        $this->assertStringNotContainsString('1712345678', $received->changes);
 
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
         $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('files.data', 2)->where('files.data.0.counter', true)->where('files.data.0.sender', 'রহিম উদ্দিন')
-            ->where('counter.received', 2)->has('sessions', 0));
+            ->has('files.data', 2)->where('files.data.0.counter', true)->where('files.data.0.sender', 'রহিম উদ্দিন')->where('files.data.0.mobile', '+8801712345678')
+            ->where('files.data.0.counterName', 'কাউন্টার ১')->where('counters.list.0.received', 2)->has('sessions', 0));
         $this->get(route('transfer.download', $file->id))->assertDownload();
 
         // A temporary link is still listed and its files carry no counter mark.
         $this->post(route('transfer.issue'))->assertSessionHas('transfer.link');
         $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->has('sessions', 1));
+    }
+
+    public function test_a_counter_upload_needs_a_name_and_takes_a_mobile_number_only_if_given(): void
+    {
+        $this->scanner();
+        [$owner, $tenant, $branch] = $this->shop('counter-who');
+        $counter = $this->makeCounter($owner, $tenant, $branch);
+        $this->becomeGuest();
+
+        $this->send($counter['url'], $counter['code'], [$this->png()], ['customer_name' => ' '])
+            ->assertSessionHasErrors(['customer_name' => __('transfer.name_required', [], 'bn')]);
+        $this->send($counter['url'], $counter['code'], [$this->png()], ['customer_mobile' => '12345'])
+            ->assertSessionHasErrors(['customer_mobile' => __('customers.phone_format', [], 'bn')]);
+        $this->assertDatabaseCount('files', 0);
+
+        $this->send($counter['url'], $counter['code'], [$this->png()], ['customer_mobile' => ''])->assertSessionHasNoErrors();
+        $this->assertArrayNotHasKey('mobile', json_decode(DB::table('files')->value('metadata'), true));
     }
 
     public function test_only_todays_code_is_taken_and_it_changes_at_dhaka_midnight_or_when_staff_change_it(): void
@@ -106,7 +125,7 @@ class TransferCounterTest extends TestCase
         $this->send($counter['url'], $today)->assertSessionHasNoErrors();
 
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch])
-            ->post(route('transfer.counter.code'))->assertRedirect(route('transfer.studio'));
+            ->post(route('transfer.counters.code', $counter['id']))->assertRedirect(route('transfer.studio'));
         $changed = $this->codeOf($tenant, $branch);
         $this->assertNotSame($today, $changed);
         $this->assertSame(1, DB::table('audit_logs')->where('event_code', 'transfer.counter_code_changed')->count());
@@ -168,11 +187,11 @@ class TransferCounterTest extends TestCase
             $this->send($counter['url'], $counter['code'])->assertSessionHasErrors(['upload_code' => __('transfer.code_locked', [], 'bn')]);
         }
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->get(route('transfer.studio'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('counter.paused', true));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('counters.list.0.paused', true));
 
         // A quarter of an hour later the shop's counter is open again by itself.
         $this->travel(16)->minutes();
-        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counter.paused', false));
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counters.list.0.paused', false));
 
         for ($round = 0; $round < 3; $round++) {
             for ($i = 1; $i <= ($round < 2 ? 40 : 30); $i++) {
@@ -184,8 +203,8 @@ class TransferCounterTest extends TestCase
         // 150 wrong tries on one code: it stays shut for the day, until staff make a new one.
         $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.1'])->send($counter['url'], $counter['code'])
             ->assertSessionHasErrors(['upload_code' => __('transfer.code_locked', [], 'bn')]);
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('transfer.counter.code'))->assertRedirect();
-        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counter.paused', false));
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('transfer.counters.code', $counter['id']))->assertRedirect();
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counters.list.0.paused', false));
         $new = $this->codeOf($tenant, $branch);
         $this->becomeGuest();
         // The sender that was turned away while the code was shut lost none of its own tries.
@@ -260,11 +279,7 @@ class TransferCounterTest extends TestCase
         $this->scanner();
         [$owner, $tenant, $branch] = $this->shop('counter-replace');
         $old = $this->makeCounter($owner, $tenant, $branch);
-        // Asking for a counter again keeps the printed one.
-        $this->post(route('transfer.counter.store'))->assertRedirect(route('transfer.studio'));
-        $this->assertSame($old['url'], $this->urlOf($tenant, $branch));
-
-        $this->post(route('transfer.counter.replace'))->assertRedirect(route('transfer.studio'));
+        $this->post(route('transfer.counters.replace', $old['id']))->assertRedirect(route('transfer.studio'));
         $new = ['url' => $this->urlOf($tenant, $branch), 'code' => $this->codeOf($tenant, $branch)];
         $this->assertNotSame($old['url'], $new['url']);
         $this->assertDatabaseCount('upload_counters', 1);
@@ -276,16 +291,16 @@ class TransferCounterTest extends TestCase
         $this->send($new['url'], $new['code'])->assertSessionHasNoErrors();
 
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-        $this->post(route('transfer.counter.state'), ['active' => false])->assertRedirect(route('transfer.studio'));
-        $this->post(route('transfer.counter.state'), ['active' => false])->assertRedirect(route('transfer.studio'));
+        $this->post(route('transfer.counters.state', $old['id']), ['active' => false])->assertRedirect(route('transfer.studio'));
+        $this->post(route('transfer.counters.state', $old['id']), ['active' => false])->assertRedirect(route('transfer.studio'));
         $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('counter.state', 'off')->where('counter.url', null)->where('counter.code', null));
-        $this->get(route('transfer.counter.poster'))->assertRedirect(route('transfer.studio'));
+            ->where('counters.list.0.state', 'off')->where('counters.list.0.url', null)->where('counters.list.0.code', null));
+        $this->get(route('transfer.counters.poster', $old['id']))->assertRedirect(route('transfer.studio'));
         $this->becomeGuest();
         $this->get($new['url'])->assertGone();
         $this->send($new['url'], $new['code'])->assertGone();
 
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('transfer.counter.state'), ['active' => true])->assertRedirect();
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('transfer.counters.state', $old['id']), ['active' => true])->assertRedirect();
         $this->becomeGuest();
         $this->get($new['url'])->assertOk();
         $this->assertDatabaseCount('files', 1);
@@ -317,10 +332,11 @@ class TransferCounterTest extends TestCase
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M06']])]);
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-        foreach (['store', 'replace', 'state', 'code'] as $action) {
-            $this->post(route('transfer.counter.'.$action), ['active' => false])->assertForbidden();
+        $this->post(route('transfer.counters.store'), ['name' => 'নতুন'])->assertForbidden();
+        foreach (['rename', 'replace', 'state', 'code'] as $action) {
+            $this->post(route('transfer.counters.'.$action, $counter['id']), ['active' => false, 'name' => 'নতুন'])->assertForbidden();
         }
-        $this->get(route('transfer.counter.poster'))->assertForbidden();
+        $this->get(route('transfer.counters.poster', $counter['id']))->assertForbidden();
     }
 
     public function test_owners_and_managers_manage_the_counter_and_operators_only_use_it(): void
@@ -330,36 +346,106 @@ class TransferCounterTest extends TestCase
         $operator = $this->member($tenant, $branch, 'operator');
         $manager = $this->member($tenant, $branch, 'manager');
         $cashier = $this->member($tenant, $branch, 'cashier');
-        $manage = ['store', 'replace', 'state', 'code'];
+        $manage = ['rename', 'replace', 'state', 'code'];
 
+        $this->becomeGuest();
+        $this->post(route('transfer.counters.store'))->assertRedirect(route('login'));
         foreach ($manage as $action) {
             $this->becomeGuest();
-            $this->post(route('transfer.counter.'.$action))->assertRedirect(route('login'));
+            $this->post(route('transfer.counters.'.$action, 1))->assertRedirect(route('login'));
         }
-        $this->get(route('transfer.counter.poster'))->assertRedirect(route('login'));
+        $this->get(route('transfer.counters.poster', 1))->assertRedirect(route('login'));
 
         $this->actingAs($operator)->withSession(['workspace_branch' => $branch]);
-        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counter.state', 'none')->where('counter.canManage', false));
-        $this->post(route('transfer.counter.store'))->assertForbidden();
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->has('counters.list', 0)->where('counters.canManage', false));
+        $this->post(route('transfer.counters.store'), ['name' => 'কাউন্টার ১'])->assertForbidden();
         $this->assertDatabaseCount('upload_counters', 0);
 
-        $this->actingAs($manager)->post(route('transfer.counter.store'))->assertRedirect(route('transfer.studio'));
+        $this->actingAs($manager)->post(route('transfer.counters.store'), ['name' => 'কাউন্টার ১'])->assertRedirect(route('transfer.studio'));
+        $id = (int) DB::table('upload_counters')->value('id');
         $code = $this->codeOf($tenant, $branch);
 
         $this->actingAs($operator)->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('counter.state', 'on')->where('counter.code', $code)->where('counter.canManage', false));
-        $this->get(route('transfer.counter.poster'))->assertOk();
-        $this->post(route('transfer.counter.replace'))->assertForbidden();
-        $this->post(route('transfer.counter.state'), ['active' => false])->assertForbidden();
-        $this->post(route('transfer.counter.code'))->assertRedirect(route('transfer.studio'));
+            ->where('counters.list.0.state', 'on')->where('counters.list.0.code', $code)->where('counters.canManage', false));
+        $this->get(route('transfer.counters.poster', $id))->assertOk();
+        $this->post(route('transfer.counters.rename', $id), ['name' => 'অন্য'])->assertForbidden();
+        $this->post(route('transfer.counters.replace', $id))->assertForbidden();
+        $this->post(route('transfer.counters.state', $id), ['active' => false])->assertForbidden();
+        $this->post(route('transfer.counters.code', $id))->assertRedirect(route('transfer.studio'));
         $this->assertNotSame($code, $this->codeOf($tenant, $branch));
 
         $this->actingAs($cashier)->get(route('transfer.studio'))->assertForbidden();
-        $this->get(route('transfer.counter.poster'))->assertForbidden();
+        $this->get(route('transfer.counters.poster', $id))->assertForbidden();
+        $this->post(route('transfer.counters.store'), ['name' => 'অন্য'])->assertForbidden();
         foreach ($manage as $action) {
-            $this->post(route('transfer.counter.'.$action), ['active' => false])->assertForbidden();
+            $this->post(route('transfer.counters.'.$action, $id), ['active' => false, 'name' => 'অন্য'])->assertForbidden();
         }
-        $this->assertSame('active', DB::table('upload_counters')->value('state'));
+        $counter = DB::table('upload_counters')->sole();
+        $this->assertSame(['কাউন্টার ১', 'active'], [$counter->name, $counter->state]);
+    }
+
+    public function test_a_branch_has_several_counters_each_with_its_own_qr_code_and_files(): void
+    {
+        $this->scanner();
+        [$owner, $tenant, $branch] = $this->shop('counter-several');
+        $first = $this->makeCounter($owner, $tenant, $branch);
+        $second = $this->makeCounter($owner, $tenant, $branch, 'ফটো কাউন্টার');
+        $this->assertNotSame($first['url'], $second['url']);
+
+        $this->becomeGuest();
+        $this->get($second['url'])->assertInertia(fn (AssertableInertia $page) => $page->where('counterName', 'ফটো কাউন্টার'));
+        $this->send($second['url'], $first['code'])->assertSessionHasErrors('upload_code');
+        $this->send($first['url'], $first['code'])->assertSessionHasNoErrors();
+        $this->send($second['url'], $second['code'], [$this->png(), $this->pdf()])->assertSessionHasNoErrors();
+        $this->assertEquals([$first['id'], $second['id']], DB::table('upload_sessions')->orderBy('upload_counter_id')->pluck('upload_counter_id')->all());
+
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('selectedCounter', null)->has('files.data', 3)
+            ->where('files.data.0.counterName', 'ফটো কাউন্টার')->where('files.data.2.counterName', 'কাউন্টার ১')
+            ->where('counters.list.0.received', 1)->where('counters.list.1.received', 2));
+        $this->get(route('transfer.studio', ['counter' => $first['id']]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('selectedCounter', $first['id'])->has('files.data', 1)->where('files.data.0.counterName', 'কাউন্টার ১'));
+        $this->get(route('transfer.studio', ['counter' => 'x']))->assertInertia(fn (AssertableInertia $page) => $page->has('files.data', 3));
+
+        // Switching one off leaves the other taking files.
+        $this->post(route('transfer.counters.state', $first['id']), ['active' => false])->assertRedirect();
+        $this->becomeGuest();
+        $this->get($first['url'])->assertGone();
+        $this->send($second['url'], $second['code'])->assertSessionHasNoErrors();
+    }
+
+    public function test_a_counter_needs_a_name_of_its_own_and_a_branch_has_no_more_than_ten(): void
+    {
+        $this->scanner();
+        [$owner, $tenant, $branch] = $this->shop('counter-names');
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counters.suggestedName', 'কাউন্টার ১'));
+
+        $this->post(route('transfer.counters.store'), ['name' => " \u{202E} "])
+            ->assertSessionHasErrors(['name' => __('transfer.counter_name_required', [], 'bn')]);
+        $this->post(route('transfer.counters.store'), ['name' => str_repeat('ক', 41)])->assertSessionHasErrors('name');
+        $this->makeCounter($owner, $tenant, $branch);
+        $this->post(route('transfer.counters.store'), ['name' => 'কাউন্টার ১'])
+            ->assertSessionHasErrors(['name' => __('transfer.counter_name_taken', [], 'bn')]);
+        $second = $this->makeCounter($owner, $tenant, $branch, 'কাউন্টার ২');
+
+        $this->post(route('transfer.counters.rename', $second['id']), ['name' => 'কাউন্টার ১'])->assertSessionHasErrors('name');
+        $this->post(route('transfer.counters.rename', $second['id']), ['name' => "  ফটো\n কাউন্টার "])->assertSessionHasNoErrors();
+        $renamed = DB::table('upload_counters')->where('id', $second['id'])->first();
+        $this->assertSame('ফটো কাউন্টার', $renamed->name);
+        // A rename keeps the printed address.
+        $this->assertSame($second['url'], TransferCounter::url($renamed));
+        $this->assertSame(1, DB::table('audit_logs')->where('event_code', 'transfer.counter_renamed')->where('tenant_id', $tenant)->count());
+        // The offered name is one that is free.
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counters.suggestedName', 'কাউন্টার ৩'));
+
+        for ($number = 3; $number <= TransferCounter::MAX_COUNTERS; $number++) {
+            $this->post(route('transfer.counters.store'), ['name' => 'নম্বর '.$number])->assertSessionHasNoErrors();
+        }
+        $this->post(route('transfer.counters.store'), ['name' => 'আরও একটি'])
+            ->assertSessionHasErrors(['name' => __('transfer.counter_limit', ['limit' => 10], 'bn')]);
+        $this->assertDatabaseCount('upload_counters', TransferCounter::MAX_COUNTERS);
     }
 
     public function test_each_branch_and_shop_has_its_own_counter_code_and_files(): void
@@ -369,11 +455,14 @@ class TransferCounterTest extends TestCase
         $first = $this->makeCounter($owner, $tenant, $branch);
         $second = $this->branch($tenant, 'SECOND');
         $this->withSession(['workspace_branch' => $second]);
-        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counter.state', 'none'));
-        // The other branch has no counter to replace, switch or recode, and cannot reach the first one's.
-        $this->post(route('transfer.counter.replace'))->assertNotFound();
-        $this->post(route('transfer.counter.state'), ['active' => false])->assertNotFound();
-        $this->post(route('transfer.counter.code'))->assertNotFound();
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->has('counters.list', 0));
+        // The other branch cannot reach the first one's counter.
+        $this->post(route('transfer.counters.rename', $first['id']), ['name' => 'দখল'])->assertNotFound();
+        $this->post(route('transfer.counters.replace', $first['id']))->assertNotFound();
+        $this->post(route('transfer.counters.state', $first['id']), ['active' => false])->assertNotFound();
+        $this->post(route('transfer.counters.code', $first['id']))->assertNotFound();
+        $this->get(route('transfer.counters.poster', $first['id']))->assertNotFound();
+        // Another branch may use the same name.
         $other = $this->makeCounter($owner, $tenant, $second);
         $this->assertNotSame($first['url'], $other['url']);
 
@@ -383,15 +472,16 @@ class TransferCounterTest extends TestCase
         $file = DB::table('files')->value('id');
 
         $this->actingAs($owner)->withSession(['workspace_branch' => $second]);
-        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->has('files.data', 0)->where('counter.received', 0));
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->has('files.data', 0)->where('counters.list.0.received', 0));
         $this->get(route('transfer.download', $file))->assertNotFound();
 
         [$stranger, $strangerTenant, $strangerBranch] = $this->shop('counter-theirs');
         $this->actingAs($stranger)->withSession(['workspace_branch' => $strangerBranch]);
-        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counter.state', 'none')->has('files.data', 0));
+        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->has('counters.list', 0)->has('files.data', 0));
+        $this->get(route('transfer.studio', ['counter' => $first['id']]))->assertInertia(fn (AssertableInertia $page) => $page->has('files.data', 0));
         $this->get(route('transfer.download', $file))->assertNotFound();
         // A session that names a branch of another shop opens nothing.
-        $this->withSession(['workspace_branch' => $branch])->post(route('transfer.counter.replace'))->assertNotFound();
+        $this->withSession(['workspace_branch' => $branch])->post(route('transfer.counters.replace', $first['id']))->assertNotFound();
         $this->assertSame($first['url'], $this->urlOf($tenant, $branch));
         $this->assertSame(0, DB::table('upload_counters')->where('tenant_id', $strangerTenant)->count());
     }
@@ -443,16 +533,16 @@ class TransferCounterTest extends TestCase
         $this->scanner();
         [$owner, $tenant, $branch] = $this->shop('counter-poster');
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch])
-            ->get(route('transfer.counter.poster'))->assertRedirect(route('transfer.studio'));
+            ->get(route('transfer.counters.poster', 999999))->assertNotFound();
         $counter = $this->makeCounter($owner, $tenant, $branch);
 
-        $this->get(route('transfer.counter.poster'))->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')
+        $this->get(route('transfer.counters.poster', $counter['id']))->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertInertia(fn (AssertableInertia $page) => $page->component('TransferPoster', shouldExist: false)
                 ->where('url', $counter['url'])->where('localOnly', true)->where('shop.name_bn', 'পরীক্ষার দোকান')
-                ->missing('code')->missing('counter'));
+                ->where('counterName', 'কাউন্টার ১')->missing('code')->missing('counters'));
         // The QR carries whatever address the staff are using.
         $path = parse_url($counter['url'], PHP_URL_PATH);
-        $this->get('http://192.168.0.20/app/file-transfer/counter/poster')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('http://192.168.0.20/app/file-transfer/counters/'.$counter['id'].'/poster')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('url', 'http://192.168.0.20'.$path)->where('localOnly', false));
 
         foreach (['localhost', 'shop.localhost', '127.0.0.1', '127.1.2.3', '[::1]', '0.0.0.0'] as $host) {
@@ -545,23 +635,25 @@ class TransferCounterTest extends TestCase
         return $user;
     }
 
-    /** Leaves the owner signed in at that branch. @return array{url: string, code: string} */
-    private function makeCounter(User $owner, int $tenant, int $branch): array
+    /** Leaves the owner signed in at that branch. @return array{id: int, url: string, code: string} */
+    private function makeCounter(User $owner, int $tenant, int $branch, string $name = 'কাউন্টার ১'): array
     {
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('transfer.counter.store'))
-            ->assertRedirect(route('transfer.studio'));
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('transfer.counters.store'), ['name' => $name])
+            ->assertRedirect(route('transfer.studio'))->assertSessionHasNoErrors();
+        $counter = DB::table('upload_counters')->where('tenant_id', $tenant)->where('branch_id', $branch)->where('name', $name)->first();
 
-        return ['url' => $this->urlOf($tenant, $branch), 'code' => $this->codeOf($tenant, $branch)];
+        return ['id' => (int) $counter->id, 'url' => TransferCounter::url($counter), 'code' => TransferCounter::code($counter)];
     }
 
+    /** The address of the branch's first counter. */
     private function urlOf(int $tenant, int $branch): string
     {
-        return TransferCounter::url(TransferCounter::of((object) ['tenant_id' => $tenant, 'branch_id' => $branch]));
+        return TransferCounter::url(TransferCounter::all((object) ['tenant_id' => $tenant, 'branch_id' => $branch])->first());
     }
 
     private function codeOf(int $tenant, int $branch): string
     {
-        return TransferCounter::code(TransferCounter::of((object) ['tenant_id' => $tenant, 'branch_id' => $branch]));
+        return TransferCounter::code(TransferCounter::all((object) ['tenant_id' => $tenant, 'branch_id' => $branch])->first());
     }
 
     private function wrong(string $code): string
@@ -582,7 +674,8 @@ class TransferCounterTest extends TestCase
     private function send(string $url, string $code, ?array $documents = null, array $extra = []): TestResponse
     {
         return $this->post($url, [
-            'upload_code' => $code, 'batch' => bin2hex(random_bytes(16)), 'documents' => $documents ?? [$this->png()], ...$extra,
+            'upload_code' => $code, 'batch' => bin2hex(random_bytes(16)), 'customer_name' => 'করিম',
+            'documents' => $documents ?? [$this->png()], ...$extra,
         ]);
     }
 

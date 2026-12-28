@@ -7,6 +7,8 @@ use App\ShopMenu;
 use App\TransferCounter;
 use App\UploadMalwareScanner;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,15 +26,19 @@ class FileTransferController extends Controller
     {
         $workspace = FileTransfers::workspace($request);
         $canOpenJobs = ShopMenu::access($request, $request->user())['urls']['newJob'] !== null;
+        // The files of one counter only; 0 or anything that is not a number shows them all.
+        $onlyCounter = max(0, $request->integer('counter'));
 
         return Inertia::render('TransferStudio', [
             'shop' => FileTransfers::shop($workspace),
             'createUrl' => route('transfer.issue'),
+            'studioUrl' => route('transfer.studio'),
             'issued' => fn () => $this->issued($request, $workspace),
             // The page asks again every few seconds and a silent scanner takes seconds to give up on, so the answer is
             // remembered briefly. Making a link below still asks the scanner itself.
             'available' => fn (): bool => Cache::remember('transfer.scanner-ready', now()->addSeconds(30), fn (): bool => $scanner->available()),
-            'counter' => fn (): array => TransferCounter::panel($request, $workspace),
+            'counters' => fn (): array => TransferCounter::panel($request, $workspace),
+            'selectedCounter' => $onlyCounter ?: null,
             // The counter's daily inboxes are not links anyone was given, so they are not listed with the links.
             'sessions' => fn () => FileTransfers::sessions($workspace)->whereNull('counter_date')->orderByDesc('id')->limit(15)
                 ->select(['id', 'state', 'expires_at', 'max_files'])
@@ -47,13 +53,22 @@ class FileTransferController extends Controller
                     'maxFiles' => (int) $session->max_files,
                     'revokeUrl' => route('transfer.revoke', $session->id),
                 ]),
-            'files' => fn () => FileTransfers::inbox($workspace)->orderByDesc('files.id')
-                ->simplePaginate(12, ['files.id', 'files.original_name', 'files.mime', 'files.size_bytes', 'files.expires_at', 'files.metadata', 'upload_sessions.counter_date'])
+            'files' => fn () => FileTransfers::inbox($workspace)
+                ->leftJoin('upload_counters', function (JoinClause $join): void {
+                    $join->on('upload_counters.id', '=', 'upload_sessions.upload_counter_id')
+                        ->on('upload_counters.tenant_id', '=', 'upload_sessions.tenant_id');
+                })
+                ->when($onlyCounter > 0, fn (Builder $query) => $query->where('upload_sessions.upload_counter_id', $onlyCounter))
+                ->orderByDesc('files.id')
+                ->simplePaginate(12, ['files.id', 'files.original_name', 'files.mime', 'files.size_bytes', 'files.expires_at', 'files.metadata', 'upload_sessions.counter_date', 'upload_counters.name as counter_name'])
+                ->withQueryString()
                 ->through(fn (object $file): array => [
                     'id' => (int) $file->id,
                     'name' => $file->original_name,
                     'counter' => $file->counter_date !== null,
+                    'counterName' => $file->counter_name,
                     'sender' => $file->counter_date === null ? null : (json_decode($file->metadata, true)['customer'] ?? null),
+                    'mobile' => $file->counter_date === null ? null : (json_decode($file->metadata, true)['mobile'] ?? null),
                     'bytes' => (int) $file->size_bytes,
                     'expiresAt' => Carbon::parse($file->expires_at)->toIso8601String(),
                     'downloadUrl' => route('transfer.download', $file->id),

@@ -290,19 +290,20 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/purchases/{purchase}', [PurchaseInventoryController::class, 'show'])->name('purchases.show');
             });
         });
-        Route::prefix('app/file-transfer')->where(['session' => '[1-9][0-9]{0,17}', 'file' => '[1-9][0-9]{0,17}'])
+        Route::prefix('app/file-transfer')->where(['session' => '[1-9][0-9]{0,17}', 'file' => '[1-9][0-9]{0,17}', 'counter' => '[1-9][0-9]{0,17}'])
             ->middleware(EncryptHistory::class)->name('transfer.')->group(function (): void {
                 Route::get('/', [FileTransferController::class, 'index'])->name('studio');
                 Route::post('/links', [FileTransferController::class, 'issue'])->middleware('throttle:12,1,transfer-issue:')->name('issue');
                 Route::post('/links/{session}/revoke', [FileTransferController::class, 'revoke'])->name('revoke');
                 Route::get('/files/{file}/download', [FileTransferController::class, 'download'])->name('download');
                 Route::get('/files/{file}/preview', [FileTransferController::class, 'preview'])->name('preview');
-                Route::get('/counter/poster', [TransferCounterController::class, 'poster'])->name('counter.poster');
+                Route::get('/counters/{counter}/poster', [TransferCounterController::class, 'poster'])->name('counters.poster');
                 Route::middleware('throttle:20,1,transfer-counter-manage:')->group(function (): void {
-                    Route::post('/counter', [TransferCounterController::class, 'store'])->name('counter.store');
-                    Route::post('/counter/replace', [TransferCounterController::class, 'replace'])->name('counter.replace');
-                    Route::post('/counter/state', [TransferCounterController::class, 'state'])->name('counter.state');
-                    Route::post('/counter/code', [TransferCounterController::class, 'code'])->name('counter.code');
+                    Route::post('/counters', [TransferCounterController::class, 'store'])->name('counters.store');
+                    Route::post('/counters/{counter}/name', [TransferCounterController::class, 'rename'])->name('counters.rename');
+                    Route::post('/counters/{counter}/replace', [TransferCounterController::class, 'replace'])->name('counters.replace');
+                    Route::post('/counters/{counter}/state', [TransferCounterController::class, 'state'])->name('counters.state');
+                    Route::post('/counters/{counter}/code', [TransferCounterController::class, 'code'])->name('counters.code');
                 });
             });
         Route::post('/app/workspace', [WorkspaceController::class, 'select'])->name('workspace.select');

@@ -1,25 +1,26 @@
 import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import { textLink } from '../layouts/chrome';
 import DataTable, { type Column } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
 import { askConfirm } from '../layouts/confirm';
 import useQrImage from '../layouts/useQrImage';
-import { StatusBadge } from '../layouts/ui';
-import CounterPanel, { type Counter } from '../transfer/CounterPanel';
+import { chipLink, StatusBadge } from '../layouts/ui';
+import CounterPanel, { type Counters } from '../transfer/CounterPanel';
 import PdfPreview from '../transfer/PdfPreview';
 
 type Issued = { id: number; url: string; pin: string; expiresAt: string };
 type Session = { id: number; state: 'active' | 'expired' | 'revoked'; expiresAt: string; received: number; maxFiles: number; revokeUrl: string };
-type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null; previewKind: 'image' | 'pdf' | null; jobUrl: string | null; counter: boolean; sender: string | null };
+type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null; previewKind: 'image' | 'pdf' | null; jobUrl: string | null; counter: boolean; counterName: string | null; sender: string | null; mobile: string | null };
 type Props = {
     shop: TransferShop; createUrl: string; issued: Issued | null;
-    available: boolean; counter: Counter; sessions: Session[]; files: Page<ReceivedFile>;
+    studioUrl: string; available: boolean; counters: Counters; selectedCounter: number | null; sessions: Session[]; files: Page<ReceivedFile>;
 };
 
-const refresh = { only: ['counter', 'sessions', 'files', 'available'] };
+const refresh = { only: ['counters', 'sessions', 'files', 'available'] };
 
 function IssuedLink({ issued }: { issued: Issued }) {
     const { locale } = usePage<SharedProps>().props;
@@ -53,7 +54,7 @@ function IssuedLink({ issued }: { issued: Issued }) {
     );
 }
 
-export default function TransferStudio({ shop, createUrl, issued, available, counter, sessions, files }: Props) {
+export default function TransferStudio({ shop, createUrl, studioUrl, issued, available, counters, selectedCounter, sessions, files }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
@@ -72,10 +73,10 @@ export default function TransferStudio({ shop, createUrl, issued, available, cou
 
     const visibleLink = latest && sessions.some((session) => session.id === latest.id && session.state === 'active') ? latest : null;
 
-    function mutate(url: string, data: Record<string, boolean> = {}) {
+    function mutate(url: string, data: Record<string, string | boolean> = {}, done?: () => void) {
         poll.stop();
         form.transform(() => data);
-        form.post(url, { preserveScroll: true, onFinish: () => poll.start() });
+        form.post(url, { preserveScroll: true, onSuccess: () => done?.(), onFinish: () => poll.start() });
     }
 
     const words = locale === 'bn' ? { file: 'ফাইল', size: 'আকার', action: 'করণীয়' } : { file: 'File', size: 'Size', action: 'Action' };
@@ -85,8 +86,9 @@ export default function TransferStudio({ shop, createUrl, issued, available, cou
             cell: (file) => <>
                 <span className="block wrap-anywhere font-semibold"><bdi>{file.name}</bdi></span>
                 {file.counter && <span className="mt-1 block space-y-1">
-                    <StatusBadge tone="info">{copy.counterBadge}</StatusBadge>
+                    <StatusBadge tone="info">{file.counterName ?? copy.counterBadge}</StatusBadge>
                     {file.sender && <span className="block wrap-anywhere text-sm font-normal">{copy.sentBy}: <bdi>{file.sender}</bdi></span>}
+                    {file.mobile && <a href={`tel:${file.mobile}`} dir="ltr" className={textLink}>{file.mobile}</a>}
                 </span>}
                 {preview === file.id && file.previewKind === 'image' && file.previewUrl && <img src={file.previewUrl} alt={file.name}
                     referrerPolicy="no-referrer" className="mt-2 block h-auto max-h-80 max-w-full rounded-lg object-contain" />}
@@ -119,11 +121,18 @@ export default function TransferStudio({ shop, createUrl, issued, available, cou
             </div>
             {!available && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.studioUnavailable}</p>}
             {visibleLink && <IssuedLink key={visibleLink.id} issued={visibleLink} />}
-            <CounterPanel counter={counter} busy={form.processing} onAction={mutate} />
+            <CounterPanel counters={counters} busy={form.processing} error={(form.errors as Record<string, string | undefined>).name}
+                onAction={mutate} onOpenName={() => form.clearErrors()} />
             {pdf?.previewUrl && <PdfPreview key={pdf.id} name={pdf.name} url={pdf.previewUrl} downloadUrl={pdf.downloadUrl} onClose={() => setPdf(null)} />}
 
             <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <h2 className="text-lg font-semibold">{copy.recent}</h2>
+                {counters.list.length > 1 && <nav aria-label={copy.filterByCounter} className="flex flex-wrap gap-2">
+                    <Link href={studioUrl} preserveScroll preserveState className={chipLink}
+                        aria-current={selectedCounter === null ? 'true' : undefined}>{copy.allFiles}</Link>
+                    {counters.list.map((counter) => <Link key={counter.id} href={counter.filterUrl} preserveScroll preserveState className={chipLink}
+                        aria-current={selectedCounter === counter.id ? 'true' : undefined}><bdi>{counter.name}</bdi></Link>)}
+                </nav>}
                 {files.data.length === 0 ? <p className="text-slate-600">{copy.noFiles}</p>
                     : <DataTable caption={copy.recent} columns={columns} rows={files.data} rowKey={(file) => file.id} />}
                 <Pagination page={files} locale={locale} />
