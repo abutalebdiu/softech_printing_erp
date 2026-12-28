@@ -65,6 +65,7 @@ class HandleInertiaRequests extends Middleware
                 'platformPlans' => route('admin.plans.index'),
                 'platformBilling' => route('admin.billing.index'),
                 'platformSupport' => route('admin.support.index'),
+                'platformVoterSlips' => route('admin.voter-slips.index'),
                 'platformPages' => route('admin.pages.index'),
                 'platformCoupons' => route('admin.coupons.index'),
                 'subscription' => route('subscription.show'),

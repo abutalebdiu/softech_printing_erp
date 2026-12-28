@@ -307,6 +307,50 @@ class VoterSlipTest extends TestCase
         $this->assertLessThanOrEqual(25, $before);
     }
 
+    public function test_the_platform_list_shows_where_every_shop_stands_to_a_shop_reviewer_only(): void
+    {
+        [$owner, $authorized] = $this->shop('alpha-shop');
+        [, $waiting] = $this->shop('beta-shop');
+        [, $paused] = $this->shop('gamma-shop');
+        DB::table('tenants')->where('id', $paused)->update(['status' => 'suspended']);
+        $until = now('Asia/Dhaka')->addDays(10)->format('Y-m-d');
+        $this->record($authorized, '2026-01-01', $until);
+        $this->record($paused, '2026-01-01', $until);
+        $this->revoke($paused);
+        UsageLog::record($authorized, null, VoterSlips::METRIC, 'voter-slip:'.Str::uuid(), '25');
+        UsageLog::record($authorized, null, VoterSlips::METRIC, 'voter-slip:'.Str::uuid(), '5');
+        $list = route('admin.voter-slips.index');
+
+        $this->actingAs($owner)->get($list)->assertForbidden();
+        [$reviewer, $code] = $this->reviewer();
+        $this->actingAs($reviewer)->get($list)->assertRedirect(route('admin.two-factor.show'));
+        $this->post(route('admin.two-factor.confirm'), ['authenticator_code' => $code])->assertRedirect();
+        $this->actingAs($reviewer->fresh());
+
+        $this->get($list)->assertInertia(fn (AssertableInertia $page) => $page->component('PlatformVoterSlips', shouldExist: false)
+            ->where('view', 'all')->has('shops.data', 2)
+            ->where('shops.data.0.url', route('admin.voter-slips.show', 'alpha-shop'))->where('shops.data.0.state', 'active')
+            ->where('shops.data.0.valid_to', $until)->where('shops.data.0.printed', 30)
+            ->where('shops.data.1.state', null)->where('shops.data.1.valid_to', null)->where('shops.data.1.printed', 0));
+        $this->get($list.'?view=authorized')->assertInertia(fn (AssertableInertia $page) => $page->has('shops.data', 2)
+            ->where('shops.data.1.status', 'suspended')->where('shops.data.1.state', 'revoked'));
+        $this->get($list.'?q=beta')->assertInertia(fn (AssertableInertia $page) => $page->has('shops.data', 1)
+            ->where('shops.data.0.url', route('admin.voter-slips.show', 'beta-shop')));
+        $this->from($list)->get($list.'?view=other')->assertSessionHasErrors('view');
+
+        $queries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            $queries++;
+        });
+        $this->get($list)->assertOk();
+        $before = $queries;
+        $this->record($waiting, '2026-01-01', $until);
+        UsageLog::record($waiting, null, VoterSlips::METRIC, 'voter-slip:'.Str::uuid(), '7');
+        $queries = 0;
+        $this->get($list)->assertOk();
+        $this->assertSame($before, $queries, 'more authorized shops must not add queries');
+    }
+
     /** @return array<string, mixed> */
     private function authorizationInput(): array
     {

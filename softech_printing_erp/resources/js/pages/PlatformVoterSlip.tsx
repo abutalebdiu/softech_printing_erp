@@ -30,7 +30,7 @@ const tones: Record<State, BadgeTone> = { active: 'success', scheduled: 'info', 
 
 const copy = {
     bn: {
-        title: 'ভোটার স্লিপের অনুমোদন', back: 'দোকানের তথ্য', none: 'এই দোকানের জন্য কোনো অনুমোদন লেখা নেই। অনুমোদন না লেখা পর্যন্ত দোকান এই কাজ দেখতেও পাবে না।',
+        title: 'ভোটার স্লিপের অনুমোদন', back: 'দোকানের তথ্য', list: 'ভোটার স্লিপের তালিকা', none: 'এই দোকানের জন্য কোনো অনুমোদন লেখা নেই। অনুমোদন না লেখা পর্যন্ত দোকান এই কাজ দেখতেও পাবে না।',
         notActive: 'দোকানটি এখন চালু নয়, তাই অনুমোদন দেওয়া যাবে না।',
         insider: 'আপনি এই দোকানের সদস্য, তাই এর অনুমোদন লিখতে বা বাতিল করতে পারবেন না।',
         states: { active: 'চালু', scheduled: 'শুরু হয়নি', expired: 'মেয়াদ শেষ', revoked: 'বাতিল' },
@@ -51,7 +51,7 @@ const copy = {
         wipe: { manual: 'দোকান নিজে মুছেছে', expired: 'রাখার শেষ দিন পার হয়েছে', authorization_ended: 'অনুমোদন শেষ বা বাতিল' },
     },
     en: {
-        title: 'Voter slip authorization', back: 'Shop details', none: 'No authorization is recorded for this shop. Until one is, the shop cannot even see this work.',
+        title: 'Voter slip authorization', back: 'Shop details', list: 'Voter slip list', none: 'No authorization is recorded for this shop. Until one is, the shop cannot even see this work.',
         notActive: 'This shop is not active, so it cannot be authorized.',
         insider: 'You are a member of this shop, so you cannot record or end its authorization.',
         states: { active: 'Running', scheduled: 'Not started', expired: 'Expired', revoked: 'Ended' },
@@ -74,7 +74,7 @@ const copy = {
 };
 
 export default function PlatformVoterSlip({ shop, authorization, insider, history, batches, today, limits, recordUrl, revokeUrl, backUrl }: Props) {
-    const { locale, status } = usePage<SharedProps>().props;
+    const { locale, status, links } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
     const day = (value: string) => new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' }).format(new Date(value + 'T12:00:00+06:00'));
@@ -220,7 +220,10 @@ export default function PlatformVoterSlip({ shop, authorization, insider, histor
                 )}
             </section>
 
-            <Link href={backUrl} className={textLink}>{labels.back}</Link>
+            <div className="flex flex-wrap gap-x-6">
+                <Link href={links.platformVoterSlips} className={textLink}>{labels.list}</Link>
+                <Link href={backUrl} className={textLink}>{labels.back}</Link>
+            </div>
         </PlatformLayout>
     );
 }

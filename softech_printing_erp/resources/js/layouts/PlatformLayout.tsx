@@ -12,11 +12,11 @@ const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 const platformCopy = {
     bn: {
         brand: 'প্ল্যাটফর্ম পরিচালনা', nav: 'প্ল্যাটফর্ম পরিচালনা', menu: 'মেনু', closeMenu: 'মেনু বন্ধ করুন', skip: 'মূল অংশে যান', help: 'সাহায্য', newTab: '(নতুন ট্যাবে খুলবে)', signOut: 'লগআউট',
-        dashboard: 'ড্যাশবোর্ড', plans: 'প্ল্যান', coupons: 'কুপন', pages: 'পাতা', shops: 'দোকান', support: 'সহায়তা', billing: 'পেমেন্ট যাচাই', workspace: 'কাজের পাতা',
+        dashboard: 'ড্যাশবোর্ড', plans: 'প্ল্যান', coupons: 'কুপন', pages: 'পাতা', shops: 'দোকান', voterSlips: 'ভোটার স্লিপ', support: 'সহায়তা', billing: 'পেমেন্ট যাচাই', workspace: 'কাজের পাতা',
     },
     en: {
         brand: 'Platform administration', nav: 'Platform administration', menu: 'Menu', closeMenu: 'Close menu', skip: 'Skip to main content', help: 'Help', newTab: '(opens in a new tab)', signOut: 'Sign out',
-        dashboard: 'Dashboard', plans: 'Plans', coupons: 'Coupons', pages: 'Pages', shops: 'Shops', support: 'Support', billing: 'Payment review', workspace: 'Workspace',
+        dashboard: 'Dashboard', plans: 'Plans', coupons: 'Coupons', pages: 'Pages', shops: 'Shops', voterSlips: 'Voter slips', support: 'Support', billing: 'Payment review', workspace: 'Workspace',
     },
 } as const;
 
@@ -25,6 +25,8 @@ type Entry = { id: keyof typeof platformCopy.bn; icon: IconName; href: string; e
 /** The current entry: the longest address that the page is at or under (the dashboard only matches itself). */
 function currentEntry(entries: Entry[], url: string): Entry | null {
     const current = pathOf(url);
+    // One shop's voter slip page sits under that shop's address but belongs to the voter slip entry.
+    if (/\/shops\/[^/]+\/voter-slips$/.test(current)) return entries.find((entry) => entry.id === 'voterSlips') ?? null;
     let best: Entry | null = null;
     for (const entry of entries) {
         const path = pathOf(entry.href);
@@ -52,6 +54,7 @@ export default function PlatformLayout({ title, children }: { title: string; chi
         ] : []),
         ...(canReviewShops ? [
             { id: 'shops', icon: 'users', href: links.platformShops } as Entry,
+            { id: 'voterSlips', icon: 'printer', href: links.platformVoterSlips } as Entry,
             { id: 'support', icon: 'help', href: links.platformSupport } as Entry,
         ] : []),
         ...(canReviewBilling ? [{ id: 'billing', icon: 'wallet', href: links.platformBilling } as Entry] : []),

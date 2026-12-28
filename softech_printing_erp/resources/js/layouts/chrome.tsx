@@ -23,7 +23,7 @@ export type SharedProps = {
     canReviewBilling: boolean;
     shopMenu: ShopMenuProps | null;
     site: SiteChrome | null;
-    links: Record<'home' | 'help' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformPages' | 'platformCoupons' | 'subscription', string>;
+    links: Record<'home' | 'help' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformVoterSlips' | 'platformPages' | 'platformCoupons' | 'subscription', string>;
 };
 
 export const primaryButton = buttonClass('primary');

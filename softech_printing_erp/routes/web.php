@@ -365,6 +365,7 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/shops', [PlatformShopController::class, 'index'])->name('shops.index');
                 Route::get('/shops/{shop}', [PlatformShopController::class, 'show'])->name('shops.show');
                 Route::post('/shops/{shop}/verify', [PlatformShopController::class, 'verify'])->name('shops.verify');
+                Route::get('/voter-slips', [PlatformVoterSlipController::class, 'index'])->name('voter-slips.index');
                 Route::get('/shops/{shop}/voter-slips', [PlatformVoterSlipController::class, 'show'])->name('voter-slips.show');
                 Route::post('/shops/{shop}/voter-slips', [PlatformVoterSlipController::class, 'record'])->name('voter-slips.record');
                 Route::post('/shops/{shop}/voter-slips/revoke', [PlatformVoterSlipController::class, 'revoke'])->name('voter-slips.revoke');

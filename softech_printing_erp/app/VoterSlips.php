@@ -74,8 +74,32 @@ final class VoterSlips
             return null;
         }
 
+        return self::describe($newest, $newest->event_code === self::REVOKED ? $decisions([self::RECORDED]) : $newest);
+    }
+
+    /**
+     * The same decision for many shops, read in one query. A shop with no authorization on record is left out.
+     *
+     * @param  list<int>  $tenantIds
+     * @return array<int, array{state: string, reference: ?string, authority: ?string, election: ?string, scope: ?string, valid_from: ?string, valid_to: ?string, retention_days: ?int, reason: ?string}>
+     */
+    public static function authorizations(array $tenantIds): array
+    {
+        return DB::table('audit_logs')->whereIn('tenant_id', $tenantIds)->where('subject_type', self::AUTHORIZATION)
+            ->whereIn('event_code', [self::RECORDED, self::REVOKED])->orderByDesc('id')->get(['tenant_id', 'event_code', 'changes'])
+            ->groupBy('tenant_id')
+            ->map(fn (Collection $events): array => self::describe($events->first(), $events->firstWhere('event_code', self::RECORDED)))
+            ->all();
+    }
+
+    /**
+     * What the newest decision says today. A revoked authorization still shows the details that were recorded.
+     *
+     * @return array{state: string, reference: ?string, authority: ?string, election: ?string, scope: ?string, valid_from: ?string, valid_to: ?string, retention_days: ?int, reason: ?string}
+     */
+    private static function describe(object $newest, ?object $recorded): array
+    {
         $revoked = $newest->event_code === self::REVOKED;
-        $recorded = $revoked ? $decisions([self::RECORDED]) : $newest;
         $changes = json_decode($recorded?->changes ?? '[]', true) ?: [];
         $today = self::today();
         $state = match (true) {
