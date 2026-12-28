@@ -14,9 +14,13 @@ export type Terms = {
     modules: string[];
 };
 
+// Same value as PlanCatalog::UNLIMITED.
+const UNLIMITED = 2147483647;
+
 export function PlanTerms({ plan, locale, moduleNames }: { plan: Terms; locale: Locale; moduleNames: ModuleNames }) {
     const bn = locale === 'bn';
     const numbers = new Intl.NumberFormat(bn ? 'bn-BD' : 'en-BD');
+    const limit = (value: number) => (value >= UNLIMITED ? (bn ? 'আনলিমিটেড' : 'Unlimited') : numbers.format(value));
     const title = bn ? plan.name_bn : plan.name_en;
     const units = bn ? 'দিন' : 'days';
     const soon = bn ? 'শিগগির আসছে' : 'coming soon';
@@ -26,8 +30,8 @@ export function PlanTerms({ plan, locale, moduleNames }: { plan: Terms; locale: 
             <h2 className="text-lg font-semibold text-slate-950">{title}</h2>
             <p className="mt-1 tabular-nums text-slate-800"><span className="font-medium">{taka(plan.price, locale)}</span> / {numbers.format(plan.term_days)} {units}</p>
             <p className="mt-2 text-sm text-slate-700">
-                {bn ? 'শাখা' : 'Branches'} {numbers.format(plan.branch_limit)} · {bn ? 'কর্মী' : 'Staff'} {numbers.format(plan.staff_limit)}
-                {plan.storage_bytes > 0 && ` · ${numbers.format(plan.storage_bytes / 1048576)} MB`}
+                {bn ? 'শাখা' : 'Branches'} {limit(plan.branch_limit)} · {bn ? 'কর্মী' : 'Staff'} {limit(plan.staff_limit)}
+                {plan.storage_bytes > 0 && ` · ${bn ? 'স্টোরেজ' : 'Storage'} ${limit(plan.storage_bytes / 1048576)}${plan.storage_bytes / 1048576 < UNLIMITED ? ' MB' : ''}`}
             </p>
             <ul className="mt-3 flex flex-wrap gap-2">
                 {plan.modules.filter((code) => moduleNames[code]).map((code) => (

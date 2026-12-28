@@ -184,8 +184,8 @@ final class PublicSite
                 'price' => self::digits($terms['price'], $locale),
                 'term_days' => self::digits((string) $terms['term_days'], $locale),
                 'trial_days' => $terms['trial_days'] > 0 ? self::digits((string) $terms['trial_days'], $locale) : null,
-                'branches' => self::digits((string) $terms['branch_limit'], $locale),
-                'staff' => self::digits((string) $terms['staff_limit'], $locale),
+                'branches' => self::limit((int) $terms['branch_limit'], $locale),
+                'staff' => self::limit((int) $terms['staff_limit'], $locale),
                 'storage' => self::storage((int) $terms['storage_bytes'], $locale),
                 'modules' => array_map(fn (string $code): string => PlanCatalog::MODULES[$code][$locale]
                     .(in_array($code, PlanCatalog::AVAILABLE, true) ? '' : ' ('.__('site.pricing.soon', [], $locale).')'), $terms['modules']),
@@ -221,12 +221,25 @@ final class PublicSite
         return $locale === 'bn' ? strtr($value, self::BANGLA_DIGITS) : $value;
     }
 
+    private static function limit(int $value, string $locale): string
+    {
+        return $value >= PlanCatalog::UNLIMITED ? self::unlimited($locale) : self::digits((string) $value, $locale);
+    }
+
+    private static function unlimited(string $locale): string
+    {
+        return $locale === 'bn' ? 'আনলিমিটেড' : 'Unlimited';
+    }
+
     private static function storage(int $bytes, string $locale): ?string
     {
         if ($bytes === 0) {
             return null;
         }
         $megabytes = intdiv($bytes, 1048576);
+        if ($megabytes >= PlanCatalog::UNLIMITED) {
+            return self::unlimited($locale);
+        }
         $text = $megabytes >= 1024 ? rtrim(rtrim(number_format($megabytes / 1024, 1, '.', ''), '0'), '.').' GB' : $megabytes.' MB';
 
         return self::digits($text, $locale);

@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\DB;
 
 final class PlanCatalog
 {
+    /** A branch, staff or storage (MB) limit at this value is shown as unlimited. */
+    public const UNLIMITED = 2147483647;
+
     public const MODULES = [
         'M01' => ['bn' => 'প্ল্যাটফর্ম পরিচালনা', 'en' => 'SaaS administration'],
         'M02' => ['bn' => 'দোকান পরিচালনা', 'en' => 'Shop management'],
