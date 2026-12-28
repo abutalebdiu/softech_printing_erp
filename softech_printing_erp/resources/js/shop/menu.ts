@@ -8,7 +8,7 @@ import type { shopCopy } from './copy';
  * without a URL are hidden, and a section with no visible item is hidden.
  */
 export type LinkKey =
-    | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterSlip' | 'newJob' | 'jobs' | 'fileTransfer'
+    | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterSlip' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders'
     | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
     | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
     | 'platformBilling';
@@ -22,7 +22,7 @@ export const shopMenu: MenuSection[] = [
     { id: 'photo', icon: 'camera', items: ['photoStudio', 'photoResize', 'signatureResize'] },
     { id: 'documents', icon: 'file', items: ['idCopy', 'scanner', 'pdfTools', 'codes'] },
     { id: 'write', icon: 'pen', items: ['cvBuilder', 'banglaTools', 'templates'] },
-    { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printCost', 'printQuotes', 'printers', 'printPrices'] },
+    { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printOrders', 'printCost', 'printQuotes', 'printers', 'printPrices'] },
     { id: 'online', icon: 'globe', items: ['voterSlip'] },
     { id: 'customers', icon: 'users', items: ['customers'] },
     { id: 'money', icon: 'wallet', items: ['counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
@@ -50,6 +50,7 @@ export const menuWords: Record<LinkKey, string> = {
     newJob: 'new order job অর্ডার নতুন কাজ',
     jobs: 'job order list অর্ডার কাজের তালিকা',
     fileTransfer: 'upload mobile file আপলোড মোবাইল ফাইল',
+    printOrders: 'print order token প্রিন্ট অর্ডার টোকেন ছাপা',
     printers: 'printer প্রিন্টার',
     printCost: 'price estimate calculator দাম হিসাব খরচ',
     printQuotes: 'quotation quote estimate কোটেশন',

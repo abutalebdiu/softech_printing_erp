@@ -1,12 +1,12 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { useRef, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import FilePicker from '../layouts/FilePicker';
 import { transferCopy } from '../layouts/TransferCopy';
-import TransferLayout, { type TransferShop } from '../layouts/TransferLayout';
+import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
 import { Notice } from '../layouts/ui';
 
-type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; maxTotalMiB: number; received: boolean; available: boolean; counter: boolean; counterName: string | null };
+type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; maxTotalMiB: number; received: boolean; available: boolean; counter: boolean; counterName: string | null; ticket: { number: number; files: number; at: string } | null };
 
 function batchId() {
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -16,7 +16,7 @@ function batchId() {
  * One form for both ways in. A temporary link asks for its PIN and the files. The counter QR asks for a name, a mobile
  * number if wanted, the files and then today's PIN.
  */
-export default function TransferUpload({ shop, action, remaining, maxMiB, maxTotalMiB, received, available, counter, counterName }: Props) {
+export default function TransferUpload({ shop, action, remaining, maxMiB, maxTotalMiB, received, available, counter, counterName, ticket }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
@@ -26,6 +26,9 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, maxTot
     const secret = counter ? 'upload_code' : 'upload_pin';
     const left = counter ? copy.atOnce : copy.remaining;
     const picker = useRef<HTMLInputElement>(null);
+    // After an order the token stands alone, so that the customer does not think the files still have to be sent.
+    const [again, setAgain] = useState(false);
+    const showTicket = ticket !== null && !again;
     const errors = Object.values(form.errors).flat();
     const overLimit = form.data.documents.length > remaining;
     // Said before sending: a phone would otherwise upload for minutes only to be refused.
@@ -42,6 +45,7 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, maxTot
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
+                setAgain(false);
                 form.reset();
                 if (picker.current) picker.current.value = '';
             },
@@ -62,7 +66,14 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, maxTot
     return (
         <TransferLayout shop={shop} counterName={counterName} languageAction={action ?? undefined}>
             {received && <p role="status" className="rounded-lg bg-green-50 p-3 font-medium text-green-900">{copy.success}</p>}
-            {!action ? <Notice tone="neutral">{counter ? copy.counterUnavailable : copy.unavailable}</Notice>
+            {showTicket && <section className="space-y-3 rounded-2xl border-2 border-dashed border-blue-700 bg-white p-5 text-center" aria-label={copy.yourToken}>
+                <p className="font-semibold">{copy.yourToken}</p>
+                <p className="text-7xl font-bold tabular-nums" data-token>{new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { minimumIntegerDigits: 3, useGrouping: false }).format(ticket.number)}</p>
+                <p className="text-slate-600">{counterName && <><bdi>{counterName}</bdi> · </>}{numbers.format(ticket.files)} {copy.tokenFiles} · {new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(ticket.at))}</p>
+                <p className="font-semibold">{copy.tellToken}<br /><span className="font-normal text-slate-600">{copy.keepToken}</span></p>
+                <button type="button" className={transferButton} onClick={() => setAgain(true)}>{copy.sendMore}</button>
+            </section>}
+            {showTicket ? null : !action ? <Notice tone="neutral">{counter ? copy.counterUnavailable : copy.unavailable}</Notice>
                 : !remaining ? <Notice tone="neutral">{counter ? copy.counterFull : copy.full}</Notice>
                 : !available ? <Notice tone="neutral">{copy.scanUnavailable}</Notice>
                 : <form onSubmit={send} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">

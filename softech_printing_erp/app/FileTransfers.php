@@ -180,14 +180,15 @@ final class FileTransfers
      * @param  Closure(): ?object  $recheck  the session, looked up again once it is locked; null when it takes no more
      * @param  list<UploadedFile>  $documents
      * @param  array<string, string>  $details  kept with each file beside the batch
+     * @param  (Closure(list<array{id: int, mime: string}>): void)|null  $then  run with the saved files, before they are committed
      */
-    public static function save(object $session, Closure $recheck, string $batch, array $documents, array $details = []): void
+    public static function save(object $session, Closure $recheck, string $batch, array $documents, array $details = [], ?Closure $then = null): void
     {
         $paths = [];
         $disk = Storage::disk('transfer');
 
         try {
-            DB::transaction(function () use ($session, $recheck, $batch, $documents, $details, $disk, &$paths): void {
+            DB::transaction(function () use ($session, $recheck, $batch, $documents, $details, $then, $disk, &$paths): void {
                 DB::table('upload_sessions')->where('id', $session->id)->lockForUpdate()->first();
                 $current = $recheck();
                 abort_if($current === null, 410);
@@ -199,6 +200,7 @@ final class FileTransfers
                 $now = now();
                 $expires = $now->copy()->addHours(self::RETENTION_HOURS);
                 $directory = self::directory($current);
+                $saved = [];
                 foreach ($documents as $document) {
                     $mime = $document->getMimeType();
                     $extension = self::MIMES[$mime][0];
@@ -209,7 +211,7 @@ final class FileTransfers
                     if ($hash === false || $disk->putFileAs($directory, $document, $name) !== $path) {
                         throw new RuntimeException('Could not save the transfer file.');
                     }
-                    DB::table('files')->insert([
+                    $id = DB::table('files')->insertGetId([
                         'tenant_id' => $current->tenant_id,
                         'upload_session_id' => $current->id,
                         'storage_key' => $path,
@@ -224,6 +226,10 @@ final class FileTransfers
                         'created_at' => $now,
                         'updated_at' => $now,
                     ]);
+                    $saved[] = ['id' => $id, 'mime' => $mime];
+                }
+                if ($then !== null) {
+                    $then($saved);
                 }
                 AuditLog::append('transfer.received', 'upload_session', $current->id, $current->tenant_id, null, [
                     'branch_id' => $current->branch_id,

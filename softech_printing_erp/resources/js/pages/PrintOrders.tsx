@@ -1,0 +1,122 @@
+import { Link, router, usePage, usePoll } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import type { SharedProps } from '../layouts/AccountLayout';
+import { textLink } from '../layouts/chrome';
+import Pagination, { type Page } from '../layouts/Pagination';
+import ShopLayout from '../layouts/ShopLayout';
+import { Button, buttonClass, Card, chipLink, Notice, StatusBadge } from '../layouts/ui';
+import OrderWork, { stateTone, type Order, type OrderState } from '../transfer/OrderWork';
+import { orderCopy } from '../transfer/orderCopy';
+
+type Row = {
+    id: number; number: number; name: string; mobile: string | null; state: OrderState; counter: string; at: string;
+    files: number; openUrl: string; doneUrl: string;
+};
+type Tab = { key: 'open' | 'new' | 'ready' | 'done'; count: number; url: string };
+type Props = { studioUrl: string; tab: Tab['key']; tabs: Tab[]; newest: number; orders: Page<Row>; order: Order | null };
+
+const SOUND_KEY = 'print-orders.sound';
+const refresh = { only: ['tabs', 'orders', 'newest'] };
+
+function soundWanted(): boolean {
+    try {
+        return window.localStorage.getItem(SOUND_KEY) !== '0';
+    } catch {
+        return true;
+    }
+}
+
+/** A short tone. A browser that has not yet been touched keeps quiet, which is no error. */
+function beep(): void {
+    try {
+        const audio = new AudioContext();
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+        tone.frequency.value = 880;
+        volume.gain.value = 0.2;
+        tone.connect(volume).connect(audio.destination);
+        tone.onended = () => void audio.close();
+        tone.start();
+        tone.stop(audio.currentTime + 0.3);
+    } catch {
+        // No sound on this device.
+    }
+}
+
+export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, order }: Props) {
+    const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const copy = orderCopy[locale];
+    const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
+    const numbers = new Intl.NumberFormat(localeName);
+    const tokens = new Intl.NumberFormat(localeName, { minimumIntegerDigits: 3, useGrouping: false });
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' });
+    const time = new Intl.DateTimeFormat(localeName, { timeStyle: 'short', timeZone: 'Asia/Dhaka' });
+    const dateTime = new Intl.DateTimeFormat(localeName, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
+    const when = (at: string) => (day.format(new Date(at)) === day.format(new Date()) ? time : dateTime).format(new Date(at));
+    const [sound, setSound] = useState(soundWanted);
+    const heard = useRef(newest);
+    // Orders must be heard of while staff are on another tab of the browser.
+    const poll = usePoll(8000, refresh, { keepAlive: true });
+    const busy = (working: boolean) => (working ? poll.stop() : poll.start());
+
+    useEffect(() => {
+        if (newest > heard.current && sound) beep();
+        heard.current = Math.max(heard.current, newest);
+    }, [newest]);
+
+    function keepSound(on: boolean) {
+        setSound(on);
+        try {
+            window.localStorage.setItem(SOUND_KEY, on ? '1' : '0');
+        } catch {
+            // The choice then lasts until the page is left.
+        }
+        if (on) beep();
+    }
+
+    return (
+        <ShopLayout title={copy.title}>
+            <div className="space-y-5">
+                {errors.order && <Notice tone="error">{errors.order}</Notice>}
+                <Card title={copy.list} actions={<label className="inline-flex min-h-11 items-center gap-2">
+                    <input type="checkbox" className="size-6" checked={sound} onChange={(event) => keepSound(event.currentTarget.checked)} />{copy.sound}
+                </label>}>
+                    <div className="space-y-3">
+                        <nav aria-label={copy.list} className="flex flex-wrap gap-2">
+                            {tabs.map((item) => <Link key={item.key} href={item.url} className={chipLink} preserveScroll preserveState
+                                aria-current={tab === item.key ? 'true' : undefined}>{copy.tabs[item.key]} ({numbers.format(item.count)})</Link>)}
+                        </nav>
+                        {orders.data.length === 0 ? <div className="space-y-2">
+                            <p>{copy.none}</p>
+                            {tab === 'open' && <p className="text-muted">{copy.start} <a href={studioUrl} className={textLink}>{copy.studio}</a></p>}
+                        </div> : <ul className="space-y-2">
+                            {orders.data.map((row) => (
+                                <li key={row.id} data-order={row.number} className={'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-card border p-3 md:grid-cols-[6rem_minmax(0,1.3fr)_minmax(0,1fr)_auto] '
+                                    + (order?.id === row.id ? 'border-2 border-blue-700 bg-blue-50' : 'border-line')}>
+                                    <span className="text-3xl font-bold tabular-nums">{tokens.format(row.number)}</span>
+                                    <span className="min-w-0">
+                                        <strong className="block wrap-anywhere"><bdi>{row.name}</bdi></strong>
+                                        <span className="text-sm text-muted">{row.mobile ? <bdi dir="ltr">{row.mobile}</bdi> : copy.noMobile}</span>
+                                    </span>
+                                    <span className="col-start-2 min-w-0 md:col-start-auto">
+                                        <span className="block">{numbers.format(row.files)} {copy.files}</span>
+                                        <span className="block text-sm text-muted"><bdi>{row.counter}</bdi> · {when(row.at)}</span>
+                                    </span>
+                                    <span className="col-span-2 flex flex-wrap items-center gap-2 md:col-span-1 md:justify-end">
+                                        <StatusBadge tone={stateTone[row.state]}>{copy.states[row.state]}</StatusBadge>
+                                        {row.state === 'ready' && <Button variant="accent" onClick={() => router.post(row.doneUrl + (order ? `&keep=${order.id}` : ''), {}, { preserveScroll: true, preserveState: true })}>{copy.handOver}</Button>}
+                                        <Link href={row.openUrl} preserveState preserveScroll className={'inline-flex items-center ' + buttonClass(row.state === 'new' || row.state === 'printing' ? 'primary' : 'secondary')}>
+                                            {row.state === 'new' || row.state === 'printing' ? copy.open : copy.view}
+                                        </Link>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>}
+                        <Pagination page={orders} locale={locale} />
+                    </div>
+                </Card>
+                {order && <OrderWork key={order.id} order={order} onBusy={busy} />}
+            </div>
+        </ShopLayout>
+    );
+}

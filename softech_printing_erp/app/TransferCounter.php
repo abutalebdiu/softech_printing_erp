@@ -127,6 +127,21 @@ final class TransferCounter
         });
     }
 
+    /** Whether a counter only takes files or takes print orders, which the shop's plan must include. */
+    public static function setMode(object $workspace, int $id, string $mode, int $actor): void
+    {
+        if ($mode === 'print' && ! PrintOrders::allowed($workspace->tenant_id)) {
+            throw ValidationException::withMessages(['mode' => __('orders.mode_unavailable')]);
+        }
+        self::change($workspace, $id, function (object $counter) use ($workspace, $mode, $actor): void {
+            if ($counter->mode === $mode) {
+                return;
+            }
+            DB::table('upload_counters')->where('id', $counter->id)->update(['mode' => $mode, 'updated_at' => now()]);
+            self::audit('transfer.counter_mode_changed', $counter->id, $workspace, $actor);
+        });
+    }
+
     public static function changeCode(object $workspace, int $id, int $actor): void
     {
         self::change($workspace, $id, function (object $counter) use ($workspace, $actor): void {
@@ -313,14 +328,17 @@ final class TransferCounter
             ->where('upload_sessions.counter_date', self::today())->groupBy('upload_sessions.upload_counter_id')
             ->selectRaw('upload_sessions.upload_counter_id as counter_id, count(*) as total')->pluck('total', 'counter_id');
 
+        $orders = PrintOrders::allowed($workspace->tenant_id);
+
         return [
             'canManage' => self::canManage($request->user(), $workspace->tenant_id),
+            'ordersUrl' => $orders ? route('orders.index') : null,
             'localOnly' => self::localOnly($request->getHost()),
             'dailyLimit' => self::DAILY_FILES,
             'maxCounters' => self::MAX_COUNTERS,
             'suggestedName' => self::suggestedName($counters),
             'createUrl' => route('transfer.counters.store'),
-            'list' => $counters->map(function (object $counter) use ($received): array {
+            'list' => $counters->map(function (object $counter) use ($received, $orders): array {
                 $on = $counter->state === 'active';
 
                 return [
@@ -331,6 +349,9 @@ final class TransferCounter
                     'code' => $on ? self::code($counter) : null,
                     'paused' => $on && self::paused($counter),
                     'received' => (int) ($received[$counter->id] ?? 0),
+                    // A counter left on print orders by a shop whose plan no longer has them only takes files.
+                    'mode' => $orders ? $counter->mode : 'file',
+                    'modeUrl' => route('transfer.counters.mode', $counter->id),
                     'filterUrl' => route('transfer.studio', ['counter' => $counter->id]),
                     'renameUrl' => route('transfer.counters.rename', $counter->id),
                     'replaceUrl' => route('transfer.counters.replace', $counter->id),

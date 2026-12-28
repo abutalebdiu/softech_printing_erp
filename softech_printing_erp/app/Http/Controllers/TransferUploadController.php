@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\CustomerProfiles;
 use App\FileTransfers;
+use App\PrintOrders;
 use App\TransferCounter;
 use App\UploadMalwareScanner;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ class TransferUploadController extends Controller
             'received' => $session !== null && $request->session()->pull('transfer.received') === $session->id,
             'counter' => false,
             'counterName' => null,
+            'ticket' => null,
         ]);
     }
 
@@ -73,12 +75,15 @@ class TransferUploadController extends Controller
         $counter = TransferCounter::intake($token);
         $remaining = $counter === null ? 0
             : max(0, min(FileTransfers::MAX_FILES, TransferCounter::DAILY_FILES - TransferCounter::receivedToday($counter)));
+        // The token of the order just sent, shown once, on the page of the counter it went through.
+        $ticket = $request->session()->pull('transfer.ticket');
 
         return $this->page($request, $scanner, $counter, $remaining, [
             'action' => $counter === null ? null : $request->url(),
             'received' => $counter !== null && $request->session()->pull('transfer.counter_received') === $counter->id,
             'counter' => true,
             'counterName' => $counter?->name,
+            'ticket' => $counter !== null && ($ticket['counter'] ?? null) === $counter->id ? $ticket['order'] : null,
         ]);
     }
 
@@ -118,10 +123,11 @@ class TransferUploadController extends Controller
             TransferCounter::checkCode($counter, $address, $identity['upload_code']);
 
             $inbox = TransferCounter::openInbox($counter);
+            $orders = PrintOrders::takenBy($counter);
             if (! FileTransfers::duplicate($inbox, $identity['batch'])) {
                 $documents = $this->documents($request);
                 FileTransfers::checkCapacity($inbox, count($documents));
-                TransferCounter::withinShare($counter, $address, count($documents), function () use ($token, $scanner, $inbox, $identity, $documents): void {
+                TransferCounter::withinShare($counter, $address, count($documents), function () use ($token, $scanner, $inbox, $identity, $documents, $counter, $orders): void {
                     $this->inspect($documents, $scanner);
                     FileTransfers::save(
                         $inbox,
@@ -129,8 +135,14 @@ class TransferUploadController extends Controller
                         $identity['batch'],
                         $documents,
                         array_filter(['customer' => $identity['customer_name'], 'mobile' => $identity['customer_mobile'] ?? null]),
+                        $orders ? fn (array $files) => PrintOrders::issue($counter, $identity['customer_name'], $identity['customer_mobile'] ?? null, $files) : null,
                     );
                 });
+            }
+            // A send that was repeated is shown the token it was given the first time.
+            $ticket = $orders ? PrintOrders::ticket($inbox, $identity['batch']) : null;
+            if ($ticket !== null) {
+                $request->session()->flash('transfer.ticket', ['counter' => $counter->id, 'order' => $ticket]);
             }
         } catch (ValidationException $exception) {
             throw $exception->redirectTo($request->url());
@@ -149,7 +161,7 @@ class TransferUploadController extends Controller
 
     /**
      * @param  object|null  $context  the link or counter that takes files; null when there is none, which answers 410
-     * @param  array{action: ?string, received: bool, counter: bool, counterName: ?string}  $props
+     * @param  array{action: ?string, received: bool, counter: bool, counterName: ?string, ticket: ?array{number: int, files: int, at: string}}  $props
      */
     private function page(Request $request, UploadMalwareScanner $scanner, ?object $context, int $remaining, array $props): Response
     {

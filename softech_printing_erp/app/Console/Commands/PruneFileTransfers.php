@@ -30,7 +30,12 @@ class PruneFileTransfers extends Command
                         if (! $disk->delete($file->storage_key)) {
                             throw new RuntimeException('Could not remove an expired transfer file.');
                         }
-                        $count += DB::table('files')->where('id', $file->id)->delete();
+                        // The record of a print order outlives its file.
+                        $count += DB::transaction(function () use ($file): int {
+                            DB::table('print_jobs')->where('tenant_id', $file->tenant_id)->where('file_id', $file->id)->update(['file_id' => null]);
+
+                            return DB::table('files')->where('id', $file->id)->delete();
+                        });
                     } catch (Throwable $error) {
                         report($error);
                         $failures++;

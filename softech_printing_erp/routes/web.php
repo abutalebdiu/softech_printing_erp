@@ -32,6 +32,7 @@ use App\Http\Controllers\PlatformTwoFactorController;
 use App\Http\Controllers\PlatformVoterSlipController;
 use App\Http\Controllers\PrintCostController;
 use App\Http\Controllers\PrinterProfileController;
+use App\Http\Controllers\PrintOrderController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\PurchaseInventoryController;
 use App\Http\Controllers\SalesExportController;
@@ -304,6 +305,16 @@ Route::middleware('auth')->group(function (): void {
                     Route::post('/counters/{counter}/replace', [TransferCounterController::class, 'replace'])->name('counters.replace');
                     Route::post('/counters/{counter}/state', [TransferCounterController::class, 'state'])->name('counters.state');
                     Route::post('/counters/{counter}/code', [TransferCounterController::class, 'code'])->name('counters.code');
+                    Route::post('/counters/{counter}/mode', [TransferCounterController::class, 'mode'])->name('counters.mode');
+                });
+            });
+        Route::prefix('app/print-orders')->where(['order' => '[1-9][0-9]{0,17}'])
+            ->middleware(EncryptHistory::class)->name('orders.')->group(function (): void {
+                Route::get('/', [PrintOrderController::class, 'index'])->name('index');
+                Route::middleware('throttle:60,1,print-orders:')->group(function (): void {
+                    Route::post('/{order}/start', [PrintOrderController::class, 'start'])->name('start');
+                    Route::post('/{order}/printed', [PrintOrderController::class, 'printed'])->name('printed');
+                    Route::post('/{order}/done', [PrintOrderController::class, 'done'])->name('done');
                 });
             });
         Route::post('/app/workspace', [WorkspaceController::class, 'select'])->name('workspace.select');

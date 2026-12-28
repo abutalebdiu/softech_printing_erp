@@ -44,6 +44,15 @@ class TransferCounterController extends Controller
         return $this->studio();
     }
 
+    public function mode(Request $request, int $counter): RedirectResponse
+    {
+        $workspace = $this->manager($request);
+        $mode = $request->validate(['mode' => ['required', 'string', 'in:file,print']])['mode'];
+        TransferCounter::setMode($workspace, $counter, $mode, $request->user()->getKey());
+
+        return $this->studio();
+    }
+
     /** Anyone who can use a counter may change its code of the day. */
     public function code(Request $request, int $counter): RedirectResponse
     {

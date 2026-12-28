@@ -96,6 +96,7 @@ final class ShopMenu
                 'newJob' => $canWorkOnJobs ? route('jobs.create') : null,
                 'jobs' => $canWorkOnJobs ? route('jobs.index') : null,
                 'fileTransfer' => $tool('M11', 'transfer.studio'),
+                'printOrders' => $has('M14') ? $tool('M11', 'orders.index') : null,
                 'printers' => $tool('M14', 'printers.index'),
                 'printCost' => $canQuote ? route('print.cost') : null,
                 'printQuotes' => $canQuote ? route('print.quotes') : null,

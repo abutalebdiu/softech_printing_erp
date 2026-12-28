@@ -278,6 +278,20 @@ The QR holds the address the staff are using when they print it. On `localhost` 
 
 Run Laravel's scheduler so `transfers:prune` removes expired files and unusable links every five minutes. For a local run, start `php artisan schedule:work` or invoke `php artisan transfers:prune` for an immediate cleanup. Serve the application with `public` as its document root. The transfer directory also denies direct Apache access for XAMPP development. Back up the database and disk before rolling back a migration that drops transfer metadata. [Laravel scheduler](https://laravel.com/php/docs/13.x/scheduling#running-the-scheduler)
 
+## Print orders
+
+**Print orders (FR-28-01, FR-28-04, FR-14-06 to FR-14-09).** A shop whose plan has both **QR file transfer (M11)** and **Printer management (M14)** can set any counter QR to take print orders: on **Receive files by QR** an owner or manager chooses **Orders prints** for that counter. A counter only takes files until this is chosen, and its printed QR stays the same either way. Temporary links never make orders.
+
+A customer at such a counter sends files as before and is then shown a token number. Numbers run through the branch, all its counters together, and start again at 001 each Dhaka day. The number is shown once, so the page asks the customer to keep a screenshot.
+
+**Print orders** in the menu (owner, manager and operator) lists today's and yesterday's orders, newest first, and refreshes every few seconds, with a short sound for a new one. A browser gives no sound until the page has been clicked. Opening an order shows its files with a preview. For each file staff choose black and white or colour, copies and, for a PDF, the pages (for example `1-2,4`); for the print they choose A4, A3, Legal or 4x6 paper and one or both sides. A picture starts as colour and a PDF as black and white. Black and white and colour are printed separately, so that each can go to its own printer.
+
+Printing is done by the browser: every page is first drawn as a picture, the browser's print window opens, and staff choose the printer there (for both sides, Two-sided must be on there too). The browser cannot report what the printer did, so the page asks whether it came out properly and records only what staff confirm. The order is **Ready** when every file has been confirmed, and staff then press **Handed over**. At most 200 pages go to one print. A PDF that cannot be drawn is downloaded and printed by hand, then marked with **I printed the download**. While virus scanning is on, ClamAV refuses password-protected files at upload (`AlertEncryptedDoc`).
+
+Files are still removed after 24 hours. The token, the customer's name and number, the print settings and who confirmed them are kept (names of files are not), for billing later. An order makes no invoice and takes no money. Opening, printing and handing over need the branch's own access; printing confirmations and handovers are audited. The migration `create_print_order_tables` adds `upload_counters.mode`, `queue_tokens` and `print_jobs`; it cannot be rolled back once an order exists. To stop taking orders, set the counter back to **Gives files**.
+
+Not yet done: a trial on a real printer and phone, price estimate and billing from an order, printer profiles in the print window, and automatic printing ([plan](../docs/Auto_Print_Plan.md)).
+
 ## Customer profiles and consent
 
 Select an accessible branch in a shop with **Customers and jobs (M12)**, then open **Customers**. Owners, managers and operators use the shop's customer directory from their assigned branches. Add a name and optional phone number, email or address. Enter a Bangladeshi mobile number or an international number with its country code. Bangla and English digits are accepted. When another profile already has the number, saving says whose it is and offers to open it; the person can still save a separate profile, since a family may share a number.

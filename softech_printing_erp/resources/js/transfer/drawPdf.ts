@@ -5,7 +5,7 @@
  */
 import jbig2Url from 'pdfjs-dist/wasm/jbig2.wasm?url';
 import openjpegUrl from 'pdfjs-dist/wasm/openjpeg.wasm?url';
-import { PREVIEW_BYTE_LIMIT, PREVIEW_IMAGE_LIMIT, PREVIEW_SECONDS, previewScale, withDeadline } from './previewLimits';
+import { PREVIEW_BYTE_LIMIT, PREVIEW_IMAGE_LIMIT, PREVIEW_SECONDS, previewScale, printScale, withDeadline } from './previewLimits';
 
 export type PreviewFailure = 'password' | 'failed';
 
@@ -21,6 +21,8 @@ export class PreviewError extends Error {
 export type PdfPreviewFile = {
     pages: number;
     draw: (number: number, shownWidth: number) => Promise<HTMLCanvasElement>;
+    /** A page drawn as it should come out of a printer, `longSide` dots along its longer side. */
+    drawForPrint: (number: number, longSide: number) => Promise<HTMLCanvasElement>;
     close: () => void;
 };
 
@@ -81,21 +83,24 @@ export async function openPdfPreview(url: string, signal: AbortSignal): Promise<
     try {
         const pdf = await limited(task.promise);
 
+        const render = (number: number, scaleFor: (width: number, height: number) => number, intent: 'display' | 'print') => limited((async () => {
+            const page = await pdf.getPage(number);
+            const size = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: scaleFor(size.width, size.height) });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.floor(viewport.width));
+            canvas.height = Math.max(1, Math.floor(viewport.height));
+            await page.render({ canvas, viewport, intent }).promise;
+            page.cleanup();
+
+            return canvas;
+        })());
+
         return {
             pages: pdf.numPages,
             close,
-            draw: (number, shownWidth) => limited((async () => {
-                const page = await pdf.getPage(number);
-                const size = page.getViewport({ scale: 1 });
-                const viewport = page.getViewport({ scale: previewScale(size.width, size.height, shownWidth, window.devicePixelRatio) });
-                const canvas = document.createElement('canvas');
-                canvas.width = Math.max(1, Math.floor(viewport.width));
-                canvas.height = Math.max(1, Math.floor(viewport.height));
-                await page.render({ canvas, viewport }).promise;
-                page.cleanup();
-
-                return canvas;
-            })()),
+            draw: (number, shownWidth) => render(number, (width, height) => previewScale(width, height, shownWidth, window.devicePixelRatio), 'display'),
+            drawForPrint: (number, longSide) => render(number, (width, height) => printScale(width, height, longSide), 'print'),
         };
     } catch (error) {
         close();

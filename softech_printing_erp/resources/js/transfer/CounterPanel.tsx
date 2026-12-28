@@ -10,10 +10,11 @@ import useQrImage from '../layouts/useQrImage';
 type Counter = {
     id: number; name: string; state: 'on' | 'off'; url: string | null; code: string | null; paused: boolean; received: number;
     filterUrl: string; renameUrl: string; replaceUrl: string; stateUrl: string; codeUrl: string; posterUrl: string;
+    mode: 'file' | 'print'; modeUrl: string;
 };
 
 export type Counters = {
-    canManage: boolean; localOnly: boolean; dailyLimit: number; maxCounters: number; suggestedName: string;
+    canManage: boolean; ordersUrl: string | null; localOnly: boolean; dailyLimit: number; maxCounters: number; suggestedName: string;
     createUrl: string; list: Counter[];
 };
 
@@ -115,6 +116,15 @@ export default function CounterPanel({ counters, busy, error, onAction, onOpenNa
                                     <StatusBadge tone="success">{copy.active}</StatusBadge>
                                 </div>
                             )}
+                            {counters.ordersUrl !== null && (counters.canManage ? <div className="space-y-1">
+                                <p className="font-semibold" id={`counter-mode-${counter.id}`}>{copy.modeTitle}</p>
+                                <div className="flex flex-wrap" role="group" aria-labelledby={`counter-mode-${counter.id}`}>
+                                    {(['file', 'print'] as const).map((mode) => <button key={mode} type="button" aria-pressed={counter.mode === mode} disabled={busy}
+                                        className="min-h-11 border-2 border-line px-3 font-semibold first:rounded-l-control last:rounded-r-control aria-pressed:border-blue-700 aria-pressed:bg-blue-700 aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                                        onClick={() => counter.mode !== mode && onAction(counter.modeUrl, { mode })}>{copy.modes[mode]}</button>)}
+                                </div>
+                                <p className="text-sm text-muted">{copy.modeHint[counter.mode]}</p>
+                            </div> : counter.mode === 'print' && <StatusBadge tone="info">{copy.modes.print}</StatusBadge>)}
                             {counter.paused && <Notice tone="error">{copy.counterPaused}</Notice>}
                             {counter.received >= counters.dailyLimit && <Notice tone="neutral">{copy.counterFullStudio}</Notice>}
                             {counter.url === null && <Notice tone="error">{copy.counterLost}</Notice>}
@@ -139,6 +149,7 @@ export default function CounterPanel({ counters, busy, error, onAction, onOpenNa
                     ))}
                 </ul>}
                 {on.length > 0 && <p className="text-sm text-muted">{copy.codeHint}</p>}
+                {counters.ordersUrl !== null && on.some((counter) => counter.mode === 'print') && <Link href={counters.ordersUrl} className={transferButton}>{copy.openOrders}</Link>}
 
                 {off.length > 0 && <ul className="divide-y divide-slate-200 rounded-card border border-line">
                     {off.map((counter) => (
