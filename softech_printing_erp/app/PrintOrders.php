@@ -31,10 +31,10 @@ final class PrintOrders
         return SubscriptionAccess::hasModule($term, 'M11') && SubscriptionAccess::hasModule($term, 'M14');
     }
 
-    /** True when what comes through this counter is a print order, not only files. */
+    /** True when what comes through this counter is a print order, not only files. An auto counter's is one too. */
     public static function takenBy(object $counter): bool
     {
-        return $counter->mode === 'print' && self::allowed($counter->tenant_id);
+        return in_array($counter->mode, ['print', 'auto'], true) && self::allowed($counter->tenant_id);
     }
 
     public static function workspace(Request $request): object
@@ -84,6 +84,8 @@ final class PrintOrders
             'customer_name' => $name,
             'customer_mobile' => $mobile,
             'state' => 'new',
+            // Printed by a connected PC without anyone pressing anything (PrintAgents).
+            'auto' => $counter->mode === 'auto',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -133,9 +135,37 @@ final class PrintOrders
     public static function start(object $workspace, int $id): void
     {
         self::change($workspace, $id, function (object $order): void {
+            self::takeFromAuto($order);
             if ($order->state === 'new') {
                 self::setState($order, 'printing');
             }
+        });
+    }
+
+    /** Staff will print an auto order themselves: no PC takes it any more. */
+    public static function take(object $workspace, int $id): void
+    {
+        self::change($workspace, $id, fn (object $order) => self::takeFromAuto($order));
+    }
+
+    /**
+     * Staff send what was not printed to the PC again, or hand it to the PC after all. What a PC that has gone quiet
+     * still holds goes back too; it is for the person pressing to have looked at the printer first.
+     */
+    public static function retry(object $workspace, int $id, int $actor): void
+    {
+        self::change($workspace, $id, function (object $order) use ($workspace, $actor): void {
+            if ($order->state === 'done') {
+                return;
+            }
+            $jobs = DB::table('print_jobs')->where('tenant_id', $order->tenant_id)->where('queue_token_id', $order->id)
+                ->where(fn (Builder $query): Builder => $query->where('state', 'held')
+                    ->orWhere(fn (Builder $lost): Builder => $lost->where('state', 'sending')->whereNotIn('print_agent_id', self::onlineAgents($order))));
+            // The reason and the PC stay: a reason says staff have looked, and a late "printed" from that PC counts.
+            $jobs->update(['state' => 'waiting']);
+            DB::table('queue_tokens')->where('id', $order->id)->update(['auto' => true, 'updated_at' => now()]);
+            PrintAgents::refresh($order->tenant_id, $order->id);
+            self::audit('print.order_resent', $order->id, $workspace, $actor);
         });
     }
 
@@ -148,6 +178,7 @@ final class PrintOrders
     public static function printed(object $workspace, int $id, array $jobs, int $sides, string $paper, int $actor): void
     {
         self::change($workspace, $id, function (object $order) use ($workspace, $jobs, $sides, $paper, $actor): void {
+            self::takeFromAuto($order);
             $own = DB::table('print_jobs')->where('tenant_id', $order->tenant_id)->where('queue_token_id', $order->id);
             $ids = (clone $own)->pluck('id')->map(fn (mixed $job): int => (int) $job)->all();
             $now = now();
@@ -160,12 +191,13 @@ final class PrintOrders
                         'range' => $job['range'] ?? null, 'pages' => isset($job['pages']) ? (int) $job['pages'] : null,
                     ], JSON_THROW_ON_ERROR),
                     'state' => 'printed',
+                    'problem' => null,
                     'completed_at' => $now,
                 ]);
             }
             // Printing again after it is ready or handed over changes nothing about where the order stands.
             if (in_array($order->state, ['new', 'printing'], true)) {
-                self::setState($order, (clone $own)->where('state', 'waiting')->exists() ? 'printing' : 'ready');
+                self::setState($order, (clone $own)->where('state', '!=', 'printed')->exists() ? 'printing' : 'ready');
             }
             self::audit('print.order_printed', $order->id, $workspace, $actor);
         });
@@ -185,6 +217,8 @@ final class PrintOrders
             if ($order->state === 'new') {
                 throw ValidationException::withMessages(['order' => __('orders.nothing_printed')]);
             }
+            // Whatever of it was still to be printed is not wanted any more.
+            DB::table('queue_tokens')->where('id', $order->id)->update(['auto' => false]);
             self::setState($order, 'done');
             self::audit('print.order_done', $order->id, $workspace, $actor);
         });
@@ -202,6 +236,28 @@ final class PrintOrders
             abort_if($order === null, 404);
             $change($order);
         });
+    }
+
+    /** @throws ValidationException while a connected PC is printing it, so that it is not printed twice */
+    private static function takeFromAuto(object $order): void
+    {
+        if (! $order->auto) {
+            return;
+        }
+        $sending = DB::table('print_jobs')->where('tenant_id', $order->tenant_id)->where('queue_token_id', $order->id)->where('state', 'sending');
+        if ((clone $sending)->whereIn('print_agent_id', self::onlineAgents($order))->exists()) {
+            throw ValidationException::withMessages(['order' => __('orders.with_agent')]);
+        }
+        $sending->update(['state' => 'held', 'problem' => 'unsure']);
+        DB::table('queue_tokens')->where('id', $order->id)->update(['auto' => false, 'updated_at' => now()]);
+        $order->auto = false;
+    }
+
+    /** The PCs of the order's shop that have been heard from just now. */
+    private static function onlineAgents(object $order): Builder
+    {
+        return DB::table('print_agents')->select('id')->where('tenant_id', $order->tenant_id)->whereNull('revoked_at')
+            ->where('last_seen_at', '>', now()->subSeconds(PrintAgents::ONLINE_SECONDS));
     }
 
     private static function setState(object $order, string $state): void

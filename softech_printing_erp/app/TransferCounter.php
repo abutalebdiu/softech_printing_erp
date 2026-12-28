@@ -27,6 +27,9 @@ final class TransferCounter
     public const TIMEZONE = 'Asia/Dhaka';
 
     /** The counter QRs one branch may have, the switched-off ones included. */
+    /** The most pages a counter may let an auto order have without a person. */
+    public const MAX_AUTO_PAGES = 500;
+
     public const MAX_COUNTERS = 10;
 
     /** The files one counter QR takes in a Dhaka day. */
@@ -128,16 +131,18 @@ final class TransferCounter
     }
 
     /** Whether a counter only takes files or takes print orders, which the shop's plan must include. */
-    public static function setMode(object $workspace, int $id, string $mode, int $actor): void
+    public static function setMode(object $workspace, int $id, string $mode, ?int $autoMaxPages, int $actor): void
     {
-        if ($mode === 'print' && ! PrintOrders::allowed($workspace->tenant_id)) {
+        if ($mode !== 'file' && ! PrintOrders::allowed($workspace->tenant_id)) {
             throw ValidationException::withMessages(['mode' => __('orders.mode_unavailable')]);
         }
-        self::change($workspace, $id, function (object $counter) use ($workspace, $mode, $actor): void {
-            if ($counter->mode === $mode) {
+        self::change($workspace, $id, function (object $counter) use ($workspace, $mode, $autoMaxPages, $actor): void {
+            $pages = $autoMaxPages ?? (int) $counter->auto_max_pages;
+            if ($counter->mode === $mode && $pages === (int) $counter->auto_max_pages) {
                 return;
             }
-            DB::table('upload_counters')->where('id', $counter->id)->update(['mode' => $mode, 'updated_at' => now()]);
+            DB::table('upload_counters')->where('id', $counter->id)
+                ->update(['mode' => $mode, 'auto_max_pages' => $pages, 'updated_at' => now()]);
             self::audit('transfer.counter_mode_changed', $counter->id, $workspace, $actor);
         });
     }
@@ -333,6 +338,8 @@ final class TransferCounter
         return [
             'canManage' => self::canManage($request->user(), $workspace->tenant_id),
             'ordersUrl' => $orders ? route('orders.index') : null,
+            // Without a connected PC an auto counter's orders only wait.
+            'hasAgent' => $orders && $counters->contains('mode', 'auto') && PrintAgents::query($workspace)->whereNotNull('token_hash')->exists(),
             'localOnly' => self::localOnly($request->getHost()),
             'dailyLimit' => self::DAILY_FILES,
             'maxCounters' => self::MAX_COUNTERS,
@@ -351,6 +358,7 @@ final class TransferCounter
                     'received' => (int) ($received[$counter->id] ?? 0),
                     // A counter left on print orders by a shop whose plan no longer has them only takes files.
                     'mode' => $orders ? $counter->mode : 'file',
+                    'autoMaxPages' => (int) $counter->auto_max_pages,
                     'modeUrl' => route('transfer.counters.mode', $counter->id),
                     'filterUrl' => route('transfer.studio', ['counter' => $counter->id]),
                     'renameUrl' => route('transfer.counters.rename', $counter->id),

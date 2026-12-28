@@ -10,6 +10,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // The shop PCs' print program, without the web group: no session and no CSRF token.
+        then: function (): void {
+            Route::prefix('agent')->name('agent.')->group(base_path('routes/agent.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
@@ -31,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontFlash(['authenticator_code', 'upload_pin', 'upload_code']);
 
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*', 'agent/*') || $request->expectsJson(),
         );
 
         // A visit made from inside the app gets the error as an app page (same frame and menu, words in the person's

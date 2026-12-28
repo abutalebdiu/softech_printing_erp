@@ -5,18 +5,19 @@ import { textLink } from '../layouts/chrome';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopLayout from '../layouts/ShopLayout';
 import { Button, buttonClass, Card, chipLink, Notice, StatusBadge } from '../layouts/ui';
+import AgentCard, { type Agents } from '../transfer/AgentCard';
 import OrderWork, { stateTone, type Order, type OrderState } from '../transfer/OrderWork';
 import { orderCopy } from '../transfer/orderCopy';
 
 type Row = {
     id: number; number: number; name: string; mobile: string | null; state: OrderState; counter: string; at: string;
-    files: number; openUrl: string; doneUrl: string;
+    files: number; auto: boolean; held: number; openUrl: string; doneUrl: string;
 };
 type Tab = { key: 'open' | 'new' | 'ready' | 'done'; count: number; url: string };
-type Props = { studioUrl: string; tab: Tab['key']; tabs: Tab[]; newest: number; orders: Page<Row>; order: Order | null };
+type Props = { studioUrl: string; tab: Tab['key']; tabs: Tab[]; newest: number; orders: Page<Row>; order: Order | null; agents: Agents };
 
 const SOUND_KEY = 'print-orders.sound';
-const refresh = { only: ['tabs', 'orders', 'newest'] };
+const refresh = { only: ['tabs', 'orders', 'newest', 'order', 'agents'] };
 
 function soundWanted(): boolean {
     try {
@@ -43,7 +44,7 @@ function beep(): void {
     }
 }
 
-export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, order }: Props) {
+export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, order, agents }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = orderCopy[locale];
     const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
@@ -58,6 +59,9 @@ export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, orde
     // Orders must be heard of while staff are on another tab of the browser.
     const poll = usePoll(8000, refresh, { keepAlive: true });
     const busy = (working: boolean) => (working ? poll.stop() : poll.start());
+    const pcReady = agents.list.some((agent) => agent.online && !agent.paused);
+    // Above the list once there is a PC, for the button that stops them all; below it while there is none to set up.
+    const pcs = <AgentCard agents={agents} onBusy={busy} />;
 
     useEffect(() => {
         if (newest > heard.current && sound) beep();
@@ -78,6 +82,7 @@ export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, orde
         <ShopLayout title={copy.title}>
             <div className="space-y-5">
                 {errors.order && <Notice tone="error">{errors.order}</Notice>}
+                {agents.list.length > 0 && pcs}
                 <Card title={copy.list} actions={<label className="inline-flex min-h-11 items-center gap-2">
                     <input type="checkbox" className="size-6" checked={sound} onChange={(event) => keepSound(event.currentTarget.checked)} />{copy.sound}
                 </label>}>
@@ -103,7 +108,9 @@ export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, orde
                                         <span className="block text-sm text-muted"><bdi>{row.counter}</bdi> · {when(row.at)}</span>
                                     </span>
                                     <span className="col-span-2 flex flex-wrap items-center gap-2 md:col-span-1 md:justify-end">
+                                        {row.auto && row.state !== 'done' && <StatusBadge tone="muted">{copy.auto}</StatusBadge>}
                                         <StatusBadge tone={stateTone[row.state]}>{copy.states[row.state]}</StatusBadge>
+                                        {row.held > 0 && row.state !== 'done' && <StatusBadge tone="warning">{copy.heldBadge}</StatusBadge>}
                                         {row.state === 'ready' && <Button variant="accent" onClick={() => router.post(row.doneUrl + (order ? `&keep=${order.id}` : ''), {}, { preserveScroll: true, preserveState: true })}>{copy.handOver}</Button>}
                                         <Link href={row.openUrl} preserveState preserveScroll className={'inline-flex items-center ' + buttonClass(row.state === 'new' || row.state === 'printing' ? 'primary' : 'secondary')}>
                                             {row.state === 'new' || row.state === 'printing' ? copy.open : copy.view}
@@ -115,7 +122,8 @@ export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, orde
                         <Pagination page={orders} locale={locale} />
                     </div>
                 </Card>
-                {order && <OrderWork key={order.id} order={order} onBusy={busy} />}
+                {order && <OrderWork key={order.id} order={order} pcReady={pcReady} onBusy={busy} />}
+                {agents.list.length === 0 && pcs}
             </div>
         </ShopLayout>
     );

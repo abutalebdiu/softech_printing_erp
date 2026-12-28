@@ -44,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Each connected PC on its own: it asks every few seconds and reports each file.
+        RateLimiter::for('print-agent', function (Request $request): Limit {
+            return Limit::perMinute(120)->by(hash('sha256', (string) $request->bearerToken()));
+        });
+
         // The counter QR is printed for anyone to scan, so these count by sender only: a limit on the address itself
         // would let one stranger shut the shop's counter. Wrong codes have their own limits (TransferCounter).
         RateLimiter::for('transfer-counter', function (Request $request): array {

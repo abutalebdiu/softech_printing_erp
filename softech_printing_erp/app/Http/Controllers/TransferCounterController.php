@@ -47,8 +47,11 @@ class TransferCounterController extends Controller
     public function mode(Request $request, int $counter): RedirectResponse
     {
         $workspace = $this->manager($request);
-        $mode = $request->validate(['mode' => ['required', 'string', 'in:file,print']])['mode'];
-        TransferCounter::setMode($workspace, $counter, $mode, $request->user()->getKey());
+        $data = $request->validate([
+            'mode' => ['required', 'string', 'in:file,print,auto'],
+            'auto_max_pages' => ['nullable', 'integer', 'between:1,'.TransferCounter::MAX_AUTO_PAGES],
+        ], ['auto_max_pages.between' => __('orders.auto_pages', ['max' => TransferCounter::MAX_AUTO_PAGES])]);
+        TransferCounter::setMode($workspace, $counter, $data['mode'], isset($data['auto_max_pages']) ? (int) $data['auto_max_pages'] : null, $request->user()->getKey());
 
         return $this->studio();
     }

@@ -6,7 +6,7 @@ cd /d "%~dp0"
 set "FW=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319"
 set "WINMD=%WINDIR%\System32\WinMetadata"
 for /d %%D in ("%WINDIR%\Microsoft.NET\assembly\GAC_MSIL\System.Runtime\*") do set "FACADE=%%D\System.Runtime.dll"
-set REFS=/r:"%FACADE%" /r:"%FW%\System.Runtime.WindowsRuntime.dll" /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
+set REFS=/r:"%FACADE%" /r:"%FW%\System.Runtime.WindowsRuntime.dll" /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll ^
  /r:"%WINMD%\Windows.Foundation.winmd" /r:"%WINMD%\Windows.Data.winmd" /r:"%WINMD%\Windows.Graphics.winmd" /r:"%WINMD%\Windows.Storage.winmd"
 if not exist bin mkdir bin
 

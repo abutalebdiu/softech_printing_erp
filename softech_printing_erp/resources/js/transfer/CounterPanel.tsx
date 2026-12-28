@@ -4,17 +4,18 @@ import { type SharedProps } from '../layouts/AccountLayout';
 import { transferCopy } from '../layouts/TransferCopy';
 import { transferButton } from '../layouts/TransferLayout';
 import { askConfirm } from '../layouts/confirm';
+import { countText } from '../layouts/digits';
 import { Button, Card, Notice, StatusBadge } from '../layouts/ui';
 import useQrImage from '../layouts/useQrImage';
 
 type Counter = {
     id: number; name: string; state: 'on' | 'off'; url: string | null; code: string | null; paused: boolean; received: number;
     filterUrl: string; renameUrl: string; replaceUrl: string; stateUrl: string; codeUrl: string; posterUrl: string;
-    mode: 'file' | 'print'; modeUrl: string;
+    mode: 'file' | 'print' | 'auto'; autoMaxPages: number; modeUrl: string;
 };
 
 export type Counters = {
-    canManage: boolean; ordersUrl: string | null; localOnly: boolean; dailyLimit: number; maxCounters: number; suggestedName: string;
+    canManage: boolean; ordersUrl: string | null; hasAgent: boolean; localOnly: boolean; dailyLimit: number; maxCounters: number; suggestedName: string;
     createUrl: string; list: Counter[];
 };
 
@@ -61,15 +62,46 @@ function NameForm({ id, initial, busy, error, save, onSave, onCancel }: {
     );
 }
 
+/** How long an order an auto counter prints without a person. */
+function PageLimit({ counter, busy, error, onSave }: { counter: Counter; busy: boolean; error?: string; onSave: (pages: string) => void }) {
+    const { locale } = usePage<SharedProps>().props;
+    const copy = transferCopy[locale];
+    const [pages, setPages] = useState(String(counter.autoMaxPages));
+    const id = `counter-limit-${counter.id}`;
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (busy) return;
+        const count = countText(pages);
+        setPages(count);
+        onSave(count);
+    }
+
+    return (
+        <form onSubmit={submit} className="space-y-1">
+            <label htmlFor={id} className="block font-semibold">{copy.autoLimit}</label>
+            <div className="flex flex-wrap gap-2">
+                <input id={id} type="text" inputMode="numeric" required maxLength={3} aria-invalid={error ? true : undefined}
+                    className="min-h-11 w-24 rounded-control border border-field bg-white px-3 aria-invalid:border-danger"
+                    value={pages} onChange={(event) => setPages(event.currentTarget.value)} />
+                <Button type="submit" variant="secondary" disabled={busy}>{copy.autoLimitSave}</Button>
+            </div>
+            {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+        </form>
+    );
+}
+
 /** The branch's printed counter QRs on the studio page: each with its QR, today's PIN and, for an owner or manager, its switches. */
-export default function CounterPanel({ counters, busy, error, onAction, onOpenName }: {
-    counters: Counters; busy: boolean; error?: string; onAction: CounterAction; onOpenName: () => void;
+export default function CounterPanel({ counters, busy, error, limitError, onAction, onOpenName }: {
+    counters: Counters; busy: boolean; error?: string; limitError?: string; onAction: CounterAction; onOpenName: () => void;
 }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
     // Which name is being written: a new counter's, or an existing one's.
     const [naming, setNaming] = useState<'new' | number | null>(null);
+    // Whose page limit was sent last, so that a refusal is shown beside it.
+    const [limited, setLimited] = useState<number | null>(null);
     const on = counters.list.filter((counter) => counter.state === 'on');
     const off = counters.list.filter((counter) => counter.state === 'off');
     const canAdd = counters.canManage && counters.list.length < counters.maxCounters;
@@ -119,12 +151,20 @@ export default function CounterPanel({ counters, busy, error, onAction, onOpenNa
                             {counters.ordersUrl !== null && (counters.canManage ? <div className="space-y-1">
                                 <p className="font-semibold" id={`counter-mode-${counter.id}`}>{copy.modeTitle}</p>
                                 <div className="flex flex-wrap" role="group" aria-labelledby={`counter-mode-${counter.id}`}>
-                                    {(['file', 'print'] as const).map((mode) => <button key={mode} type="button" aria-pressed={counter.mode === mode} disabled={busy}
+                                    {(['file', 'print', 'auto'] as const).map((mode) => <button key={mode} type="button" aria-pressed={counter.mode === mode} disabled={busy}
                                         className="min-h-11 border-2 border-line px-3 font-semibold first:rounded-l-control last:rounded-r-control aria-pressed:border-blue-700 aria-pressed:bg-blue-700 aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                                         onClick={() => counter.mode !== mode && onAction(counter.modeUrl, { mode })}>{copy.modes[mode]}</button>)}
                                 </div>
                                 <p className="text-sm text-muted">{copy.modeHint[counter.mode]}</p>
-                            </div> : counter.mode === 'print' && <StatusBadge tone="info">{copy.modes.print}</StatusBadge>)}
+                                {counter.mode === 'auto' && <>
+                                    {!counters.hasAgent && <Notice tone="error">{copy.noAgent}</Notice>}
+                                    <PageLimit counter={counter} busy={busy} error={limited === counter.id ? limitError : undefined}
+                                        onSave={(pages) => {
+                                            setLimited(counter.id);
+                                            onAction(counter.modeUrl, { mode: 'auto', auto_max_pages: pages });
+                                        }} />
+                                </>}
+                            </div> : counter.mode !== 'file' && <StatusBadge tone="info">{copy.modes[counter.mode]}</StatusBadge>)}
                             {counter.paused && <Notice tone="error">{copy.counterPaused}</Notice>}
                             {counter.received >= counters.dailyLimit && <Notice tone="neutral">{copy.counterFullStudio}</Notice>}
                             {counter.url === null && <Notice tone="error">{copy.counterLost}</Notice>}
@@ -149,7 +189,7 @@ export default function CounterPanel({ counters, busy, error, onAction, onOpenNa
                     ))}
                 </ul>}
                 {on.length > 0 && <p className="text-sm text-muted">{copy.codeHint}</p>}
-                {counters.ordersUrl !== null && on.some((counter) => counter.mode === 'print') && <Link href={counters.ordersUrl} className={transferButton}>{copy.openOrders}</Link>}
+                {counters.ordersUrl !== null && on.some((counter) => counter.mode !== 'file') && <Link href={counters.ordersUrl} className={transferButton}>{copy.openOrders}</Link>}
 
                 {off.length > 0 && <ul className="divide-y divide-slate-200 rounded-card border border-line">
                     {off.map((counter) => (

@@ -4,7 +4,7 @@ import type { SharedProps } from '../layouts/AccountLayout';
 import { transferButton } from '../layouts/TransferLayout';
 import { Button, Card, Notice, StatusBadge } from '../layouts/ui';
 import { openPdfPreview, PreviewError, type PdfPreviewFile, type PreviewFailure } from './drawPdf';
-import { orderCopy } from './orderCopy';
+import { orderCopy, type OrderCopy } from './orderCopy';
 import { ColourChoice, Copies, segment } from './PrintChoice';
 import { paperDots, pictureUrl, printPages, type PrintPage } from './printPages';
 import { chosenPages, cleanRange, papers, PRINT_PAGE_LIMIT, printSequence, sheetCount, type Paper, type Sides } from './printPlan';
@@ -12,11 +12,12 @@ import { chosenPages, cleanRange, papers, PRINT_PAGE_LIMIT, printSequence, sheet
 export type Job = {
     id: number; name: string | null; kind: 'image' | 'pdf' | null; previewUrl: string | null; downloadUrl: string | null; unscanned: boolean;
     colour: boolean; copies: number; sides: Sides; paper: Paper; range: string | null; printed: boolean;
+    state: 'waiting' | 'sending' | 'held' | 'printed'; problem: keyof OrderCopy['problems'] | null; agent: string | null; stuck: boolean;
 };
 export type OrderState = 'new' | 'printing' | 'ready' | 'done';
 export type Order = {
     id: number; number: number; name: string; mobile: string | null; state: OrderState; counter: string; at: string;
-    jobs: Job[]; startUrl: string; printedUrl: string; doneUrl: string;
+    auto: boolean; jobs: Job[]; startUrl: string; printedUrl: string; doneUrl: string; takeUrl: string; retryUrl: string;
 };
 
 export const stateTone = { new: 'info', printing: 'warning', ready: 'success', done: 'muted' } as const;
@@ -73,7 +74,7 @@ function Preview({ job, document: opened, pages, gray }: { job: Job | undefined;
 }
 
 /** One order opened for printing. Give it a `key` of the order so that another order starts afresh. */
-export default function OrderWork({ order, onBusy }: { order: Order; onBusy: (busy: boolean) => void }) {
+export default function OrderWork({ order, pcReady, onBusy }: { order: Order; pcReady: boolean; onBusy: (busy: boolean) => void }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = orderCopy[locale];
     const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
@@ -96,6 +97,11 @@ export default function OrderWork({ order, onBusy }: { order: Order; onBusy: (bu
     useEffect(() => {
         top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
+
+    // Taken over from the PC: what it has printed by then is not to be printed again.
+    useEffect(() => {
+        setSettings((all) => Object.fromEntries(order.jobs.map((job) => [job.id, { ...all[job.id], include: !job.printed }])));
+    }, [order.auto]);
 
     // Each PDF is opened once, for its page count, its preview and its printing, and closed when the order is left.
     useEffect(() => {
@@ -224,12 +230,29 @@ export default function OrderWork({ order, onBusy }: { order: Order; onBusy: (bu
     }
 
     const current = order.jobs.find((job) => job.id === shown);
+    // While a PC is to print it, nothing is offered here that would print it a second time.
+    const withPc = order.auto && order.state !== 'done' && order.jobs.some((job) => job.name !== null && !job.printed);
+    const pcBusy = order.jobs.some((job) => job.state === 'sending' && !job.stuck);
+    // Something of it is still the PC's to print; when all that is left is held, it is not.
+    const coming = withPc && order.jobs.some((job) => job.name !== null && (job.state === 'waiting' || job.state === 'sending'));
+    const retryable = order.state !== 'done' && order.jobs.some((job) => job.name !== null && (job.state === 'held' || job.stuck));
+    const tooLong = order.jobs.some((job) => job.problem === 'too_many_pages');
+    const doubtful = order.jobs.some((job) => job.stuck || job.problem === 'unsure');
 
     return (
         <section ref={top} className="grid scroll-mt-20 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" aria-label={`${copy.token} ${token}`}>
             <Card title={<>{copy.token} {token} · <bdi>{order.name}</bdi></>} actions={<StatusBadge tone={stateTone[order.state]}>{copy.states[order.state]}</StatusBadge>}>
                 <div className="space-y-3">
                     <p className="text-muted"><bdi>{order.counter}</bdi>{order.mobile && <> · <a href={`tel:${order.mobile}`} dir="ltr" className="inline-flex min-h-11 items-center font-semibold text-blue-800 underline">{order.mobile}</a></>}</p>
+                    {(withPc || retryable) && <div className="space-y-2 rounded-card border-2 border-blue-700 bg-blue-50 p-3" data-auto>
+                        <p className="font-bold">{coming ? copy.withPc : copy.heldNote}</p>
+                        {coming && !pcReady && <p className="font-semibold text-red-800">{copy.noPc}</p>}
+                        <div className="flex flex-wrap gap-2">
+                            {retryable && <Button disabled={saving} onClick={() => post(order.retryUrl, {})}>{tooLong ? copy.allowPrint : copy.sendAgain}</Button>}
+                            {withPc && <Button variant="secondary" disabled={saving || pcBusy} onClick={() => post(order.takeUrl, {})}>{copy.selfPrint}</Button>}
+                        </div>
+                        {retryable && doubtful && <p className="text-sm">{copy.lookFirst}</p>}
+                    </div>}
                     {order.jobs.map((job) => {
                         const setting = settings[job.id];
                         const opened = documents[job.id];
@@ -244,24 +267,30 @@ export default function OrderWork({ order, onBusy }: { order: Order; onBusy: (bu
                         ) : (
                             <div key={job.id} className={'space-y-3 rounded-card border p-3 ' + (shown === job.id ? 'border-2 border-blue-700' : 'border-line')} data-job={job.id}>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <label className="inline-flex size-11 items-center justify-center">
+                                    {!withPc && <label className="inline-flex size-11 items-center justify-center">
                                         <input type="checkbox" className="size-6" checked={setting.include} aria-label={`${copy.include}: ${job.name}`}
                                             onChange={(event) => change(job.id, { include: event.currentTarget.checked })} />
-                                    </label>
+                                    </label>}
                                     <button type="button" className="min-h-11 min-w-0 wrap-anywhere text-start font-bold" aria-pressed={shown === job.id} onClick={() => setShown(job.id)}><bdi>{job.name}</bdi></button>
                                     <span className="text-muted">{pages === null ? (failed ? '' : copy.reading) : `${numbers.format(pages)} ${copy.pages}`}</span>
                                     {job.printed && <StatusBadge tone="success">{copy.printed}</StatusBadge>}
+                                    {job.problem && <StatusBadge tone="warning">{copy.heldBadge}: {copy.problems[job.problem]}</StatusBadge>}
+                                    {withPc && job.state === 'waiting' && <StatusBadge tone="info">{copy.jobWaiting}</StatusBadge>}
+                                    {job.state === 'sending' && <StatusBadge tone={job.stuck ? 'warning' : 'info'}>{job.stuck ? copy.jobStuck : copy.jobSending}{job.agent && <> · <bdi>{job.agent}</bdi></>}</StatusBadge>}
                                     {job.unscanned && <StatusBadge tone="warning">{copy.unscanned}</StatusBadge>}
                                 </div>
                                 {failed && <div className="flex flex-wrap items-center gap-2">
                                     <p role="alert" className="text-danger">{failed === 'password' ? copy.password : copy.unreadable}</p>
-                                    {!job.printed && <Button variant="secondary" disabled={saving}
+                                    {!job.printed && !withPc && <Button variant="secondary" disabled={saving}
                                         onClick={() => post(order.printedUrl, { sides, paper, jobs: [{ id: job.id, colour: setting.colour, copies: setting.copies, range: null, pages: null }] })}>{copy.outside}</Button>}
                                 </div>}
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                                    <ColourChoice colour={setting.colour} labels={copy} onChange={(colour) => change(job.id, { colour })} />
-                                    <Copies value={setting.copies} labels={copy} onChange={(copies) => change(job.id, { copies })} />
-                                    {job.kind === 'pdf' && pages !== null && pages > 1 && <label className="inline-flex items-center gap-2">
+                                    {/* The PC prints what is kept with the order, so there is nothing here to change. */}
+                                    {withPc ? <span className="font-semibold">{job.colour ? copy.colour : copy.black} · {copy.copies} {numbers.format(job.copies)}</span> : <>
+                                        <ColourChoice colour={setting.colour} labels={copy} onChange={(colour) => change(job.id, { colour })} />
+                                        <Copies value={setting.copies} labels={copy} onChange={(copies) => change(job.id, { copies })} />
+                                    </>}
+                                    {!withPc && job.kind === 'pdf' && pages !== null && pages > 1 && <label className="inline-flex items-center gap-2">
                                         <span className="font-semibold">{copy.range}</span>
                                         <input type="text" inputMode="numeric" maxLength={100} placeholder={copy.allPages} value={setting.range}
                                             aria-invalid={chosenPages(setting.range, pages) === null ? true : undefined}
@@ -274,7 +303,7 @@ export default function OrderWork({ order, onBusy }: { order: Order; onBusy: (bu
                         );
                     })}
 
-                    {order.jobs.some((job) => job.name !== null) && <div className="space-y-3 border-t-2 border-dashed border-line pt-3">
+                    {!withPc && order.jobs.some((job) => job.name !== null) && <div className="space-y-3 border-t-2 border-dashed border-line pt-3">
                         {order.state === 'new' && <p className="text-sm text-muted">{copy.asChosen}</p>}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                             <label className="inline-flex items-center gap-2">
@@ -306,7 +335,7 @@ export default function OrderWork({ order, onBusy }: { order: Order; onBusy: (bu
                             <Button variant="secondary" onClick={() => setPending(null)}>{copy.no}</Button>
                         </div>
                     </div>}
-                    {(order.state === 'printing' || order.state === 'ready') && <div className="border-t-2 border-dashed border-line pt-3">
+                    {(order.state === 'printing' || order.state === 'ready') && !pcBusy && <div className="border-t-2 border-dashed border-line pt-3">
                         <Button variant="accent" disabled={saving} onClick={() => post(order.doneUrl, {})}>{copy.handOver}</Button>
                     </div>}
                 </div>

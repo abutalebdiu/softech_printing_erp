@@ -124,6 +124,7 @@ export default function TransferStudio({ shop, createUrl, studioUrl, issued, ava
             {!scanning && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.scanOff}</p>}
             {visibleLink && <IssuedLink key={visibleLink.id} issued={visibleLink} />}
             <CounterPanel counters={counters} busy={form.processing} error={(form.errors as Record<string, string | undefined>).name}
+                limitError={(form.errors as Record<string, string | undefined>).auto_max_pages}
                 onAction={mutate} onOpenName={() => form.clearErrors()} />
             {pdf?.previewUrl && <PdfPreview key={pdf.id} name={pdf.name} url={pdf.previewUrl} downloadUrl={pdf.downloadUrl} onClose={() => setPdf(null)} />}
 

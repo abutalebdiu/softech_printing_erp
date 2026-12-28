@@ -149,6 +149,12 @@ namespace Softech.PrintAgent
             }
         }
 
+        /// <summary>How many pages the file has; a picture has one. Throws <see cref="PrintRefused"/> when it cannot be read.</summary>
+        public static int PageCount(string path)
+        {
+            using (var source = Open(path)) return source.Pages;
+        }
+
         /// <summary>The pages asked for, in order and once each; every page when nothing is said; null when it names none.</summary>
         public static List<int> ChosenPages(string range, int total)
         {

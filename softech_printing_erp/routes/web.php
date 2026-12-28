@@ -30,6 +30,7 @@ use App\Http\Controllers\PlatformShopController;
 use App\Http\Controllers\PlatformSupportController;
 use App\Http\Controllers\PlatformTwoFactorController;
 use App\Http\Controllers\PlatformVoterSlipController;
+use App\Http\Controllers\PrintAgentController;
 use App\Http\Controllers\PrintCostController;
 use App\Http\Controllers\PrinterProfileController;
 use App\Http\Controllers\PrintOrderController;
@@ -308,13 +309,19 @@ Route::middleware('auth')->group(function (): void {
                     Route::post('/counters/{counter}/mode', [TransferCounterController::class, 'mode'])->name('counters.mode');
                 });
             });
-        Route::prefix('app/print-orders')->where(['order' => '[1-9][0-9]{0,17}'])
+        Route::prefix('app/print-orders')->where(['order' => '[1-9][0-9]{0,17}', 'agent' => '[1-9][0-9]{0,17}'])
             ->middleware(EncryptHistory::class)->name('orders.')->group(function (): void {
                 Route::get('/', [PrintOrderController::class, 'index'])->name('index');
                 Route::middleware('throttle:60,1,print-orders:')->group(function (): void {
                     Route::post('/{order}/start', [PrintOrderController::class, 'start'])->name('start');
                     Route::post('/{order}/printed', [PrintOrderController::class, 'printed'])->name('printed');
                     Route::post('/{order}/done', [PrintOrderController::class, 'done'])->name('done');
+                    Route::post('/{order}/take', [PrintOrderController::class, 'take'])->name('take');
+                    Route::post('/{order}/retry', [PrintOrderController::class, 'retry'])->name('retry');
+                    Route::post('/agents', [PrintAgentController::class, 'store'])->name('agents.store');
+                    Route::post('/agents/pause', [PrintAgentController::class, 'pause'])->name('agents.pause');
+                    Route::post('/agents/{agent}/code', [PrintAgentController::class, 'code'])->name('agents.code');
+                    Route::post('/agents/{agent}/revoke', [PrintAgentController::class, 'revoke'])->name('agents.revoke');
                 });
             });
         Route::post('/app/workspace', [WorkspaceController::class, 'select'])->name('workspace.select');
