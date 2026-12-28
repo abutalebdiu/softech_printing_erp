@@ -518,7 +518,7 @@ class TransferCounterTest extends TestCase
         $this->send($counter['url'], $code)->assertSessionHasErrors(['documents' => __('transfer.scanner', [], 'bn')]);
         $this->send($counter['url'], $code)->assertSessionHasErrors(['documents' => __('transfer.rejected', [], 'bn')]);
         $this->send($counter['url'], $code, [UploadedFile::fake()->create('sample.svg', 1, 'image/svg+xml')])->assertSessionHasErrors('documents.0');
-        $this->send($counter['url'], $code, [UploadedFile::fake()->create('large.pdf', 5121, 'application/pdf')])->assertSessionHasErrors('documents.0');
+        $this->send($counter['url'], $code, [UploadedFile::fake()->create('large.pdf', 20481, 'application/pdf')])->assertSessionHasErrors('documents.0');
         $this->send($counter['url'], $code, array_map(fn (): UploadedFile => $this->png(), range(1, 6)))->assertSessionHasErrors('documents');
         $this->send($counter['url'], $code, [])->assertSessionHasErrors('documents');
         $this->send($counter['url'], $code, [$this->png()], ['customer_name' => str_repeat('ক', 41)])

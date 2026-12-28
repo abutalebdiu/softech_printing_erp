@@ -69,7 +69,7 @@ class TransferCounterController extends Controller
             'url' => $url,
             'localOnly' => TransferCounter::localOnly($request->getHost()),
             'studioUrl' => route('transfer.studio'),
-            'maxMiB' => FileTransfers::MAX_MIB,
+            'maxMiB' => FileTransfers::limits()['file'],
             'maxFiles' => FileTransfers::MAX_FILES,
             'keptHours' => FileTransfers::RETENTION_HOURS,
         ])->toResponse($request)->withHeaders(FileTransfers::PRIVATE_HEADERS);

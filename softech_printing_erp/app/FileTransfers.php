@@ -20,7 +20,7 @@ final class FileTransfers
 {
     public const MAX_FILES = 5;
 
-    public const MAX_MIB = 5;
+    public const MAX_MIB = 20;
 
     public const LINK_MINUTES = 30;
 
@@ -39,6 +39,26 @@ final class FileTransfers
         'X-Content-Type-Options' => 'nosniff',
         'X-Robots-Tag' => 'noindex, nofollow, noarchive',
     ];
+
+    /**
+     * What this server takes, in MiB: for one file, and for one send with all its files together. PHP's own upload
+     * limits can be lower than the app's, and a send above them fails before the app can say why.
+     *
+     * @return array{file: int, total: int}
+     */
+    public static function limits(?string $uploadMax = null, ?string $postMax = null): array
+    {
+        $upload = ini_parse_quantity($uploadMax ?? (string) ini_get('upload_max_filesize'));
+        $post = ini_parse_quantity($postMax ?? (string) ini_get('post_max_size'));
+        $file = $upload > 0 ? min(self::MAX_MIB, intdiv($upload, 1_048_576)) : self::MAX_MIB;
+        $total = self::MAX_FILES * $file;
+        if ($post > 0) {
+            // One MiB of the request is left for the other fields and the multipart wrapping.
+            $total = min($total, max(0, intdiv($post, 1_048_576) - 1));
+        }
+
+        return ['file' => min($file, $total), 'total' => $total];
+    }
 
     public static function workspace(Request $request): object
     {

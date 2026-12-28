@@ -6,7 +6,7 @@ import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { type TransferShop } from '../layouts/TransferLayout';
 import { Notice } from '../layouts/ui';
 
-type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; received: boolean; available: boolean; counter: boolean; counterName: string | null };
+type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; maxTotalMiB: number; received: boolean; available: boolean; counter: boolean; counterName: string | null };
 
 function batchId() {
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -16,7 +16,7 @@ function batchId() {
  * One form for both ways in. A temporary link asks for its PIN and the files. The counter QR asks for a name, a mobile
  * number if wanted, the files and then today's PIN.
  */
-export default function TransferUpload({ shop, action, remaining, maxMiB, received, available, counter, counterName }: Props) {
+export default function TransferUpload({ shop, action, remaining, maxMiB, maxTotalMiB, received, available, counter, counterName }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
@@ -28,10 +28,16 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, receiv
     const picker = useRef<HTMLInputElement>(null);
     const errors = Object.values(form.errors).flat();
     const overLimit = form.data.documents.length > remaining;
+    // Said before sending: a phone would otherwise upload for minutes only to be refused.
+    const sizeProblem = form.data.documents.some((file) => file.size > maxMiB * 1_048_576)
+        ? copy.tooBig.replace(':mib', numbers.format(maxMiB))
+        : form.data.documents.reduce((sum, file) => sum + file.size, 0) > maxTotalMiB * 1_048_576
+            ? copy.tooMuch.replace(':mib', numbers.format(maxTotalMiB))
+            : null;
 
     function send(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!action || !available || overLimit || form.processing) return;
+        if (!action || !available || overLimit || sizeProblem || form.processing) return;
         form.post(action, {
             forceFormData: true,
             preserveScroll: true,
@@ -89,12 +95,13 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, receiv
                             {copy.formatHint} {numbers.format(maxMiB)} MB. {left} {numbers.format(remaining)}.
                         </p>
                         {overLimit && <p role="alert" className="text-sm text-red-800">{left} {numbers.format(remaining)}.</p>}
+                        {sizeProblem && <p role="alert" className="text-sm text-red-800">{sizeProblem}</p>}
                     </div>
                     {counter && secretField}
                     {errors.length > 0 && <ul role="alert" className="list-disc space-y-1 ps-5 text-sm text-red-800">
                         {errors.map((error, index) => <li key={index}>{error}</li>)}
                     </ul>}
-                    <button type="submit" disabled={form.processing || overLimit} className={primaryButton}>
+                    <button type="submit" disabled={form.processing || overLimit || sizeProblem !== null} className={primaryButton}>
                         {form.processing ? copy.sending : copy.send}
                     </button>
                 </form>}

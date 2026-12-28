@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\FileTransfers;
 use App\Models\User;
 use App\TenantRoles;
 use App\UploadMalwareScanner;
@@ -297,6 +298,26 @@ class FileTransferTest extends TestCase
         $this->get($url)->assertNotFound();
     }
 
+    public function test_a_file_may_be_20_mb_and_a_send_is_held_to_what_the_server_takes(): void
+    {
+        $this->assertSame(['file' => 20, 'total' => 100], FileTransfers::limits('64M', '128M'));
+        $this->assertSame(['file' => 20, 'total' => 39], FileTransfers::limits('40M', '40M'));
+        $this->assertSame(['file' => 2, 'total' => 7], FileTransfers::limits('2M', '8M'));
+        $this->assertSame(['file' => 20, 'total' => 100], FileTransfers::limits('1G', '0'));
+
+        [, , $branch] = $this->shop('transfer-large');
+        $scanner = $this->mock(UploadMalwareScanner::class);
+        $scanner->shouldReceive('available')->andReturn(true);
+        $scanner->shouldReceive('scan')->once()->andReturn(true);
+        $link = $this->issue($branch);
+        $this->becomeGuest();
+        $limits = FileTransfers::limits();
+        $this->get($link['url'])->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('maxMiB', $limits['file'])->where('maxTotalMiB', $limits['total']));
+        $this->upload($link, [UploadedFile::fake()->create('album.pdf', 20480, 'application/pdf')])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('files', ['size_bytes' => 20 * 1048576]);
+    }
+
     public function test_pin_mime_size_capacity_and_malware_are_checked_without_saving_partial_batches(): void
     {
         [, , $branch] = $this->shop('transfer-validation');
@@ -307,7 +328,7 @@ class FileTransferTest extends TestCase
         $this->post($link['url'], ['upload_pin' => $wrongPin, 'batch' => str_repeat('a', 32)])
             ->assertRedirect($link['url'])->assertSessionHasErrors(['upload_pin' => __('transfer.wrong_pin', [], 'bn')])->assertSessionMissing('_old_input.upload_pin');
         $this->upload($link, [UploadedFile::fake()->create('sample.svg', 1, 'image/svg+xml')])->assertSessionHasErrors('documents.0');
-        $this->upload($link, [UploadedFile::fake()->create('large.pdf', 5121, 'application/pdf')])->assertSessionHasErrors('documents.0');
+        $this->upload($link, [UploadedFile::fake()->create('large.pdf', 20481, 'application/pdf')])->assertSessionHasErrors('documents.0');
         DB::table('upload_sessions')->where('id', $link['id'])->update(['max_files' => 1]);
         $this->upload($link, [$this->png(), $this->pdf()])->assertSessionHasErrors('documents');
         DB::table('upload_sessions')->where('id', $link['id'])->update(['max_files' => 5]);

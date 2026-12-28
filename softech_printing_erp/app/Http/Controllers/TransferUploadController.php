@@ -153,11 +153,13 @@ class TransferUploadController extends Controller
      */
     private function page(Request $request, UploadMalwareScanner $scanner, ?object $context, int $remaining, array $props): Response
     {
+        $limits = FileTransfers::limits();
         $response = Inertia::render('TransferUpload', [
             ...$props,
             'shop' => $context === null ? null : FileTransfers::shop($context),
             'remaining' => $remaining,
-            'maxMiB' => FileTransfers::MAX_MIB,
+            'maxMiB' => $limits['file'],
+            'maxTotalMiB' => $limits['total'],
             'available' => $remaining > 0 && $scanner->available(),
         ])->toResponse($request);
         $response->headers->add(FileTransfers::PRIVATE_HEADERS);

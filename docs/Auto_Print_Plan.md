@@ -16,7 +16,7 @@
 
 - শাখায় কাউন্টার অনুযায়ী স্থায়ী QR (সর্বোচ্চ ১০টা), প্রতি কাউন্টারে প্রতিদিন নতুন PIN, পোস্টার।
 - গ্রাহকের ফর্ম: নাম, মোবাইল (ঐচ্ছিক), ফাইল, PIN।
-- PDF, JPG, PNG, WebP; একবারে ৫টা, প্রতিটা ৫ MB; ২৪ ঘণ্টা পরে মুছে যায়।
+- PDF, JPG, PNG, WebP; একবারে ৫টা, প্রতিটা ২০ MB; ২৪ ঘণ্টা পরে মুছে যায়।
 - দোকানের স্ক্রিনে preview ও download; সাময়িক লিংকও আছে।
 - ClamAV থেকে "পরিষ্কার" উত্তর না পেলে ফাইল নেওয়া হয় না; `M11_SCAN=off` দিলে scan ছাড়াই নেওয়া হয় (৮ নম্বর দেখুন)।
 
@@ -125,7 +125,8 @@ Shared cPanel-এ ClamAV পাওয়া অনিশ্চিত, তাই 
 - [ ] Domain-এর document root `public` ফোল্ডারে; না হলে `.env` বাইরে থেকে পড়া যেতে পারে।
 - [ ] `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, `M11_SCAN`।
 - [ ] HTTPS (AutoSSL)।
-- [ ] `upload_max_filesize` অন্তত 5M, `post_max_size` অন্তত 30M।
+- [ ] `upload_max_filesize` অন্তত 20M, `post_max_size` অন্তত 110M (৫টা ২০ MB ফাইল একবারে); ধীর ইন্টারনেটের জন্য `max_input_time` বাড়ানো।
+- [ ] বড় upload host-এর ModSecurity আটকায় কি না, আর disk quota-তে জায়গা আছে কি না দেখা (প্রতি কাউন্টারে দিনে ৩ GB পর্যন্ত)।
 - [ ] প্রতি মিনিটে cron: `php artisan schedule:run` (পুরোনো ফাইল মোছার জন্য)।
 - [ ] `npm run build` লোকালে চালিয়ে `public/build` তোলা; `composer install --no-dev` (SSH) অথবা `vendor` তোলা।
 - [ ] `php artisan migrate` (SSH বা Terminal)।
