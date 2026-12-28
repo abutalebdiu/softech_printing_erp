@@ -1,0 +1,20 @@
+@echo off
+rem Builds bin\PrintAgent.exe with the compiler that comes with Windows. Nothing has to be installed.
+rem "build.cmd test" also builds and runs the self-test, which prints only into files.
+setlocal
+cd /d "%~dp0"
+set "FW=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319"
+set "WINMD=%WINDIR%\System32\WinMetadata"
+for /d %%D in ("%WINDIR%\Microsoft.NET\assembly\GAC_MSIL\System.Runtime\*") do set "FACADE=%%D\System.Runtime.dll"
+set REFS=/r:"%FACADE%" /r:"%FW%\System.Runtime.WindowsRuntime.dll" /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
+ /r:"%WINMD%\Windows.Foundation.winmd" /r:"%WINMD%\Windows.Data.winmd" /r:"%WINMD%\Windows.Graphics.winmd" /r:"%WINMD%\Windows.Storage.winmd"
+if not exist bin mkdir bin
+
+"%FW%\csc.exe" /nologo /codepage:65001 /optimize+ /warnaserror+ /target:winexe /out:bin\PrintAgent.exe %REFS% src\*.cs
+if errorlevel 1 exit /b 1
+echo Built: %~dp0bin\PrintAgent.exe
+
+if /i not "%~1"=="test" exit /b 0
+"%FW%\csc.exe" /nologo /codepage:65001 /warnaserror+ /target:exe /out:bin\SelfTest.exe %REFS% src\WinRt.cs src\PrintEngine.cs tests\SelfTest.cs
+if errorlevel 1 exit /b 1
+bin\SelfTest.exe bin\selftest
