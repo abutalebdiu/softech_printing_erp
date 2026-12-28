@@ -6,6 +6,8 @@ import ToolSteps from '../layouts/ToolSteps';
 import type { BackgroundResult } from '../photo/background';
 import { canvasBlob, renderPhoto, type Adjustments } from '../photo/canvas';
 import { photoCopy } from '../photo/copy';
+import { frameHead, headGuide, zoomLimits } from '../photo/framing';
+import { cutOutPerson, type Cutout } from '../photo/removeBackground';
 import { downloadPhoto, printPhotoSheet, sheetPdf, withDensity } from '../photo/exports';
 import { cropFrame, layoutSheet, millimetres, papers, photoSizes, pixels } from '../photo/geometry';
 import SheetPreview from '../photo/SheetPreview';
@@ -14,7 +16,7 @@ import PageTitle from '../layouts/PageTitle';
 
 type Options = Adjustments & {
     size: keyof typeof photoSizes | 'custom'; width: string; height: string; dpi: number; quality: number;
-    paper: keyof typeof papers; copies: number; marks: boolean;
+    paper: keyof typeof papers; copies: number; marks: boolean; removeBackground: boolean; autoFrame: boolean;
 };
 type History = { previous: Options[]; current: Options; next: Options[] };
 type Action = { edit: Partial<Options> } | 'reset' | 'undo' | 'redo' | 'replace';
@@ -25,10 +27,10 @@ type Drag = { id: number; x: number; y: number; scaleX: number; scaleY: number; 
 const defaults: Options = {
     size: '35x45', width: '35', height: '45', dpi: 300, quality: 92,
     rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff', replaceBackground: false, tolerance: 40,
-    paper: 'a4', copies: 4, marks: false,
+    paper: 'a4', copies: 4, marks: false, removeBackground: false, autoFrame: false,
 };
 const editDefaults = {
-    rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff', replaceBackground: false, tolerance: 40,
+    rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff', replaceBackground: false, tolerance: 40, removeBackground: false, autoFrame: false,
 };
 const countrySizes = ['35x45', '2x2', '45x55', '35x50'] as const;
 const sizeNotes = { '35x45': 'note3545', '2x2': 'note22', '45x55': 'note4555', '35x50': 'note3550' } as const;
@@ -45,6 +47,9 @@ function photoHistory(history: History, action: Action): History {
 
     const updated = { ...current, ...(action === 'reset' ? editDefaults : action.edit) };
     if ((Object.keys(updated) as (keyof Options)[]).every((key) => updated[key] === current[key])) return history;
+    // Moving, zooming or turning by hand ends automatic framing, so a later size change leaves it alone.
+    if (action !== 'reset' && action.edit.autoFrame === undefined
+        && (['zoom', 'panX', 'panY', 'rotation'] as const).some((key) => updated[key] !== current[key])) updated.autoFrame = false;
 
     return { previous: [...previous.slice(-39), current], current: updated, next: [] };
 }
@@ -53,10 +58,29 @@ function clampPan(value: number): number {
     return Math.max(-100, Math.min(100, Math.round(value)));
 }
 
+/** The photo's size in millimetres for these settings, or null while a custom size is not valid. */
+function photoMillimetres(options: Options) {
+    if (options.size !== 'custom') return photoSizes[options.size];
+    const width = millimetres(options.width);
+    const height = millimetres(options.height);
+
+    return width !== null && height !== null ? { width, height } : null;
+}
+
+/** The automatic framing of the found head for these settings. */
+function framingFor(cutout: Cutout | null, options: Options) {
+    const photo = photoMillimetres(options);
+    if (!cutout?.heads || !photo || cutout.rotation !== options.rotation) return null;
+    const { width, height } = cutout.bitmap;
+    const source = options.rotation % 180 !== 0 ? { width: height, height: width } : { width, height };
+
+    return frameHead(source, cutout.heads.head, photo, headGuide(options.size, photo));
+}
+
 type Received = { id: number; name: string; bytes: number; previewUrl: string };
 
-export default function PhotoWorkspace({ shop, printSheets, transferUrl, received }: {
-    shop: { name_bn: string; name_en: string | null } | null; printSheets: boolean; transferUrl: string | null; received: Received[] | null;
+export default function PhotoWorkspace({ shop, printSheets, transferUrl, received, segmentationBase }: {
+    shop: { name_bn: string; name_en: string | null } | null; printSheets: boolean; transferUrl: string | null; received: Received[] | null; segmentationBase: string;
 }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = photoCopy[locale];
@@ -70,15 +94,27 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     const [notice, setNotice] = useState<'saved' | 'exportError' | null>(null);
     const [receivedError, setReceivedError] = useState(false);
     const [fetching, setFetching] = useState<number | null>(null);
+    const [cutout, setCutout] = useState<Cutout | null>(null);
+    const [removing, setRemoving] = useState(false);
+    const [removeProblem, setRemoveProblem] = useState<'removeNoPerson' | 'removeError' | null>(null);
+    const photoRevision = useRef(0);
     const fileInput = useRef<HTMLInputElement>(null);
     const preview = useRef<HTMLCanvasElement>(null);
     const drag = useRef<Drag | null>(null);
     const { source, error, loading, camera, cameraReady, video, decode, openCamera, takePhoto, setCameraReady } = usePhotoSource(() => {
+        photoRevision.current++;
+        setCutout(null);
+        setRemoving(false);
+        setRemoveProblem(null);
         dispatch('replace');
         setDragPan(null);
         setNotice(null);
     });
     const settings = history.current;
+    const removed = settings.removeBackground && cutout !== null;
+    // The cut-out replaces the photo itself, so the chosen colour, tone and crop apply to it as before.
+    const picture = removed ? cutout.bitmap : source;
+    const framing = removed && settings.autoFrame ? framingFor(cutout, settings) : null;
     const width = millimetres(settings.width);
     const height = millimetres(settings.height);
     const validSize = settings.size !== 'custom' || (width !== null && height !== null);
@@ -92,18 +128,58 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     useDraftConfirmation(!!source && !working, copy.leave);
     const edit = (changes: Partial<Options>) => {
         setNotice(null);
-        dispatch({ edit: changes });
+        const resized = settings.autoFrame && ('size' in changes || 'width' in changes || 'height' in changes);
+        const reframed = resized ? framingFor(cutout, { ...settings, ...changes }) : null;
+        dispatch({ edit: reframed ? { ...changes, zoom: reframed.zoom, panX: reframed.panX, panY: reframed.panY, autoFrame: true } : changes });
     };
 
     useEffect(() => {
-        if (!source || !preview.current || camera) return;
+        if (!picture || !preview.current || camera) return;
         try {
-            setBackground(renderPhoto(preview.current, source, { width: previewWidth, height: previewHeight }, { ...settings, ...dragPan }));
+            setBackground(renderPhoto(preview.current, picture, { width: previewWidth, height: previewHeight },
+                { ...settings, ...dragPan, replaceBackground: settings.replaceBackground && !removed }));
             if (printSheets) setThumbnail(preview.current.toDataURL('image/jpeg', 0.85));
         } catch {
             setNotice('exportError');
         }
-    }, [source, settings, dragPan, previewWidth, previewHeight, printSheets, camera]);
+    }, [picture, removed, settings, dragPan, previewWidth, previewHeight, printSheets, camera]);
+
+    useEffect(() => () => cutout?.bitmap.close(), [cutout]);
+
+    /** Cuts out the background; with `frame` also crops and positions the head for the chosen size. */
+    async function prepare(frame: boolean) {
+        if (!source || removing) return;
+        setRemoveProblem(null);
+        const apply = (ready: Cutout) => {
+            const framed = frame ? framingFor(ready, settings) : null;
+            edit({ removeBackground: true, replaceBackground: false,
+                ...(framed ? { zoom: framed.zoom, panX: framed.panX, panY: framed.panY, autoFrame: true } : {}) });
+        };
+        // The head's place depends on how the photo is turned, so a turned photo is read again.
+        if (cutout && (!frame || cutout.rotation === settings.rotation)) {
+            apply(cutout);
+            return;
+        }
+        const revision = photoRevision.current;
+        setRemoving(true);
+        try {
+            const result = await cutOutPerson(source, segmentationBase, settings.rotation);
+            if (revision !== photoRevision.current) {
+                result?.bitmap.close();
+                return;
+            }
+            if (result) {
+                setCutout(result);
+                apply(result);
+            } else {
+                setRemoveProblem('removeNoPerson');
+            }
+        } catch {
+            if (revision === photoRevision.current) setRemoveProblem('removeError');
+        } finally {
+            if (revision === photoRevision.current) setRemoving(false);
+        }
+    }
 
     function beginDrag(event: PointerEvent<HTMLCanvasElement>) {
         if (!source || !event.isPrimary || event.button !== 0) return;
@@ -148,14 +224,14 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     }
 
     async function output(mode: WorkMode) {
-        if (!source || !validSize || working) return;
+        if (!picture || !validSize || working || removing) return;
         const isSheet = mode === 'pdf' || mode === 'print';
         if (isSheet && (!printSheets || sheet.positions.length === 0)) return;
         setWorking(true);
         setNotice(null);
         try {
             const canvas = document.createElement('canvas');
-            renderPhoto(canvas, source, target, settings);
+            renderPhoto(canvas, picture, target, { ...settings, replaceBackground: settings.replaceBackground && !removed });
             const blob = await canvasBlob(canvas, mode === 'png' ? 'image/png' : 'image/jpeg', isSheet ? 0.95 : settings.quality / 100);
             if (mode === 'print') {
                 await printPhotoSheet(blob, sheet, settings.marks, copy.sheet);
@@ -173,7 +249,7 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     }
 
     const adjustments = [
-        { id: 'zoom', name: copy.zoom, min: 100, max: 350 },
+        { id: 'zoom', name: copy.zoom, ...zoomLimits },
         { id: 'panX', name: copy.horizontal, min: -100, max: 100 },
         { id: 'panY', name: copy.vertical, min: -100, max: 100 },
         { id: 'brightness', name: copy.brightness, min: 60, max: 140 },
@@ -215,6 +291,27 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                             <button type="button" disabled={working || loading} className={secondaryButton} onClick={() => void openCamera()}>{camera ? copy.closeCamera : copy.camera}</button>
                             {camera && <button type="button" disabled={!cameraReady || working} onClick={takePhoto} className={secondaryButton}>{copy.capture}</button>}
                         </div>
+                        {source && !camera && <div className="space-y-2">
+                            {!framing && <>
+                                <button id="photo-passport" type="button" disabled={removing || working || loading || !validSize}
+                                    className={primaryButton + ' min-h-12 w-full text-lg'} onClick={() => void prepare(true)}>{copy.makePassport}</button>
+                                <p className="text-sm text-slate-700">{copy.makePassportHint}</p>
+                            </>}
+                            {removing && <p role="status" className="text-sm font-medium text-blue-800">{copy.removing}</p>}
+                            {removeProblem && <p id="photo-remove-problem" role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy[removeProblem]}</p>}
+                            {framing && <div id="photo-ready" role="status" className={'space-y-2 rounded-lg border p-3 ' + (framing.problems.length ? 'border-amber-300 bg-amber-50' : 'border-emerald-300 bg-emerald-50')}>
+                                <p className="font-semibold">{framing.problems.length ? copy.passportCheck : copy.passportReady}</p>
+                                {framing.problems.map((problem) => <p key={problem} data-problem={problem} className="text-sm font-medium text-amber-900">{copy[problem]}</p>)}
+                                {cutout!.heads!.faces > 1 && <p id="photo-faces" className="text-sm font-medium text-amber-900">{copy.severalFaces}</p>}
+                                <p className="text-sm text-slate-800">{copy.passportAdjust}</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {printSheets && <button id="photo-go-sheet" type="button" className={primaryButton}
+                                        onClick={() => document.getElementById('photo-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{copy.goSheet}</button>}
+                                    <button id="photo-ready-download" type="button" disabled={!validSize || working}
+                                        className={printSheets ? secondaryButton : primaryButton} onClick={() => void output('jpg')}>{copy.readyDownload}</button>
+                                </div>
+                            </div>}
+                        </div>}
                         {source && !camera && <p className="text-sm text-slate-700">{copy.dragHint}</p>}
                         {loading && <p role="status" className="font-medium text-blue-800">{copy.loading}</p>}
                         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy[error]}</p>}
@@ -283,7 +380,15 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                             <select id="photo-background" className={formControl} value={settings.background} onChange={(event) => edit({ background: event.target.value })}>
                                 <option value="#ffffff">{copy.white}</option><option value="#e0f2fe">{copy.blue}</option><option value="#e5e7eb">{copy.gray}</option>
                             </select>
-                            {source && <>
+                            {source && <div className="space-y-2">
+                                <button id="photo-remove-background" type="button" disabled={removing || working || loading} className={secondaryButton + ' w-full'}
+                                    onClick={() => removed ? edit({ removeBackground: false, autoFrame: false }) : void prepare(false)}>
+                                    {removed ? copy.restoreBackground : copy.removeBackground}
+                                </button>
+                                {removed ? <p id="photo-remove-check" className="text-sm font-medium text-amber-800">{copy.removeCheck}</p>
+                                    : <p className="text-sm text-slate-700">{copy.removeHint}</p>}
+                            </div>}
+                            {source && !removed && <>
                                 <label className="flex min-h-11 items-center gap-2 font-medium">
                                     <input id="photo-replace" type="checkbox" checked={settings.replaceBackground} className="size-5 accent-blue-700"
                                         onChange={(event) => edit({ replaceBackground: event.target.checked })} />{copy.replaceBackground}
@@ -320,8 +425,8 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                     {source && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-download">
                         <h2 className="text-lg font-semibold" id="photo-download">{copy.download}</h2>
                         <div className="flex flex-wrap gap-2">
-                            <button type="button" disabled={!validSize || working || loading} onClick={() => void output('jpg')} className={primaryButton}>JPG</button>
-                            <button type="button" disabled={!validSize || working || loading} onClick={() => void output('png')} className={secondaryButton}>PNG</button>
+                            <button type="button" disabled={!validSize || working || loading || removing} onClick={() => void output('jpg')} className={primaryButton}>JPG</button>
+                            <button type="button" disabled={!validSize || working || loading || removing} onClick={() => void output('png')} className={secondaryButton}>PNG</button>
                         </div>
                         {working && <p role="status" className="text-sm text-blue-800">{copy.preparing}</p>}
                         {notice && <p role={notice === 'exportError' ? 'alert' : 'status'} className={notice === 'exportError' ? 'text-red-800' : 'text-emerald-800'}>{copy[notice]}</p>}
@@ -345,8 +450,8 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                         <input id="sheet-marks" type="checkbox" className="size-5 accent-blue-700" checked={settings.marks} onChange={(event) => edit({ marks: event.target.checked })} />{copy.marks}
                     </label>
                     <div className="flex flex-wrap gap-2">
-                        <button type="button" disabled={!validSize || !sheet.capacity || working || loading} onClick={() => void output('pdf')} className={primaryButton}>{copy.pdf}</button>
-                        <button type="button" disabled={!validSize || !sheet.capacity || working || loading} onClick={() => void output('print')} className={secondaryButton}>{copy.print}</button>
+                        <button type="button" disabled={!validSize || !sheet.capacity || working || loading || removing} onClick={() => void output('pdf')} className={primaryButton}>{copy.pdf}</button>
+                        <button type="button" disabled={!validSize || !sheet.capacity || working || loading || removing} onClick={() => void output('print')} className={secondaryButton}>{copy.print}</button>
                     </div>
                     <p className="text-sm text-slate-700">{copy.printHint}</p>
                 </div>

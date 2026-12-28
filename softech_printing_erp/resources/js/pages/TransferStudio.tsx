@@ -7,16 +7,19 @@ import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
 import { askConfirm } from '../layouts/confirm';
 import useQrImage from '../layouts/useQrImage';
+import { StatusBadge } from '../layouts/ui';
+import CounterPanel, { type Counter } from '../transfer/CounterPanel';
+import PdfPreview from '../transfer/PdfPreview';
 
 type Issued = { id: number; url: string; pin: string; expiresAt: string };
 type Session = { id: number; state: 'active' | 'expired' | 'revoked'; expiresAt: string; received: number; maxFiles: number; revokeUrl: string };
-type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null; jobUrl: string | null };
+type ReceivedFile = { id: number; name: string; bytes: number; expiresAt: string; downloadUrl: string; previewUrl: string | null; previewKind: 'image' | 'pdf' | null; jobUrl: string | null; counter: boolean; sender: string | null };
 type Props = {
     shop: TransferShop; createUrl: string; issued: Issued | null;
-    available: boolean; sessions: Session[]; files: Page<ReceivedFile>;
+    available: boolean; counter: Counter; sessions: Session[]; files: Page<ReceivedFile>;
 };
 
-const refresh = { only: ['sessions', 'files', 'available'] };
+const refresh = { only: ['counter', 'sessions', 'files', 'available'] };
 
 function IssuedLink({ issued }: { issued: Issued }) {
     const { locale } = usePage<SharedProps>().props;
@@ -50,7 +53,7 @@ function IssuedLink({ issued }: { issued: Issued }) {
     );
 }
 
-export default function TransferStudio({ shop, createUrl, issued, available, sessions, files }: Props) {
+export default function TransferStudio({ shop, createUrl, issued, available, counter, sessions, files }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
@@ -58,6 +61,8 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
     const dates = new Intl.DateTimeFormat(localeName, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
     const [latest, setLatest] = useState(issued);
     const [preview, setPreview] = useState<number | null>(null);
+    // The whole file is kept, so an open PDF stays when new uploads move it to another page of the list.
+    const [pdf, setPdf] = useState<ReceivedFile | null>(null);
     const form = useForm({});
     const poll = usePoll(8000, refresh, { background: 'pause' });
 
@@ -67,8 +72,9 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
 
     const visibleLink = latest && sessions.some((session) => session.id === latest.id && session.state === 'active') ? latest : null;
 
-    function mutate(url: string) {
+    function mutate(url: string, data: Record<string, boolean> = {}) {
         poll.stop();
+        form.transform(() => data);
         form.post(url, { preserveScroll: true, onFinish: () => poll.start() });
     }
 
@@ -78,7 +84,11 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
             id: 'name', header: words.file,
             cell: (file) => <>
                 <span className="block wrap-anywhere font-semibold"><bdi>{file.name}</bdi></span>
-                {preview === file.id && file.previewUrl && <img src={file.previewUrl} alt={file.name}
+                {file.counter && <span className="mt-1 block space-y-1">
+                    <StatusBadge tone="info">{copy.counterBadge}</StatusBadge>
+                    {file.sender && <span className="block wrap-anywhere text-sm font-normal">{copy.sentBy}: <bdi>{file.sender}</bdi></span>}
+                </span>}
+                {preview === file.id && file.previewKind === 'image' && file.previewUrl && <img src={file.previewUrl} alt={file.name}
                     referrerPolicy="no-referrer" className="mt-2 block h-auto max-h-80 max-w-full rounded-lg object-contain" />}
             </>,
         },
@@ -87,10 +97,12 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
         {
             id: 'action', header: words.action, end: true,
             cell: (file) => <span className="inline-flex flex-wrap justify-end gap-2">
-                {file.previewUrl && <button type="button" aria-expanded={preview === file.id} className={transferButton}
+                {file.previewKind === 'image' && <button type="button" aria-expanded={preview === file.id} className={transferButton}
                     onClick={() => setPreview(preview === file.id ? null : file.id)}>
                     {preview === file.id ? copy.hidePreview : copy.preview}
                 </button>}
+                {file.previewKind === 'pdf' && <button type="button" aria-haspopup="dialog" className={transferButton}
+                    onClick={() => setPdf(file)}>{copy.showPdf}</button>}
                 <a href={file.downloadUrl} className={transferButton}>{copy.download}</a>
                 {file.jobUrl && <Link href={file.jobUrl} className={transferButton}>{copy.useForJob}</Link>}
             </span>,
@@ -107,6 +119,8 @@ export default function TransferStudio({ shop, createUrl, issued, available, ses
             </div>
             {!available && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.studioUnavailable}</p>}
             {visibleLink && <IssuedLink key={visibleLink.id} issued={visibleLink} />}
+            <CounterPanel counter={counter} busy={form.processing} onAction={mutate} />
+            {pdf?.previewUrl && <PdfPreview key={pdf.id} name={pdf.name} url={pdf.previewUrl} downloadUrl={pdf.downloadUrl} onClose={() => setPdf(null)} />}
 
             <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <h2 className="text-lg font-semibold">{copy.recent}</h2>

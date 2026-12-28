@@ -7,14 +7,15 @@ import { taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { fieldControl, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Entry = { number: string; description: string | null; direction: 'in' | 'out'; type: string; amount: string };
 type Props = {
-    shop: JobShop; date: string; today: string; indexUrl: string; expensesUrl: string | null; shiftsUrl: string;
+    shop: JobShop; date: string; today: string; indexUrl: string; expensesUrl: string | null; shiftsUrl: string; excelUrl: string | null;
     totals: { opening: string; received: string; spent: string; closing: string }; entries: Page<Entry>;
 };
 
-export default function Cashbook({ shop, date, today, indexUrl, expensesUrl, shiftsUrl, totals, entries }: Props) {
+export default function Cashbook({ shop, date, today, indexUrl, expensesUrl, shiftsUrl, excelUrl, totals, entries }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = expenseCopy[locale];
     const form = useForm({ date });
@@ -43,6 +44,7 @@ export default function Cashbook({ shop, date, today, indexUrl, expensesUrl, shi
             <nav aria-label={copy.cashbook} className="flex flex-wrap gap-x-4">
                 {expensesUrl && <Link href={expensesUrl} className={textLink}>{copy.title}</Link>}
                 <Link href={shiftsUrl} className={textLink}>{locale === 'bn' ? 'ক্যাশ শিফট' : 'Cash shifts'}</Link>
+                {excelUrl && <a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.excel}</IconLabel></a>}
             </nav>
             <form onSubmit={submit} className="mb-4 flex flex-wrap items-end gap-3">
                 <ManagementField id="date" label={copy.date}>

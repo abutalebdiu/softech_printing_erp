@@ -17,6 +17,8 @@
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
+/public/ocr/engine
+/public/segmentation/engine
 /public/storage
 /storage/*.key
 /storage/pail

@@ -87,6 +87,7 @@ class SalesInvoiceController extends Controller
         return Inertia::render('SalesInvoiceList', [
             ...$this->navigation($workspace, $this->readOnly($request)), 'isJobs' => false, 'onlyDue' => $onlyDue, 'records' => $rows, 'query' => ['q' => $term, ...$order, ...array_filter(['from' => $from, 'to' => $to])],
             'exportUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.invoices') : null,
+            'excelUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.invoices.xlsx') : null,
         ]);
     }
 
@@ -112,7 +113,7 @@ class SalesInvoiceController extends Controller
 
         return Inertia::render('SalesInvoiceList', [
             ...$this->navigation($workspace), 'isJobs' => true, 'onlyDue' => false, 'records' => $rows, 'query' => ['q' => $term, 'sort' => 'created', 'dir' => 'desc'],
-            'exportUrl' => null,
+            'exportUrl' => null, 'excelUrl' => null,
         ]);
     }
 

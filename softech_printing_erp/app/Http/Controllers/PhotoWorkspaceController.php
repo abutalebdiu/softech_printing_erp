@@ -14,7 +14,7 @@ class PhotoWorkspaceController extends Controller
 {
     public function freeTool(): Response
     {
-        return Inertia::render('PhotoWorkspace', ['shop' => null, 'printSheets' => false, 'transferUrl' => null, 'received' => null]);
+        return Inertia::render('PhotoWorkspace', ['shop' => null, 'printSheets' => false, 'transferUrl' => null, 'received' => null, 'segmentationBase' => asset('segmentation')]);
     }
 
     public function studio(Request $request): Response
@@ -32,6 +32,7 @@ class PhotoWorkspaceController extends Controller
         return Inertia::render('PhotoWorkspace', [
             'shop' => ['name_bn' => $workspace->name_bn, 'name_en' => $workspace->name_en],
             'printSheets' => true,
+            'segmentationBase' => asset('segmentation'),
             'transferUrl' => $transfer ? route('transfer.studio') : null,
             'received' => $transfer ? fn (): array => FileTransfers::inbox($workspace)
                 ->whereIn('files.mime', array_values(array_filter(array_keys(FileTransfers::MIMES), fn (string $mime): bool => str_starts_with($mime, 'image/'))))

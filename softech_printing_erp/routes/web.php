@@ -47,9 +47,11 @@ use App\Http\Controllers\SubscriptionBillingController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TemplateLibraryController;
+use App\Http\Controllers\TransferCounterController;
 use App\Http\Controllers\TransferUploadController;
 use App\Http\Controllers\VoterSlipController;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Middleware\EncryptHistory;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureCatalogAccess;
 use App\Http\Middleware\EnsureCustomerAccess;
@@ -66,7 +68,6 @@ use App\Http\Middleware\EnsureVoterSlipAccess;
 use App\Http\Middleware\PublicToolPage;
 use App\ShopLifecycle;
 use Illuminate\Support\Facades\Route;
-use Inertia\Middleware\EncryptHistory;
 
 Route::get('/', [PublicSiteController::class, 'home'])->name('home');
 Route::get('/robots.txt', [PublicSiteController::class, 'robots'])->name('site.robots');
@@ -104,6 +105,14 @@ Route::prefix('receive/{token}')->where(['token' => '[A-Za-z0-9]{48}'])
         Route::get('/', [TransferUploadController::class, 'show'])->middleware('throttle:60,1,transfer-read:')->name('show');
         Route::post('/', [TransferUploadController::class, 'store'])->middleware('throttle:transfer-upload')->name('store');
         Route::put('/', [TransferUploadController::class, 'language'])->middleware('throttle:12,1,transfer-language:')->name('language');
+    });
+
+// The permanent QR a shop keeps at its counter. Anyone may open it; sending files needs today's code.
+Route::prefix('receive/counter/{token}')->where(['token' => '[A-Za-z0-9]{48}'])
+    ->middleware(EncryptHistory::class)->name('transfer.public.counter.')->group(function (): void {
+        Route::get('/', [TransferUploadController::class, 'counter'])->middleware('throttle:60,1,transfer-counter-read:')->name('show');
+        Route::post('/', [TransferUploadController::class, 'sendToCounter'])->middleware('throttle:transfer-counter')->name('store');
+        Route::put('/', [TransferUploadController::class, 'counterLanguage'])->middleware('throttle:12,1,transfer-language:')->name('language');
     });
 
 // The private link a shop gives a customer to see one job; no account is needed.
@@ -248,6 +257,11 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/app/reports/dues', [SalesReportController::class, 'dues'])->name('reports.dues');
             Route::get('/app/exports/invoices.csv', [SalesExportController::class, 'invoices'])->middleware('throttle:10,1,export:')->name('exports.invoices');
             Route::get('/app/exports/dues.csv', [SalesExportController::class, 'dues'])->middleware('throttle:10,1,export:')->name('exports.dues');
+            Route::get('/app/exports/invoices.xlsx', [SalesExportController::class, 'invoicesExcel'])->middleware('throttle:10,1,export:')->name('exports.invoices.xlsx');
+            Route::get('/app/exports/dues.xlsx', [SalesExportController::class, 'duesExcel'])->middleware('throttle:10,1,export:')->name('exports.dues.xlsx');
+            Route::get('/app/exports/sales.xlsx', [SalesExportController::class, 'salesExcel'])->middleware('throttle:10,1,export:')->name('exports.sales.xlsx');
+            Route::get('/app/exports/income-expense.xlsx', [SalesExportController::class, 'incomeExpenseExcel'])->middleware('throttle:10,1,export:')->name('exports.income-expense.xlsx');
+            Route::get('/app/exports/cashbook.xlsx', [SalesExportController::class, 'cashbookExcel'])->middleware('throttle:10,1,export:')->name('exports.cashbook.xlsx');
             Route::get('/app/cash-shifts', [CashShiftController::class, 'index'])->name('cash-shifts.index');
             Route::post('/app/cash-shifts', [CashShiftController::class, 'open'])->name('cash-shifts.open');
             Route::post('/app/cash-shifts/{shift}/close', [CashShiftController::class, 'close'])->whereNumber('shift')->name('cash-shifts.close');
@@ -283,6 +297,13 @@ Route::middleware('auth')->group(function (): void {
                 Route::post('/links/{session}/revoke', [FileTransferController::class, 'revoke'])->name('revoke');
                 Route::get('/files/{file}/download', [FileTransferController::class, 'download'])->name('download');
                 Route::get('/files/{file}/preview', [FileTransferController::class, 'preview'])->name('preview');
+                Route::get('/counter/poster', [TransferCounterController::class, 'poster'])->name('counter.poster');
+                Route::middleware('throttle:20,1,transfer-counter-manage:')->group(function (): void {
+                    Route::post('/counter', [TransferCounterController::class, 'store'])->name('counter.store');
+                    Route::post('/counter/replace', [TransferCounterController::class, 'replace'])->name('counter.replace');
+                    Route::post('/counter/state', [TransferCounterController::class, 'state'])->name('counter.state');
+                    Route::post('/counter/code', [TransferCounterController::class, 'code'])->name('counter.code');
+                });
             });
         Route::post('/app/workspace', [WorkspaceController::class, 'select'])->name('workspace.select');
         Route::get('/app/shops/register', [ShopOnboardingController::class, 'create'])->name('shops.register');

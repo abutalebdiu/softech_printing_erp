@@ -1,28 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { isLetter, usesPhoto, type Doc, type Entry } from './model';
+import { bodyOrder, hasEntry, isLetter, periodText, splitList, usesPhoto, type Doc, type Entry } from './model';
 import { docWords } from './words';
 
 type Words = (typeof docWords)['bn'];
 
-const split = (text: string): string[] => text.split(/[\n,]+/).map((part) => part.trim()).filter(Boolean);
-const filled = (entry: Entry): boolean => Object.values(entry).some((value) => value.trim() !== '');
-
-function period(entry: Entry, words: Words): string {
-    const from = entry.from.trim();
-    const to = entry.to.trim();
-    if (from === '' && to === '') return '';
-
-    return `${from} – ${to || (from ? words.present : '')}`.replace(/^ – /, '');
-}
-
 function Entries({ rows, words }: { rows: Entry[]; words: Words }) {
     return (
         <div className="space-y-2.5">
-            {rows.filter(filled).map((entry, index) => (
+            {rows.filter(hasEntry).map((entry, index) => (
                 <div key={index} className="break-inside-avoid">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                         <p className="font-semibold">{[entry.title, entry.place].filter((part) => part.trim() !== '').join(', ')}</p>
-                        {period(entry, words) && <p className="shrink-0 text-slate-700">{period(entry, words)}</p>}
+                        {periodText(entry, words.present) && <p className="shrink-0 text-slate-700">{periodText(entry, words.present)}</p>}
                     </div>
                     {entry.details.trim() !== '' && <p className="mt-0.5 whitespace-pre-line text-slate-800">{entry.details}</p>}
                 </div>
@@ -122,22 +111,19 @@ function Letter({ doc, words }: { doc: Doc; words: Words }) {
 }
 
 function Sections({ doc, words, skip = [] }: { doc: Doc; words: Words; skip?: string[] }) {
-    const biodata = doc.kind === 'biodata' || doc.kind === 'marriage';
     const has = (key: string) => !skip.includes(key);
     const summary = doc.kind === 'marriage' ? words.summaryMarriage : doc.kind === 'biodata' ? words.summaryBiodata : words.summary;
-    const skills = split(doc.skills);
-    const languages = split(doc.languages);
+    const skills = splitList(doc.skills);
+    const languages = splitList(doc.languages);
     const blocks: Record<string, ReactNode> = {
         summary: has('summary') && doc.summary.trim() !== '' && <Block key="summary" title={summary} layout={doc.layout}><p className="whitespace-pre-line">{doc.summary}</p></Block>,
         extras: has('extras') && doc.extras.some((extra) => extra.value.trim() !== '') && <Block key="extras" title={words.extras} layout={doc.layout}><ExtrasTable doc={doc} /></Block>,
-        experience: doc.experience.some(filled) && <Block key="experience" title={words.experience} layout={doc.layout}><Entries rows={doc.experience} words={words} /></Block>,
-        education: doc.education.some(filled) && <Block key="education" title={words.education} layout={doc.layout}><Entries rows={doc.education} words={words} /></Block>,
+        experience: doc.experience.some(hasEntry) && <Block key="experience" title={words.experience} layout={doc.layout}><Entries rows={doc.experience} words={words} /></Block>,
+        education: doc.education.some(hasEntry) && <Block key="education" title={words.education} layout={doc.layout}><Entries rows={doc.education} words={words} /></Block>,
         skills: has('skills') && skills.length > 0 && <Block key="skills" title={words.skills} layout={doc.layout}><p>{skills.join(', ')}</p></Block>,
         languages: has('languages') && languages.length > 0 && <Block key="languages" title={words.languages} layout={doc.layout}><p>{languages.join(', ')}</p></Block>,
     };
-    const order = biodata ? ['extras', 'education', 'experience', 'skills', 'summary'] : ['summary', 'experience', 'education', 'skills', 'languages', 'extras'];
-
-    return <>{order.map((key) => blocks[key] || null)}</>;
+    return <>{bodyOrder(doc.kind).map((key) => blocks[key] || null)}</>;
 }
 
 function Resume({ doc, photoAlt }: { doc: Doc; photoAlt: string }) {
@@ -153,8 +139,8 @@ function Resume({ doc, photoAlt }: { doc: Doc; photoAlt: string }) {
                 <aside className="space-y-4 bg-slate-100 p-4 print:[print-color-adjust:exact]">
                     <Photo doc={doc} alt={photoAlt} className="mx-auto h-40 w-30" />
                     <Block title={words.contact} layout="modern"><Contact doc={doc} words={words} separator="lines" /></Block>
-                    {split(doc.skills).length > 0 && <Block title={words.skills} layout="modern"><ul className="list-disc ps-4">{split(doc.skills).map((skill, index) => <li key={index}>{skill}</li>)}</ul></Block>}
-                    {split(doc.languages).length > 0 && <Block title={words.languages} layout="modern"><ul className="list-disc ps-4">{split(doc.languages).map((language, index) => <li key={index}>{language}</li>)}</ul></Block>}
+                    {splitList(doc.skills).length > 0 && <Block title={words.skills} layout="modern"><ul className="list-disc ps-4">{splitList(doc.skills).map((skill, index) => <li key={index}>{skill}</li>)}</ul></Block>}
+                    {splitList(doc.languages).length > 0 && <Block title={words.languages} layout="modern"><ul className="list-disc ps-4">{splitList(doc.languages).map((language, index) => <li key={index}>{language}</li>)}</ul></Block>}
                     {doc.extras.some((extra) => extra.value.trim() !== '') && <Block title={words.extras} layout="modern"><ExtrasTable doc={doc} /></Block>}
                 </aside>
                 <div>

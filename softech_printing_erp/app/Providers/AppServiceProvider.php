@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\TransferCounter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -40,6 +41,17 @@ class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perMinute(12)->by('ip:'.$request->ip()),
                 Limit::perMinutes(30, 18)->by('link:'.hash('sha256', (string) $request->route('token'))),
+            ];
+        });
+
+        // The counter QR is printed for anyone to scan, so these count by sender only: a limit on the address itself
+        // would let one stranger shut the shop's counter. Wrong codes have their own limits (TransferCounter).
+        RateLimiter::for('transfer-counter', function (Request $request): array {
+            $sender = TransferCounter::address($request);
+
+            return [
+                Limit::perMinute(12)->by('minute:'.$sender),
+                Limit::perHour(60)->by('hour:'.$sender),
             ];
         });
     }

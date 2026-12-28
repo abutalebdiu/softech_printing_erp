@@ -195,10 +195,19 @@ class FileTransferTest extends TestCase
         $headers = $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->get($download)
             ->assertDownload()->headers;
         $this->assertStringContainsString("filename*=utf-8''".rawurlencode($image->original_name), $headers->get('Content-Disposition'));
-        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->get(route('transfer.preview', $pdf->id))->assertNotFound();
+        $shown = $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        $this->assertStringStartsWith('inline', $shown->headers->get('Content-Disposition'));
+        // The page draws a PDF from these bytes; a browser asked for the address itself only saves the file.
+        $shown = $this->get(route('transfer.preview', $pdf->id))->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox")
+            ->assertHeader('Cache-Control', 'no-store, private')->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertStringStartsWith('attachment', $shown->headers->get('Content-Disposition'));
+        $this->assertSame(Storage::disk('transfer')->get($pdf->storage_key), $shown->streamedContent());
         $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('files.data', 2)->where('sessions.0.received', 2)->missing('files.data.0.storage_key'));
+            ->has('files.data', 2)->where('sessions.0.received', 2)->missing('files.data.0.storage_key')
+            ->where('files.data.0.previewKind', 'pdf')->where('files.data.0.previewUrl', route('transfer.preview', $pdf->id))
+            ->where('files.data.1.previewKind', 'image'));
 
         $otherBranch = $this->branch($tenant, 'SECOND');
         $this->withSession(['workspace_branch' => $otherBranch])->get($download)->assertNotFound();
@@ -207,6 +216,42 @@ class FileTransferTest extends TestCase
         $this->withSession(['workspace_branch' => $otherBranch])->get($download)->assertNotFound();
         $this->expectException(QueryException::class);
         DB::table('files')->where('id', $image->id)->update(['tenant_id' => $otherTenant]);
+    }
+
+    public function test_a_pdf_preview_is_refused_outside_the_receiving_branch_role_plan_and_lifetime(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('transfer-preview');
+        $scanner = $this->mock(UploadMalwareScanner::class);
+        $scanner->shouldReceive('available')->andReturn(true);
+        $scanner->shouldReceive('scan')->andReturn(true);
+        $link = $this->issue($branch);
+        $this->becomeGuest();
+        $this->upload($link, [$this->pdf()])->assertSessionHasNoErrors();
+        $url = route('transfer.preview', DB::table('files')->value('id'));
+        $this->get($url)->assertRedirect(route('login'));
+
+        $user = User::factory()->create();
+        DB::table('memberships')->insert([
+            'tenant_id' => $tenant, 'branch_id' => $branch, 'user_id' => $user->id, 'all_branches' => false, 'status' => 'active',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        TenantRoles::assign($user, $tenant, 'cashier');
+        $this->actingAs($user)->withSession(['workspace_branch' => $branch])->get($url)->assertForbidden();
+        TenantRoles::assign($user, $tenant, 'operator');
+        $this->get($url)->assertOk();
+
+        $this->actingAs($owner)->withSession(['workspace_branch' => $this->branch($tenant, 'SECOND')])->get($url)->assertNotFound();
+        [$stranger, , $otherBranch] = $this->shop('transfer-preview-other');
+        $this->actingAs($stranger)->withSession(['workspace_branch' => $otherBranch])->get($url)->assertNotFound();
+
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M06']])]);
+        $this->get($url)->assertForbidden();
+        DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M11']])]);
+        DB::table('files')->update(['scan_status' => 'pending']);
+        $this->get($url)->assertNotFound();
+        DB::table('files')->update(['scan_status' => 'clean', 'expires_at' => now()->subSecond()]);
+        $this->get($url)->assertNotFound();
     }
 
     public function test_pin_mime_size_capacity_and_malware_are_checked_without_saving_partial_batches(): void

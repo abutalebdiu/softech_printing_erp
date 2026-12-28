@@ -39,7 +39,7 @@ export const cvCopy = {
         fileNote: 'ফাইলে ছবিসহ সব লেখা থাকে। অন্যের কম্পিউটারে বানালে ফাইল নিয়ে নিয়ে সেখান থেকে মুছে দিন।',
         clearAll: 'সব মুছে নতুন করে শুরু', clearConfirm: 'সব লেখা ও ছবি মুছে যাবে। রাখা সংস্করণ থাকবে। এগোবেন?',
         previewTitle: 'পূর্বদর্শন (A4)', print: 'PDF করুন (প্রিন্ট)', printHelp: 'প্রিন্ট উইন্ডোতে গন্তব্য হিসেবে “PDF হিসেবে সংরক্ষণ” বেছে নিন, কাগজ A4 দিন এবং হেডার ও ফুটার বন্ধ করুন।',
-        pages: 'আনুমানিক পৃষ্ঠা', previewEmpty: 'লিখতে শুরু করলে এখানে দেখা যাবে।', noWord: 'Word ফাইল এখনো নেই। PDF করে নিন।',
+        pages: 'আনুমানিক পৃষ্ঠা', previewEmpty: 'লিখতে শুরু করলে এখানে দেখা যাবে।', word: 'Word ফাইল নামান (.docx)', wordHelp: 'Word ফাইলটি সম্পাদনার সুবিধার জন্য এক কলামে হয়, তাই পূর্বদর্শনের সাজ থেকে কিছুটা আলাদা দেখাতে পারে। বাংলা লেখার জন্য Nirmala UI ফন্ট ধরা আছে।', wordSaved: 'Word ফাইল নামানো হয়েছে।', wordFailed: 'Word ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।',
         jumpPreview: 'পূর্বদর্শন ও PDF-এ যান', jumpForm: 'ফর্মে ফিরুন', zoomFull: 'পূর্ণ মাপে দেখুন', zoomFit: 'পর্দার মাপে দেখুন',
     },
     en: {
@@ -82,7 +82,7 @@ export const cvCopy = {
         fileNote: 'The file holds everything, including the photo. If you made it on someone else’s computer, take the file and delete it from there.',
         clearAll: 'Clear everything and start again', clearConfirm: 'All text and the photo will be cleared. Kept versions stay. Continue?',
         previewTitle: 'Preview (A4)', print: 'Make a PDF (print)', printHelp: 'In the print window choose “Save as PDF” as the destination, set the paper to A4 and turn off headers and footers.',
-        pages: 'Estimated pages', previewEmpty: 'It appears here when you start typing.', noWord: 'A Word file is not available yet. Make a PDF.',
+        pages: 'Estimated pages', previewEmpty: 'It appears here when you start typing.', word: 'Download Word (.docx)', wordHelp: 'The Word file has one column so that it is easy to edit, so it can look different from the preview. Bangla text uses the Nirmala UI font.', wordSaved: 'The Word file was downloaded.', wordFailed: 'The Word file could not be made. Try again.',
         jumpPreview: 'Go to the preview and PDF', jumpForm: 'Back to the form', zoomFull: 'View at full size', zoomFit: 'Fit to the screen',
     },
 };

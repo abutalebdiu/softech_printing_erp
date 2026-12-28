@@ -11,7 +11,6 @@ use App\Money;
 use App\ShopExpenses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -105,7 +104,7 @@ class ShopExpenseController extends Controller
         $workspace = $request->attributes->get('salesWorkspace');
         $today = Cashbook::today();
         $date = $request->query('date', $today);
-        $validator = Validator::make(['date' => $date], ['date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:'.$today]], [], __('shop_expenses.fields'));
+        $validator = Cashbook::dateValidator($date);
         if ($validator->fails()) {
             return to_route('cashbook.index')->withErrors($validator);
         }
@@ -114,6 +113,7 @@ class ShopExpenseController extends Controller
             'shop' => $this->shop($workspace), 'date' => $date, 'today' => $today, 'indexUrl' => route('cashbook.index'),
             'expensesUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('expenses.index') : null,
             'shiftsUrl' => route('cash-shifts.index', ['date' => $date]),
+            'excelUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.cashbook.xlsx', ['date' => $date]) : null,
             ...Cashbook::day($workspace, $date),
         ]);
     }

@@ -21,7 +21,8 @@ class PhotoWorkspaceTest extends TestCase
         $url = route('photo.free');
         $this->get(route('home'))->assertSee($url);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('PhotoWorkspace', shouldExist: false)->where('locale', 'bn')->where('shop', null)->where('printSheets', false));
+            ->component('PhotoWorkspace', shouldExist: false)->where('locale', 'bn')->where('shop', null)->where('printSheets', false)
+            ->where('segmentationBase', asset('segmentation')));
         $this->withCookie('app_locale', 'en')->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('locale', 'en')->where('printSheets', false));
         $this->post($url)->assertMethodNotAllowed();
@@ -39,7 +40,8 @@ class PhotoWorkspaceTest extends TestCase
 
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['terms_snapshot' => json_encode(['modules' => ['M03']])]);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('PhotoWorkspace', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান')->where('printSheets', true));
+            ->component('PhotoWorkspace', shouldExist: false)->where('shop.name_bn', 'পরীক্ষার দোকান')->where('printSheets', true)
+            ->where('segmentationBase', asset('segmentation')));
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.photoStudio', $url));
         DB::table('subscriptions')->where('tenant_id', $tenant)->update(['ends_at' => now()]);
         $this->get($url)->assertForbidden();

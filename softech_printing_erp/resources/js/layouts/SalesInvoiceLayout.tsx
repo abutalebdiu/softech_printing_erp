@@ -21,7 +21,7 @@ export const salesCopy = {
         counterSale: 'কাউন্টার বিক্রি', newCounterSale: 'নতুন বিক্রি', confirmCounter: 'এই মোট টাকায় বিল তৈরি করবেন?',
         confirmTitle: 'বিল তৈরি করবেন?', confirm: 'হ্যাঁ, বিল তৈরি করুন', cancel: 'ফিরে যান',
         noPayment: 'এই ধাপে টাকা জমা হবে না।',
-        voidInvoice: 'বিল বাতিল করুন', voided: 'বাতিল', voidReason: 'বাতিলের কারণ', exportCsv: 'সব বিল CSV নামান',
+        voidInvoice: 'বিল বাতিল করুন', voided: 'বাতিল', voidReason: 'বাতিলের কারণ', exportCsv: 'সব বিল CSV নামান', exportExcel: 'সব বিল Excel নামান',
     },
     en: {
         invoices: 'Invoices', jobs: 'Jobs to bill', back: 'Back to workspace',
@@ -32,7 +32,7 @@ export const salesCopy = {
         counterSale: 'Counter sale', newCounterSale: 'New sale', confirmCounter: 'Issue an invoice for this total?',
         confirmTitle: 'Issue this invoice?', confirm: 'Yes, issue invoice', cancel: 'Back',
         noPayment: 'Payment is recorded separately.',
-        voidInvoice: 'Void invoice', voided: 'Void', voidReason: 'Reason for voiding', exportCsv: 'Download all invoices (CSV)',
+        voidInvoice: 'Void invoice', voided: 'Void', voidReason: 'Reason for voiding', exportCsv: 'Download all invoices (CSV)', exportExcel: 'Download all invoices (Excel)',
     },
 };
 

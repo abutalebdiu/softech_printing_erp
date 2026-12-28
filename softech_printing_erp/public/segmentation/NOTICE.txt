@@ -1,0 +1,13 @@
+Files used by the passport photo tool to remove a photo's background in the browser. All are under the Apache License 2.0
+(see LICENSE-Apache-2.0.txt).
+
+model/selfie_multiclass_256x256.tflite
+    MediaPipe Multiclass Segmentation (selfie_multiclass_256x256, float32, version 1), unchanged, from Google's model storage:
+    https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite
+    SHA-256 c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0
+    Licence as stated on its model card:
+    https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf
+
+engine/ (made by the build, not committed)
+    MediaPipe Tasks Vision (@mediapipe/tasks-vision), https://github.com/google-ai-edge/mediapipe
+    The build also turns off the library's usage reporting to Google (see vite.config.js).

@@ -9,7 +9,7 @@ import { dhakaDay, isFiltered, tableCopy, type ListQuery } from '../layouts/tabl
 import { EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
 
 type Row = { id: number; number: string; customer: string | null; status?: JobStatus; total: string | null; due: string | null; issuedAt: string | null; url: string; void?: boolean };
-type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; isJobs: boolean; onlyDue: boolean; indexUrl: string; jobsUrl: string | null; dueUrl: string; counterUrl: string | null; exportUrl: string | null };
+type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; isJobs: boolean; onlyDue: boolean; indexUrl: string; jobsUrl: string | null; dueUrl: string; counterUrl: string | null; exportUrl: string | null; excelUrl: string | null };
 
 const listCopy = {
     bn: {
@@ -24,7 +24,7 @@ const listCopy = {
     },
 };
 
-export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue, indexUrl, jobsUrl, dueUrl, counterUrl, exportUrl }: Props) {
+export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue, indexUrl, jobsUrl, dueUrl, counterUrl, exportUrl, excelUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const words = listCopy[locale];
@@ -75,6 +75,7 @@ export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue
                 {jobsUrl && <Link href={jobsUrl} className={tab} aria-current={isJobs ? 'page' : undefined}>{copy.jobs}</Link>}
                 {counterUrl && <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>}
                 {exportUrl && <a href={exportUrl} className={textLink} download><IconLabel icon="download">{copy.exportCsv}</IconLabel></a>}
+                {excelUrl && <a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.exportExcel}</IconLabel></a>}
             </nav>
             <ListTools label={isJobs ? words.searchJob : words.searchInvoice} hint={isJobs ? words.hintJob : words.hintInvoice} query={query}
                 total={records.total ?? records.data.length} choices={choices} dates={!isJobs} />

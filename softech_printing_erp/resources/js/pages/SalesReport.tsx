@@ -9,14 +9,14 @@ import { fieldControl, fieldError, focusError, ManagementField, shopName } from 
 import { IconLabel } from '../layouts/ui';
 
 type Props = {
-    shop: JobShop; from: string; to: string; today: string; reportUrl: string; maxDays: number;
+    shop: JobShop; from: string; to: string; today: string; reportUrl: string; maxDays: number; excelUrl: string | null;
     totals: { invoices: number; sales: string; voided: string; voidedBills: number; received: string; refunded: string; net: string; stillDue: string };
     methods: { method: PaymentMethod; received: string; refunded: string; net: string }[];
     days: { date: string; invoices: number; sales: string; voided: string; net: string }[];
     services: { name_bn: string; name_en: string | null; quantity: string; sales: string }[];
 };
 
-export default function SalesReport({ shop, from, to, today, reportUrl, totals, methods, days, services }: Props) {
+export default function SalesReport({ shop, from, to, today, reportUrl, totals, methods, days, services, excelUrl }: Props) {
     const { locale, errors, shopMenu } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesReportCopy[locale];
     const form = useForm({ from, to });
@@ -121,6 +121,7 @@ export default function SalesReport({ shop, from, to, today, reportUrl, totals, 
                 )}
                 <div className="flex flex-wrap gap-4 print:hidden">
                     <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
+                    {excelUrl && <a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.excel}</IconLabel></a>}
                     {shopMenu?.urls.duesReport && <Link href={shopMenu.urls.duesReport} className={textLink}>{copy.dues}</Link>}
                 </div>
             </div>

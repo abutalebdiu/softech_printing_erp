@@ -33,6 +33,11 @@ const paths = {
     qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h3v-3',
     cv: `M6 3h12v18H6zM9 15c.5-2 5.5-2 6 0M9 18h6${circle(12, 9)}`,
     clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+    rotate: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5',
+    back: 'M19 12H5M11 6l-6 6 6 6',
+    forward: 'M5 12h14M13 6l6 6-6 6',
+    trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+    cover: 'M4 5h16v14H4zM7 10h10M7 12h10M7 14h10',
 } as const;
 
 export type IconName = keyof typeof paths;

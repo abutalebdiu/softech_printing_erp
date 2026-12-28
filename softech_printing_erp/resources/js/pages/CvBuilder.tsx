@@ -7,12 +7,14 @@ import {
 } from '../cv/model';
 import { preparePhoto } from '../cv/photo';
 import { DocumentPage, FitPage } from '../cv/Preview';
+import { cvDocx, WORD_TYPE } from '../cv/word';
 import { labelsFor } from '../cv/words';
 import { textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import { askConfirm } from '../layouts/confirm';
 import { IconLabel } from '../layouts/ui';
 import PageTitle from '../layouts/PageTitle';
+import { downloadPhoto } from '../photo/exports';
 
 type Locale = 'bn' | 'en';
 type ListKey = 'experience' | 'education';
@@ -125,6 +127,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
     const [position, setPosition] = useState('');
     const [fullSize, setFullSize] = useState(false);
     const [status, setStatus] = useState<{ text: string; problem: boolean }>({ text: '', problem: false });
+    const [wordResult, setWordResult] = useState<'wordSaved' | 'wordFailed' | null>(null);
     useDraftConfirmation(changed, copy.leave);
 
     useEffect(() => {
@@ -142,6 +145,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
         setDoc(change);
         setChanged(true);
         setStatus({ text: '', problem: false });
+        setWordResult(null);
     };
     const person = (field: keyof Doc['person'], value: string) => edit((current) => ({ ...current, person: { ...current.person, [field]: value } }));
     const letter = (field: keyof Doc['letter'], value: string) => edit((current) => ({ ...current, letter: { ...current.letter, [field]: value } }));
@@ -188,6 +192,15 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
         URL.revokeObjectURL(url);
         setChanged(false);
         say(copy.fileSaved);
+    }
+
+    function saveWord() {
+        try {
+            downloadPhoto(new Blob([cvDocx(doc, copy.photoAlt)], { type: WORD_TYPE }), `document-${doc.kind}.docx`);
+            setWordResult('wordSaved');
+        } catch {
+            setWordResult('wordFailed');
+        }
     }
 
     async function insertSample() {
@@ -391,11 +404,15 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                         <h2 id="preview-title" className="text-xl font-semibold text-slate-950">{copy.previewTitle}</h2>
                         <div className="flex flex-wrap items-center gap-3">
                             <button type="button" className={primaryButton} onClick={() => window.print()}><IconLabel icon="printer">{copy.print}</IconLabel></button>
+                            <button type="button" className={secondaryButton} onClick={saveWord}><IconLabel icon="download">{copy.word}</IconLabel></button>
                             <button type="button" className={secondaryButton} aria-pressed={fullSize} onClick={() => setFullSize((current) => !current)}>{fullSize ? copy.zoomFit : copy.zoomFull}</button>
                             <a href="#cv-form" className={textLink + ' lg:hidden'}>{copy.jumpForm}</a>
                         </div>
                         <p className="text-sm text-slate-700">{copy.printHelp}</p>
-                        <p className="text-sm text-slate-600">{copy.noWord}</p>
+                        <p className="text-sm text-slate-600">{copy.wordHelp}</p>
+                        <p role="status" className={'text-sm font-medium ' + (wordResult === 'wordFailed' ? 'text-red-800' : 'text-green-800')}>
+                            {wordResult && copy[wordResult]}
+                        </p>
                     </div>
                     <FitPage pagesLabel={copy.pages} full={fullSize}>
                         <DocumentPage doc={doc} photoAlt={copy.photoAlt} />

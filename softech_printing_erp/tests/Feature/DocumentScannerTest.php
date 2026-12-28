@@ -19,7 +19,8 @@ class DocumentScannerTest extends TestCase
         $url = route('scanner.free');
         $this->get(route('home'))->assertSee($url);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('DocumentScanner', shouldExist: false)->where('locale', 'bn')->where('shop', null));
+            ->component('DocumentScanner', shouldExist: false)->where('locale', 'bn')->where('shop', null)
+            ->where('ocrBase', asset('ocr')));
         $this->withCookie('app_locale', 'en')->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('locale', 'en')->where('shop', null));
         $this->post($url)->assertMethodNotAllowed();

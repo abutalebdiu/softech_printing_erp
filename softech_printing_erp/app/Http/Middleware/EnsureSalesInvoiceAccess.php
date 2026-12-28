@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureSalesInvoiceAccess
 {
     /** Pages a shop can still open after its plan has run out. They only read. */
-    private const READABLE_AFTER_EXPIRY = ['invoices.index', 'invoices.show', 'reports.sales', 'reports.dues', 'exports.invoices', 'exports.dues'];
+    private const READABLE_AFTER_EXPIRY = ['invoices.index', 'invoices.show', 'reports.sales', 'reports.dues', 'exports.invoices', 'exports.dues',
+        'exports.invoices.xlsx', 'exports.dues.xlsx', 'exports.sales.xlsx'];
 
     /**
      * Handle an incoming request.

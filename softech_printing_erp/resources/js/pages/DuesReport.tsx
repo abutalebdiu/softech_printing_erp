@@ -13,9 +13,9 @@ type Row = {
     invoices: { id: number; number: string; issuedAt: string; total: string; due: string; url: string }[];
 };
 type Props = { shop: JobShop; today: string; limit: number; total: string; invoices: number; customers: number; shown: number; page: number;
-    rows: Row[]; prevUrl: string | null; nextUrl: string | null; exportUrl: string | null };
+    rows: Row[]; prevUrl: string | null; nextUrl: string | null; exportUrl: string | null; excelUrl: string | null };
 
-export default function DuesReport({ shop, today, limit, total, invoices, customers, shown, page, rows, prevUrl, nextUrl, exportUrl }: Props) {
+export default function DuesReport({ shop, today, limit, total, invoices, customers, shown, page, rows, prevUrl, nextUrl, exportUrl, excelUrl }: Props) {
     const { locale, shopMenu } = usePage<SharedProps>().props;
     const copy = duesReportCopy[locale];
     const count = (value: number) => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(value);
@@ -75,6 +75,7 @@ export default function DuesReport({ shop, today, limit, total, invoices, custom
                 <div className="flex flex-wrap gap-4 print:hidden">
                     <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
                     {exportUrl && <a href={exportUrl} className={textLink} download><IconLabel icon="download">{copy.exportCsv}</IconLabel></a>}
+                    {excelUrl && <a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.exportExcel}</IconLabel></a>}
                     {shopMenu?.urls.salesReport && <Link href={shopMenu.urls.salesReport} className={textLink}>{copy.sales}</Link>}
                 </div>
             </div>

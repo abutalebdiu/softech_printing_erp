@@ -7,9 +7,21 @@ use Carbon\CarbonImmutable;
 use Generator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator as ValidatorFactory;
+use Illuminate\Validation\Validator;
 
 final class IncomeExpenseReport
 {
+    /** The rules for a report period, shared by the page and its download. */
+    public static function periodValidator(mixed $from, mixed $to): Validator
+    {
+        $rules = ['bail', 'required', 'date_format:Y-m-d', 'before_or_equal:'.Cashbook::today()];
+
+        return ValidatorFactory::make(['from' => $from, 'to' => $to], ['from' => [...$rules, 'after_or_equal:1000-01-01'], 'to' => [...$rules, 'after_or_equal:from']], [
+            'to.after_or_equal' => __('income_expense.date_order'),
+        ], __('income_expense.fields'));
+    }
+
     /**
      * @return array{
      *     totals: array{income: string, expense: string, net: string},

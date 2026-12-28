@@ -3,24 +3,29 @@ import { useEffect, useRef, useState } from 'react';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import ToolSteps from '../layouts/ToolSteps';
+import { docx } from '../pdf/office';
 import { canvasBlob } from '../photo/canvas';
 import { downloadPhoto, imageDocumentPdf } from '../photo/exports';
 import { papers } from '../photo/geometry';
 import { useScanCamera } from '../scanner/camera';
 import { scannerCopy } from '../scanner/copy';
+import OcrPanel, { useTextReading } from '../scanner/OcrPanel';
 import { pageLimit, useScanPages } from '../scanner/pages';
 import { disposeScan, renderScan } from '../scanner/raster';
 import ScanPreview, { scanButton, scanInput } from '../scanner/ScanPreview';
+import { scanParagraphs } from '../scanner/word';
 import { Notice } from '../layouts/ui';
 import { askConfirm } from '../layouts/confirm';
 import PageTitle from '../layouts/PageTitle';
 
-export default function DocumentScanner({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
+export default function DocumentScanner({ shop, ocrBase }: { shop: { name_bn: string; name_en: string | null } | null; ocrBase: string }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = scannerCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
     const scans = useScanPages();
     const camera = useScanCamera();
+    const reading = useTextReading(ocrBase, scans.pages, scans.setText);
+    const [copied, setCopied] = useState<{ text: string; ok: boolean } | null>(null);
     const [working, setWorking] = useState(false);
     const [notice, setNotice] = useState<'saved' | 'exportError' | null>(null);
     const input = useRef<HTMLInputElement>(null);
@@ -47,6 +52,7 @@ export default function DocumentScanner({ shop }: { shop: { name_bn: string; nam
     async function clear() {
         if (pages.length && !(await askConfirm(copy.clearAsk, { danger: true }))) return;
         exportRequest.current++;
+        reading.cancel();
         scans.clear();
         camera.stop();
         setWorking(false);
@@ -92,11 +98,31 @@ export default function DocumentScanner({ shop }: { shop: { name_bn: string; nam
         }
     }
 
+    async function copyText(text: string) {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied({ text, ok: true });
+        } catch {
+            setCopied({ text, ok: false });
+        }
+    }
+
     function textFile() {
         const entries = pages.flatMap((item, index) => item.text.trim() ? [pageLabel(index) + '\n' + item.text.trim()] : []);
         if (!entries.length) return;
         downloadPhoto(new Blob([entries.join('\n\n') + '\n'], { type: 'text/plain;charset=utf-8' }), 'document-text.txt');
         setNotice('saved');
+    }
+
+    function wordFile() {
+        const sheets = scanParagraphs(pages.map((item) => item.text));
+        if (!sheets.length) return;
+        try {
+            downloadPhoto(new Blob([docx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), 'document-text.docx');
+            setNotice('saved');
+        } catch {
+            setNotice('exportError');
+        }
     }
 
     return (
@@ -159,15 +185,24 @@ export default function DocumentScanner({ shop }: { shop: { name_bn: string; nam
                         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                             <label htmlFor="scan-text" className="block text-lg font-semibold">{copy.text}</label>
                             <p id="scan-text-hint" className="text-sm text-slate-700">{copy.textHint}</p>
-                            <textarea id="scan-text" value={page.text} onChange={(event) => scans.setText(page.id, event.target.value)}
+                            <OcrPanel page={page} reading={reading} copy={copy} number={numbers} disabled={disabled}
+                                pageName={(id) => pageLabel(pages.findIndex((item) => item.id === id))} />
+                            <textarea id="scan-text" readOnly={reading.job?.pageId === page.id} value={page.text} onChange={(event) => scans.setText(page.id, event.target.value)}
                                 aria-describedby="scan-text-hint" rows={9} placeholder={copy.textPlaceholder} className={scanInput + ' py-3'} />
-                            <button type="button" className={scanButton} disabled={disabled} onClick={() => void askConfirm(copy.removeAsk, { danger: true }).then((yes) => yes && scans.remove(page.id))}>{copy.remove}</button>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button type="button" className={scanButton} disabled={!page.text.trim()} onClick={() => void copyText(page.text)}>{copy.copy}</button>
+                                <button type="button" className={scanButton} disabled={disabled} onClick={() => void askConfirm(copy.removeAsk, { danger: true }).then((yes) => yes && scans.remove(page.id))}>{copy.remove}</button>
+                                <span role="status" className={'text-sm font-medium ' + (copied?.ok === false ? 'text-red-800' : 'text-emerald-800')}>
+                                    {copied?.text === page.text ? (copied.ok ? copy.copied : copy.copyFailed) : ''}
+                                </span>
+                            </div>
                         </section>
                         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="scan-output">
                             <h2 id="scan-output" className="text-lg font-semibold">{copy.output}</h2>
                             <div className="flex flex-wrap gap-2">
                                 <button type="button" className={primaryButton} disabled={disabled} onClick={() => void pdf()}>{copy.pdf}</button>
                                 <button type="button" className={scanButton} disabled={!hasText} onClick={textFile}>{copy.txt}</button>
+                                <button type="button" className={scanButton} disabled={!hasText} onClick={wordFile}>{copy.word}</button>
                             </div>
                             {working && <p role="status" className="text-sm font-medium text-blue-800">{copy.exporting}</p>}
                             {notice && <p role={notice === 'exportError' ? 'alert' : 'status'} className={notice === 'exportError' ? 'text-red-800' : 'text-emerald-800'}>{copy[notice]}</p>}

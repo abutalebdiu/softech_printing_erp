@@ -203,6 +203,18 @@ html[lang='bn'] {
     }
 }
 
+/* The counter QR poster (TransferPoster) is made for one A4 sheet, on a named page of its own. */
+@page poster {
+    size: A4;
+    margin: 12mm;
+}
+
+@media print {
+    body[data-print='document'] .poster-page {
+        page: poster;
+    }
+}
+
 /* A required field: a red star after its label, and above the form a line that says what the star means. The marks are
    put on the page by installFormAids, from the fields' own `required` attribute, so they can never disagree with it. */
 label[data-required]::after {

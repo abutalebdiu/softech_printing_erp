@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\FileTransfers;
+use App\TransferCounter;
 use App\UploadMalwareScanner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,26 +14,19 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
+/** What a customer sees without an account: a temporary link with a PIN, or the counter QR with today's code. */
 class TransferUploadController extends Controller
 {
     public function show(Request $request, string $token, UploadMalwareScanner $scanner): Response
     {
         $session = $request->hasValidSignature() ? FileTransfers::intake($token) : null;
         $remaining = $session === null ? 0 : max(0, $session->max_files - FileTransfers::received($session)->count());
-        $response = Inertia::render('TransferUpload', [
-            'shop' => $session === null ? null : FileTransfers::shop($session),
-            'action' => $session === null ? null : $request->fullUrl(),
-            'remaining' => $remaining,
-            'maxMiB' => FileTransfers::MAX_MIB,
-            'received' => $session !== null && $request->session()->pull('transfer.received') === $session->id,
-            'available' => $remaining > 0 && $scanner->available(),
-        ])->toResponse($request);
-        $response->headers->add(FileTransfers::PRIVATE_HEADERS);
-        if ($session === null) {
-            $response->setStatusCode(410);
-        }
 
-        return $response;
+        return $this->page($request, $scanner, $session, $remaining, [
+            'action' => $session === null ? null : $request->fullUrl(),
+            'received' => $session !== null && $request->session()->pull('transfer.received') === $session->id,
+            'counter' => false,
+        ]);
     }
 
     public function store(Request $request, string $token, UploadMalwareScanner $scanner): RedirectResponse
@@ -42,13 +36,7 @@ class TransferUploadController extends Controller
         abort_if($session === null, 410);
 
         try {
-            $pin = $request->input('upload_pin');
-            if (is_string($pin)) {
-                $request->merge(['upload_pin' => strtr($pin, [
-                    '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4',
-                    '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9',
-                ])]);
-            }
+            $this->plainDigits($request, 'upload_pin');
             $identity = $request->validate([
                 'upload_pin' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
                 'batch' => ['required', 'string', 'regex:/\A[a-f0-9]{32}\z/'],
@@ -58,21 +46,10 @@ class TransferUploadController extends Controller
             }
 
             if (! FileTransfers::duplicate($session, $identity['batch'])) {
-                $input = $request->validate([
-                    'documents' => ['required', 'array', 'list', 'min:1', 'max:'.FileTransfers::MAX_FILES],
-                    'documents.*' => ['bail', 'required', 'file', 'max:'.(1024 * FileTransfers::MAX_MIB),
-                        'mimetypes:'.implode(',', array_keys(FileTransfers::MIMES))],
-                ], [
-                    'documents.required' => __('transfer.files'),
-                    'documents.max' => __('transfer.capacity'),
-                    'documents.*.mimetypes' => __('transfer.type'),
-                    'documents.*.max' => __('transfer.size', ['limit' => FileTransfers::MAX_MIB]),
-                ]);
-                FileTransfers::checkCapacity($session, count($input['documents']));
-                foreach ($input['documents'] as $document) {
-                    $this->inspect($document, $scanner);
-                }
-                FileTransfers::save($token, $session, $identity['batch'], $input['documents']);
+                $documents = $this->documents($request);
+                FileTransfers::checkCapacity($session, count($documents));
+                $this->inspect($documents, $scanner);
+                FileTransfers::save($session, fn (): ?object => FileTransfers::intake($token), $identity['batch'], $documents);
             }
         } catch (ValidationException $exception) {
             throw $exception->redirectTo($request->fullUrl());
@@ -85,26 +62,158 @@ class TransferUploadController extends Controller
     public function language(Request $request): RedirectResponse
     {
         abort_unless($request->hasValidSignature(), 410);
+
+        return $this->switchLanguage($request, $request->fullUrl());
+    }
+
+    public function counter(Request $request, string $token, UploadMalwareScanner $scanner): Response
+    {
+        $counter = TransferCounter::intake($token);
+        $remaining = $counter === null ? 0
+            : max(0, min(FileTransfers::MAX_FILES, TransferCounter::DAILY_FILES - TransferCounter::receivedToday($counter)));
+
+        return $this->page($request, $scanner, $counter, $remaining, [
+            'action' => $counter === null ? null : $request->url(),
+            'received' => $counter !== null && $request->session()->pull('transfer.counter_received') === $counter->id,
+            'counter' => true,
+        ]);
+    }
+
+    public function sendToCounter(Request $request, string $token, UploadMalwareScanner $scanner): Response
+    {
+        $counter = TransferCounter::intake($token);
+        // Staff may have switched the QR off or replaced it while the customer was choosing files: answer with the
+        // page that says so (410), in the customer's language, rather than a bare error.
+        if ($counter === null) {
+            return $this->counter($request, $token, $scanner);
+        }
+
+        try {
+            $this->plainDigits($request, 'upload_code');
+            $name = $request->input('customer_name');
+            if (is_string($name)) {
+                $request->merge(['customer_name' => TransferCounter::cleanName($name) ?: null]);
+            }
+            $identity = $request->validate([
+                'upload_code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
+                'batch' => ['required', 'string', 'regex:/\A[a-f0-9]{32}\z/'],
+                'customer_name' => ['nullable', 'string', 'max:'.TransferCounter::NAME_LENGTH],
+            ], [
+                'upload_code.required' => __('transfer.code'),
+                'upload_code.regex' => __('transfer.code'),
+                'customer_name.max' => __('transfer.name', ['limit' => TransferCounter::NAME_LENGTH]),
+            ]);
+            $address = TransferCounter::address($request);
+            // Nothing below, the scanner included, is done for someone who does not know today's code.
+            TransferCounter::checkCode($counter, $address, $identity['upload_code']);
+
+            $inbox = TransferCounter::openInbox($counter);
+            if (! FileTransfers::duplicate($inbox, $identity['batch'])) {
+                $documents = $this->documents($request);
+                FileTransfers::checkCapacity($inbox, count($documents));
+                TransferCounter::withinShare($counter, $address, count($documents), function () use ($token, $scanner, $inbox, $identity, $documents): void {
+                    $this->inspect($documents, $scanner);
+                    FileTransfers::save(
+                        $inbox,
+                        fn (): ?object => TransferCounter::intake($token) === null ? null : $inbox,
+                        $identity['batch'],
+                        $documents,
+                        array_filter(['customer' => $identity['customer_name'] ?? null]),
+                    );
+                });
+            }
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo($request->url());
+        }
+
+        return redirect()->to($request->url(), 303)->with('transfer.counter_received', $counter->id)
+            ->withHeaders(FileTransfers::PRIVATE_HEADERS);
+    }
+
+    public function counterLanguage(Request $request, string $token): RedirectResponse
+    {
+        abort_if(TransferCounter::intake($token) === null, 410);
+
+        return $this->switchLanguage($request, $request->url());
+    }
+
+    /**
+     * @param  object|null  $context  the link or counter that takes files; null when there is none, which answers 410
+     * @param  array{action: ?string, received: bool, counter: bool}  $props
+     */
+    private function page(Request $request, UploadMalwareScanner $scanner, ?object $context, int $remaining, array $props): Response
+    {
+        $response = Inertia::render('TransferUpload', [
+            ...$props,
+            'shop' => $context === null ? null : FileTransfers::shop($context),
+            'remaining' => $remaining,
+            'maxMiB' => FileTransfers::MAX_MIB,
+            'available' => $remaining > 0 && $scanner->available(),
+        ])->toResponse($request);
+        $response->headers->add(FileTransfers::PRIVATE_HEADERS);
+        if ($context === null) {
+            $response->setStatusCode(410);
+        }
+
+        return $response;
+    }
+
+    private function switchLanguage(Request $request, string $page): RedirectResponse
+    {
         $locale = $request->validate(['locale' => ['required', 'in:bn,en']])['locale'];
         $request->user()?->forceFill(['locale' => $locale])->save();
         Cookie::queue('app_locale', $locale, 525600);
 
-        return redirect()->to($request->fullUrl(), 303)->withHeaders(FileTransfers::PRIVATE_HEADERS);
+        return redirect()->to($page, 303)->withHeaders(FileTransfers::PRIVATE_HEADERS);
     }
 
-    private function inspect(UploadedFile $document, UploadMalwareScanner $scanner): void
+    /** A PIN or code typed with Bangla digits is read as the same number. */
+    private function plainDigits(Request $request, string $field): void
     {
-        $mime = $document->getMimeType();
-        if (str_starts_with($mime, 'image/')) {
-            $size = @getimagesize($document->getPathname());
-            if ($size === false || $size['mime'] !== $mime || max($size[0], $size[1]) > 12_000 || $size[0] * $size[1] > 32_000_000) {
-                throw ValidationException::withMessages(['documents' => __('transfer.image')]);
-            }
+        $value = $request->input($field);
+        if (is_string($value)) {
+            $request->merge([$field => strtr($value, [
+                '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4',
+                '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9',
+            ])]);
         }
+    }
 
-        $verdict = $scanner->scan($document);
-        if ($verdict !== true) {
-            throw ValidationException::withMessages(['documents' => __($verdict === false ? 'transfer.rejected' : 'transfer.scanner')]);
+    /** @return list<UploadedFile> */
+    private function documents(Request $request): array
+    {
+        return $request->validate([
+            'documents' => ['required', 'array', 'list', 'min:1', 'max:'.FileTransfers::MAX_FILES],
+            'documents.*' => ['bail', 'required', 'file', 'max:'.(1024 * FileTransfers::MAX_MIB),
+                'mimetypes:'.implode(',', array_keys(FileTransfers::MIMES))],
+        ], [
+            'documents.required' => __('transfer.files'),
+            'documents.max' => __('transfer.capacity'),
+            'documents.*.mimetypes' => __('transfer.type'),
+            'documents.*.max' => __('transfer.size', ['limit' => FileTransfers::MAX_MIB]),
+        ])['documents'];
+    }
+
+    /**
+     * Every file is looked at before any is saved.
+     *
+     * @param  list<UploadedFile>  $documents
+     */
+    private function inspect(array $documents, UploadMalwareScanner $scanner): void
+    {
+        foreach ($documents as $document) {
+            $mime = $document->getMimeType();
+            if (str_starts_with($mime, 'image/')) {
+                $size = @getimagesize($document->getPathname());
+                if ($size === false || $size['mime'] !== $mime || max($size[0], $size[1]) > 12_000 || $size[0] * $size[1] > 32_000_000) {
+                    throw ValidationException::withMessages(['documents' => __('transfer.image')]);
+                }
+            }
+
+            $verdict = $scanner->scan($document);
+            if ($verdict !== true) {
+                throw ValidationException::withMessages(['documents' => __($verdict === false ? 'transfer.rejected' : 'transfer.scanner')]);
+            }
         }
     }
 }

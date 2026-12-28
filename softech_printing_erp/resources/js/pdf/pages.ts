@@ -3,12 +3,13 @@ import { canvasBlob } from '../photo/canvas';
 import { imageDocumentPdf } from '../photo/exports';
 import { papers, type Dimensions } from '../photo/geometry';
 import { disposeScan, loadScan } from '../scanner/raster';
+import { withoutOtherPages } from './keptPages';
 
 export const pdfLimits = { pages: 100, images: 20, pdfBytes: 40 * 1024 * 1024 };
 
 type Entry = { id: number; name: string; rotation: number; included: boolean };
 type ImageEntry = Entry & { kind: 'image'; size: Dimensions; jpeg: ArrayBuffer; thumbnail: Blob };
-type PdfSource = { document: PDFDocument; bytes: number };
+type PdfSource = { document: PDFDocument; bytes: number; file: File };
 type PdfEntry = Entry & { kind: 'pdf'; source: PdfSource; index: number; originalRotation: number };
 
 export type PageEntry = ImageEntry | PdfEntry;
@@ -49,7 +50,7 @@ export async function loadPdfEntries(file: File, firstId: number, availablePages
     if (!count) throw new PdfInputError('invalidPdf');
     if (count > availablePages) throw new PdfInputError('pageLimit');
 
-    const source = { document, bytes: file.size };
+    const source = { document, bytes: file.size, file };
     return document.getPages().map((page, index) => ({
         id: firstId + index, kind: 'pdf', name: file.name, rotation: 0, included: true,
         originalRotation: page.getRotation().angle, source, index,
@@ -84,7 +85,12 @@ export async function exportPdf(entries: PageEntry[]): Promise<Blob> {
         else groups.set(entry.source, [entry]);
     }
     for (const [source, pages] of groups) {
-        const counterparts = await output.copyPages(source.document, pages.map((page) => page.index));
+        const indices = pages.map((page) => page.index);
+        // Copying follows references, which could carry left-out pages into the download: such a file is cut down first.
+        const from = indices.length < source.document.getPageCount()
+            ? await withoutOtherPages(await source.file.arrayBuffer(), indices)
+            : source.document;
+        const counterparts = await output.copyPages(from, indices);
         pages.forEach((entry, index) => {
             const page = counterparts[index];
             if (entry.rotation) page.setRotation(degrees((entry.originalRotation + entry.rotation) % 360));

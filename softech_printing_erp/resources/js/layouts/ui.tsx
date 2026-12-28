@@ -143,10 +143,11 @@ export function StatCard({ label, value, href, data, strong = false }: { label: 
 
 /**
  * A native modal dialog. It opens when it is drawn and closes when it is taken away: the page behind cannot be used,
- * Escape and a click outside call `onClose`, and the focus goes back to where it was.
+ * Escape and a click outside call `onClose`, and the focus goes back to where it was. `wide` is for something to look
+ * at: it has no padding of its own, so only a click outside the content closes it.
  */
-export function Dialog({ onClose, initialFocus, role, labelledBy, describedBy, children }: {
-    onClose: () => void; initialFocus?: RefObject<HTMLElement | null>; role?: 'alertdialog'; labelledBy: string; describedBy?: string; children: ReactNode;
+export function Dialog({ onClose, initialFocus, role, labelledBy, describedBy, wide = false, children }: {
+    onClose: () => void; initialFocus?: RefObject<HTMLElement | null>; role?: 'alertdialog'; labelledBy: string; describedBy?: string; wide?: boolean; children: ReactNode;
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
 
@@ -165,7 +166,7 @@ export function Dialog({ onClose, initialFocus, role, labelledBy, describedBy, c
 
     return (
         <dialog ref={dialog} role={role} aria-labelledby={labelledBy} aria-describedby={describedBy}
-            className="m-auto w-[min(92vw,26rem)] rounded-card border border-line bg-white p-5 text-ink shadow-xl backdrop:bg-blue-950/50"
+            className={'m-auto rounded-card border border-line bg-white text-ink shadow-xl backdrop:bg-blue-950/50 ' + (wide ? 'w-[min(96vw,48rem)] p-0' : 'w-[min(92vw,26rem)] p-5')}
             onCancel={(event) => {
                 event.preventDefault();
                 onClose();

@@ -13,7 +13,7 @@ class DocumentScannerController extends Controller
 {
     public function freeTool(): Response
     {
-        return Inertia::render('DocumentScanner', ['shop' => null]);
+        return Inertia::render('DocumentScanner', ['shop' => null, 'ocrBase' => asset('ocr')]);
     }
 
     public function studio(Request $request): Response
@@ -28,6 +28,7 @@ class DocumentScannerController extends Controller
 
         return Inertia::render('DocumentScanner', [
             'shop' => ['name_bn' => $workspace->name_bn, 'name_en' => $workspace->name_en],
+            'ocrBase' => asset('ocr'),
         ]);
     }
 }

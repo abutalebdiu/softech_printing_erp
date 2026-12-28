@@ -6,6 +6,8 @@ use App\Models\User;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Facades\Validator as ValidatorFactory;
+use Illuminate\Validation\Validator;
 
 /**
  * Two reports for the selected branch that a counter needs every day: what was sold and taken in a period (FR-16-01,
@@ -19,6 +21,20 @@ final class SalesReports
 
     /** How many customers one page of the dues list shows. */
     public const DUES_LIMIT = 200;
+
+    /** The rules for a report period, shared by the page and its download. */
+    public static function periodValidator(mixed $from, mixed $to): Validator
+    {
+        $rules = ['bail', 'required', 'date_format:Y-m-d', 'before_or_equal:'.Cashbook::today()];
+
+        return ValidatorFactory::make(['from' => $from, 'to' => $to], ['from' => [...$rules, 'after_or_equal:1000-01-01'], 'to' => [...$rules, 'after_or_equal:from']], [
+            'to.after_or_equal' => __('sales_reports.date_order'),
+        ], __('sales_reports.fields'))->after(function (Validator $validator) use ($from, $to): void {
+            if (! $validator->errors()->isNotEmpty() && CarbonImmutable::parse($from)->diffInDays(CarbonImmutable::parse($to)) >= self::MAX_DAYS) {
+                $validator->errors()->add('to', __('sales_reports.too_long', ['days' => self::MAX_DAYS]));
+            }
+        });
+    }
 
     /**
      * What was invoiced and what was taken in the period, in total, by payment method and by day. A voided bill counts on

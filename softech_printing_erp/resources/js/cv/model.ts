@@ -39,6 +39,25 @@ export const isLetter = (kind: Kind): boolean => kind === 'cover' || kind === 'a
 
 export const emptyEntry = (): Entry => ({ title: '', place: '', from: '', to: '', details: '' });
 
+export const hasEntry = (entry: Entry): boolean => Object.values(entry).some((value) => value.trim() !== '');
+
+/** Skills and languages are typed one per line or with commas. */
+export const splitList = (text: string): string[] => text.split(/[\n,]+/).map((part) => part.trim()).filter(Boolean);
+
+/** The years of an entry. A start without an end runs to the present. */
+export function periodText(entry: Entry, present: string): string {
+    const from = entry.from.trim();
+    const to = entry.to.trim();
+    if (from === '' && to === '') return '';
+
+    return `${from} – ${to || (from ? present : '')}`.replace(/^ – /, '');
+}
+
+/** The order of what follows the name on a CV or a biodata. The preview and the Word file share it. */
+export const bodyOrder = (kind: Kind): Section[] => (kind === 'biodata' || kind === 'marriage'
+    ? ['extras', 'education', 'experience', 'skills', 'summary']
+    : ['summary', 'experience', 'education', 'skills', 'languages', 'extras']);
+
 /** The rows a new biodata or marriage biodata starts with. The person fills in the values. */
 export function starterExtras(kind: Kind, labels: string[]): Extra[] {
     return kind === 'biodata' || kind === 'marriage' ? labels.map((label) => ({ label, value: '' })) : [];

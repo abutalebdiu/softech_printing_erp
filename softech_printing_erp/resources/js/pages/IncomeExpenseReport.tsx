@@ -1,21 +1,22 @@
 import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { expenseDate } from '../layouts/expenses';
 import { incomeExpenseCopy } from '../layouts/incomeExpense';
 import { taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, focusError, ManagementField, shopName, type Names } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Account = Names & { code: string; amount: string };
 type Props = {
-    shop: JobShop; from: string; to: string; today: string; reportUrl: string;
+    shop: JobShop; from: string; to: string; today: string; reportUrl: string; excelUrl: string;
     totals: { income: string; expense: string; net: string };
     accounts: { income: Account[]; expense: Account[] };
     purchases: string;
 };
 
-export default function IncomeExpenseReport({ shop, from, to, today, reportUrl, totals, accounts, purchases }: Props) {
+export default function IncomeExpenseReport({ shop, from, to, today, reportUrl, excelUrl, totals, accounts, purchases }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = incomeExpenseCopy[locale];
     const form = useForm({ from, to });
@@ -70,6 +71,7 @@ export default function IncomeExpenseReport({ shop, from, to, today, reportUrl, 
                         </section>
                     ))}
                 </div>
+                <p className="print:hidden"><a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.excel}</IconLabel></a></p>
             </div>
         </SalesInvoiceLayout>
     );

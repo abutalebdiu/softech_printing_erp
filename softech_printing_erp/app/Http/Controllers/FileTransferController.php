@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\FileTransfers;
 use App\ShopMenu;
+use App\TransferCounter;
 use App\UploadMalwareScanner;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +32,9 @@ class FileTransferController extends Controller
             // The page asks again every few seconds and a silent scanner takes seconds to give up on, so the answer is
             // remembered briefly. Making a link below still asks the scanner itself.
             'available' => fn (): bool => Cache::remember('transfer.scanner-ready', now()->addSeconds(30), fn (): bool => $scanner->available()),
-            'sessions' => fn () => FileTransfers::sessions($workspace)->orderByDesc('id')->limit(15)
+            'counter' => fn (): array => TransferCounter::panel($request, $workspace),
+            // The counter's daily inboxes are not links anyone was given, so they are not listed with the links.
+            'sessions' => fn () => FileTransfers::sessions($workspace)->whereNull('counter_date')->orderByDesc('id')->limit(15)
                 ->select(['id', 'state', 'expires_at', 'max_files'])
                 ->selectSub(DB::table('files')->selectRaw('count(*)')
                     ->whereColumn('files.tenant_id', 'upload_sessions.tenant_id')
@@ -45,14 +48,17 @@ class FileTransferController extends Controller
                     'revokeUrl' => route('transfer.revoke', $session->id),
                 ]),
             'files' => fn () => FileTransfers::inbox($workspace)->orderByDesc('files.id')
-                ->simplePaginate(12, ['files.id', 'files.original_name', 'files.mime', 'files.size_bytes', 'files.expires_at'])
+                ->simplePaginate(12, ['files.id', 'files.original_name', 'files.mime', 'files.size_bytes', 'files.expires_at', 'files.metadata', 'upload_sessions.counter_date'])
                 ->through(fn (object $file): array => [
                     'id' => (int) $file->id,
                     'name' => $file->original_name,
+                    'counter' => $file->counter_date !== null,
+                    'sender' => $file->counter_date === null ? null : (json_decode($file->metadata, true)['customer'] ?? null),
                     'bytes' => (int) $file->size_bytes,
                     'expiresAt' => Carbon::parse($file->expires_at)->toIso8601String(),
                     'downloadUrl' => route('transfer.download', $file->id),
-                    'previewUrl' => str_starts_with($file->mime, 'image/') ? route('transfer.preview', $file->id) : null,
+                    'previewUrl' => $this->previewKind($file->mime) === null ? null : route('transfer.preview', $file->id),
+                    'previewKind' => $this->previewKind($file->mime),
                     'jobUrl' => $canOpenJobs ? route('jobs.create', ['file' => $file->id]) : null,
                 ]),
         ])->toResponse($request)->withHeaders(FileTransfers::PRIVATE_HEADERS);
@@ -96,15 +102,27 @@ class FileTransferController extends Controller
     {
         $file = FileTransfers::inbox(FileTransfers::workspace($request))->where('files.id', $id)
             ->first(['files.storage_key', 'files.original_name', 'files.mime']);
-        abort_if($file === null || ($preview && ! str_starts_with($file->mime, 'image/')), 404);
+        abort_if($file === null || ($preview && $this->previewKind($file->mime) === null), 404);
         $disk = Storage::disk('transfer');
         abort_unless($disk->exists($file->storage_key), 404);
 
+        // Only a picture is ever handed to the browser to show. A PDF stays an attachment even as a preview: the page
+        // reads its bytes and draws them itself, so opening the address directly only saves the file.
         return $disk->response($file->storage_key, $file->original_name, [
             ...FileTransfers::PRIVATE_HEADERS,
             'Content-Type' => $file->mime,
             'Content-Security-Policy' => "default-src 'none'; sandbox",
-        ], $preview ? 'inline' : 'attachment');
+        ], $preview && $this->previewKind($file->mime) === 'image' ? 'inline' : 'attachment');
+    }
+
+    /** @return 'image'|'pdf'|null */
+    private function previewKind(string $mime): ?string
+    {
+        return match (true) {
+            str_starts_with($mime, 'image/') => 'image',
+            $mime === 'application/pdf' => 'pdf',
+            default => null,
+        };
     }
 
     /** @return array{id: int, url: string, pin: string, expiresAt: string}|null */

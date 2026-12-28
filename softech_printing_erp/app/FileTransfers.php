@@ -2,6 +2,7 @@
 
 namespace App;
 
+use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
@@ -151,16 +152,22 @@ final class FileTransfers
         return self::received($session)->where('metadata->batch', $batch)->exists();
     }
 
-    /** @param list<UploadedFile> $documents */
-    public static function save(string $token, object $session, string $batch, array $documents): void
+    /**
+     * Keeps files that have passed every check, for a temporary link and for the counter QR alike.
+     *
+     * @param  Closure(): ?object  $recheck  the session, looked up again once it is locked; null when it takes no more
+     * @param  list<UploadedFile>  $documents
+     * @param  array<string, string>  $details  kept with each file beside the batch
+     */
+    public static function save(object $session, Closure $recheck, string $batch, array $documents, array $details = []): void
     {
         $paths = [];
         $disk = Storage::disk('transfer');
 
         try {
-            DB::transaction(function () use ($token, $session, $batch, $documents, $disk, &$paths): void {
+            DB::transaction(function () use ($session, $recheck, $batch, $documents, $details, $disk, &$paths): void {
                 DB::table('upload_sessions')->where('id', $session->id)->lockForUpdate()->first();
-                $current = self::intake($token);
+                $current = $recheck();
                 abort_if($current === null, 410);
                 if (self::duplicate($current, $batch)) {
                     return;
@@ -191,7 +198,7 @@ final class FileTransfers
                         'scan_status' => 'clean',
                         'sensitivity' => 'private',
                         'expires_at' => $expires,
-                        'metadata' => json_encode(['batch' => $batch], JSON_THROW_ON_ERROR),
+                        'metadata' => json_encode(['batch' => $batch, ...$details], JSON_THROW_ON_ERROR),
                         'created_at' => $now,
                         'updated_at' => $now,
                     ]);
@@ -199,6 +206,7 @@ final class FileTransfers
                 AuditLog::append('transfer.received', 'upload_session', $current->id, $current->tenant_id, null, [
                     'branch_id' => $current->branch_id,
                     'count' => count($documents),
+                    ...($current->counter_date === null ? [] : ['counter' => true]),
                 ]);
             });
         } catch (Throwable $exception) {
@@ -217,7 +225,7 @@ final class FileTransfers
     public static function checkCapacity(object $session, int $count): void
     {
         if (self::received($session)->count() + $count > $session->max_files) {
-            throw ValidationException::withMessages(['documents' => __('transfer.capacity')]);
+            throw ValidationException::withMessages(['documents' => __($session->counter_date === null ? 'transfer.capacity' : 'transfer.counter_full')]);
         }
     }
 

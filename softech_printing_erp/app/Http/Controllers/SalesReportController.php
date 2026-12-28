@@ -8,8 +8,6 @@ use App\ShopExpenses;
 use App\ShopMenu;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,14 +20,7 @@ class SalesReportController extends Controller
         $today = now(Cashbook::TIMEZONE)->toDateString();
         $from = $request->query('from', $today);
         $to = $request->query('to', $today);
-        $rules = ['bail', 'required', 'date_format:Y-m-d', 'before_or_equal:'.$today];
-        $validator = Validator::make(['from' => $from, 'to' => $to], ['from' => [...$rules, 'after_or_equal:1000-01-01'], 'to' => [...$rules, 'after_or_equal:from']], [
-            'to.after_or_equal' => __('sales_reports.date_order'),
-        ], __('sales_reports.fields'))->after(function ($validator) use ($from, $to): void {
-            if (! $validator->errors()->isNotEmpty() && Carbon::parse($from)->diffInDays(Carbon::parse($to)) >= SalesReports::MAX_DAYS) {
-                $validator->errors()->add('to', __('sales_reports.too_long', ['days' => SalesReports::MAX_DAYS]));
-            }
-        });
+        $validator = SalesReports::periodValidator($from, $to);
         if ($validator->fails()) {
             return to_route('reports.sales')->withErrors($validator);
         }
@@ -37,6 +28,7 @@ class SalesReportController extends Controller
         return Inertia::render('SalesReport', [
             'shop' => $this->shop($workspace),
             'from' => $from, 'to' => $to, 'today' => $today, 'reportUrl' => route('reports.sales'), 'maxDays' => SalesReports::MAX_DAYS,
+            'excelUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.sales.xlsx', ['from' => $from, 'to' => $to]) : null,
             ...SalesReports::daily($workspace, $from, $to),
         ]);
     }
@@ -55,6 +47,7 @@ class SalesReportController extends Controller
             'shop' => $this->shop($workspace),
             'today' => now(Cashbook::TIMEZONE)->toDateString(), 'limit' => SalesReports::DUES_LIMIT,
             'exportUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.dues') : null,
+            'excelUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.dues.xlsx') : null,
             'prevUrl' => $dues['page'] > 1 ? $url($dues['page'] - 1) : null,
             'nextUrl' => $dues['page'] < $dues['pages'] ? $url($dues['page'] + 1) : null,
             ...$dues,
