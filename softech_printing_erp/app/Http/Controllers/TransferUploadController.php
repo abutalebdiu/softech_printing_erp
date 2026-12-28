@@ -29,6 +29,7 @@ class TransferUploadController extends Controller
             'received' => $session !== null && $request->session()->pull('transfer.received') === $session->id,
             'counter' => false,
             'counterName' => null,
+            'orders' => false,
             'ticket' => null,
         ]);
     }
@@ -83,6 +84,7 @@ class TransferUploadController extends Controller
             'received' => $counter !== null && $request->session()->pull('transfer.counter_received') === $counter->id,
             'counter' => true,
             'counterName' => $counter?->name,
+            'orders' => $counter !== null && PrintOrders::takenBy($counter),
             'ticket' => $counter !== null && ($ticket['counter'] ?? null) === $counter->id ? $ticket['order'] : null,
         ]);
     }
@@ -126,8 +128,9 @@ class TransferUploadController extends Controller
             $orders = PrintOrders::takenBy($counter);
             if (! FileTransfers::duplicate($inbox, $identity['batch'])) {
                 $documents = $this->documents($request);
+                $choices = $orders ? $this->choices($request, count($documents)) : [];
                 FileTransfers::checkCapacity($inbox, count($documents));
-                TransferCounter::withinShare($counter, $address, count($documents), function () use ($token, $scanner, $inbox, $identity, $documents, $counter, $orders): void {
+                TransferCounter::withinShare($counter, $address, count($documents), function () use ($token, $scanner, $inbox, $identity, $documents, $counter, $orders, $choices): void {
                     $this->inspect($documents, $scanner);
                     FileTransfers::save(
                         $inbox,
@@ -135,7 +138,7 @@ class TransferUploadController extends Controller
                         $identity['batch'],
                         $documents,
                         array_filter(['customer' => $identity['customer_name'], 'mobile' => $identity['customer_mobile'] ?? null]),
-                        $orders ? fn (array $files) => PrintOrders::issue($counter, $identity['customer_name'], $identity['customer_mobile'] ?? null, $files) : null,
+                        $orders ? fn (array $files) => PrintOrders::issue($counter, $identity['customer_name'], $identity['customer_mobile'] ?? null, $files, $choices) : null,
                     );
                 });
             }
@@ -161,7 +164,7 @@ class TransferUploadController extends Controller
 
     /**
      * @param  object|null  $context  the link or counter that takes files; null when there is none, which answers 410
-     * @param  array{action: ?string, received: bool, counter: bool, counterName: ?string, ticket: ?array{number: int, files: int, at: string}}  $props
+     * @param  array{action: ?string, received: bool, counter: bool, counterName: ?string, orders: bool, ticket: ?array{number: int, files: int, at: string}}  $props
      */
     private function page(Request $request, UploadMalwareScanner $scanner, ?object $context, int $remaining, array $props): Response
     {
@@ -216,6 +219,32 @@ class TransferUploadController extends Controller
             'documents.*.mimetypes' => __('transfer.type'),
             'documents.*.max' => __('transfer.size', ['limit' => FileTransfers::MAX_MIB]),
         ])['documents'];
+    }
+
+    /**
+     * Colour and copies the customer chose for each file of a print order, in the order of the files. None when the
+     * page sent none, as one opened before the counter was set to print orders does.
+     *
+     * @return list<array{colour: bool|int|string, copies: int|string}>
+     */
+    private function choices(Request $request, int $files): array
+    {
+        $copies = __('orders.copies', ['max' => PrintOrders::MAX_COPIES]);
+
+        return $request->validate([
+            'print' => ['nullable', 'array', 'list', 'size:'.$files],
+            'print.*.colour' => ['required', 'boolean'],
+            'print.*.copies' => ['required', 'integer', 'between:1,'.PrintOrders::MAX_COPIES],
+        ], [
+            'print.array' => __('orders.choices'),
+            'print.list' => __('orders.choices'),
+            'print.size' => __('orders.choices'),
+            'print.*.colour.required' => __('orders.choices'),
+            'print.*.colour.boolean' => __('orders.choices'),
+            'print.*.copies.required' => $copies,
+            'print.*.copies.integer' => $copies,
+            'print.*.copies.between' => $copies,
+        ])['print'] ?? [];
     }
 
     /**

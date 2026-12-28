@@ -5,8 +5,15 @@ import FilePicker from '../layouts/FilePicker';
 import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
 import { Notice } from '../layouts/ui';
+import { ColourChoice, Copies } from '../transfer/PrintChoice';
 
-type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; maxTotalMiB: number; received: boolean; available: boolean; counter: boolean; counterName: string | null; ticket: { number: number; files: number; at: string } | null };
+type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; maxTotalMiB: number; received: boolean; available: boolean; counter: boolean; counterName: string | null; orders: boolean; ticket: { number: number; files: number; at: string } | null };
+
+/** How one file of a print order is wanted; the files and these are in the same order. */
+type Choice = { colour: boolean; copies: number };
+
+/** As the shop would take it if nothing were said: a picture in colour, a document in black and white, once. */
+const usual = (file: File): Choice => ({ colour: file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name), copies: 1 });
 
 function batchId() {
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -16,13 +23,16 @@ function batchId() {
  * One form for both ways in. A temporary link asks for its PIN and the files. The counter QR asks for a name, a mobile
  * number if wanted, the files and then today's PIN.
  */
-export default function TransferUpload({ shop, action, remaining, maxMiB, maxTotalMiB, received, available, counter, counterName, ticket }: Props) {
+export default function TransferUpload({ shop, action, remaining, maxMiB, maxTotalMiB, received, available, counter, counterName, orders, ticket }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = transferCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
-    const form = useForm<{ upload_pin: string; upload_code: string; customer_name: string; customer_mobile: string; documents: File[]; batch: string }>({
-        upload_pin: '', upload_code: '', customer_name: '', customer_mobile: '', documents: [], batch: '',
+    const form = useForm<{ upload_pin: string; upload_code: string; customer_name: string; customer_mobile: string; documents: File[]; print: Choice[]; batch: string }>({
+        upload_pin: '', upload_code: '', customer_name: '', customer_mobile: '', documents: [], print: [], batch: '',
     });
+    const choose = (at: number, part: Partial<Choice>) => form.setData((current) => ({
+        ...current, print: current.print.map((choice, index) => (index === at ? { ...choice, ...part } : choice)),
+    }));
     const secret = counter ? 'upload_code' : 'upload_pin';
     const left = counter ? copy.atOnce : copy.remaining;
     const picker = useRef<HTMLInputElement>(null);
@@ -99,7 +109,7 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, maxTot
                             accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
                             onChange={(event) => {
                                 const documents = Array.from(event.currentTarget.files ?? []);
-                                form.setData((current) => ({ ...current, documents, batch: batchId() }));
+                                form.setData((current) => ({ ...current, documents, print: orders ? documents.map(usual) : [], batch: batchId() }));
                                 form.clearErrors();
                             }} />
                         <p id="transfer-limits" className="text-sm text-slate-600">
@@ -108,6 +118,18 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, maxTot
                         {overLimit && <p role="alert" className="text-sm text-red-800">{left} {numbers.format(remaining)}.</p>}
                         {sizeProblem && <p role="alert" className="text-sm text-red-800">{sizeProblem}</p>}
                     </div>
+                    {orders && form.data.print.length > 0 && <fieldset className="space-y-2">
+                        <legend className="mb-1 font-semibold">{copy.chooseTitle}</legend>
+                        {form.data.print.map((choice, index) => (
+                            <div key={`${form.data.batch}-${index}`} className="space-y-2 rounded-lg border border-slate-300 p-3" data-choice>
+                                <p className="font-semibold wrap-anywhere"><bdi>{form.data.documents[index]?.name}</bdi></p>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                    <ColourChoice colour={choice.colour} labels={copy} onChange={(colour) => choose(index, { colour })} />
+                                    <Copies value={choice.copies} labels={copy} onChange={(copies) => choose(index, { copies })} />
+                                </div>
+                            </div>
+                        ))}
+                    </fieldset>}
                     {counter && secretField}
                     {errors.length > 0 && <ul role="alert" className="list-disc space-y-1 ps-5 text-sm text-red-800">
                         {errors.map((error, index) => <li key={index}>{error}</li>)}

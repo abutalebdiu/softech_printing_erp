@@ -15,9 +15,16 @@ export const papers = {
 export type Paper = keyof typeof papers;
 export type Sides = 1 | 2;
 
+const plainDigits = (text: string) => text.replace(/[০-৯]/g, (digit) => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)));
+
 /** What was typed in "which pages", with Bangla digits read as the same numbers and spaces dropped. */
 export function cleanRange(text: string): string {
-    return text.replace(/[০-৯]/g, (digit) => String('০১২৩৪৫৬৭৮৯'.indexOf(digit))).replace(/\s+/g, '');
+    return plainDigits(text).replace(/\s+/g, '');
+}
+
+/** The digits of what was typed for a number of copies: two at most, which is as far as a print goes. */
+export function typedCopies(text: string): string {
+    return plainDigits(text).replace(/[^0-9]/g, '').slice(0, 2);
 }
 
 /** The pages asked for, in order and once each. Empty asks for every page; null means it cannot be read or names none. */

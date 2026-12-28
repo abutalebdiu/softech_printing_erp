@@ -5,8 +5,9 @@ import { transferButton } from '../layouts/TransferLayout';
 import { Button, Card, Notice, StatusBadge } from '../layouts/ui';
 import { openPdfPreview, PreviewError, type PdfPreviewFile, type PreviewFailure } from './drawPdf';
 import { orderCopy } from './orderCopy';
+import { ColourChoice, Copies, segment } from './PrintChoice';
 import { paperDots, pictureUrl, printPages, type PrintPage } from './printPages';
-import { chosenPages, cleanRange, MAX_COPIES, papers, PRINT_PAGE_LIMIT, printSequence, sheetCount, type Paper, type Sides } from './printPlan';
+import { chosenPages, cleanRange, papers, PRINT_PAGE_LIMIT, printSequence, sheetCount, type Paper, type Sides } from './printPlan';
 
 export type Job = {
     id: number; name: string | null; kind: 'image' | 'pdf' | null; previewUrl: string | null; downloadUrl: string | null; unscanned: boolean;
@@ -22,8 +23,6 @@ export const stateTone = { new: 'info', printing: 'warning', ready: 'success', d
 
 type Setting = { include: boolean; colour: boolean; copies: number; range: string };
 type Opened = PdfPreviewFile | PreviewFailure;
-
-const segment = 'min-h-11 border-2 border-line px-3 font-semibold first:rounded-l-control last:rounded-r-control aria-pressed:border-blue-700 aria-pressed:bg-blue-700 aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
 
 const fill = (text: string, values: Record<string, string>) => Object.entries(values).reduce((out, [key, value]) => out.replace(':' + key, value), text);
 
@@ -260,16 +259,8 @@ export default function OrderWork({ order, onBusy }: { order: Order; onBusy: (bu
                                         onClick={() => post(order.printedUrl, { sides, paper, jobs: [{ id: job.id, colour: setting.colour, copies: setting.copies, range: null, pages: null }] })}>{copy.outside}</Button>}
                                 </div>}
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                                    <div className="inline-flex" role="group" aria-label={copy.colourGroup}>
-                                        <button type="button" className={segment} aria-pressed={!setting.colour} onClick={() => change(job.id, { colour: false })}>{copy.black}</button>
-                                        <button type="button" className={segment} aria-pressed={setting.colour} onClick={() => change(job.id, { colour: true })}>{copy.colour}</button>
-                                    </div>
-                                    <div className="inline-flex items-center gap-2">
-                                        <span className="font-semibold">{copy.copies}</span>
-                                        <Button variant="secondary" className="min-w-11" aria-label={copy.fewer} disabled={setting.copies <= 1} onClick={() => change(job.id, { copies: setting.copies - 1 })}>−</Button>
-                                        <span className="min-w-8 text-center text-xl font-bold tabular-nums" data-copies>{numbers.format(setting.copies)}</span>
-                                        <Button variant="secondary" className="min-w-11" aria-label={copy.more} disabled={setting.copies >= MAX_COPIES} onClick={() => change(job.id, { copies: setting.copies + 1 })}>+</Button>
-                                    </div>
+                                    <ColourChoice colour={setting.colour} labels={copy} onChange={(colour) => change(job.id, { colour })} />
+                                    <Copies value={setting.copies} labels={copy} onChange={(copies) => change(job.id, { copies })} />
                                     {job.kind === 'pdf' && pages !== null && pages > 1 && <label className="inline-flex items-center gap-2">
                                         <span className="font-semibold">{copy.range}</span>
                                         <input type="text" inputMode="numeric" maxLength={100} placeholder={copy.allPages} value={setting.range}
@@ -284,6 +275,7 @@ export default function OrderWork({ order, onBusy }: { order: Order; onBusy: (bu
                     })}
 
                     {order.jobs.some((job) => job.name !== null) && <div className="space-y-3 border-t-2 border-dashed border-line pt-3">
+                        {order.state === 'new' && <p className="text-sm text-muted">{copy.asChosen}</p>}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                             <label className="inline-flex items-center gap-2">
                                 <span className="font-semibold">{copy.paper}</span>

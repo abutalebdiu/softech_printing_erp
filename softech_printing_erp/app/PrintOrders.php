@@ -64,8 +64,9 @@ final class PrintOrders
      * Makes the order for one send. Call it inside the transaction that saves the files.
      *
      * @param  list<array{id: int, mime: string}>  $files
+     * @param  list<array{colour: bool|int|string, copies: int|string}>  $choices  what the customer chose, file by file
      */
-    public static function issue(object $counter, string $name, ?string $mobile, array $files): void
+    public static function issue(object $counter, string $name, ?string $mobile, array $files, array $choices = []): void
     {
         // Locked so that two sends at the same moment cannot be given one number.
         DB::table('branches')->where('tenant_id', $counter->tenant_id)->where('id', $counter->branch_id)->lockForUpdate()->first();
@@ -86,17 +87,23 @@ final class PrintOrders
             'created_at' => $now,
             'updated_at' => $now,
         ]);
-        DB::table('print_jobs')->insert(array_map(fn (array $file): array => [
-            'tenant_id' => $counter->tenant_id,
-            'branch_id' => $counter->branch_id,
-            'queue_token_id' => $order,
-            'file_id' => $file['id'],
-            'copies' => 1,
-            // A picture is taken to be wanted in colour and a document in black and white; staff can change either.
-            'settings' => json_encode(['colour' => str_starts_with($file['mime'], 'image/'), 'sides' => 1, 'paper' => 'A4', 'range' => null, 'pages' => null], JSON_THROW_ON_ERROR),
-            'state' => 'waiting',
-            'requested_at' => $now,
-        ], $files));
+        $jobs = [];
+        foreach ($files as $index => $file) {
+            // Where the customer said nothing, a picture is taken to be wanted in colour and a document in black and
+            // white, once each. Staff can change either before printing.
+            $colour = (bool) ($choices[$index]['colour'] ?? str_starts_with($file['mime'], 'image/'));
+            $jobs[] = [
+                'tenant_id' => $counter->tenant_id,
+                'branch_id' => $counter->branch_id,
+                'queue_token_id' => $order,
+                'file_id' => $file['id'],
+                'copies' => (int) ($choices[$index]['copies'] ?? 1),
+                'settings' => json_encode(['colour' => $colour, 'sides' => 1, 'paper' => 'A4', 'range' => null, 'pages' => null], JSON_THROW_ON_ERROR),
+                'state' => 'waiting',
+                'requested_at' => $now,
+            ];
+        }
+        DB::table('print_jobs')->insert($jobs);
     }
 
     /**

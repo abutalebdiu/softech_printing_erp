@@ -68,6 +68,46 @@ class PrintOrderTest extends TestCase
         $this->assertSame(['waiting', 'waiting'], $jobs->pluck('state')->all());
     }
 
+    public function test_the_customer_chooses_colour_and_copies_for_each_file(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('orders-choices');
+        $plain = $this->makeCounter($owner, $tenant, $branch, 'কাউন্টার ১');
+        $counter = $this->printCounter($owner, $tenant, $branch, 'কাউন্টার ২');
+        $this->becomeGuest();
+        $this->get($plain['url'])->assertInertia(fn (AssertableInertia $page) => $page->where('orders', false));
+        $this->get($counter['url'])->assertInertia(fn (AssertableInertia $page) => $page->where('orders', true));
+
+        // The picture in black and white and the document in colour: the other way round from what the shop assumes.
+        $this->send($counter, [$this->png(), $this->pdf()], ['print' => [['colour' => '0', 'copies' => '3'], ['colour' => '1', 'copies' => '50']]])
+            ->assertSessionHasNoErrors();
+        $jobs = DB::table('print_jobs')->orderBy('id')->get();
+        $this->assertSame([3, 50], $jobs->pluck('copies')->map(fn (mixed $copies): int => (int) $copies)->all());
+        $this->assertSame([false, true], $jobs->map(fn (object $job): bool => json_decode($job->settings, true)['colour'])->all());
+
+        // A counter that only takes files asks nothing of them and keeps no order.
+        $this->send($plain, null, ['print' => [['colour' => '1', 'copies' => '999']]])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('queue_tokens', 1);
+    }
+
+    public function test_choices_that_make_no_sense_or_do_not_match_the_files_save_nothing(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('orders-bad-choices');
+        $counter = $this->printCounter($owner, $tenant, $branch);
+        $this->becomeGuest();
+        $one = ['colour' => '1', 'copies' => '1'];
+
+        foreach ([
+            'print' => [$one, $one],
+            'print.0.copies' => [['colour' => '1', 'copies' => '100']],
+            'print.0.colour' => [['colour' => 'red', 'copies' => '1']],
+        ] as $field => $print) {
+            $this->send($counter, null, ['print' => $print])->assertSessionHasErrors($field);
+        }
+        $this->send($counter, null, ['print' => [['colour' => '1', 'copies' => '0']]])->assertSessionHasErrors('print.0.copies');
+        $this->assertDatabaseCount('files', 0);
+        $this->assertDatabaseCount('queue_tokens', 0);
+    }
+
     public function test_numbers_run_through_the_branch_and_start_again_each_day(): void
     {
         [$owner, $tenant, $branch] = $this->shop('orders-numbers');
@@ -363,7 +403,7 @@ class PrintOrderTest extends TestCase
     /**
      * @param  array{id: int, url: string, code: string}  $counter
      * @param  list<UploadedFile>|null  $documents
-     * @param  array<string, string>  $extra
+     * @param  array<string, mixed>  $extra
      */
     private function send(array $counter, ?array $documents = null, array $extra = []): TestResponse
     {

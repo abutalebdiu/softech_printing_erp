@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chosenPages, cleanRange, printSequence, sheetCount } from './printPlan.ts';
+import { chosenPages, cleanRange, printSequence, sheetCount, typedCopies } from './printPlan.ts';
 
 test('an empty box means every page, and a range is read in Bangla or English digits', () => {
     assert.deepEqual(chosenPages('', 3), [1, 2, 3]);
@@ -16,6 +16,14 @@ test('an empty box means every page, and a range is read in Bangla or English di
 
 test('what cannot be read, or names no page of the file, is refused', () => {
     for (const range of ['abc', '1-', '-2', '1,,2', '0', '5-6', '3-1', '1.5']) assert.equal(chosenPages(range, 4), null, range);
+});
+
+test('a typed number of copies keeps two digits, from a Bangla or an English keyboard', () => {
+    assert.equal(typedCopies('৫০'), '50');
+    assert.equal(typedCopies(' 7 '), '7');
+    assert.equal(typedCopies('-3.5'), '35');
+    assert.equal(typedCopies('১২৩'), '12');
+    assert.equal(typedCopies(''), '');
 });
 
 test('each copy starts on its own sheet', () => {
