@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>কাউন্টার অনুযায়ী QR — mockup</title>
+<style>
+/* Tokens and fonts are the app's own, from resources/css/app.css. Names, numbers and QR pictures here are made up. */
+@font-face { font-family: 'Roboto'; src: url('../../softech_printing_erp/resources/fonts/Roboto.woff2') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'SolaimanLipi'; src: url('../../softech_printing_erp/resources/fonts/SolaimanLipi.woff2') format('woff2'); size-adjust: 106%; }
+:root {
+    --ink: #10254d; --muted: #47597f; --navy: #174ea6; --carbon: #eaf1fb; --line: #c3d2ec; --field: #6f85b3; --tint: #dbe7fb;
+    --accent: #f6a821; --success: #0b6b3a; --success-tint: #e1f4e9; --warning: #7d4b00; --warning-tint: #ffeecb;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: var(--carbon); color: var(--ink); font: 16px/1.5 'Roboto', 'SolaimanLipi', system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 0 0 12px; font-size: 1.15rem; }
+h3 { margin: 0; font-size: 1.05rem; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: .92rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.between { justify-content: space-between; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 2px 4px rgb(16 37 77 / .08); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; }
+.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+.badge { padding: 2px 10px; border-radius: 99px; font-size: .82rem; font-weight: 700; background: var(--tint); color: var(--navy); }
+.on { background: var(--success-tint); color: var(--success); }
+.off { background: var(--warning-tint); color: var(--warning); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.counter-body { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; margin-top: 12px; }
+.pin { font: 700 3rem/1.2 ui-monospace, Consolas, monospace; letter-spacing: .12em; }
+.qr { width: 150px; height: 150px; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #fff; }
+.slip { border-top: 2px dashed var(--line); margin-top: 14px; padding-top: 14px; }
+.field { display: block; width: 100%; min-height: 44px; border: 1px solid var(--field); border-radius: 10px; padding: 8px 12px; background: #fff; }
+label { display: block; font-weight: 700; margin-bottom: 4px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: .85rem; color: var(--muted); }
+.three { display: grid; grid-template-columns: 300px 320px 1fr; gap: 16px; align-items: start; }
+.poster { background: #fff; border: 2px solid #000; color: #000; padding: 16px; text-align: center; }
+.poster .qr { width: 170px; height: 170px; border-color: #000; }
+.phone { background: #f8fafc; border: 8px solid var(--ink); border-radius: 28px; padding: 14px; display: grid; gap: 10px; }
+code { background: var(--carbon); padding: 1px 6px; border-radius: 6px; font-size: .9em; }
+.new { color: var(--success); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <h1>কাউন্টার অনুযায়ী QR <span class="badge on">অ্যাপে বানানো হয়েছে</span></h1>
+        <p class="muted">প্রতি কাউন্টারের নিজের নাম, স্থায়ী QR আর প্রতিদিনের আলাদা PIN। নাম, সংখ্যা ও QR ছবি নমুনা।</p>
+    </header>
+
+    <section>
+        <div class="row between">
+            <h2>১. দোকানের স্ক্রিন: QR দিয়ে ফাইল নিন</h2>
+            <button class="btn primary">+ কাউন্টার যোগ করুন</button>
+        </div>
+        <div class="two" style="margin-top:8px">
+            <article class="card">
+                <div class="row between"><h3>কাউন্টার ১</h3><span class="badge on">চালু</span></div>
+                <div class="counter-body">
+                    <div>
+                        <p><strong>আজকের PIN</strong></p>
+                        <p class="pin">482913</p>
+                        <p class="muted">আজ ফাইল এসেছে ১২ / ১৫০</p>
+                        <button class="btn" style="margin-top:8px">নতুন PIN দিন</button>
+                    </div>
+                    <svg class="qr" data-seed="11"></svg>
+                </div>
+                <div class="row slip">
+                    <button class="btn">পোস্টার ছাপুন</button><button class="btn">নাম বদলান</button>
+                    <button class="btn">নতুন QR</button><button class="btn">বন্ধ করুন</button>
+                </div>
+            </article>
+            <article class="card">
+                <div class="row between"><h3>কাউন্টার ২</h3><span class="badge on">চালু</span></div>
+                <div class="counter-body">
+                    <div>
+                        <p><strong>আজকের PIN</strong></p>
+                        <p class="pin">075346</p>
+                        <p class="muted">আজ ফাইল এসেছে ৪ / ১৫০</p>
+                        <button class="btn" style="margin-top:8px">নতুন PIN দিন</button>
+                    </div>
+                    <svg class="qr" data-seed="29"></svg>
+                </div>
+                <div class="row slip">
+                    <button class="btn">পোস্টার ছাপুন</button><button class="btn">নাম বদলান</button>
+                    <button class="btn">নতুন QR</button><button class="btn">বন্ধ করুন</button>
+                </div>
+            </article>
+        </div>
+        <article class="card row between" style="margin-top:12px">
+            <div class="row"><h3>ফটো কাউন্টার</h3><span class="badge off">বন্ধ</span></div>
+            <button class="btn">আবার চালু করুন</button>
+        </article>
+        <p class="muted" style="margin-top:8px">মালিক ও ম্যানেজার: যোগ, নাম বদল, নতুন QR, চালু/বন্ধ। অপারেটর: PIN দেখা, নতুন PIN দেওয়া, পোস্টার ছাপা।</p>
+    </section>
+
+    <section>
+        <h2>২. জমা হওয়া ফাইল</h2>
+        <div class="card">
+            <div class="row"><button class="btn primary">সব কাউন্টার</button><button class="btn">কাউন্টার ১</button><button class="btn">কাউন্টার ২</button></div>
+            <table style="margin-top:8px">
+                <thead><tr><th>কাউন্টার</th><th>নাম ও মোবাইল</th><th>ফাইল</th><th>সময়</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><span class="badge">কাউন্টার ১</span></td><td><strong>রহিম উদ্দিন</strong><br><span class="muted">+8801712345678</span></td><td>আবেদন.pdf</td><td>১১:২০</td><td><div class="row"><button class="btn">PDF দেখুন</button><button class="btn">ডাউনলোড</button></div></td></tr>
+                    <tr><td><span class="badge">কাউন্টার ২</span></td><td><strong>সালমা</strong><br><span class="muted">মোবাইল দেননি</span></td><td>ছবি.jpg</td><td>১১:০৫</td><td><div class="row"><button class="btn">ছবি দেখুন</button><button class="btn">ডাউনলোড</button></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="three">
+        <div>
+            <h2>৩. পোস্টার</h2>
+            <div class="poster">
+                <p style="font-size:1.4rem;font-weight:700">পরীক্ষা স্টুডিও</p>
+                <p>প্রধান শাখা</p>
+                <p style="border-block:2px solid #000;padding:6px;margin:8px 0;font-size:1.5rem;font-weight:700">কাউন্টার ১</p>
+                <svg class="qr" data-seed="11"></svg>
+                <p style="text-align:left;margin-top:8px">১. QR স্ক্যান করুন<br>২. নাম লিখুন, ফাইল বাছুন<br>৩. আজকের PIN দিয়ে পাঠান</p>
+            </div>
+        </div>
+        <div>
+            <h2>৪. কাস্টমারের ফোন</h2>
+            <div class="phone">
+                <div><h3>দোকানে ফাইল পাঠান</h3><p class="muted">পরীক্ষা স্টুডিও · প্রধান শাখা · <strong>কাউন্টার ১</strong></p></div>
+                <div><label>আপনার নাম *</label><span class="field"></span></div>
+                <div><label>মোবাইল (না দিলেও চলবে)</label><span class="field"></span></div>
+                <div><label>ফাইল *</label><button class="btn">ফাইল বাছুন</button></div>
+                <div><label>আজকের PIN *</label><span class="field"></span></div>
+                <button class="btn primary">ফাইল পাঠান</button>
+            </div>
+        </div>
+        <div>
+            <h2>৫. ডাটাবেসে যা বদলাবে</h2>
+            <div class="card">
+                <table>
+                    <thead><tr><th>টেবিল</th><th>বদল</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>upload_counters</code></td><td><span class="new">+</span> <code>name</code> (৪০ অক্ষর)<br>ব্রাঞ্চ প্রতি একটার সীমা উঠে যাবে<br>এক ব্রাঞ্চে একই নাম দুবার হবে না</td></tr>
+                        <tr><td><code>upload_sessions</code></td><td><span class="new">+</span> <code>upload_counter_id</code><br>দিনের inbox হবে কাউন্টার প্রতি একটা</td></tr>
+                        <tr><td><code>files</code></td><td>বদল নেই। নাম ও মোবাইল <code>metadata</code>-তে থাকে, ২৪ ঘণ্টা পরে ফাইলের সাথে মুছে যায়</td></tr>
+                    </tbody>
+                </table>
+                <p class="muted" style="margin-top:10px">নতুন একটা migration হবে। এখনকার QR "কাউন্টার ১" নাম পাবে, তাই ছাপা পোস্টার চলতে থাকবে। PIN আর দৈনিক সীমা আগের মতোই প্রতি কাউন্টারে আলাদা।</p>
+            </div>
+        </div>
+    </section>
+</main>
+<script>
+// Pictures that look like QR codes. They encode nothing.
+for (const svg of document.querySelectorAll('svg.qr')) {
+    let seed = Number(svg.dataset.seed);
+    const size = 25;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const inFinder = (x, y) => (x < 8 && y < 8) || (x > size - 9 && y < 8) || (x < 8 && y > size - 9);
+    let path = '';
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!inFinder(x, y) && random() > 0.52) path += `M${x} ${y}h1v1h-1z`;
+    for (const [x, y] of [[0, 0], [size - 7, 0], [0, size - 7]]) path += `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`;
+    svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+    svg.innerHTML = `<path fill="#000" fill-rule="evenodd" d="${path}"/>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>টোকেন ও প্রিন্ট অর্ডার — mockup</title>
+<style>
+/* Tokens and fonts are the app's own, from resources/css/app.css. Every name, number and page here is made up. */
+@font-face { font-family: 'Roboto'; src: url('../../softech_printing_erp/resources/fonts/Roboto.woff2') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'SolaimanLipi'; src: url('../../softech_printing_erp/resources/fonts/SolaimanLipi.woff2') format('woff2'); size-adjust: 106%; }
+:root {
+    --ink: #10254d; --muted: #47597f; --navy: #174ea6; --carbon: #eaf1fb; --line: #c3d2ec; --field: #6f85b3; --tint: #dbe7fb;
+    --success: #0b6b3a; --success-tint: #e1f4e9; --warning: #7d4b00; --warning-tint: #ffeecb;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: var(--carbon); color: var(--ink); font: 16px/1.5 'Roboto', 'SolaimanLipi', system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 0 0 12px; font-size: 1.15rem; }
+h3 { margin: 0; font-size: 1.05rem; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: .92rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.between { justify-content: space-between; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 2px 4px rgb(16 37 77 / .08); min-width: 0; }
+button, select, input { font: inherit; color: var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; cursor: pointer; }
+.btn:disabled { opacity: .55; cursor: default; }
+.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .82rem; font-weight: 700; background: var(--tint); color: var(--navy); white-space: nowrap; }
+.badge.ready { background: var(--success-tint); color: var(--success); }
+.badge.printing, .badge.draft { background: var(--warning-tint); color: var(--warning); }
+.badge.done { background: #eef1f6; color: var(--muted); }
+.field { min-height: 44px; border: 1px solid var(--field); border-radius: 10px; padding: 6px 10px; background: #fff; }
+
+/* 1. The customer's phone */
+.intro { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.phone { background: #f8fafc; border: 8px solid var(--ink); border-radius: 28px; padding: 16px; display: grid; gap: 10px; text-align: center; }
+.ticket { background: #fff; border: 2px dashed var(--navy); border-radius: 14px; padding: 12px; }
+.ticket strong { display: block; font-size: 5rem; line-height: 1.15; letter-spacing: .06em; }
+ol.steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+
+/* 2. The order list */
+.tabs .btn { border-radius: 99px; }
+.tabs .btn[aria-pressed="true"], .seg .btn[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.orders { display: grid; gap: 8px; margin-top: 12px; }
+.order { display: grid; grid-template-columns: 84px minmax(0, 1.4fr) minmax(0, 1fr) 130px 150px; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.order.selected { border: 2px solid var(--navy); background: #f5f8fe; }
+.token { font-size: 1.9rem; font-weight: 700; line-height: 1.2; }
+
+/* 3. Printing one order */
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.file { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; display: grid; gap: 10px; }
+.file.shown { border: 2px solid var(--navy); }
+.file .name { background: none; border: 0; padding: 0; min-height: 44px; font-weight: 700; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.pick { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+.pick input { width: 22px; height: 22px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; }
+.seg .btn:first-child { border-radius: 10px 0 0 10px; }
+.seg .btn:last-child { border-radius: 0 10px 10px 0; }
+.stepper { display: inline-flex; align-items: center; gap: 8px; }
+.count { min-width: 3ch; text-align: center; font-weight: 700; font-size: 1.2rem; }
+.label { font-weight: 700; margin-right: 2px; }
+.total { border-top: 2px dashed var(--line); margin-top: 14px; padding-top: 14px; display: grid; gap: 10px; }
+.preview svg { display: block; width: 100%; aspect-ratio: 210 / 297; border: 1px solid var(--line); background: #fff; }
+.gray svg { filter: grayscale(1); }
+.confirm { border: 2px solid var(--warning); background: var(--warning-tint); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+[hidden] { display: none !important; }
+
+/* 4. The browser's own print window, drawn here only to show where the printer is chosen */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.dialog { background: #fff; border: 1px solid #999; border-radius: 8px; padding: 16px; color: #222; box-shadow: 0 8px 24px rgb(0 0 0 / .18); display: grid; gap: 10px; }
+.dialog div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; align-items: center; }
+.dialog span { border: 1px solid #999; border-radius: 6px; padding: 6px 10px; }
+.dialog em { grid-column: 2; font-style: normal; font-weight: 700; color: var(--success); font-size: .9rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .85rem; color: var(--muted); }
+
+#print-area { display: none; }
+@media (max-width: 860px) {
+    body { padding: 12px; }
+    .intro, .work, .two { grid-template-columns: minmax(0, 1fr); }
+    .order { grid-template-columns: 72px minmax(0, 1fr); }
+    .order > :nth-child(n+3) { grid-column: 2; justify-self: start; }
+}
+@media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; padding: 0; background: #fff; }
+    main { display: none; }
+    #print-area { display: block; }
+    .print-page { break-after: page; overflow: hidden; }
+    .print-page:last-child { break-after: auto; }
+    .print-page svg { display: block; width: 100%; height: 100%; }
+}
+</style>
+<style id="paper-style"></style>
+</head>
+<body>
+<main>
+    <header>
+        <h1>টোকেন ও প্রিন্ট অর্ডার <span class="badge draft">শুধু ডিজাইন, অ্যাপে এখনো বানানো হয়নি</span></h1>
+        <p class="muted">বোতামগুলো চাপা যায়। নাম, ফাইল আর পাতা সব নমুনা, কিছুই সেভ হয় না।</p>
+    </header>
+
+    <section>
+        <h2>১. ফাইল পাঠানোর পর গ্রাহকের ফোন</h2>
+        <div class="intro">
+            <div class="phone">
+                <p><strong>✓ ফাইল দোকানে পৌঁছেছে</strong></p>
+                <p class="muted">পরীক্ষা স্টুডিও · প্রধান শাখা</p>
+                <div class="ticket">
+                    <p>আপনার টোকেন নম্বর</p>
+                    <strong>০১৫</strong>
+                    <p><span class="badge">কাউন্টার ১</span></p>
+                    <p class="muted">২টা ফাইল · ১১:২০</p>
+                </div>
+                <p>কাউন্টারে এই নম্বরটি বলুন।<br><span class="muted">স্ক্রিনশট রেখে দিন।</span></p>
+                <button class="btn" type="button">আরো ফাইল পাঠান</button>
+            </div>
+            <div class="card">
+                <h3>টোকেনের নিয়ম</h3>
+                <ol class="steps" style="margin-top:8px">
+                    <li>একবার পাঠালে একটা টোকেন, ফাইল যতগুলোই হোক। আবার পাঠালে নতুন টোকেন।</li>
+                    <li>শাখার সব কাউন্টার মিলে একটাই ক্রম: ০০১, ০০২, ০০৩… তাই দুজনের একই নম্বর হয় না।</li>
+                    <li>প্রতিদিন রাত ১২টার পর আবার ০০১ থেকে।</li>
+                    <li>গ্রাহক নম্বর ভুলে গেলে কর্মী নাম বা মোবাইল দিয়ে খুঁজে পাবেন।</li>
+                    <li>কাউন্টার QR দিয়ে আসা ফাইলেই টোকেন; সাময়িক লিংকের ফাইল আগের মতো থাকবে।</li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>২. দোকানের স্ক্রিন: প্রিন্ট অর্ডার</h2>
+        <div class="card">
+            <div class="row between">
+                <div class="row tabs" role="group" aria-label="অবস্থা অনুযায়ী অর্ডার" id="tabs"></div>
+                <label class="row" style="min-height:44px"><input type="checkbox" checked style="width:22px;height:22px"> নতুন অর্ডারে শব্দ</label>
+            </div>
+            <div class="orders" id="orders"></div>
+        </div>
+    </section>
+
+    <section id="work-section">
+        <h2>৩. অর্ডার খুলে প্রিন্ট</h2>
+        <div class="work">
+            <div class="card">
+                <div class="row between">
+                    <h3 id="work-title"></h3>
+                    <span id="work-state"></span>
+                </div>
+                <div id="files"></div>
+                <div class="total">
+                    <div class="row">
+                        <label class="label" for="paper">কাগজ</label>
+                        <select class="field" id="paper">
+                            <option value="210 297">A4</option>
+                            <option value="297 420">A3</option>
+                            <option value="216 356">Legal</option>
+                            <option value="102 152">4×6 ছবি</option>
+                        </select>
+                        <div class="seg" role="group" aria-label="কাগজের পিঠ">
+                            <button class="btn" type="button" data-sides="1" aria-pressed="true">এক পিঠে</button>
+                            <button class="btn" type="button" data-sides="2" aria-pressed="false">দুই পিঠে</button>
+                        </div>
+                    </div>
+                    <p id="sum" role="status"></p>
+                    <div class="row" id="print-buttons"></div>
+                    <p class="muted">বোতাম চাপলে browser-এর প্রিন্ট window খুলবে। <strong>প্রিন্টার সেখানে বাছবেন।</strong> এই পাতার বোতাম আসলেই কাজ করে, চাইলে "Save as PDF" বা আপনার প্রিন্টারে পরখ করুন।</p>
+                </div>
+                <div class="confirm" id="confirm" role="alertdialog" aria-labelledby="confirm-text" hidden style="margin-top:12px">
+                    <p id="confirm-text"></p>
+                    <div class="row">
+                        <button class="btn primary" type="button" id="confirm-yes">হ্যাঁ, ছাপা হয়েছে</button>
+                        <button class="btn" type="button" id="confirm-no">না, আবার ছাপব</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="row between">
+                    <h3>প্রিভিউ</h3>
+                    <div class="row">
+                        <button class="btn" type="button" id="previous" aria-label="আগের পাতা">‹</button>
+                        <span id="page-label"></span>
+                        <button class="btn" type="button" id="next" aria-label="পরের পাতা">›</button>
+                    </div>
+                </div>
+                <div class="preview" id="preview" style="margin-top:10px"></div>
+                <button class="btn" type="button" style="margin-top:10px;width:100%">মূল ফাইল খুলুন / ডাউনলোড</button>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>৪. প্রিন্ট চাপার পর</h2>
+        <div class="two">
+            <div class="dialog">
+                <p><strong>browser-এর নিজের প্রিন্ট window</strong> <span style="border:0;padding:0">(ছবিটা আনুমানিক)</span></p>
+                <div><b>Destination</b><span>Canon LBP2900 ▾</span><em>← প্রিন্টার এখানে বাছবেন</em></div>
+                <div><b>Copies</b><span>1</span><em>← ১-ই থাকবে, কপি ERP আগেই সাজিয়ে দেয়</em></div>
+                <div><b>Color</b><span>Black and white ▾</span><em>← সাদাকালো ছাপার সময়</em></div>
+                <div><b>Two-sided</b><span>Off ▾</span><em>← "দুই পিঠে" বাছলে On করবেন</em></div>
+            </div>
+            <div class="card">
+                <h3>জেনে রাখুন</h3>
+                <ol class="steps" style="margin-top:8px">
+                    <li>ERP নিজে প্রিন্টার বাছতে বা প্রিন্টার চালু আছে কি না জানতে পারে না।</li>
+                    <li>কাগজ সত্যিই বের হলো কি না browser জানে না, তাই কর্মী "ছাপা হয়েছে" চাপবেন।</li>
+                    <li>সাদাকালো আর রঙিন আলাদা বোতামে, যাতে দুই রকম প্রিন্টারে পাঠানো যায়।</li>
+                    <li>রং ও কপি ঠিক রাখতে PDF-এর পাতা ছবি বানিয়ে ছাপা হবে। খুব ছোট লেখা সামান্য ঝাপসা হলে মূল ফাইল খুলে ছাপুন।</li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>৫. বানালে যা বদলাবে</h2>
+        <div class="card">
+            <table>
+                <thead><tr><th>কোথায়</th><th>বদল</th></tr></thead>
+                <tbody>
+                    <tr><td><code>queue_tokens</code></td><td>নতুন টেবিল: দিনের টোকেন নম্বর, কোন কাউন্টার, অবস্থা। catalog-এ প্রতি কাউন্টারে আলাদা ক্রম ধরা আছে; এই ডিজাইন শাখা প্রতি একটা ক্রম ধরেছে।</td></tr>
+                    <tr><td><code>print_jobs</code></td><td>নতুন টেবিল: কোন ফাইল, রং, কপি, পাতা, কাগজ, ছাপা হয়েছে কি না।</td></tr>
+                    <tr><td>মেনু</td><td>"কাজ ও প্রিন্ট"-এর নিচে "প্রিন্ট অর্ডার"। মালিক, ম্যানেজার ও অপারেটর দেখবেন।</td></tr>
+                    <tr><td>গোপনীয়তা</td><td>ফাইল আগের মতো ২৪ ঘণ্টা পরে মুছে যাবে। বিলের জন্য টোকেনের সাথে <strong>নাম ও মোবাইল থেকে যাবে</strong>; এখন এগুলো ফাইলের সাথে মুছে যায়।</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<div id="print-area"></div>
+
+<script>
+const orders = [
+    { token: 16, time: '১১:৩২', counter: 'কাউন্টার ১', name: 'নাসরিন আক্তার', mobile: '', state: 'new', files: [
+        { name: 'ছবি.jpg', kind: 'photo', pages: 1, colour: true, copies: 4 },
+    ] },
+    { token: 15, time: '১১:২০', counter: 'কাউন্টার ১', name: 'রহিম উদ্দিন', mobile: '+8801712345678', state: 'new', files: [
+        { name: 'আবেদন.pdf', kind: 'text', pages: 3, colour: false, copies: 2 },
+        { name: 'সার্টিফিকেট.jpg', kind: 'certificate', pages: 1, colour: true, copies: 1 },
+    ] },
+    { token: 14, time: '১১:০৫', counter: 'ফটো কাউন্টার', name: 'সালমা', mobile: '+8801811111111', state: 'printing', files: [
+        { name: 'পাসপোর্ট ছবি.jpg', kind: 'photo', pages: 1, colour: true, copies: 2 },
+    ] },
+    { token: 13, time: '১০:৫০', counter: 'কাউন্টার ১', name: 'করিম', mobile: '', state: 'ready', files: [
+        { name: 'ভাড়ার চুক্তি.pdf', kind: 'text', pages: 4, colour: false, copies: 1, printed: true },
+    ] },
+    { token: 12, time: '১০:৩১', counter: 'ফটো কাউন্টার', name: 'মিতু', mobile: '+8801911111111', state: 'done', files: [
+        { name: 'সিভি.pdf', kind: 'text', pages: 2, colour: false, copies: 3, printed: true },
+    ] },
+];
+const states = { new: 'নতুন', printing: 'প্রিন্ট হচ্ছে', ready: 'তৈরি', done: 'দেওয়া হয়েছে' };
+const tabs = [['open', 'চলছে'], ['new', 'নতুন'], ['ready', 'তৈরি'], ['done', 'দেওয়া হয়েছে']];
+
+let tab = 'open';
+let order = orders[1];
+let shown = 0;
+let page = 1;
+let sides = 1;
+let pending = null;
+
+const $ = (id) => document.getElementById(id);
+const bn = (number) => number.toLocaleString('bn-BD', { useGrouping: false });
+const tokenText = (number) => String(number).padStart(3, '0').replace(/\d/g, (digit) => bn(Number(digit)));
+const latin = (text) => text.replace(/[০-৯]/g, (digit) => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
+const make = (html) => { const box = document.createElement('template'); box.innerHTML = html.trim(); return box.content.firstElementChild; };
+
+/** The pages a file's "which pages" box asks for. Empty means all of them. */
+function chosenPages(file) {
+    const text = latin(file.range ?? '').trim();
+    const all = Array.from({ length: file.pages }, (_, index) => index + 1);
+    if (text === '') return all;
+    const wanted = new Set();
+    for (const part of text.split(',')) {
+        const match = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+        if (!match) return [];
+        for (let number = Number(match[1]); number <= Math.min(Number(match[2] ?? match[1]), file.pages); number++) {
+            if (number >= 1) wanted.add(number);
+        }
+    }
+    return all.filter((number) => wanted.has(number));
+}
+
+/** A made-up page, in colour, so that "black and white" can be seen to change it. */
+function pageSvg(file, number) {
+    const open = '<svg viewBox="0 0 210 297" preserveAspectRatio="xMidYMid meet" font-family="Roboto, SolaimanLipi, sans-serif" text-anchor="middle"><rect width="210" height="297" fill="#fff"/>';
+    if (file.kind === 'photo') {
+        return `${open}<rect x="12" y="12" width="186" height="273" fill="#7ec8f0"/><circle cx="155" cy="66" r="24" fill="#ffc83d"/>
+            <path d="M12 210 L70 130 L125 205 L155 165 L198 215 L198 285 L12 285 Z" fill="#2f8f4e"/>
+            <rect x="12" y="240" width="186" height="45" fill="#8a5a34"/><text x="105" y="269" font-size="14" fill="#fff" font-weight="700">নমুনা ছবি</text></svg>`;
+    }
+    if (file.kind === 'certificate') {
+        return `${open}<rect x="10" y="10" width="190" height="277" fill="none" stroke="#c99a2e" stroke-width="6"/>
+            <rect x="19" y="19" width="172" height="259" fill="none" stroke="#174ea6" stroke-width="1.5"/>
+            <text x="105" y="70" font-size="22" font-weight="700" fill="#174ea6">সার্টিফিকেট</text><text x="105" y="100" font-size="10" fill="#333">নমুনা, আসল নয়</text>
+            <text x="105" y="140" font-size="13" fill="#111">রহিম উদ্দিন</text><path d="M50 150h110M40 170h130M40 184h130M55 198h100" stroke="#999" stroke-width="2"/>
+            <circle cx="105" cy="235" r="20" fill="#c0392b"/><text x="105" y="238" font-size="8" fill="#fff">নমুনা</text></svg>`;
+    }
+    const lines = Array.from({ length: 17 }, (_, index) => `<path d="M22 ${70 + index * 11}h${index % 5 === 4 ? 95 : 166}" stroke="#555" stroke-width="2.2"/>`).join('');
+    return `${open}<rect width="210" height="30" fill="#174ea6"/><text x="105" y="20" font-size="12" font-weight="700" fill="#fff">নমুনা পাতা ${bn(number)}</text>
+        <text x="105" y="52" font-size="13" font-weight="700" fill="#111">বরাবর, ব্যবস্থাপক</text>${lines}
+        <circle cx="162" cy="270" r="16" fill="none" stroke="#c0392b" stroke-width="2"/><text x="162" y="273" font-size="7" fill="#c0392b">নমুনা</text></svg>`;
+}
+
+/** The pages and sheets of one colour that would be printed now. */
+function group(colour) {
+    const files = order.files.filter((file) => file.colour === colour && file.selected !== false);
+    let pages = 0;
+    let sheets = 0;
+    for (const file of files) {
+        const count = chosenPages(file).length;
+        pages += count * file.copies;
+        sheets += Math.ceil(count / sides) * file.copies;
+    }
+    return { files, pages, sheets };
+}
+
+function renderTabs() {
+    const count = (key) => orders.filter((item) => key === 'open' ? item.state !== 'done' : item.state === key).length;
+    $('tabs').replaceChildren(...tabs.map(([key, label]) => {
+        const button = make(`<button class="btn" type="button" aria-pressed="${tab === key}">${label} (${bn(count(key))})</button>`);
+        button.onclick = () => { tab = key; renderTabs(); renderOrders(); };
+        return button;
+    }));
+}
+
+function renderOrders() {
+    const list = orders.filter((item) => tab === 'open' ? item.state !== 'done' : item.state === tab);
+    $('orders').replaceChildren(...list.map((item) => {
+        const pages = item.files.reduce((sum, file) => sum + file.pages * file.copies, 0);
+        const row = make(`<div class="order ${item === order ? 'selected' : ''}">
+            <span class="token">${tokenText(item.token)}</span>
+            <span><strong>${item.name}</strong><br><span class="muted">${item.mobile || 'মোবাইল দেননি'}</span></span>
+            <span>${bn(item.files.length)}টা ফাইল · ${bn(pages)} পাতা<br><span class="muted">${item.counter} · ${item.time}</span></span>
+            <span><span class="badge ${item.state}">${states[item.state]}</span></span><span></span></div>`);
+        const action = item.state === 'ready'
+            ? make('<button class="btn" type="button">দিয়ে দিয়েছি</button>')
+            : make(`<button class="btn ${item.state === 'done' ? '' : 'primary'}" type="button">${item.state === 'done' ? 'দেখুন' : 'খুলুন ও ছাপুন'}</button>`);
+        action.onclick = () => {
+            if (item.state === 'ready') {
+                item.state = 'done';
+                renderAll();
+                return;
+            }
+            open(item);
+            $('work-section').scrollIntoView({ behavior: 'smooth' });
+        };
+        row.lastElementChild.append(action);
+        return row;
+    }));
+    if (list.length === 0) $('orders').append(make('<p class="muted">এই তালিকায় কোনো অর্ডার নেই।</p>'));
+}
+
+function renderFiles() {
+    $('work-title').textContent = `টোকেন ${tokenText(order.token)} · ${order.name} · ${order.counter}`;
+    $('work-state').replaceChildren(make(`<span class="badge ${order.state}">${states[order.state]}</span>`));
+    $('files').replaceChildren(...order.files.map((file, index) => {
+        const box = make(`<div class="file ${index === shown ? 'shown' : ''}">
+            <div class="row">
+                <label class="pick"><input type="checkbox" aria-label="${file.name} ছাপব" ${file.selected === false ? '' : 'checked'}></label>
+                <button class="name" type="button">${file.name}</button><span class="muted">${bn(file.pages)} পাতা</span>
+                ${file.printed ? '<span class="badge ready">✓ ছাপা হয়েছে</span>' : ''}
+            </div>
+            <div class="row">
+                <div class="seg" role="group" aria-label="রং">
+                    <button class="btn" type="button" data-colour="0" aria-pressed="${!file.colour}">সাদাকালো</button>
+                    <button class="btn" type="button" data-colour="1" aria-pressed="${file.colour}">রঙিন</button>
+                </div>
+                <span class="stepper">
+                    <span class="label">কপি</span>
+                    <button class="btn" type="button" data-step="-1" aria-label="এক কপি কমান">−</button>
+                    <span class="count">${bn(file.copies)}</span>
+                    <button class="btn" type="button" data-step="1" aria-label="এক কপি বাড়ান">+</button>
+                </span>
+                ${file.pages > 1 ? `<label class="row"><span class="label">কোন পাতা</span><input class="field" style="width:9ch" placeholder="সব" value="${file.range ?? ''}"></label>` : ''}
+            </div>
+        </div>`);
+        const show = () => { if (shown !== index) page = 1; shown = index; };
+        const changed = () => { show(); pending = null; renderFiles(); };
+        box.querySelector('input[type=checkbox]').onchange = (event) => { file.selected = event.target.checked; changed(); };
+        box.querySelector('.name').onclick = changed;
+        box.querySelectorAll('[data-colour]').forEach((button) => button.onclick = () => { file.colour = button.dataset.colour === '1'; changed(); });
+        box.querySelectorAll('[data-step]').forEach((button) => button.onclick = () => { file.copies = Math.min(99, Math.max(1, file.copies + Number(button.dataset.step))); changed(); });
+        const range = box.querySelector('input.field');
+        if (range) range.oninput = () => { file.range = range.value; renderSummary(); };
+        return box;
+    }));
+    renderSummary();
+    renderPreview();
+}
+
+function renderSummary() {
+    const black = group(false);
+    const colour = group(true);
+    const bad = order.files.some((file) => file.selected !== false && chosenPages(file).length === 0);
+    $('sum').innerHTML = bad
+        ? '<strong>"কোন পাতা" ঘরটা ঠিক করুন, যেমন 1-2 বা 3।</strong>'
+        : `সাদাকালো <strong>${bn(black.pages)} পাতা</strong> · রঙিন <strong>${bn(colour.pages)} পাতা</strong> · কাগজ লাগবে <strong>${bn(black.sheets + colour.sheets)}টা</strong>`;
+    const buttons = [[false, 'সাদাকালো ছাপুন', black], [true, 'রঙিন ছাপুন', colour]].filter(([, , set]) => set.files.length > 0).map(([isColour, label, set]) => {
+        const button = make(`<button class="btn primary" type="button">${label} (${bn(set.pages)} পাতা)</button>`);
+        button.disabled = bad;
+        button.onclick = () => printGroup(isColour);
+        return button;
+    });
+    $('print-buttons').replaceChildren(...buttons);
+    $('confirm').hidden = pending === null;
+}
+
+function renderPreview() {
+    const file = order.files[shown];
+    const pages = chosenPages(file);
+    const list = pages.length ? pages : [1];
+    page = Math.min(page, list.length);
+    $('preview').className = `preview ${file.colour ? '' : 'gray'}`;
+    $('preview').innerHTML = pageSvg(file, list[page - 1]);
+    $('page-label').textContent = `${bn(page)} / ${bn(list.length)}`;
+    $('previous').disabled = page === 1;
+    $('next').disabled = page === list.length;
+}
+
+/**
+ * Puts every copy of every chosen page on the print area, then lets the browser ask which printer.
+ * Not named "print": a function of that name here would take the place of window.print.
+ */
+function printGroup(colour) {
+    const set = group(colour);
+    const [width, height] = $('paper').value.split(' ').map(Number);
+    $('paper-style').textContent = `@page { size: ${width}mm ${height}mm; margin: 0; } @media print { .print-page { width: ${width}mm; height: ${height - 1}mm; } }`;
+    const sheets = [];
+    for (const file of set.files) {
+        const numbers = chosenPages(file);
+        for (let copy = 0; copy < file.copies; copy++) {
+            for (const number of numbers) sheets.push(make(`<div class="print-page ${colour ? '' : 'gray'}">${pageSvg(file, number)}</div>`));
+            // On both sides of the paper, a copy with an odd number of pages must not share a sheet with the next one.
+            if (sides === 2 && numbers.length % 2 === 1) sheets.push(make('<div class="print-page"></div>'));
+        }
+    }
+    $('print-area').replaceChildren(...sheets);
+    order.state = 'printing';
+    window.print();
+    pending = set;
+    $('confirm-text').innerHTML = `<strong>টোকেন ${tokenText(order.token)}: ${colour ? 'রঙিন' : 'সাদাকালো'} ${bn(set.pages)} পাতা ঠিকমতো ছাপা হয়েছে?</strong>`;
+    renderTabs();
+    renderOrders();
+    renderFiles();
+}
+
+function open(item) {
+    order = item;
+    shown = 0;
+    page = 1;
+    pending = null;
+    renderAll();
+}
+
+function renderAll() {
+    renderTabs();
+    renderOrders();
+    renderFiles();
+}
+
+$('confirm-yes').onclick = () => {
+    for (const file of pending.files) file.printed = true;
+    pending = null;
+    if (order.files.every((file) => file.printed)) order.state = 'ready';
+    renderAll();
+};
+$('confirm-no').onclick = () => { pending = null; renderSummary(); };
+$('previous').onclick = () => { page--; renderPreview(); };
+$('next').onclick = () => { page++; renderPreview(); };
+document.querySelectorAll('[data-sides]').forEach((button) => button.onclick = () => {
+    sides = Number(button.dataset.sides);
+    document.querySelectorAll('[data-sides]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+    renderSummary();
+});
+renderAll();
+</script>
+</body>
+</html>
