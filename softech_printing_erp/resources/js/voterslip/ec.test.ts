@@ -87,7 +87,7 @@ function page(area: string | null, rows: Voter[][], footer = true): Line[] {
     return lines;
 }
 
-const v = (serial: number, name = 'নমুনা ভোটার ' + serial, number = '99999' + String(serial).padStart(5, '0')): Voter => ({ serial: String(serial), name, number });
+const v = (serial: number, name = 'নমুনা ভোটার ' + serial, number = '9999999' + String(serial).padStart(5, '0')): Voter => ({ serial: String(serial), name, number });
 const same = (text: string) => text;
 
 test('three blocks side by side are read in order, with the area from each page heading', () => {
@@ -98,7 +98,7 @@ test('three blocks side by side are read in order, with the area from each page 
     assert.equal(read.blocks, 9);
     assert.equal(read.unread, 0);
     assert.deepEqual(read.rows.map((row) => row[0]), ['1', '2', '3', '4', '5', '6', '7', '8', '9'], 'row by row, left to right, page after page');
-    assert.deepEqual(read.rows[0], ['1', 'নমুনা ভোটার 1', '9999900001', 'নমুনা এলাকা ক, ' + WARD + ' ৭, নমুনা ইউনিয়ন']);
+    assert.deepEqual(read.rows[0], ['1', 'নমুনা ভোটার 1', '999999900001', 'নমুনা এলাকা ক, ' + WARD + ' ৭, নমুনা ইউনিয়ন']);
     assert.equal(read.rows[6][3], 'নমুনা এলাকা খ, ' + WARD + ' ৭, নমুনা ইউনিয়ন');
 });
 
@@ -142,7 +142,7 @@ test('a page with fewer columns, one without a heading, and a footer line do not
 });
 
 test('pages that are not a Commission list give null, so the ordinary table reading can be tried', () => {
-    const table: Line[] = [line(500, [[20, 'নাম'], [100, 'ভোটার নং']]), line(480, [[20, 'নমুনা এক'], [100, '9999900001']]), line(460, [[20, 'নমুনা দুই'], [100, '9999900002']])];
+    const table: Line[] = [line(500, [[20, 'নাম'], [100, 'ভোটার নং']]), line(480, [[20, 'নমুনা এক'], [100, '999999900001']]), line(460, [[20, 'নমুনা দুই'], [100, '999999900002']])];
     assert.equal(readEcList([table], same), null);
     assert.equal(readEcList([], same), null);
     assert.equal(readEcList([page('নমুনা', [[v(1), v(2)]])], same), null, 'two blocks are too few to call it a list');
@@ -164,5 +164,5 @@ test('a list in the Commission font is decoded, read and checked: unknown glyphs
     assert.equal(checked.counts.brokenText, 1);
     assert.deepEqual(checked.issues, [{ line: 3, code: 'brokenText' }]);
     assert.equal(checked.voters[0].centre, 'নমুনা কেন্দ্র');
-    assert.equal(checked.voters[0].voterNo, '9999900001');
+    assert.equal(checked.voters[0].voterNo, '999999900001');
 });

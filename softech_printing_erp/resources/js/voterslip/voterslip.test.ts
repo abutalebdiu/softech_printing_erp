@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    addDays, addToBatch, areasOf, centres, checkRows, daysUntil, guessColumns, latestExpiry, LAYOUTS, LIMITS, lookup, PAPER, parseDelimited, partsOf,
-    PER_SHEET_CHOICES, readTable, sampleCsv, sampleVoters, slipContent, slotOf, toBanglaDigits, toLatinDigits, votersAt, withCentres, type Mapping, type Voter,
+    addDays, addToBatch, areasOf, brokenText, centres, checkRows, daysUntil, decodeText, guessColumns, hasLongNumber, isSpreadsheet, latestExpiry, LAYOUTS, LIMITS, lookup,
+    NID_LENGTHS, PAPER, parseDelimited, partsOf, PER_SHEET_CHOICES, readTable, sampleCsv, sampleVoters, showDate, SLIP_MAX, slipContent, slotOf, toBanglaDigits, toLatinDigits,
+    votersAt, withCentres, wrapText, type Mapping, type Voter,
 } from './model.ts';
 import { destroy, isExpired, memoryStore, open, readMeta, seal, VaultError } from './vault.ts';
 
@@ -13,7 +14,7 @@ const fast = 1000;
 test('digits convert both ways and leave other text alone', () => {
     assert.equal(toLatinDigits('০১২৩৪৫৬৭৮৯ abc'), '0123456789 abc');
     assert.equal(toBanglaDigits('0123456789 abc'), '০১২৩৪৫৬৭৮৯ abc');
-    assert.equal(toBanglaDigits(toLatinDigits('৯৯৯৯৯০০০০১')), '৯৯৯৯৯০০০০১');
+    assert.equal(toBanglaDigits(toLatinDigits('৯৯৯৯৯৯৯০০০০১')), '৯৯৯৯৯৯৯০০০০১');
 });
 
 test('delimited text handles quotes, tabs, semicolons, blank lines and a byte-order mark', () => {
@@ -34,7 +35,7 @@ test('headings in either language are matched to fields, and a person can still 
     assert.equal(withHeading.rows.length, 6);
     assert.deepEqual(withHeading.mapping, mapping);
 
-    const without = readTable('1,Test One,9999900001,Centre A,Ward 1\n2,Test Two,9999900002,Centre A,Ward 1');
+    const without = readTable('1,Test One,999999900001,Centre A,Ward 1\n2,Test Two,999999900002,Centre A,Ward 1');
     assert.equal(without.header, null);
     assert.equal(without.rows.length, 2);
     assert.deepEqual(without.mapping, {});
@@ -42,28 +43,28 @@ test('headings in either language are matched to fields, and a person can still 
 });
 
 test('good rows are kept with Bangla digits turned into Latin ones', () => {
-    const result = checkRows([['১', 'নমুনা এক', '৯৯৯৯৯০০০০১', 'কেন্দ্র ক', 'ওয়ার্ড ১']], mapping);
-    assert.deepEqual(result.voters, [{ serial: '1', name: 'নমুনা এক', voterNo: '9999900001', centre: 'কেন্দ্র ক', area: 'ওয়ার্ড ১' }]);
+    const result = checkRows([['১', 'নমুনা এক', '৯৯৯৯৯৯৯০০০০১', 'কেন্দ্র ক', 'ওয়ার্ড ১']], mapping);
+    assert.deepEqual(result.voters, [{ serial: '1', name: 'নমুনা এক', voterNo: '999999900001', centre: 'কেন্দ্র ক', area: 'ওয়ার্ড ১' }]);
     assert.equal(result.issues.length, 0);
 });
 
 test('every bad row is left out and counted by its reason, and nothing is repaired', () => {
     const rows = [
-        ['1', 'Ok One', '9999900001', 'Centre A', 'Ward 1'],
-        ['2', '', '9999900002', 'Centre A', 'Ward 1'],
+        ['1', 'Ok One', '999999900001', 'Centre A', 'Ward 1'],
+        ['2', '', '999999900002', 'Centre A', 'Ward 1'],
         ['3', 'No Number', '', 'Centre A', 'Ward 1'],
         ['4', 'Short Number', '123', 'Centre A', 'Ward 1'],
         ['5', 'Letters In Number', '99999X0005', 'Centre A', 'Ward 1'],
-        ['x', 'Bad Serial', '9999900006', 'Centre A', 'Ward 1'],
-        ['7', 'No Centre', '9999900007', '', 'Ward 1'],
-        ['8', 'N'.repeat(LIMITS.name + 1), '9999900008', 'Centre A', 'Ward 1'],
-        ['9', 'Same Number Again', '9999900001', 'Centre A', 'Ward 1'],
-        ['10', 'Ok Two', '9999900010', 'Centre A', ''],
+        ['x', 'Bad Serial', '999999900006', 'Centre A', 'Ward 1'],
+        ['7', 'No Centre', '999999900007', '', 'Ward 1'],
+        ['8', 'N'.repeat(LIMITS.name + 1), '999999900008', 'Centre A', 'Ward 1'],
+        ['9', 'Same Number Again', '999999900001', 'Centre A', 'Ward 1'],
+        ['10', 'Ok Two', '999999900010', 'Centre A', ''],
     ];
     const result = checkRows(rows, mapping, 2);
 
     assert.deepEqual(result.voters.map((voter) => voter.name), ['Ok One', 'Ok Two']);
-    assert.deepEqual(result.counts, { missingName: 1, missingNumber: 1, badNumber: 2, badSerial: 1, missingCentre: 1, brokenText: 0, tooLong: 1, duplicateNumber: 1 });
+    assert.deepEqual(result.counts, { missingName: 1, missingNumber: 1, badNumber: 2, nidNumber: 0, badSerial: 1, missingCentre: 1, brokenText: 0, longNumber: 0, tooLong: 1, duplicateNumber: 1 });
     assert.deepEqual(result.issues.map((issue) => [issue.line, issue.code]), [
         [3, 'missingName'], [4, 'missingNumber'], [5, 'badNumber'], [6, 'badNumber'], [7, 'badSerial'], [8, 'missingCentre'], [9, 'tooLong'], [10, 'duplicateNumber'],
     ]);
@@ -71,7 +72,7 @@ test('every bad row is left out and counted by its reason, and nothing is repair
 });
 
 test('the first of two rows with one voter number is the one kept', () => {
-    const result = checkRows([['1', 'First', '9999900001', 'A', ''], ['2', 'Second', '9999900001', 'B', '']], mapping);
+    const result = checkRows([['1', 'First', '999999900001', 'A', ''], ['2', 'Second', '999999900001', 'B', '']], mapping);
     assert.deepEqual(result.voters.map((voter) => voter.name), ['First']);
     assert.equal(result.counts.duplicateNumber, 1);
 });
@@ -82,28 +83,79 @@ test('a voter number needs digits only and the length the layout allows, and a s
     assert.equal(at('1'.repeat(LIMITS.voterNo.min)), 1);
     assert.equal(at('1'.repeat(LIMITS.voterNo.max)), 1);
     assert.equal(at('1'.repeat(LIMITS.voterNo.max + 1)), 0);
-    assert.equal(at('99 999 00001'), 1, 'spaces inside a number are dropped');
+    assert.equal(at('99 999 999 0001'), 1, 'spaces inside a number are dropped');
     assert.equal(at('9999-900001'), 0);
 });
 
 test('an unmapped optional column leaves that field blank and an unmapped required column rejects every row', () => {
-    const noSerialOrArea = checkRows([['x', 'Name', '9999900001', 'A', 'W']], { name: 1, voterNo: 2, centre: 3 });
+    const noSerialOrArea = checkRows([['x', 'Name', '999999900001', 'A', 'W']], { name: 1, voterNo: 2, centre: 3 });
     assert.equal(noSerialOrArea.voters[0].serial, '');
     assert.equal(noSerialOrArea.voters[0].area, '');
-    const noName = checkRows([['1', 'Name', '9999900001', 'A', 'W']], { voterNo: 2, centre: 3 });
+    const noName = checkRows([['1', 'Name', '999999900001', 'A', 'W']], { voterNo: 2, centre: 3 });
     assert.equal(noName.voters.length, 0);
     assert.equal(noName.counts.missingName, 1);
 });
 
+test('a number as long as a national ID is never taken as a voter number', () => {
+    assert.deepEqual(NID_LENGTHS, [10, 13, 17]);
+    for (const length of NID_LENGTHS) {
+        for (const number of ['1'.repeat(length), toBanglaDigits('1'.repeat(length))]) {
+            const result = checkRows([['1', 'Name', number, 'A', '']], mapping);
+            assert.equal(result.voters.length, 0, length + ' digits');
+            assert.equal(result.counts.nidNumber, 1);
+        }
+    }
+    assert.equal(checkRows([['1', 'Name', '1'.repeat(12), 'A', '']], mapping).voters.length, 1, 'a voter number has twelve digits');
+    assert.equal(checkRows([['1', 'Name', '123 456 7890', 'A', '']], mapping).counts.nidNumber, 1, 'spaces do not hide it');
+});
+
+test('a row with a long number in any other box is left out, so no ID or phone number is kept with it', () => {
+    const places = { serial: 0, name: 1, centre: 3, area: 4 } as const;
+    for (const field of ['serial', 'name', 'centre', 'area'] as const) {
+        const row = ['1', 'Name', '999999900001', 'Centre A', 'Ward 1'];
+        row[places[field]] = field === 'serial' ? '1234567890' : row[places[field]] + ' ০১৭০০-০০০০০০';
+        const result = checkRows([row], mapping);
+        assert.equal(result.voters.length, 0, field);
+        assert.equal(result.counts.longNumber, 1, field);
+    }
+    assert.equal(checkRows([['1', 'Name', '999999900001', 'A', '']], { name: 1, voterNo: 2 }, 1, { centre: 'Centre NID 1234567890' }).counts.longNumber, 1, 'a typed centre is checked too');
+    assert.equal(hasLongNumber('ওয়ার্ড ৩, ৫ নং নমুনা ইউনিয়ন, ডাকঘর ১২৩৪'), false, 'short numbers in an area are fine');
+    assert.equal(hasLongNumber('123456789'), false);
+    assert.equal(hasLongNumber('১২৩ ৪৫৬ ৭৮৯০'), true);
+});
+
+test('text saved without Bangla comes out as question marks and is not printed', () => {
+    assert.equal(brokenText('???? ????'), true);
+    assert.equal(brokenText('Who? Me'), false);
+    const result = checkRows([['1', '??????', '999999900001', 'A', ''], ['2', 'Name', '999999900002', '????? ???????', '']], mapping);
+    assert.equal(result.voters.length, 0);
+    assert.equal(result.counts.brokenText, 2);
+});
+
+test('Excel files are recognised by their first bytes and the Unicode text Excel saves is read', () => {
+    assert.equal(isSpreadsheet(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14])), true, 'xlsx');
+    assert.equal(isSpreadsheet(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1])), true, 'xls');
+    assert.equal(isSpreadsheet(new TextEncoder().encode('PK,name,voter_no')), false);
+    assert.equal(isSpreadsheet(new Uint8Array()), false);
+
+    const text = 'নাম\tভোটার নম্বর\r\nনমুনা\t৯৯৯৯৯৯৯০০০০১';
+    const units = Array.from('\ufeff' + text, (char) => char.charCodeAt(0));
+    const little = new Uint8Array(units.flatMap((unit) => [unit & 0xff, unit >> 8]));
+    const big = new Uint8Array(units.flatMap((unit) => [unit >> 8, unit & 0xff]));
+    for (const bytes of [little, big, new TextEncoder().encode('\ufeff' + text), new TextEncoder().encode(text)]) {
+        assert.equal(decodeText(bytes), text);
+    }
+});
+
 test('a list over the row limit is refused whole and a full list is accepted', () => {
-    const row = ['1', 'N', '9999900001', 'A', ''];
+    const row = ['1', 'N', '999999900001', 'A', ''];
     assert.equal(checkRows(Array(LIMITS.rows + 1).fill(row), mapping).tooMany, true);
     assert.equal(checkRows(Array(LIMITS.rows + 1).fill(row), mapping).voters.length, 0);
     assert.equal(checkRows([row], mapping).tooMany, false);
 });
 
 test('only the first fifty problems are listed but all are counted', () => {
-    const result = checkRows(Array.from({ length: 80 }, () => ['1', '', '9999900001', 'A', '']), mapping);
+    const result = checkRows(Array.from({ length: 80 }, () => ['1', '', '999999900001', 'A', '']), mapping);
     assert.equal(result.issues.length, LIMITS.shown);
     assert.equal(result.counts.missingName, 80);
 });
@@ -130,11 +182,11 @@ test('a voter number needs six digits to answer and a name needs three letters',
     assert.deepEqual(lookup(voters, '', null), { kind: 'idle' });
     assert.deepEqual(lookup(voters, 'ন', null), { kind: 'short' });
     assert.deepEqual(lookup(voters, 'নম', null), { kind: 'short' });
-    const byNumber = lookup(voters, '9999900007', null);
+    const byNumber = lookup(voters, '999999900007', null);
     assert.equal(byNumber.kind === 'found' && byNumber.voters.length, 1);
-    const byBanglaDigits = lookup(voters, '৯৯৯৯৯০০০০৭', null);
+    const byBanglaDigits = lookup(voters, '৯৯৯৯৯৯৯০০০০৭', null);
     assert.deepEqual(byBanglaDigits, byNumber);
-    const prefix = lookup(voters, '999990000', null);
+    const prefix = lookup(voters, '99999990000', null);
     assert.ok(prefix.kind === 'found' && prefix.voters.length === 9 && !prefix.more);
 });
 
@@ -163,12 +215,12 @@ test('a chosen centre narrows every kind of search', () => {
     const voters = sampleVoters(100);
     const result = lookup(voters, 'নমুনা ভোটার', 'নমুনা কেন্দ্র ক');
     assert.ok(result.kind === 'found' && result.voters.every((voter) => voter.centre === 'নমুনা কেন্দ্র ক'));
-    const byNumber = lookup(voters, '9999900002', 'নমুনা কেন্দ্র ক');
+    const byNumber = lookup(voters, '999999900002', 'নমুনা কেন্দ্র ক');
     assert.ok(byNumber.kind === 'found' && byNumber.voters.length === 0, 'voter 2 is in the other centre');
 });
 
 test('names match in any letter case and ignore the surrounding spaces', () => {
-    const voters = [{ serial: '1', name: 'Test Voter', voterNo: '9999900001', centre: 'A', area: '' }];
+    const voters = [{ serial: '1', name: 'Test Voter', voterNo: '999999900001', centre: 'A', area: '' }];
     for (const query of ['test voter', '  TEST   voter ', 'VOTER']) {
         const result = lookup(voters, query, null);
         assert.ok(result.kind === 'found' && result.voters.length === 1, query);
@@ -194,19 +246,53 @@ test('the last day to keep a list is the sooner of the approved days and the end
 });
 
 test('a slip carries only the neutral fields, in the chosen language and digits, and drops blank ones', () => {
-    const voter = { serial: '12', name: 'নমুনা ভোটার ০১২', voterNo: '9999900012', centre: 'নমুনা কেন্দ্র ক', area: '' };
-    const bn = slipContent(voter, 'bn', 'নমুনা নির্বাচন', '২০৯৯-০১-০১');
+    const voter = { serial: '12', name: 'নমুনা ভোটার ০১২', voterNo: '999999900012', centre: 'নমুনা কেন্দ্র ক', area: '' };
+    const bn = slipContent(voter, 'bn', 'নমুনা নির্বাচন', '2099-01-21');
     assert.equal(bn.heading, 'ভোটার স্লিপ');
     assert.equal(bn.subheading, 'নমুনা নির্বাচন');
     assert.deepEqual(bn.rows.map((row) => [row.label, row.value]), [
-        ['ক্রমিক নং', '১২'], ['নাম', 'নমুনা ভোটার ০১২'], ['ভোটার নম্বর', '৯৯৯৯৯০০০১২'], ['ভোট কেন্দ্র', 'নমুনা কেন্দ্র ক'], ['তারিখ', '২০৯৯-০১-০১'],
+        ['ক্রমিক নং', '১২'], ['নাম', 'নমুনা ভোটার ০১২'], ['ভোটার নম্বর', '৯৯৯৯৯৯৯০০০১২'], ['ভোট কেন্দ্র', 'নমুনা কেন্দ্র ক'], ['ভোটের তারিখ', '২১ জানুয়ারি ২০৯৯'],
     ]);
+    assert.deepEqual(bn.printer, [], 'no printer line unless one is given');
     const en = slipContent({ ...voter, serial: '', name: 'Test Voter' }, 'en', 'Test Election', '');
     assert.deepEqual(en.rows.map((row) => row.label), ['Name', 'Voter number', 'Polling centre']);
-    assert.equal(en.rows[1].value, '9999900012');
+    assert.equal(en.rows[1].value, '999999900012');
     const text = JSON.stringify([bn, en]).toLowerCase();
     for (const word of ['party', 'candidate', 'symbol', 'vote for', 'দল', 'প্রার্থী', 'প্রতীক', 'photo', 'ছবি']) {
         assert.ok(!text.includes(word), word + ' must not appear on a slip');
+    }
+});
+
+test('the printer line carries the name, address, copies and date, in the language of the slip', () => {
+    const voter = { serial: '1', name: 'Test Voter', voterNo: '999999900001', centre: 'Centre', area: '' };
+    const printer = { name: '  Sample   Press ', address: 'Sample Road', quantity: 5000, date: '2027-01-05' };
+    assert.deepEqual(slipContent(voter, 'en', 'Election', '', printer).printer, ['Printed by: Sample Press, Sample Road', 'Copies: 5000 · Printed on: 5 January 2027']);
+    assert.deepEqual(slipContent(voter, 'bn', 'নির্বাচন', '', { ...printer, address: '' }).printer, ['মুদ্রণ: Sample Press', 'সংখ্যা: ৫০০০ · মুদ্রণের তারিখ: ৫ জানুয়ারি ২০২৭']);
+    assert.deepEqual(slipContent(voter, 'bn', 'নির্বাচন', '', { ...printer, name: '  ' }).printer, [], 'without a name there is no line');
+    assert.equal(showDate('2027-01-21', 'bn'), '২১ জানুয়ারি ২০২৭');
+    assert.equal(showDate('2027-01-21', 'en'), '21 January 2027');
+    assert.equal(showDate('2027-12-01', 'en'), '1 December 2027');
+    assert.equal(showDate('2027-13-01', 'en'), '2027-13-01');
+    assert.equal(showDate('', 'bn'), '');
+    assert.equal(showDate('next week', 'en'), 'next week');
+});
+
+test('a long value is broken at its spaces into no more lines than allowed', () => {
+    const fits = (line: string) => line.length <= 10;
+    assert.deepEqual(wrapText('one two', fits, 2), ['one two']);
+    assert.deepEqual(wrapText('one two three four', fits, 2), ['one two', 'three four']);
+    assert.equal(wrapText('one two three four five six', fits, 2), null, 'three lines are too many');
+    assert.equal(wrapText('one two', (line) => line.length <= 3, 1), null);
+    assert.equal(wrapText('unbreakableword', fits, 2), null);
+    assert.equal(wrapText('a unbreakableword', fits, 2), null);
+});
+
+test('no slip is bigger than the election rules are reported to allow', () => {
+    assert.ok(SLIP_MAX.long <= 127 && SLIP_MAX.short <= 76.2, 'inside 5 x 3 inches');
+    assert.ok(SLIP_MAX.long <= 120 && SLIP_MAX.short <= 80, 'inside 12 x 8 cm');
+    for (const perSheet of PER_SHEET_CHOICES) {
+        const { width, height } = LAYOUTS[perSheet];
+        assert.ok(Math.max(width, height) <= SLIP_MAX.long && Math.min(width, height) <= SLIP_MAX.short, perSheet + ' per sheet is too big');
     }
 });
 
@@ -235,13 +321,13 @@ test('four, six or eight slips fit on an A4 sheet inside its margins, apart from
 
 test('the voters of one place come out in serial order and are cut into batches of at most 500', () => {
     const voters: Voter[] = [
-        { serial: '10', name: 'নমুনা ক', voterNo: '9999900010', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
-        { serial: '', name: 'নমুনা খ', voterNo: '9999900011', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
-        { serial: '002', name: 'নমুনা গ', voterNo: '9999900012', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
-        { serial: '1', name: 'নমুনা ঘ', voterNo: '9999900013', centre: 'নমুনা কেন্দ্র খ', area: 'নমুনা ওয়ার্ড ১' },
-        { serial: '1', name: 'নমুনা ঙ', voterNo: '9999900014', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ২' },
+        { serial: '10', name: 'নমুনা ক', voterNo: '999999900010', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
+        { serial: '', name: 'নমুনা খ', voterNo: '999999900011', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
+        { serial: '002', name: 'নমুনা গ', voterNo: '999999900012', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ১' },
+        { serial: '1', name: 'নমুনা ঘ', voterNo: '999999900013', centre: 'নমুনা কেন্দ্র খ', area: 'নমুনা ওয়ার্ড ১' },
+        { serial: '1', name: 'নমুনা ঙ', voterNo: '999999900014', centre: 'নমুনা কেন্দ্র ক', area: 'নমুনা ওয়ার্ড ২' },
     ];
-    assert.deepEqual(votersAt(voters, 'নমুনা ওয়ার্ড ১', 'নমুনা কেন্দ্র ক').map((voter) => voter.voterNo), ['9999900012', '9999900010', '9999900011']);
+    assert.deepEqual(votersAt(voters, 'নমুনা ওয়ার্ড ১', 'নমুনা কেন্দ্র ক').map((voter) => voter.voterNo), ['999999900012', '999999900010', '999999900011']);
     assert.deepEqual(votersAt(voters, 'নমুনা ওয়ার্ড ১', 'অন্য কেন্দ্র'), []);
     assert.deepEqual(votersAt(voters, 'নমুনা ওয়ার্ড ২', 'নমুনা কেন্দ্র খ'), [], 'a place needs both its area and its centre');
 
@@ -254,7 +340,7 @@ test('the voters of one place come out in serial order and are cut into batches 
 });
 
 test('the areas of a list are found once each, and a centre typed for an area is added to its rows', () => {
-    const rows = [['1', 'নমুনা ক', '9999900001', 'নমুনা এলাকা ক'], ['2', 'নমুনা খ', '9999900002', 'নমুনা এলাকা খ'], ['3', 'নমুনা গ', '9999900003', 'নমুনা এলাকা ক']];
+    const rows = [['1', 'নমুনা ক', '999999900001', 'নমুনা এলাকা ক'], ['2', 'নমুনা খ', '999999900002', 'নমুনা এলাকা খ'], ['3', 'নমুনা গ', '999999900003', 'নমুনা এলাকা ক']];
     assert.deepEqual(areasOf(rows, 3), ['নমুনা এলাকা ক', 'নমুনা এলাকা খ']);
     const withCentre = withCentres(rows, 3, { 'নমুনা এলাকা ক': 'নমুনা কেন্দ্র ১' });
     assert.deepEqual(withCentre.map((row) => row[4]), ['নমুনা কেন্দ্র ১', '', 'নমুনা কেন্দ্র ১']);

@@ -11,11 +11,19 @@ export const REQUIRED: Field[] = ['name', 'voterNo', 'centre'];
 export const LIMITS = {
     serial: 10, name: 120, centre: 150, area: 120,
     voterNo: { min: 4, max: 20 },
+    printerName: 60, printerAddress: 100,
     rows: 50_000, batch: 500, results: 10, shown: 50, files: 40,
     /** Letters needed before a name search answers, and digits before a number search answers. */
     nameChars: 3, numberDigits: 6,
     passphrase: 10, file: 25 * 1024 * 1024,
 };
+
+/**
+ * How many digits a national ID number has: 10 on a smart card, 13 or 17 on older ones. A slip never needs one, so a
+ * number of these lengths is not taken as a voter number. This relies on a voter number on the Commission's list
+ * having 12 digits, as on the one real list read so far (see the README).
+ */
+export const NID_LENGTHS = [10, 13, 17];
 
 const BENGALI_ZERO = 0x09e6;
 
@@ -25,6 +33,23 @@ export function toLatinDigits(text: string): string {
 
 export function toBanglaDigits(text: string): string {
     return text.replace(/[0-9]/g, (digit) => String.fromCharCode(BENGALI_ZERO + Number(digit)));
+}
+
+/** True when a text holds ten or more digits in a row (spaces and hyphens between them count), as an ID or phone number does. */
+export function hasLongNumber(text: string): boolean {
+    return /[0-9](?:[ -]?[0-9]){9}/.test(toLatinDigits(text));
+}
+
+/** True for an Excel file (xlsx and xls), which is not read: its bytes would come out as nonsense rows. */
+export function isSpreadsheet(bytes: Uint8Array): boolean {
+    return [[0x50, 0x4b, 0x03, 0x04], [0xd0, 0xcf, 0x11, 0xe0]].some((start) => start.every((byte, at) => bytes[at] === byte));
+}
+
+/** The text of a list file. Excel saves "Unicode text" as UTF-16, which starts with a mark that says so; all else is UTF-8. */
+export function decodeText(bytes: Uint8Array): string {
+    const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8';
+
+    return new TextDecoder(encoding).decode(bytes);
 }
 
 /** Composed form, no control characters or hidden marks, one space between words. Joiners stay: Bangla needs them. */
@@ -43,7 +68,8 @@ const isConsonant = (code: number) => (code >= 0x0995 && code <= 0x09b9) || code
  * consonant too early, which is why a reading from a PDF is also shown to a person before it is kept.
  */
 export function brokenText(text: string): boolean {
-    if (brokenMarks.test(text)) return true;
+    // Two question marks together are what Bangla turns into when a file is saved in an encoding without it.
+    if (brokenMarks.test(text) || text.includes('??')) return true;
     const codes = Array.from(text, (char) => char.codePointAt(0) ?? 0);
     for (let at = 0; at < codes.length; at++) {
         if (!isSign(codes[at])) continue;
@@ -234,7 +260,7 @@ export function readPdfRows(lines: string[][]): { table: Table; ignored: Ignored
     };
 }
 
-export type IssueCode = 'missingName' | 'missingNumber' | 'badNumber' | 'badSerial' | 'missingCentre' | 'brokenText' | 'tooLong' | 'duplicateNumber';
+export type IssueCode = 'missingName' | 'missingNumber' | 'badNumber' | 'nidNumber' | 'badSerial' | 'missingCentre' | 'brokenText' | 'longNumber' | 'tooLong' | 'duplicateNumber';
 export type Issue = { line: number; code: IssueCode };
 export type Checked = {
     voters: Voter[];
@@ -245,7 +271,7 @@ export type Checked = {
 };
 
 const emptyCounts = (): Record<IssueCode, number> => ({
-    missingName: 0, missingNumber: 0, badNumber: 0, badSerial: 0, missingCentre: 0, brokenText: 0, tooLong: 0, duplicateNumber: 0,
+    missingName: 0, missingNumber: 0, badNumber: 0, nidNumber: 0, badSerial: 0, missingCentre: 0, brokenText: 0, longNumber: 0, tooLong: 0, duplicateNumber: 0,
 });
 
 /**
@@ -280,9 +306,11 @@ export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1, fix
         if (name === '') return fail(line, 'missingName');
         if (voterNo === '') return fail(line, 'missingNumber');
         if (!new RegExp('^[0-9]{' + LIMITS.voterNo.min + ',' + LIMITS.voterNo.max + '}$').test(voterNo)) return fail(line, 'badNumber');
+        if (NID_LENGTHS.includes(voterNo.length)) return fail(line, 'nidNumber');
         if (serial !== '' && !/^[0-9]+$/.test(serial)) return fail(line, 'badSerial');
         if (centre === '') return fail(line, 'missingCentre');
         if ((['name', 'centre', 'area'] as Field[]).some((field) => mapping[field] !== undefined && brokenText(row[mapping[field] as number] ?? ''))) return fail(line, 'brokenText');
+        if ([serial, name, centre, area].some(hasLongNumber)) return fail(line, 'longNumber');
         if (name.length > LIMITS.name || centre.length > LIMITS.centre || area.length > LIMITS.area || serial.length > LIMITS.serial) return fail(line, 'tooLong');
         if (seen.has(voterNo)) return fail(line, 'duplicateNumber');
 
@@ -391,7 +419,7 @@ export function sampleVoters(count: number): Voter[] {
         return {
             serial: String(Math.floor(index / centres.length) + 1),
             name: 'নমুনা ভোটার ' + toBanglaDigits(String(index + 1).padStart(3, '0')),
-            voterNo: '99999' + String(index + 1).padStart(5, '0'),
+            voterNo: '9999999' + String(index + 1).padStart(5, '0'),
             centre: place.centre,
             area: place.area,
         };
@@ -407,19 +435,40 @@ export type SlipLang = 'bn' | 'en';
 /** What a slip may say. A plain information slip: no symbol, candidate, party, photograph or appeal for a vote. */
 export const slipWords = {
     bn: {
-        heading: 'ভোটার স্লিপ', serial: 'ক্রমিক নং', name: 'নাম', voterNo: 'ভোটার নম্বর', centre: 'ভোট কেন্দ্র', area: 'এলাকা', date: 'তারিখ',
-        note: 'এই স্লিপ শুধু তথ্যের জন্য। এটি ভোটের কার্ড নয়।',
+        heading: 'ভোটার স্লিপ', serial: 'ক্রমিক নং', name: 'নাম', voterNo: 'ভোটার নম্বর', centre: 'ভোট কেন্দ্র', area: 'এলাকা', date: 'ভোটের তারিখ',
+        note: 'এই স্লিপ শুধু তথ্যের জন্য। এটি ভোটের কার্ড নয়।', printer: 'মুদ্রণ', quantity: 'সংখ্যা', printedOn: 'মুদ্রণের তারিখ',
+        months: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'],
     },
     en: {
-        heading: 'Voter slip', serial: 'Serial no.', name: 'Name', voterNo: 'Voter number', centre: 'Polling centre', area: 'Area', date: 'Date',
-        note: 'This slip is for information only. It is not a voter card.',
+        heading: 'Voter slip', serial: 'Serial no.', name: 'Name', voterNo: 'Voter number', centre: 'Polling centre', area: 'Area', date: 'Voting date',
+        note: 'This slip is for information only. It is not a voter card.', printer: 'Printed by', quantity: 'Copies', printedOn: 'Printed on',
+        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     },
 } as const;
 
-export type SlipContent = { heading: string; subheading: string; rows: { label: string; value: string }[]; note: string };
+/** The printer's line that election printing carries: who printed, where, how many copies and on which day. */
+export type Printer = { name: string; address: string; quantity: number; date: string };
 
-/** The words printed on one slip, in order. A blank serial, area or date leaves out that line. */
-export function slipContent(voter: Voter, lang: SlipLang, election: string, date: string): SlipContent {
+export type SlipContent = { heading: string; subheading: string; rows: { label: string; value: string }[]; note: string; printer: string[] };
+
+/**
+ * A date from a date field (yyyy-mm-dd) as people read it: ২১ জানুয়ারি ২০২৭, 21 January 2027. The month names are
+ * written here so every browser prints the same words. Anything else is left as it is.
+ */
+export function showDate(date: string, lang: SlipLang): string {
+    const parts = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(date);
+    const month = parts ? slipWords[lang].months[Number(parts[2]) - 1] : undefined;
+    if (!parts || month === undefined) return date;
+    const text = Number(parts[3]) + ' ' + month + ' ' + parts[1];
+
+    return lang === 'bn' ? toBanglaDigits(text) : text;
+}
+
+/**
+ * The words printed on one slip, in order. A blank serial, area or date leaves out that line, and without a printer's
+ * name there is no printer's line.
+ */
+export function slipContent(voter: Voter, lang: SlipLang, election: string, date: string, printer: Printer | null = null): SlipContent {
     const words = slipWords[lang];
     const digits = (text: string) => (lang === 'bn' ? toBanglaDigits(text) : text);
     const rows = [
@@ -428,23 +477,56 @@ export function slipContent(voter: Voter, lang: SlipLang, election: string, date
         { label: words.voterNo, value: digits(voter.voterNo) },
         { label: words.centre, value: voter.centre },
         { label: words.area, value: voter.area },
-        { label: words.date, value: digits(date) },
+        { label: words.date, value: showDate(date, lang) },
     ].filter((row) => row.value !== '');
+    const name = cleanText(printer?.name ?? '');
+    const printed = printer === null || name === '' ? [] : [
+        words.printer + ': ' + [name, cleanText(printer.address)].filter((part) => part !== '').join(', '),
+        words.quantity + ': ' + digits(String(printer.quantity)) + ' · ' + words.printedOn + ': ' + showDate(printer.date, lang),
+    ];
 
-    return { heading: words.heading, subheading: election, rows, note: words.note };
+    return { heading: words.heading, subheading: election, rows, note: words.note, printer: printed };
+}
+
+/**
+ * Breaks a text at its spaces into at most `most` lines that each pass `fits`, filling each line before the next.
+ * Null when it cannot be done, so the caller can try smaller writing.
+ */
+export function wrapText(text: string, fits: (line: string) => boolean, most: number): string[] | null {
+    const lines: string[] = [];
+    let line = '';
+    for (const word of text.split(' ')) {
+        const longer = line === '' ? word : line + ' ' + word;
+        if (fits(longer)) {
+            line = longer;
+            continue;
+        }
+        if (line === '' || !fits(word)) return null;
+        lines.push(line);
+        line = word;
+    }
+    lines.push(line);
+
+    return lines.length <= most ? lines : null;
 }
 
 /**
  * The paper and the three ways a sheet is cut into slips: four, six or eight to an A4 sheet. Every layout keeps at
- * least 10 mm clear of the paper's edge and the slips apart from one another. Measures are in millimetres.
+ * least 10 mm clear of the paper's edge and the slips apart from one another, and no slip is bigger than SLIP_MAX.
+ * Measures are in millimetres.
  */
 export type PerSheet = 4 | 6 | 8;
 export const PER_SHEET_CHOICES: PerSheet[] = [4, 6, 8];
 export const PAPER = { width: 210, height: 297 };
+/**
+ * The biggest a slip may be, long side by short side. The Union Parishad rules are reported to allow 5 x 3 inches
+ * (127 x 76.2 mm) and the parliamentary rules 12 x 8 cm, so a slip stays inside both: 120 x 76 mm.
+ */
+export const SLIP_MAX = { long: 120, short: 76 };
 export const LAYOUTS: Record<PerSheet, { columns: number; rows: number; width: number; height: number; gap: number }> = {
     8: { columns: 2, rows: 4, width: 90, height: 60, gap: 10 },
-    6: { columns: 2, rows: 3, width: 91, height: 85, gap: 8 },
-    4: { columns: 2, rows: 2, width: 92, height: 133, gap: 6 },
+    6: { columns: 2, rows: 3, width: 92, height: 76, gap: 6 },
+    4: { columns: 2, rows: 2, width: 76, height: 120, gap: 10 },
 };
 
 /** Where slip number `index` goes on its sheet, in millimetres from the top left; the next sheet starts again. */

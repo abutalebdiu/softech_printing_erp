@@ -19,19 +19,19 @@ const row = (y: number, cells: string[], columns = [20, 70, 190, 330, 480]): Pdf
 });
 
 test('pieces on one line become cells, words stay together and the lines come top to bottom', () => {
-    const items = [...row(700, ['Serial', 'Name', 'Voter No', 'Centre']), ...row(680, ['1', 'Test One', '9999900001', 'School A']), ...row(660, ['2', 'Test Two Three', '9999900002', 'School A'])];
+    const items = [...row(700, ['Serial', 'Name', 'Voter No', 'Centre']), ...row(680, ['1', 'Test One', '999999900001', 'School A']), ...row(660, ['2', 'Test Two Three', '999999900002', 'School A'])];
     assert.deepEqual(rowsFromItems(items), [
         ['Serial', 'Name', 'Voter No', 'Centre'],
-        ['1', 'Test One', '9999900001', 'School A'],
-        ['2', 'Test Two Three', '9999900002', 'School A'],
+        ['1', 'Test One', '999999900001', 'School A'],
+        ['2', 'Test Two Three', '999999900002', 'School A'],
     ]);
 });
 
 test('the order the PDF wrote the pieces in does not matter: a column written first is still put in its row', () => {
-    const items = [...row(700, ['1', 'Test One', '9999900001', 'School A']), ...row(680, ['2', 'Test Two', '9999900002', 'School B'])];
+    const items = [...row(700, ['1', 'Test One', '999999900001', 'School A']), ...row(680, ['2', 'Test Two', '999999900002', 'School B'])];
     const byColumn = [...items].sort((a, b) => a.x - b.x || b.y - a.y);
     assert.deepEqual(rowsFromItems(byColumn), rowsFromItems(items));
-    assert.deepEqual(rowsFromItems(byColumn), [['1', 'Test One', '9999900001', 'School A'], ['2', 'Test Two', '9999900002', 'School B']]);
+    assert.deepEqual(rowsFromItems(byColumn), [['1', 'Test One', '999999900001', 'School A'], ['2', 'Test Two', '999999900002', 'School B']]);
 });
 
 test('a small difference in height keeps pieces on one line, a larger one starts a new line', () => {
@@ -55,13 +55,13 @@ test('a heading, the same heading on the next page, page numbers and a centre li
     const lines = [
         ['নমুনা তালিকা'],
         heading,
-        ['১', 'নমুনা ভোটার এক', '৯৯৯৯৯০০০০১', 'নমুনা বিদ্যালয়'],
-        ['২', 'নমুনা ভোটার দুই', '৯৯৯৯৯০০০০২', 'নমুনা বিদ্যালয়'],
+        ['১', 'নমুনা ভোটার এক', '৯৯৯৯৯৯৯০০০০১', 'নমুনা বিদ্যালয়'],
+        ['২', 'নমুনা ভোটার দুই', '৯৯৯৯৯৯৯০০০০২', 'নমুনা বিদ্যালয়'],
         ['পৃষ্ঠা ১'],
         ['1'],
         heading,
-        ['৩', 'নমুনা ভোটার তিন', '৯৯৯৯৯০০০০৩', 'নমুনা বিদ্যালয়'],
-        ['৪', 'নমুনা', 'ভোটার', 'চার', '৯৯৯৯৯০০০০৪'],
+        ['৩', 'নমুনা ভোটার তিন', '৯৯৯৯৯৯৯০০০০৩', 'নমুনা বিদ্যালয়'],
+        ['৪', 'নমুনা', 'ভোটার', 'চার', '৯৯৯৯৯৯৯০০০০৪'],
         ['2'],
     ];
     const { table, ignored } = readPdfRows(lines);
@@ -72,12 +72,12 @@ test('a heading, the same heading on the next page, page numbers and a centre li
     assert.equal(table.rows[2][1], 'নমুনা ভোটার তিন');
     assert.equal(ignored.count, 5, 'the title, two page numbers, the page label and the line with another cell count');
     assert.equal(ignored.rowLike, 1, 'only the line with another cell count looks like a row');
-    assert.deepEqual(ignored.samples, ['নমুনা তালিকা', 'পৃষ্ঠা ১', '৪ | নমুনা | ভোটার | চার | ৯৯৯৯৯০০০০৪']);
+    assert.deepEqual(ignored.samples, ['নমুনা তালিকা', 'পৃষ্ঠা ১', '৪ | নমুনা | ভোটার | চার | ৯৯৯৯৯৯৯০০০০৪']);
 });
 
 test('without a heading the usual cell count decides, and the columns are left for a person to choose', () => {
     const { table, ignored } = readPdfRows([
-        ['1', 'Test One', '9999900001'], ['2', 'Test Two', '9999900002'], ['Centre: School A'], ['3', 'Test Three', '9999900003'], ['4', 'Test Four'],
+        ['1', 'Test One', '999999900001'], ['2', 'Test Two', '999999900002'], ['Centre: School A'], ['3', 'Test Three', '999999900003'], ['4', 'Test Four'],
     ]);
     assert.equal(table.header, null);
     assert.deepEqual(table.mapping, {});
@@ -87,7 +87,7 @@ test('without a heading the usual cell count decides, and the columns are left f
 });
 
 test('a heading that has another cell count than the rows is not trusted', () => {
-    const { table } = readPdfRows([['Name', 'Voter No'], ['1', 'Test One', '9999900001', 'School A'], ['2', 'Test Two', '9999900002', 'School A']]);
+    const { table } = readPdfRows([['Name', 'Voter No'], ['1', 'Test One', '999999900001', 'School A'], ['2', 'Test Two', '999999900002', 'School A']]);
     assert.equal(table.header, null);
     assert.deepEqual(table.mapping, {});
     assert.equal(table.columns, 4);
@@ -103,7 +103,7 @@ test('a PDF with no rows gives an empty table and counts every line as left out'
 });
 
 test('a value for a field without a column fills every row, and a column always wins', () => {
-    const rows = [['Test One', '9999900001'], ['Test Two', '9999900002']];
+    const rows = [['Test One', '999999900001'], ['Test Two', '999999900002']];
     const mapping = { name: 0, voterNo: 1 };
     assert.equal(checkRows(rows, mapping).voters.length, 0, 'no centre column and no value: every row is left out');
     assert.equal(checkRows(rows, mapping).counts.missingCentre, 2);
@@ -111,9 +111,9 @@ test('a value for a field without a column fills every row, and a column always 
     const filled = checkRows(rows, mapping, 1, { centre: '  Test   School ', area: 'Ward 9' });
     assert.deepEqual(filled.voters.map((voter) => [voter.centre, voter.area]), [['Test School', 'Ward 9'], ['Test School', 'Ward 9']]);
 
-    const withColumn = checkRows([['Test One', '9999900001', 'School From Column']], { ...mapping, centre: 2 }, 1, { centre: 'Ignored Value' });
+    const withColumn = checkRows([['Test One', '999999900001', 'School From Column']], { ...mapping, centre: 2 }, 1, { centre: 'Ignored Value' });
     assert.equal(withColumn.voters[0].centre, 'School From Column');
-    assert.equal(checkRows([['Test One', '9999900001', '']], { ...mapping, centre: 2 }, 1, { centre: 'Ignored Value' }).counts.missingCentre, 1, 'an empty cell in a chosen column is not filled in');
+    assert.equal(checkRows([['Test One', '999999900001', '']], { ...mapping, centre: 2 }, 1, { centre: 'Ignored Value' }).counts.missingCentre, 1, 'an empty cell in a chosen column is not filled in');
 
     assert.equal(checkRows(rows, mapping, 1, { centre: 'x'.repeat(200) }).counts.tooLong, 2);
 });
@@ -122,21 +122,21 @@ test('text from a PDF that went through the whole reading ends up as checked vot
     const columns = [20, 70, 190, 330];
     const page = [
         ...row(700, ['ক্রমিক', 'নাম', 'ভোটার নং', 'ভোট কেন্দ্র'], columns),
-        ...row(680, ['১', 'নমুনা ভোটার এক', '৯৯৯৯৯০০০০১', 'নমুনা বিদ্যালয়'], columns),
-        ...row(660, ['২', 'নমুনা ভোটার দুই', '৯৯৯৯৯০০০০২', 'নমুনা বিদ্যালয়'], columns),
-        ...row(660, ['২', 'নমুনা ভোটার দুই', '৯৯৯৯৯০০০০২', 'নমুনা বিদ্যালয়'], columns).map((found) => ({ ...found, y: 640 })),
+        ...row(680, ['১', 'নমুনা ভোটার এক', '৯৯৯৯৯৯৯০০০০১', 'নমুনা বিদ্যালয়'], columns),
+        ...row(660, ['২', 'নমুনা ভোটার দুই', '৯৯৯৯৯৯৯০০০০২', 'নমুনা বিদ্যালয়'], columns),
+        ...row(660, ['২', 'নমুনা ভোটার দুই', '৯৯৯৯৯৯৯০০০০২', 'নমুনা বিদ্যালয়'], columns).map((found) => ({ ...found, y: 640 })),
         piece('১', 300, 40),
     ];
     const { table, ignored } = readPdfRows(rowsFromItems(page));
     const checked = checkRows(table.rows, table.mapping, 1);
     assert.equal(checked.voters.length, 2);
     assert.equal(checked.counts.duplicateNumber, 1);
-    assert.deepEqual(checked.voters.map((voter) => voter.voterNo), ['9999900001', '9999900002']);
+    assert.deepEqual(checked.voters.map((voter) => voter.voterNo), ['999999900001', '999999900002']);
     assert.equal(ignored.count, 1);
 });
 
 test('leftover font codes are caught and ordinary Bangla, English and numbers are not', () => {
-    assert.equal(looksGarbled([['১', 'নমুনা ভোটার এক', '৯৯৯৯৯০০০০১', 'নমুনা বিদ্যালয়'], ['2', 'Test Two Three Four', '9999900002', 'School A, Ward 9']]), false);
+    assert.equal(looksGarbled([['১', 'নমুনা ভোটার এক', '৯৯৯৯৯৯৯০০০০১', 'নমুনা বিদ্যালয়'], ['2', 'Test Two Three Four', '999999900002', 'School A, Ward 9']]), false);
     assert.equal(looksGarbled([["‡gvt Avãyj Kwig", "wcZv: ‡gvt ‡iRvDj", "MÖvg: ‡KvUvwjcvov"], ["‡gvt Avãyj Kwig", "wcZv: ‡gvt ‡iRvDj", "MÖvg: ‡KvUvwjcvov"]]), true);
     assert.equal(looksGarbled([['\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009\ue00a\ue00b\ue00c\ue00d\ue00e\ue00f\ue010\ue011\ue012\ue013\ue014\ue015']]), true);
     assert.equal(looksGarbled([['\ufffd\ufffd\ufffd']]), false, 'a few characters are too little to judge');
@@ -158,11 +158,11 @@ test('good Bangla passes and the marks of a failed reading are found', () => {
 test('a row whose text could not be read is left out and counted, not kept with holes in it', () => {
     const mapping = { name: 0, voterNo: 1, centre: 2 };
     const checked = checkRows([
-        ['নমুনা ভোটার', '9999900001', 'নমুনা বিদ্যালয়'],
-        ['নমুনা \u0000ুদ্র', '9999900002', 'নমুনা বিদ্যালয়'],
-        ['নমুনা ভোটার তিন', '9999900003', 'নমুনা িবদ্যালয়'],
+        ['নমুনা ভোটার', '999999900001', 'নমুনা বিদ্যালয়'],
+        ['নমুনা \u0000ুদ্র', '999999900002', 'নমুনা বিদ্যালয়'],
+        ['নমুনা ভোটার তিন', '999999900003', 'নমুনা িবদ্যালয়'],
     ], mapping);
-    assert.deepEqual(checked.voters.map((voter) => voter.voterNo), ['9999900001']);
+    assert.deepEqual(checked.voters.map((voter) => voter.voterNo), ['999999900001']);
     assert.equal(checked.counts.brokenText, 2);
     assert.deepEqual(checked.issues, [{ line: 2, code: 'brokenText' }, { line: 3, code: 'brokenText' }]);
 });

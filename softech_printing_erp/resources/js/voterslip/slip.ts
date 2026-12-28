@@ -1,4 +1,4 @@
-import { LAYOUTS, type PerSheet, type SlipContent } from './model';
+import { LAYOUTS, wrapText, type PerSheet, type SlipContent } from './model';
 
 export const RENDER_DPI = 300;
 const pixels = (millimetres: number) => Math.round(millimetres * RENDER_DPI / 25.4);
@@ -8,21 +8,31 @@ export function slipPixels(perSheet: PerSheet): { width: number; height: number 
     return { width: pixels(LAYOUTS[perSheet].width), height: pixels(LAYOUTS[perSheet].height) };
 }
 
-/** How much bigger the writing is on a bigger slip. The text is still shrunk, never cut, when a name or centre is long. */
+/** How much bigger the writing is on a bigger slip. The text is still shrunk or wrapped, never cut, when it is long. */
 const TEXT_SCALE: Record<PerSheet, number> = { 8: 1, 6: 1.15, 4: 1.45 };
+/** The smallest writing, in millimetres: about 6 point. */
+const SMALLEST = 2.2;
+
+type Placed = { size: number; lines: string[] };
+
+/** A canvas draws with whatever fonts have arrived and does not wait, so they are asked for before drawing. */
+export function loadSlipFonts(): Promise<unknown> {
+    return Promise.allSettled(['Roboto', 'SolaimanLipi'].flatMap((family) => [400, 700].map((weight) => document.fonts.load(`${weight} 16px ${family}`))));
+}
 
 /**
  * Draws one slip. Eight and six to a sheet put each label beside its value; four to a sheet is tall enough to put
- * the value under the label, which leaves room for larger writing.
+ * the value under the label, which leaves room for larger writing. A long name or centre goes onto a second line
+ * before the writing gets much smaller. The printer's line, when there is one, sits at the very bottom.
  */
 export function drawSlip(canvas: HTMLCanvasElement, content: SlipContent, perSheet: PerSheet = 8): void {
-    const layout = LAYOUTS[perSheet];
+    const { width, height } = LAYOUTS[perSheet];
     const size = slipPixels(perSheet);
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('canvas');
-    const unit = canvas.width / layout.width;
+    const unit = canvas.width / width;
     const t = TEXT_SCALE[perSheet];
     const stacked = perSheet === 4;
     const family = '"Roboto", "SolaimanLipi", "Nirmala UI", "Vrinda", "Kalpurush", "Segoe UI", system-ui, sans-serif';
@@ -37,51 +47,82 @@ export function drawSlip(canvas: HTMLCanvasElement, content: SlipContent, perShe
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#000000';
 
-    const fit = (text: string, weight: string, fontSize: number, width: number) => {
-        let current = fontSize;
-        ctx.font = weight + ' ' + current * unit + 'px ' + family;
-        while (ctx.measureText(text).width > width * unit && current > 2.2) {
-            current -= 0.2;
-            ctx.font = weight + ' ' + current * unit + 'px ' + family;
+    const font = (weight: string, fontSize: number) => {
+        ctx.font = weight + ' ' + fontSize * unit + 'px ' + family;
+    };
+    /** The biggest writing, from `fontSize` down, at which the text goes into `max` millimetres on at most `most` lines. */
+    const place = (text: string, weight: string, fontSize: number, max: number, most = 1): Placed => {
+        const fits = (line: string) => ctx.measureText(line).width <= max * unit;
+        for (let current = fontSize; current > SMALLEST; current -= 0.2) {
+            font(weight, current);
+            const lines = wrapText(text, fits, current > fontSize * 0.85 ? 1 : most);
+            if (lines) return { size: current, lines };
         }
+        font(weight, SMALLEST);
+
+        return { size: SMALLEST, lines: wrapText(text, fits, most) ?? [text] };
+    };
+    /** Positions are in millimetres. The width given to the canvas squeezes a line that still does not fit. */
+    const write = (line: string, weight: string, fontSize: number, x: number, y: number, max: number) => {
+        font(weight, fontSize);
+        ctx.fillText(line, x * unit, y * unit, max * unit);
     };
 
     const side = 5 * t;
+    const inner = width - 2 * side;
+    const centred = (text: string, weight: string, fontSize: number, y: number) => {
+        const placed = place(text, weight, fontSize, inner);
+        write(placed.lines[0], weight, placed.size, width / 2, y, inner);
+    };
+
     ctx.textAlign = 'center';
-    fit(content.heading, '700', 5.2 * t, layout.width - 2 * side);
-    ctx.fillText(content.heading, canvas.width / 2, 8.6 * t * unit);
-    if (content.subheading !== '') {
-        fit(content.subheading, '400', 3.2 * t, layout.width - 2 * side);
-        ctx.fillText(content.subheading, canvas.width / 2, 13.2 * t * unit);
-    }
+    centred(content.heading, '700', 5.2 * t, 7.6 * t);
+    if (content.subheading !== '') centred(content.subheading, '400', 3.2 * t, 12.2 * t);
     ctx.beginPath();
-    ctx.moveTo(side * unit, 15.4 * t * unit);
-    ctx.lineTo((layout.width - side) * unit, 15.4 * t * unit);
+    ctx.moveTo(side * unit, 14.2 * t * unit);
+    ctx.lineTo((width - side) * unit, 14.2 * t * unit);
     ctx.lineWidth = 0.25 * unit;
     ctx.stroke();
 
+    // The bottom is drawn upwards: the printer's line, then the note above it.
+    const placedPrinter = content.printer.map((text) => place(text, '400', 2.4 * t, inner, 2));
+    const printer = placedPrinter.flatMap((placed) => placed.lines);
+    // All of it in one size; a smaller size than a line was broken for still fits.
+    const printerSize = Math.min(2.4 * t, ...placedPrinter.map((placed) => placed.size));
+    let y = height - 2.2 * t;
+    for (const line of [...printer].reverse()) {
+        write(line, '400', printerSize, width / 2, y, inner);
+        y -= 2.9 * t;
+    }
+    const noteAt = printer.length === 0 ? height - 2.8 * t : y - 0.6 * t;
+    centred(content.note, '400', 2.6 * t, noteAt);
+
     ctx.textAlign = 'left';
-    const top = 21 * t;
-    const bottom = 9 * t;
-    const count = Math.max(content.rows.length, 1);
-    const step = Math.min((stacked ? 15 : 6.6) * (stacked ? 1 : t), (layout.height - top - bottom) / count);
-    content.rows.forEach((row, index) => {
-        const y = (top + index * step) * unit;
-        if (stacked) {
-            fit(row.label, '400', 3 * t, layout.width - 2 * side);
-            ctx.fillText(row.label, side * unit, y);
-            fit(row.value, '700', 3.9 * t, layout.width - 2 * side);
-            ctx.fillText(row.value, side * unit, y + step * 0.5 * unit);
+    const top = 19.4 * t;
+    const bottom = noteAt - 4.4 * t;
+    const valueAt = stacked ? side : side + 24 * t;
+    const valueWidth = stacked ? inner : width - valueAt - side + t;
+    const rows = content.rows.map((row) => ({ label: row.label, value: place(row.value, '700', (stacked ? 3.9 : 3.7) * t, valueWidth, 2) }));
+    const lines = rows.reduce((total, row) => total + row.value.lines.length, 0);
 
-            return;
-        }
-        fit(row.label, '400', 3 * t, 28 * t);
-        ctx.fillText(row.label, side * unit, y);
-        fit(row.value, '700', 3.7 * t, layout.width - 41 * t);
-        ctx.fillText(row.value, 35 * t * unit, y);
-    });
+    // Lines are moved closer, and the writing made smaller with them, only when the slip would otherwise run out of room.
+    const beside = Math.min(6.6 * t, (bottom - top) / Math.max(lines - 1, 1));
+    const under = { value: 4.55 * t, label: 4.7 * t, more: 4 * t };
+    const needed = rows.length * under.value + Math.max(rows.length - 1, 0) * under.label + (lines - rows.length) * under.more;
+    const squeeze = Math.min(1, stacked ? (bottom - top) / needed : beside / (4.2 * t));
 
-    ctx.textAlign = 'center';
-    fit(content.note, '400', 2.6 * t, layout.width - 2 * side);
-    ctx.fillText(content.note, canvas.width / 2, (layout.height - 3.2 * t) * unit);
+    let at = top;
+    for (const row of rows) {
+        const label = place(row.label, '400', 3 * t, stacked ? inner : 22 * t);
+        const labelSize = label.size * squeeze;
+        const valueSize = row.value.size * squeeze;
+        write(label.lines[0], '400', labelSize, side, at, stacked ? inner : 22 * t);
+        if (stacked) at += under.value * squeeze;
+        row.value.lines.forEach((line, index) => {
+            // The second line of one value sits closer than the next row does.
+            if (index > 0) at += stacked ? under.more * squeeze : Math.min(beside, 4.4 * t);
+            write(line, '700', valueSize, valueAt, at, valueWidth);
+        });
+        at += stacked ? under.label * squeeze : beside;
+    }
 }

@@ -5,11 +5,12 @@ import ToolFrame from '../layouts/ToolFrame';
 import { downloadPhoto } from '../photo/exports';
 import { slipCopy, type SlipCopy } from '../voterslip/copy';
 import {
-    addToBatch, areasOf, centres, checkRows, daysUntil, FIELDS, latestExpiry, LIMITS, lookup, looksGarbled, partsOf, PER_SHEET_CHOICES, readPdfRows, readTable, REQUIRED,
-    sampleCsv, toBanglaDigits, votersAt, withCentres,
-    type Field, type Ignored, type Mapping, type PerSheet, type SlipLang, type Table, type Voter,
+    addToBatch, areasOf, centres, checkRows, cleanText, daysUntil, decodeText, FIELDS, isSpreadsheet, latestExpiry, LAYOUTS, LIMITS, lookup, looksGarbled, partsOf,
+    PER_SHEET_CHOICES, readPdfRows, readTable, REQUIRED, sampleCsv, sampleVoters, slipContent, toBanglaDigits, toLatinDigits, votersAt, withCentres,
+    type Field, type Ignored, type Mapping, type PerSheet, type Printer, type SlipContent, type SlipLang, type Table, type Voter,
 } from '../voterslip/model';
 import { batchPdf } from '../voterslip/pdf';
+import { drawSlip, loadSlipFonts } from '../voterslip/slip';
 import { readCommissionList } from '../voterslip/commission';
 import { PdfReadError, readPdf } from '../voterslip/pdfRead';
 import { browserStore, destroy, isExpired, open, readMeta, seal, VaultError, type VaultMeta, type VaultStore } from '../voterslip/vault';
@@ -22,8 +23,9 @@ type Authorization = {
     state: State; reference: string | null; authority: string | null; election: string | null; scope: string | null;
     valid_from: string | null; valid_to: string | null; retention_days: number | null;
 };
+type Shop = { id: number; name_bn: string; name_en: string | null; address_bn: string | null; address_en: string | null };
 type Props = {
-    shop: { id: number; name_bn: string; name_en: string | null };
+    shop: Shop;
     authorization: Authorization;
     allowed: boolean;
     planRunning: boolean;
@@ -63,14 +65,28 @@ function Message({ tone, children }: { tone: 'info' | 'problem'; children: React
     );
 }
 
-/** Sends a count or a date to the server and says whether it was accepted. Never a voter. */
-function send(url: string, data: Record<string, string | number>): Promise<string | null> {
+/** What became of a message to the server: `refused` when it says no, which is not the same as not reaching it. */
+type Unsent = { refused: boolean; message: string | null };
+
+/** Sends a count or a date to the server, and gives null when it was accepted. Never a voter. */
+function send(url: string, data: Record<string, string | number>): Promise<Unsent | null> {
     return new Promise((resolve) => {
         router.post(url, data, {
             preserveScroll: true, preserveState: true, only: ['batches'],
             onSuccess: () => resolve(null),
-            onError: (errors) => resolve(Object.values(errors)[0] ?? 'error'),
-            onFinish: () => resolve('error'),
+            onError: (errors) => resolve({ refused: true, message: Object.values(errors)[0] ?? null }),
+            // The page says what happened in its own words, so the framework's error window is not shown.
+            onHttpException: (response) => {
+                resolve({ refused: response.status === 403 || response.status === 409, message: null });
+
+                return false;
+            },
+            onNetworkError: () => {
+                resolve({ refused: false, message: null });
+
+                return false;
+            },
+            onFinish: () => resolve({ refused: false, message: null }),
         });
     });
 }
@@ -219,7 +235,7 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
             )}
 
             {phase === 'open' && voters && allowed && (
-                <Desk copy={copy} locale={locale} voters={voters} election={authorization.election ?? ''} today={today} printedUrl={printedUrl} />
+                <Desk copy={copy} locale={locale} shop={shop} voters={voters} election={authorization.election ?? ''} today={today} printedUrl={printedUrl} />
             )}
 
             <Card id="history-title" title={copy.history.title}>
@@ -236,6 +252,31 @@ export default function VoterSlips({ shop, authorization, allowed, planRunning, 
                 )}
             </Card>
         </ToolFrame>
+    );
+}
+
+/** One slip on screen, drawn by the same code as the PDF, so it is what comes out of the printer. */
+function SlipPreview({ content, perSheet }: { content: SlipContent; perSheet: PerSheet }) {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    // Compared as text, so typing in the search box does not draw the slip again.
+    const words = JSON.stringify(content);
+
+    useEffect(() => {
+        let current = true;
+        void loadSlipFonts().then(() => {
+            if (current && canvas.current) drawSlip(canvas.current, JSON.parse(words) as SlipContent, perSheet);
+        });
+
+        return () => {
+            current = false;
+        };
+    }, [words, perSheet]);
+
+    const spoken = [content.heading, content.subheading, ...content.rows.map((row) => row.label + ' ' + row.value), content.note, ...content.printer];
+
+    return (
+        <canvas ref={canvas} id="slip-preview" role="img" aria-label={spoken.filter((line) => line !== '').join('\n')}
+            className="block h-auto w-full border border-slate-300 bg-white" style={{ maxWidth: LAYOUTS[perSheet].width + 'mm' }} />
     );
 }
 
@@ -434,13 +475,15 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
         if (!file) return;
         if (file.size > LIMITS.file) return refuse(text.tooBig);
         if (isPdf(file)) return readFromPdf(file, id);
-        let content: string;
+        let bytes: Uint8Array;
         try {
-            content = await file.text();
+            bytes = new Uint8Array(await file.arrayBuffer());
         } catch {
             return refuse(text.unreadable);
         }
-        const read = readTable(content);
+        if (readId.current !== id) return;
+        if (isSpreadsheet(bytes)) return refuse(text.spreadsheet);
+        const read = readTable(decodeText(bytes));
         if (read.rows.length === 0) return refuse(text.empty);
         setTable(read);
         setMapping(read.mapping);
@@ -465,9 +508,9 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
         if (first) return void document.getElementById(first === 'centres' ? 'centre-0' : 'load-' + first)?.focus();
 
         setWorking(true);
-        const refused = await send(datasetUrl, { event: 'imported', rows: checked.voters.length, expires_on: until });
-        if (refused !== null) {
-            setProblems({ until: refused === 'error' ? text.failed : refused });
+        const unsent = await send(datasetUrl, { event: 'imported', rows: checked.voters.length, expires_on: until });
+        if (unsent !== null) {
+            setProblems({ until: unsent.message ?? (unsent.refused ? text.refused : text.failed) });
             setWorking(false);
 
             return;
@@ -490,7 +533,7 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
             <form onSubmit={submit} className="space-y-5" noValidate>
                 <div className="space-y-1.5">
                     <label htmlFor="load-file" className="block font-semibold text-slate-900">{text.file}</label>
-                    <FilePicker id="load-file" inputRef={fileInput} multiple names={chosenNames} accept=".csv,.tsv,.txt,.pdf,text/csv,text/plain,application/pdf" describedBy="load-file-hint"
+                    <FilePicker id="load-file" inputRef={fileInput} multiple names={chosenNames} accept=".csv,.tsv,.txt,.pdf,.xlsx,.xls,text/csv,text/plain,application/pdf" describedBy="load-file-hint"
                         onChange={(event) => {
                             setChosenNames([...(event.currentTarget.files ?? [])].map((file) => file.name));
                             void pick(event.currentTarget.files);
@@ -652,8 +695,8 @@ function LoadList({ copy, locale, store, authorization, today, datasetUrl, onKep
     );
 }
 
-function Desk({ copy, locale, voters, election, today, printedUrl }: {
-    copy: SlipCopy; locale: 'bn' | 'en'; voters: Voter[]; election: string; today: string; printedUrl: string;
+function Desk({ copy, locale, shop, voters, election, today, printedUrl }: {
+    copy: SlipCopy; locale: 'bn' | 'en'; shop: Shop; voters: Voter[]; election: string; today: string; printedUrl: string;
 }) {
     const [centre, setCentre] = useState('');
     const [query, setQuery] = useState('');
@@ -671,17 +714,44 @@ function Desk({ copy, locale, voters, election, today, printedUrl }: {
     const answer = useMemo(() => lookup(voters, query, centre === '' ? null : centre), [voters, query, centre]);
     const number = useMemo(() => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD'), [locale]);
     const digits = (value: string) => (locale === 'bn' ? toBanglaDigits(value) : value);
+    // The printer's line starts as the shop's own name and address, in the slip's language, until something else is typed.
+    const [printerOn, setPrinterOn] = useState(true);
+    const [typedName, setTypedName] = useState<string | null>(null);
+    const [typedAddress, setTypedAddress] = useState<string | null>(null);
+    const [copies, setCopies] = useState('');
+    const [printDate, setPrintDate] = useState(today);
+    const printerName = typedName ?? (lang === 'en' ? shop.name_en ?? shop.name_bn : shop.name_bn);
+    const printerAddress = typedAddress ?? (lang === 'en' ? shop.address_en : shop.address_bn) ?? '';
+    const nameMissing = printerOn && cleanText(printerName) === '';
+
+    /** The printer's line for a job of `total` slips, or none when it is switched off. */
+    function printerFor(total: number): Printer | null {
+        const typed = Number(toLatinDigits(copies));
+
+        return printerOn ? { name: printerName, address: printerAddress, quantity: typed > 0 ? typed : total, date: printDate || today } : null;
+    }
+
+    /**
+     * Makes one PDF and has it counted. When the server says no (the authorization or plan stopped while the page was
+     * open) the file is not handed over. When the server cannot be reached it is, and the person is told.
+     */
+    async function printSlips(list: Voter[], total: number, fileName: string, done: string): Promise<{ text: string; problem: boolean; saved: boolean }> {
+        const pdf = await batchPdf(list, lang, election, date, perSheet, printerFor(total));
+        const unsent = await send(printedUrl, { batch: crypto.randomUUID(), count: list.length });
+        if (unsent?.refused) return { text: unsent.message ?? copy.batch.refused, problem: true, saved: false };
+        downloadPhoto(pdf, fileName);
+
+        return { text: unsent === null ? done : copy.batch.notCounted, problem: unsent !== null, saved: true };
+    }
 
     async function make() {
-        if (batch.length === 0 || making) return;
+        if (batch.length === 0 || making || nameMissing) return;
         setMaking(true);
         setResult(null);
         try {
-            const pdf = await batchPdf(batch, lang, election, date, perSheet);
-            downloadPhoto(pdf, 'voter-slips-' + today + '-' + batch.length + '.pdf');
-            const refused = await send(printedUrl, { batch: crypto.randomUUID(), count: batch.length });
-            setBatch([]);
-            setResult(refused === null ? { text: copy.batch.done, problem: false } : { text: refused === 'error' ? copy.batch.failed : refused, problem: true });
+            const made = await printSlips(batch, batch.length, 'voter-slips-' + today + '-' + batch.length + '.pdf', copy.batch.done);
+            if (made.saved) setBatch([]);
+            setResult(made);
         } catch {
             setResult({ text: copy.batch.failed, problem: true });
         } finally {
@@ -692,14 +762,13 @@ function Desk({ copy, locale, voters, election, today, printedUrl }: {
     /** The slips of one place, one part at a time (at most 500 to a PDF). Each PDF is counted like any other batch. */
     async function makePart(index: number) {
         const part = parts[index];
-        if (!part || making) return;
+        if (!part || making || nameMissing) return;
         setMaking(true);
         setAreaResult(null);
         try {
-            const pdf = await batchPdf(part, lang, election, date, perSheet);
-            downloadPhoto(pdf, 'voter-slips-' + today + '-area-' + (index + 1) + 'of' + parts.length + '.pdf');
-            const refused = await send(printedUrl, { batch: crypto.randomUUID(), count: part.length });
-            setAreaResult(refused === null ? { text: copy.area.done, problem: false } : { text: refused === 'error' ? copy.batch.failed : refused, problem: true });
+            // The number on the printer's line is the whole place, not one part of it.
+            const total = parts.reduce((sum, slips) => sum + slips.length, 0);
+            setAreaResult(await printSlips(part, total, 'voter-slips-' + today + '-area-' + (index + 1) + 'of' + parts.length + '.pdf', copy.area.done));
         } catch {
             setAreaResult({ text: copy.batch.failed, problem: true });
         } finally {
@@ -788,17 +857,67 @@ function Desk({ copy, locale, voters, election, today, printedUrl }: {
                             </label>
                         ))}
                     </div>
+                    <p className="text-sm text-slate-700">{copy.batch.size}: {digits(String(LAYOUTS[perSheet].width))} × {digits(String(LAYOUTS[perSheet].height))} {copy.batch.mm}</p>
                 </fieldset>
+                <div>
+                    <p className="font-semibold text-slate-900">{copy.batch.election}</p>
+                    <p className="text-slate-800 wrap-anywhere">{election}</p>
+                </div>
                 <div className="max-w-xs space-y-1.5">
                     <label htmlFor="slip-date" className="block font-semibold text-slate-900">{copy.batch.date}</label>
                     <input id="slip-date" type="date" className={control} value={date} aria-describedby="slip-date-hint" onChange={(event) => setDate(event.currentTarget.value)} />
                     <p id="slip-date-hint" className="text-sm text-slate-600">{copy.batch.dateHint}</p>
                 </div>
+                <fieldset className="min-w-0 space-y-3">
+                    <legend className="font-semibold text-slate-900">{copy.batch.printerTitle}</legend>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 font-medium text-slate-900">
+                        <input type="checkbox" className="size-5 shrink-0" checked={printerOn} aria-describedby="printer-hint" onChange={(event) => setPrinterOn(event.currentTarget.checked)} />
+                        {copy.batch.printerOn}
+                    </label>
+                    <p id="printer-hint" className="text-sm text-slate-600">{copy.batch.printerHint}</p>
+                    {printerOn ? (
+                        <div className="space-y-3">
+                            <div className="space-y-1.5">
+                                <label htmlFor="printer-name" className="block font-medium text-slate-900">{copy.batch.printerName}</label>
+                                <input id="printer-name" type="text" maxLength={LIMITS.printerName} className={control} value={printerName} aria-invalid={nameMissing}
+                                    aria-describedby={nameMissing ? 'printer-name-problem' : undefined} onChange={(event) => setTypedName(event.currentTarget.value)} />
+                                {nameMissing && <p id="printer-name-problem" role="alert" className="text-sm font-medium text-red-800">{copy.batch.printerNameNeeded}</p>}
+                            </div>
+                            <div className="space-y-1.5">
+                                <label htmlFor="printer-address" className="block font-medium text-slate-900">{copy.batch.printerAddress}</label>
+                                <input id="printer-address" type="text" maxLength={LIMITS.printerAddress} className={control} value={printerAddress}
+                                    aria-describedby="printer-address-hint" onChange={(event) => setTypedAddress(event.currentTarget.value)} />
+                                <p id="printer-address-hint" className="text-sm text-amber-800">{cleanText(printerAddress) === '' ? copy.batch.printerNoAddress : ''}</p>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="min-w-0 space-y-1.5">
+                                    <label htmlFor="printer-copies" className="block font-medium text-slate-900">{copy.batch.printerQuantity}</label>
+                                    <input id="printer-copies" type="text" inputMode="numeric" maxLength={6} className={control} value={copies} aria-describedby="printer-copies-hint"
+                                        onChange={(event) => setCopies(event.currentTarget.value.replace(/[^0-9\u09e6-\u09ef]/g, ''))} />
+                                </div>
+                                <div className="min-w-0 space-y-1.5">
+                                    <label htmlFor="printer-date" className="block font-medium text-slate-900">{copy.batch.printerDate}</label>
+                                    <input id="printer-date" type="date" className={control} value={printDate} onChange={(event) => setPrintDate(event.currentTarget.value)} />
+                                </div>
+                            </div>
+                            <p id="printer-copies-hint" className="text-sm text-slate-600">{copy.batch.printerQuantityHint}</p>
+                        </div>
+                    ) : (
+                        <Message tone="problem">{copy.batch.printerOff}</Message>
+                    )}
+                </fieldset>
+                <figure className="min-w-0 space-y-2">
+                    <figcaption>
+                        <span className="block font-semibold text-slate-900">{copy.batch.previewTitle}</span>
+                        <span className="block text-sm text-slate-600">{batch.length > 0 ? copy.batch.previewFirst : copy.batch.previewSample}</span>
+                    </figcaption>
+                    <SlipPreview content={slipContent(batch[0] ?? sampleVoters(1)[0], lang, election, date, printerFor(batch.length || perSheet))} perSheet={perSheet} />
+                </figure>
                 <p className="text-sm text-slate-600">{copy.batch.sheets}</p>
                 <p className="text-sm text-slate-600">{copy.batch.deleteAfter}</p>
                 {result && <Message tone={result.problem ? 'problem' : 'info'}>{result.text}</Message>}
                 <div className="flex flex-wrap gap-3">
-                    <button type="button" className={primaryButton} disabled={batch.length === 0 || making} onClick={() => void make()}>{making ? copy.batch.making : copy.batch.make}</button>
+                    <button type="button" className={primaryButton} disabled={batch.length === 0 || making || nameMissing} onClick={() => void make()}>{making ? copy.batch.making : copy.batch.make}</button>
                     <button type="button" className={secondaryButton} disabled={batch.length === 0 || making} onClick={() => setBatch([])}>{copy.batch.clear}</button>
                 </div>
             </Card>
@@ -820,11 +939,12 @@ function Desk({ copy, locale, voters, election, today, printedUrl }: {
                             <p className="font-semibold text-slate-900">{number.format(parts.reduce((total, part) => total + part.length, 0))} {copy.area.people} · {number.format(parts.length)} {copy.area.parts}</p>
                             <div className="flex flex-wrap gap-3">
                                 {parts.map((part, index) => (
-                                    <button key={index} type="button" className={secondaryButton} disabled={making} onClick={() => void makePart(index)}>
+                                    <button key={index} type="button" className={secondaryButton} disabled={making || nameMissing} onClick={() => void makePart(index)}>
                                         {making ? copy.area.making : copy.area.part + ' ' + number.format(index + 1) + ' · ' + number.format(part.length) + ' ' + copy.area.slips}
                                     </button>
                                 ))}
                             </div>
+                            {nameMissing && <Message tone="problem">{copy.batch.printerNameNeeded}</Message>}
                             <p className="text-sm text-slate-600">{copy.batch.deleteAfter}</p>
                         </div>
                     )}

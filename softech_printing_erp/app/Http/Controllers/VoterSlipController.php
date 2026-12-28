@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\AuditLog;
 use App\Http\Requests\RecordVoterSlipDatasetRequest;
+use App\ShopSettings;
 use App\SubscriptionAccess;
 use App\UsageLog;
 use App\VoterSlips;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,7 +28,7 @@ class VoterSlipController extends Controller
         $running = SubscriptionAccess::effective($workspace->tenant_id) !== null;
 
         return Inertia::render('VoterSlips', [
-            'shop' => ['id' => $workspace->tenant_id, 'name_bn' => $workspace->name_bn, 'name_en' => $workspace->name_en],
+            'shop' => ['id' => $workspace->tenant_id, 'name_bn' => $workspace->name_bn, 'name_en' => $workspace->name_en, ...$this->address($workspace)],
             'authorization' => array_diff_key($authorization, ['reason' => 1]),
             'allowed' => $authorization['state'] === 'active' && $running,
             'planRunning' => $running,
@@ -36,6 +38,23 @@ class VoterSlipController extends Controller
             'printedUrl' => route('voter-slips.printed'),
             'datasetUrl' => route('voter-slips.dataset'),
         ]);
+    }
+
+    /**
+     * Where the shop is, to start off the printer's line on a slip: the branch's address, or else the one printed on
+     * the shop's bills. The person can type another on the page, and nothing typed there comes back to the server.
+     *
+     * @return array{address_bn: ?string, address_en: ?string}
+     */
+    private function address(object $workspace): array
+    {
+        $branch = DB::table('branches')->where('tenant_id', $workspace->tenant_id)->where('id', $workspace->branch_id)->value('address');
+        $profile = ShopSettings::letterhead($workspace);
+
+        return [
+            'address_bn' => $branch ?: ($profile['address_bn'] ?? $profile['address_en']),
+            'address_en' => $branch ?: ($profile['address_en'] ?? $profile['address_bn']),
+        ];
     }
 
     /** FR-09-11 and 09-12: a print batch is recorded as a count. Its slips are not listed anywhere. */

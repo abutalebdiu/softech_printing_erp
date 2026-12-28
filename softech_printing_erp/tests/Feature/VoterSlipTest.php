@@ -307,6 +307,27 @@ class VoterSlipTest extends TestCase
         $this->assertLessThanOrEqual(25, $before);
     }
 
+    public function test_the_page_gets_the_shops_address_to_start_off_the_printer_line(): void
+    {
+        [$tenant, $branch, $owner] = $this->shopWithOwner('press-shop');
+        $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        $address = function (?string $bn, ?string $en): void {
+            $this->get(route('voter-slips.show'))->assertInertia(fn (AssertableInertia $page) => $page->where('shop.address_bn', $bn)->where('shop.address_en', $en));
+        };
+
+        $address(null, null);
+
+        DB::table('tenants')->where('id', $tenant)->update(['settings' => json_encode(['profile' => ['address_bn' => 'নমুনা বাজার']])]);
+        $address('নমুনা বাজার', 'নমুনা বাজার');
+
+        DB::table('tenants')->where('id', $tenant)->update(['settings' => json_encode(['profile' => ['address_bn' => 'নমুনা বাজার', 'address_en' => 'Sample Bazar']])]);
+        $address('নমুনা বাজার', 'Sample Bazar');
+
+        DB::table('branches')->where('id', $branch)->update(['address' => 'শাখার ঠিকানা']);
+        $address('শাখার ঠিকানা', 'শাখার ঠিকানা');
+    }
+
     public function test_the_platform_list_shows_where_every_shop_stands_to_a_shop_reviewer_only(): void
     {
         [$owner, $authorized] = $this->shop('alpha-shop');
