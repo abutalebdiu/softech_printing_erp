@@ -302,6 +302,41 @@ class PrintAgentTest extends TestCase
         $this->pair($waiting)->assertOk();
     }
 
+    public function test_an_auto_counter_offers_no_colour_while_no_pc_has_a_colour_printer(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('agent-mono');
+        $auto = $this->autoCounter($owner, $tenant, $branch, 'কাউন্টার ১');
+        $byHand = $this->printCounter($owner, $tenant, $branch, 'কাউন্টার ২');
+        $offered = function (array $counter, bool $colour): void {
+            $this->get($counter['url'])->assertInertia(fn (AssertableInertia $page) => $page->where('colour', $colour));
+        };
+        $this->becomeGuest();
+        // Nothing is known before a PC is connected.
+        $offered($auto, true);
+
+        $token = $this->connectedPc($owner, $branch);
+        $printers = fn (?string $colour) => $this->withToken($token)
+            ->postJson(route('agent.poll'), ['printers' => [...self::PRINTERS, 'colour' => $colour]])->assertOk();
+        $printers(null);
+        $this->becomeGuest();
+        $offered($auto, false);
+        // Staff choose the printer there, so nothing changes.
+        $offered($byHand, true);
+
+        $this->send($auto);
+        $this->send($byHand);
+        $this->assertSame([false, true], $this->colours());
+        // A page opened while colour was still offered asked for it: that is kept, and waits for staff.
+        $this->send($auto, null, ['print' => [['colour' => '1', 'copies' => '1']]]);
+        $this->assertSame([false, true, true], $this->colours());
+
+        $printers('Colour Ink');
+        $this->becomeGuest();
+        $offered($auto, true);
+        $this->send($auto);
+        $this->assertSame([false, true, true, true], $this->colours());
+    }
+
     public function test_a_counter_is_switched_to_auto_print_with_its_page_limit(): void
     {
         [$owner, $tenant, $branch] = $this->shop('agent-mode');
@@ -375,6 +410,13 @@ class PrintAgentTest extends TestCase
     private function report(string $token, int $job, array $body): TestResponse
     {
         return $this->withToken($token)->postJson(route('agent.result', $job), $body);
+    }
+
+    /** @return list<bool> whether each file is wanted in colour */
+    private function colours(): array
+    {
+        return DB::table('print_jobs')->orderBy('id')->get()
+            ->map(fn (object $job): bool => json_decode($job->settings, true)['colour'])->all();
     }
 
     /** @return list<string> */

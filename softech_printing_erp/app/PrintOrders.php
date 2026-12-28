@@ -90,10 +90,11 @@ final class PrintOrders
             'updated_at' => $now,
         ]);
         $jobs = [];
+        $offered = PrintAgents::printsColour($counter);
         foreach ($files as $index => $file) {
-            // Where the customer said nothing, a picture is taken to be wanted in colour and a document in black and
-            // white, once each. Staff can change either before printing.
-            $colour = (bool) ($choices[$index]['colour'] ?? str_starts_with($file['mime'], 'image/'));
+            // Where the customer said nothing, a picture is taken to be wanted in colour, where the shop prints it, and
+            // a document in black and white, once each. Staff can change either before printing.
+            $colour = (bool) ($choices[$index]['colour'] ?? ($offered && str_starts_with($file['mime'], 'image/')));
             $jobs[] = [
                 'tenant_id' => $counter->tenant_id,
                 'branch_id' => $counter->branch_id,

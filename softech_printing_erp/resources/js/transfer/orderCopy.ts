@@ -41,6 +41,7 @@ const bn = {
     remove: 'বাদ দিন', removeAsk: 'এই PC বাদ দেবেন? এটা আর ছাপবে না।',
     codeTitle: 'PC-র Print Agent-এ এই ঠিকানা আর কোড লিখুন', serverAddress: 'ঠিকানা', codeWord: 'কোড',
     codeHint: 'কোডটা ১৫ মিনিট চলবে। পাতা ছেড়ে গেলে আর দেখা যাবে না।',
+    monoShop: 'কোনো PC-তে রঙিন প্রিন্টার বাছা নেই, তাই অটো প্রিন্ট কাউন্টারে গ্রাহক রঙের বাছাই দেখবেন না।',
     stopAll: 'সব প্রিন্ট থামান', resumeAll: 'প্রিন্ট আবার চালু করুন', stopped: 'সব অটো প্রিন্ট থামানো আছে। অর্ডার জমে থাকবে।',
 };
 
@@ -86,6 +87,7 @@ const en: typeof bn = {
     remove: 'Remove', removeAsk: 'Remove this PC? It will print no more.',
     codeTitle: 'Type this address and code into the Print Agent on the PC', serverAddress: 'Address', codeWord: 'Code',
     codeHint: 'The code works for 15 minutes. It is not shown again after you leave this page.',
+    monoShop: 'No PC has a colour printer chosen, so customers at an auto print counter are not offered colour.',
     stopAll: 'Stop all printing', resumeAll: 'Start printing again', stopped: 'All auto printing is stopped. Orders wait.',
 };
 

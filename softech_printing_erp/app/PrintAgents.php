@@ -44,6 +44,21 @@ final class PrintAgents
             ->where('print_agents.branch_id', $workspace->branch_id)->whereNull('print_agents.revoked_at');
     }
 
+    /**
+     * Whether a customer at this counter can be offered colour. At an auto counter the connected PCs do the printing, so
+     * there is none when no PC has a colour printer chosen. Without a PC, and at any other counter, staff choose the
+     * printer themselves and nothing is known here.
+     */
+    public static function printsColour(object $counter): bool
+    {
+        if ($counter->mode !== 'auto') {
+            return true;
+        }
+        $agents = self::query($counter)->whereNotNull('token_hash')->get(['printers']);
+
+        return $agents->isEmpty() || $agents->contains(fn (object $agent): bool => self::printers($agent)['colour'] !== null);
+    }
+
     public static function online(?string $lastSeen): bool
     {
         return $lastSeen !== null && CarbonImmutable::parse($lastSeen)->isAfter(now()->subSeconds(self::ONLINE_SECONDS));

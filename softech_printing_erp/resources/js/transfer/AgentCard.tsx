@@ -23,6 +23,8 @@ export default function AgentCard({ agents, onBusy }: { agents: Agents; onBusy: 
     // The server says a code once; the list is reloaded every few seconds and would take it away.
     const [code, setCode] = useState(agents.code);
     const paused = agents.list.some((agent) => agent.paused);
+    const connected = agents.list.filter((agent) => agent.connected);
+    const noColour = connected.length > 0 && connected.every((agent) => agent.colour === null);
     const waiting = code && agents.list.some((agent) => agent.id === code.id && !agent.connected) ? code : null;
 
     useEffect(() => {
@@ -77,6 +79,7 @@ export default function AgentCard({ agents, onBusy }: { agents: Agents; onBusy: 
                         </li>
                     ))}
                 </ul>}
+                {noColour && <p className="text-sm text-muted">{copy.monoShop}</p>}
                 {waiting && <div role="status" className="space-y-2 rounded-card border-2 border-blue-700 bg-blue-50 p-3" data-agent-code>
                     <p className="font-bold">{copy.codeTitle} (<bdi>{waiting.name}</bdi>)</p>
                     <p>{copy.serverAddress}: <bdi dir="ltr" className="font-mono font-semibold wrap-anywhere">{agents.serverUrl}</bdi></p>

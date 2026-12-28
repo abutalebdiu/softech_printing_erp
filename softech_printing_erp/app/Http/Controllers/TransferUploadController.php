@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\CustomerProfiles;
 use App\FileTransfers;
+use App\PrintAgents;
 use App\PrintOrders;
 use App\TransferCounter;
 use App\UploadMalwareScanner;
@@ -30,6 +31,7 @@ class TransferUploadController extends Controller
             'counter' => false,
             'counterName' => null,
             'orders' => false,
+            'colour' => false,
             'ticket' => null,
         ]);
     }
@@ -78,13 +80,15 @@ class TransferUploadController extends Controller
             : max(0, min(FileTransfers::MAX_FILES, TransferCounter::DAILY_FILES - TransferCounter::receivedToday($counter)));
         // The token of the order just sent, shown once, on the page of the counter it went through.
         $ticket = $request->session()->pull('transfer.ticket');
+        $orders = $counter !== null && PrintOrders::takenBy($counter);
 
         return $this->page($request, $scanner, $counter, $remaining, [
             'action' => $counter === null ? null : $request->url(),
             'received' => $counter !== null && $request->session()->pull('transfer.counter_received') === $counter->id,
             'counter' => true,
             'counterName' => $counter?->name,
-            'orders' => $counter !== null && PrintOrders::takenBy($counter),
+            'orders' => $orders,
+            'colour' => $orders && PrintAgents::printsColour($counter),
             'ticket' => $counter !== null && ($ticket['counter'] ?? null) === $counter->id ? $ticket['order'] : null,
         ]);
     }
@@ -164,7 +168,7 @@ class TransferUploadController extends Controller
 
     /**
      * @param  object|null  $context  the link or counter that takes files; null when there is none, which answers 410
-     * @param  array{action: ?string, received: bool, counter: bool, counterName: ?string, orders: bool, ticket: ?array{number: int, files: int, at: string}}  $props
+     * @param  array{action: ?string, received: bool, counter: bool, counterName: ?string, orders: bool, colour: bool, ticket: ?array{number: int, files: int, at: string}}  $props
      */
     private function page(Request $request, UploadMalwareScanner $scanner, ?object $context, int $remaining, array $props): Response
     {
