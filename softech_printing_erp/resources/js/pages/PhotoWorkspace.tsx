@@ -32,8 +32,10 @@ const defaults: Options = {
 const editDefaults = {
     rotation: 0, zoom: 100, panX: 0, panY: 0, brightness: 100, contrast: 100, background: '#ffffff', replaceBackground: false, tolerance: 40, removeBackground: false, autoFrame: false,
 };
-const countrySizes = ['35x45', '2x2', '45x55', '35x50'] as const;
-const sizeNotes = { '35x45': 'note3545', '2x2': 'note22', '45x55': 'note4555', '35x50': 'note3550' } as const;
+const countrySizes = ['35x45', '2x2', '45x55', '3r', '35x50'] as const;
+const sizeNotes = { '35x45': 'note3545', '2x2': 'note22', '45x55': 'note4555', '3r': 'note3r', '35x50': 'note3550' } as const;
+/** A child under six brings a 3R lab print on a grey background to apply for a passport. */
+const childPrint = { size: '3r', background: '#e5e7eb', paper: '3r', copies: 1 } as const satisfies Partial<Options>;
 const formControl = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-950';
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 
@@ -96,7 +98,7 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     const [fetching, setFetching] = useState<number | null>(null);
     const [cutout, setCutout] = useState<Cutout | null>(null);
     const [removing, setRemoving] = useState(false);
-    const [removeProblem, setRemoveProblem] = useState<'removeNoPerson' | 'removeError' | null>(null);
+    const [removeProblem, setRemoveProblem] = useState<'removeNoPerson' | 'childNoPerson' | 'removeError' | null>(null);
     const photoRevision = useRef(0);
     const fileInput = useRef<HTMLInputElement>(null);
     const preview = useRef<HTMLCanvasElement>(null);
@@ -147,12 +149,12 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     useEffect(() => () => cutout?.bitmap.close(), [cutout]);
 
     /** Cuts out the background; with `frame` also crops and positions the head for the chosen size. */
-    async function prepare(frame: boolean) {
+    async function prepare(frame: boolean, changes: Partial<Options> = {}) {
         if (!source || removing) return;
         setRemoveProblem(null);
         const apply = (ready: Cutout) => {
-            const framed = frame ? framingFor(ready, settings) : null;
-            edit({ removeBackground: true, replaceBackground: false,
+            const framed = frame ? framingFor(ready, { ...settings, ...changes }) : null;
+            edit({ ...changes, removeBackground: true, replaceBackground: false,
                 ...(framed ? { zoom: framed.zoom, panX: framed.panX, panY: framed.panY, autoFrame: true } : {}) });
         };
         // The head's place depends on how the photo is turned, so a turned photo is read again.
@@ -172,10 +174,15 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                 setCutout(result);
                 apply(result);
             } else {
-                setRemoveProblem('removeNoPerson');
+                // The size and colour asked for still apply, so the photo can be placed by hand.
+                edit(changes);
+                setRemoveProblem(changes.size ? 'childNoPerson' : 'removeNoPerson');
             }
         } catch {
-            if (revision === photoRevision.current) setRemoveProblem('removeError');
+            if (revision === photoRevision.current) {
+                edit(changes);
+                setRemoveProblem('removeError');
+            }
         } finally {
             if (revision === photoRevision.current) setRemoving(false);
         }
@@ -297,6 +304,9 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                                     className={primaryButton + ' min-h-12 w-full text-lg'} onClick={() => void prepare(true)}>{copy.makePassport}</button>
                                 <p className="text-sm text-slate-700">{copy.makePassportHint}</p>
                             </>}
+                            {!(framing && settings.size === childPrint.size && settings.background === childPrint.background) &&
+                                <button id="photo-child" type="button" disabled={removing || working || loading}
+                                    className={secondaryButton + ' w-full'} onClick={() => void prepare(true, childPrint)}>{copy.makeChild}</button>}
                             {removing && <p role="status" className="text-sm font-medium text-blue-800">{copy.removing}</p>}
                             {removeProblem && <p id="photo-remove-problem" role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy[removeProblem]}</p>}
                             {framing && <div id="photo-ready" role="status" className={'space-y-2 rounded-lg border p-3 ' + (framing.problems.length ? 'border-amber-300 bg-amber-50' : 'border-emerald-300 bg-emerald-50')}>
@@ -338,7 +348,9 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                         <select id="photo-size" className={formControl} value={settings.size} onChange={(event) => edit({ size: event.target.value as Options['size'] })}>
                             <optgroup label={copy.sizeGroupCountry}>
                                 {countrySizes.map((id) => <option key={id} value={id}>
-                                    {id === '2x2' ? dimensions(2, 2, copy.in) + ' · ' + dimensions(50.8, 50.8, copy.mm) : dimensions(photoSizes[id].width, photoSizes[id].height, copy.mm)} · {copy[sizeNotes[id]]}
+                                    {id === '2x2' ? dimensions(2, 2, copy.in) + ' · ' + dimensions(50.8, 50.8, copy.mm)
+                                        : id === '3r' ? '3R · ' + dimensions(3.5, 5, copy.in)
+                                            : dimensions(photoSizes[id].width, photoSizes[id].height, copy.mm)} · {copy[sizeNotes[id]]}
                                 </option>)}
                             </optgroup>
                             <optgroup label={copy.sizeGroupCommon}>
@@ -346,7 +358,9 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                                 <option value="custom">{copy.custom}</option>
                             </optgroup>
                         </select>
-                        {settings.size !== 'custom' && settings.size in sizeNotes && <p id="photo-size-warning" className="text-sm text-slate-700">{copy.sizeWarning}</p>}
+                        {settings.size !== 'custom' && settings.size in sizeNotes && <p id="photo-size-warning" className="text-sm text-slate-700">
+                            {settings.size === '3r' ? copy.childRule : copy.sizeWarning}
+                        </p>}
                         {settings.size === 'custom' && <div className="grid grid-cols-2 gap-3">
                             {(['width', 'height'] as const).map((field) => <label className="block font-medium" key={field}>
                                 {copy[field]}
@@ -440,6 +454,7 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                         <select id="sheet-paper" value={settings.paper} className={formControl + ' mt-1'} onChange={(event) => edit({ paper: event.target.value as Options['paper'] })}>
                             <option value="a4">A4 · {dimensions(210, 297, copy.mm)}</option>
                             <option value="4r">4R · {dimensions(4, 6, copy.in)}</option>
+                            <option value="3r">3R · {dimensions(3.5, 5, copy.in)}</option>
                         </select>
                     </label>
                     {sheet.capacity > 0 ? <label className="block font-medium">{copy.copies} · {number.format(sheet.positions.length)} / {number.format(sheet.capacity)}

@@ -8,6 +8,7 @@ import { askConfirm } from '../layouts/confirm';
 import { inventoryQuantity } from '../layouts/inventory';
 import { StatusBadge } from '../layouts/ui';
 import useQrImage from '../layouts/useQrImage';
+import WhatsAppSend from '../layouts/WhatsAppSend';
 
 type Item = Names & { id: number; unit: string | null; quantity: string; price: string; total: string };
 type Changed<T> = { from: T; to: T };
@@ -18,9 +19,9 @@ type Assignment = { url: string; lookupUrl: string; options: Options<Worker> };
 type Tracking = { url: string; issued: string | null; active: boolean; until: string | null; canShare: boolean };
 type Props = { shop: JobShop; job: Job; notes: string | null; items: Item[]; subtotal: string; history: History[];
     version: number; allowed: JobStatus[]; billedOpen: boolean; editUrl: string | null; statusUrl: string; indexUrl: string; assignment: Assignment | null;
-    invoice: { url: string; posted: boolean } | null; tracking: Tracking };
+    invoice: { url: string; posted: boolean } | null; tracking: Tracking; whatsappUrl: string | null };
 
-export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, billedOpen, editUrl, statusUrl, indexUrl, assignment, invoice, tracking }: Props) {
+export default function JobDetails({ shop, job, notes, items, subtotal, history, version, allowed, billedOpen, editUrl, statusUrl, indexUrl, assignment, invoice, tracking, whatsappUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = jobCopy[locale];
 
@@ -34,6 +35,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
                 {job.due && <p>{copy.due} · {jobDate(job.due, locale)} {job.overdue && <StatusBadge tone="danger">{copy.overdue}</StatusBadge>}</p>}
                 {job.payment && <p><JobPaymentBadge payment={job.payment} locale={locale} /></p>}
                 {notes && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-slate-700">{notes}</p>}
+                {whatsappUrl && <p><WhatsAppSend url={whatsappUrl} locale={locale} /></p>}
                 {editUrl && <p><Link className={textLink} href={editUrl}>{copy.edit}</Link></p>}
             </div>
             <section className="my-4 rounded-xl border border-slate-200 p-3">

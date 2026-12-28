@@ -5,6 +5,7 @@ import { idCopy } from '../id-copy/copy';
 import { a4, cardPresets, cardSheet, cardSize, measuredMm, type Arrangement, type CardPreset, type Side } from '../id-copy/layout';
 import { renderCard } from '../id-copy/raster';
 import { useCardSide, type CardSideState } from '../id-copy/source';
+import { drawStamp, purposeLimit, stampLines } from '../id-copy/stamp';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import ToolSteps from '../layouts/ToolSteps';
@@ -12,10 +13,12 @@ import { canvasBlob } from '../photo/canvas';
 import { downloadPhoto, imagePagePdf, printImagePage } from '../photo/exports';
 import { pixels, type Dimensions } from '../photo/geometry';
 import PageTitle from '../layouts/PageTitle';
+import { dhakaDay } from '../layouts/table';
 
 const sideOptions: Side[] = ['front', 'back'];
+const stampFont = () => getComputedStyle(document.body).fontFamily || 'sans-serif';
 
-function useCardPreview(card: CardSideState, size: Dimensions, gray: boolean, shadows: boolean) {
+function useCardPreview(card: CardSideState, size: Dimensions, gray: boolean, shadows: boolean, stamp: string) {
     const [preview, setPreview] = useState<string | null>(null);
     const [failed, setFailed] = useState(false);
     const { image, edits } = card;
@@ -30,13 +33,14 @@ function useCardPreview(card: CardSideState, size: Dimensions, gray: boolean, sh
             const canvas = document.createElement('canvas');
             const scale = 460 / Math.max(width, height);
             renderCard(canvas, image.samples, { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }, edits, gray, shadows);
+            if (stamp) drawStamp(canvas, stamp.split('\n'), stampFont());
             setPreview(canvas.toDataURL('image/jpeg', 0.9));
             setFailed(false);
         } catch {
             setPreview(null);
             setFailed(true);
         }
-    }, [edits, gray, height, image, shadows, width]);
+    }, [edits, gray, height, image, shadows, stamp, width]);
 
     return { preview: image ? preview : null, failed };
 }
@@ -52,6 +56,9 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
     const [gray, setGray] = useState(false);
     const [preset, setPreset] = useState<CardPreset | 'custom'>('standard');
     const [shadows, setShadows] = useState(false);
+    const [stamped, setStamped] = useState(false);
+    const [purpose, setPurpose] = useState('');
+    const [day, setDay] = useState(() => dhakaDay(new Date().toISOString()));
     const [width, setWidth] = useState('85.60');
     const [height, setHeight] = useState('53.98');
     const [arrangement, setArrangement] = useState<Arrangement>('side-by-side');
@@ -65,14 +72,17 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
     const valid = preset !== 'custom' || (measuredWidth !== null && measuredHeight !== null);
     const size = preset !== 'custom' ? cardPresets[preset] : { width: measuredWidth ?? cardSize.width, height: measuredHeight ?? cardSize.height };
     const landscape = size.width >= size.height;
-    const previewFront = useCardPreview(front, size, gray, shadows);
-    const previewBack = useCardPreview(back, size, gray, shadows);
+    const stampText = stamped ? stampLines(copy.stampFor, purpose, day, locale) : null;
+    const stamp = stampText?.join('\n') ?? '';
+    const previewFront = useCardPreview(front, size, gray, shadows, stamp);
+    const previewBack = useCardPreview(back, size, gray, shadows, stamp);
     const previews = { front: previewFront.preview, back: previewBack.preview };
     const sides = sideOptions.filter((side) => cards[side].image !== null);
     const sheet = cardSheet(size, sides, arrangement, shop ? copies : 1);
     const loading = front.loading || back.loading;
+    // A stamp that was asked for is never left off the paper because a box is still empty.
     const canExport = sides.length > 0 && sheet.copies > 0 && valid && !working && !loading && !editingMask
-        && !previewFront.failed && !previewBack.failed;
+        && !previewFront.failed && !previewBack.failed && (!stamped || stampText !== null);
     useDraftConfirmation(sides.length > 0, copy.leave);
     const dimensions = (value: Dimensions) => localeNumber.format(value.width) + ' × ' + localeNumber.format(value.height) + ' ' + copy.mm;
 
@@ -100,6 +110,10 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
         request.current++;
         front.clear();
         back.clear();
+        // The next customer starts without this one's words.
+        setStamped(false);
+        setPurpose('');
+        setDay(dhakaDay(new Date().toISOString()));
         setWorking(false);
         chooseSide('front');
     }
@@ -111,11 +125,13 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
         setNotice(null);
         try {
             const pixelSize = pixels(size, 300);
+            if (stampText) await document.fonts.load('700 32px ' + stampFont(), stamp).catch(() => []);
             const files = sides.map(async (side) => {
                 const card = cards[side];
                 const canvas = document.createElement('canvas');
                 if (!card.image) throw new Error('missing image');
                 renderCard(canvas, card.image.samples, pixelSize, card.edits, gray, shadows);
+                if (stampText) drawStamp(canvas, stampText, stampFont());
                 return { blob: await canvasBlob(canvas, 'image/jpeg', 0.98), boxes: sheet.boxes[side] };
             });
             const images = await Promise.all(files);
@@ -192,6 +208,22 @@ export default function IdCopy({ shop }: { shop: { name_bn: string; name_en: str
                             <label className="flex min-h-11 items-center gap-2 font-medium">
                                 <input id="id-shadows" type="checkbox" className="size-5 accent-blue-700" checked={shadows} onChange={(event) => setShadows(event.target.checked)} />{copy.shadows}
                             </label>
+                            <div className="space-y-2 border-t border-slate-200 pt-2">
+                                <label className="flex min-h-11 items-center gap-2 font-medium">
+                                    <input id="id-stamp" type="checkbox" className="size-5 shrink-0 accent-blue-700" checked={stamped} onChange={(event) => setStamped(event.target.checked)} />{copy.stamp}
+                                </label>
+                                {stamped && <>
+                                    <label className="block font-medium">{copy.stampPurpose}
+                                        <input id="id-stamp-purpose" className={idInput} value={purpose} maxLength={purposeLimit} autoComplete="off"
+                                            onChange={(event) => setPurpose(event.target.value)} />
+                                    </label>
+                                    <label className="block font-medium">{copy.stampDate}
+                                        <input id="id-stamp-date" type="date" className={idInput} value={day} onChange={(event) => setDay(event.target.value)} />
+                                    </label>
+                                    {!stampText && <p id="id-stamp-needed" role="status" className="text-sm font-medium text-amber-800">{copy.stampNeeded}</p>}
+                                    <p className="text-sm text-slate-700">{copy.stampHint}</p>
+                                </>}
+                            </div>
                             {shop && sheet.capacity > 1 && <label className="block font-medium">{copy.copies} · {localeNumber.format(sheet.copies)}
                                 <input id="id-copies" type="range" className="block min-h-11 w-full accent-blue-700" min={1} max={sheet.capacity}
                                     value={sheet.copies} onChange={(event) => setCopies(Number(event.target.value))} />

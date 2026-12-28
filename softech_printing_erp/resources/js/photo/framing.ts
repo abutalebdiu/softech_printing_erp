@@ -25,6 +25,8 @@ const guides: Record<string, { head: number; above: number }> = {
     '30x40': { head: 29, above: 3.5 },
     '45x55': { head: 39, above: 5 },
     '35x50': { head: 34, above: 5 },
+    // A looser crop with the shoulders, so there is room to trim. No office figure is published for it.
+    '3r': { head: 80, above: 14 },
 };
 
 export function headGuide(size: string, photo: Size): { head: number; above: number } {

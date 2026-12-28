@@ -6,6 +6,7 @@ use App\Cashbook;
 use App\SalesReports;
 use App\ShopExpenses;
 use App\ShopMenu;
+use App\WhatsAppLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,6 +42,7 @@ class SalesReportController extends Controller
 
         $dues = SalesReports::dues($workspace, SalesReports::maySeePhones($request->user(), (int) $workspace->tenant_id),
             $canOpenCustomers, $request->integer('page', 1));
+        $dues['rows'] = WhatsAppLink::dues($workspace, $request->user(), $dues['rows']);
         $url = fn (int $page): string => route('reports.dues', ['page' => $page]);
 
         return Inertia::render('DuesReport', [

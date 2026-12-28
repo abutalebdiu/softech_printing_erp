@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
+import { hasOtherScript, toBijoy, toUnicode } from '../bangla/bijoy';
 import { banglaCopy } from '../bangla/copy';
 import { FIRST_YEAR, GREGORIAN_MONTHS, LAST_YEAR, MONTHS, WEEKDAYS, isGregorianDate, toBangla, toGregorian, weekday } from '../bangla/calendar';
 import { amountToWords, numberToWords } from '../bangla/numberWords';
@@ -238,14 +239,64 @@ function Phonetic({ locale, text, setText }: { locale: Locale; text: string; set
     );
 }
 
+/** Text typed for SutonnyMJ is shown in it where the computer has the font, larger because that font looks small. */
+const bijoyFont = ' font-[family-name:SutonnyMJ,monospace] text-xl';
+
+function Bijoy({ locale, text, setText }: { locale: Locale; text: string; setText: (text: string) => void }) {
+    const copy = banglaCopy[locale];
+    const [toOld, setToOld] = useState(false);
+    const output = useMemo(() => (toOld ? toBijoy(text) : toUnicode(text)), [text, toOld]);
+
+    return (
+        <section aria-labelledby="bijoy-title" className={card}>
+            <div>
+                <h2 id="bijoy-title" className="text-xl font-semibold text-slate-950">{copy.bijoyTitle}</h2>
+                <p className="mt-1 text-slate-700">{copy.bijoyIntro}</p>
+            </div>
+            <fieldset>
+                <legend className="font-semibold text-slate-900">{copy.dateMode}</legend>
+                <div className="flex flex-wrap gap-x-6">
+                    {([false, true] as const).map((option) => (
+                        <label key={String(option)} className="flex min-h-11 items-center gap-3">
+                            <input type="radio" name="bijoy-mode" className="size-5" checked={toOld === option} onChange={() => setToOld(option)} />
+                            {option ? copy.unicodeToBijoy : copy.bijoyToUnicode}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+            <div className="space-y-1.5">
+                <label htmlFor="bijoy-input" className="block font-semibold text-slate-900">{toOld ? copy.unicodeInput : copy.bijoyInput}</label>
+                <textarea id="bijoy-input" rows={5} spellCheck={false} autoCapitalize="off" autoCorrect="off" value={text}
+                    className={control + (toOld ? '' : bijoyFont)} onChange={(event) => setText(event.currentTarget.value)} />
+            </div>
+            <div aria-live="polite" className="space-y-2">
+                <p className="font-semibold text-slate-900">{toOld ? copy.bijoyOutput : copy.unicodeOutput}</p>
+                <p id="bijoy-output" className={'min-h-24 whitespace-pre-wrap wrap-anywhere rounded-lg bg-slate-50 p-3 text-lg text-slate-950' + (toOld ? bijoyFont : '')}>
+                    {output || <span className="font-sans text-base text-slate-600">{copy.bijoyEmpty}</span>}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                    <CopyButton text={output} locale={locale} />
+                    <button type="button" className={secondaryButton} disabled={!text} onClick={() => setText('')}>{copy.clear}</button>
+                </div>
+            </div>
+            {toOld && hasOtherScript(text) && <p id="bijoy-other" role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">{copy.bijoyOther}</p>}
+            <p className="text-sm text-slate-600">{toOld ? copy.bijoyPasteNote : copy.bijoyReadNote}</p>
+        </section>
+    );
+}
+
 export default function BanglaTools({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = banglaCopy[locale];
     const [phoneticText, setPhoneticText] = useState('');
-    useDraftConfirmation(phoneticText !== '', copy.leave);
+    const [bijoyText, setBijoyText] = useState('');
+    useDraftConfirmation(phoneticText !== '' || bijoyText !== '', copy.leave);
 
     useEffect(() => {
-        const clear = () => setPhoneticText('');
+        const clear = () => {
+            setPhoneticText('');
+            setBijoyText('');
+        };
         window.addEventListener('pagehide', clear);
 
         return () => window.removeEventListener('pagehide', clear);
@@ -258,6 +309,7 @@ export default function BanglaTools({ shop }: { shop: { name_bn: string; name_en
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 text-slate-700">{copy.privacy}</p>
             </div>
+            <Bijoy locale={locale} text={bijoyText} setText={setBijoyText} />
             <NumberWords locale={locale} />
             <Dates locale={locale} />
             <Phonetic locale={locale} text={phoneticText} setText={setPhoneticText} />

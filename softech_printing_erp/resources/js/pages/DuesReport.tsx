@@ -7,9 +7,10 @@ import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { duesReportCopy } from '../layouts/salesReports';
 import { dhakaDay } from '../layouts/table';
 import { IconLabel } from '../layouts/ui';
+import WhatsAppSend from '../layouts/WhatsAppSend';
 
 type Row = {
-    id: number | null; name: string | null; phone: string | null; url: string | null; due: string; oldest: string;
+    id: number | null; name: string | null; phone: string | null; url: string | null; due: string; oldest: string; whatsappUrl: string | null;
     invoices: { id: number; number: string; issuedAt: string; total: string; due: string; url: string }[];
 };
 type Props = { shop: JobShop; today: string; limit: number; total: string; invoices: number; customers: number; shown: number; page: number;
@@ -53,6 +54,7 @@ export default function DuesReport({ shop, today, limit, total, invoices, custom
                                     {row.phone && <><a href={`tel:${row.phone}`} className={textLink}><bdi>{row.phone}</bdi></a> · </>}
                                     {copy.since} <time dateTime={row.oldest}>{expenseDate(row.oldest, locale)}</time>
                                 </p>
+                                {row.whatsappUrl && <p className="-mt-1 pb-1"><WhatsAppSend url={row.whatsappUrl} locale={locale} /></p>}
                                 <ul className="divide-y divide-slate-200 border-t border-slate-200">
                                     {row.invoices.map((bill) => (
                                         <li key={bill.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">

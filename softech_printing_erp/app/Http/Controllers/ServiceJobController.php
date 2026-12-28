@@ -18,6 +18,7 @@ use App\ServiceJobs;
 use App\ServiceSelection;
 use App\SubscriptionAccess;
 use App\TenantRoles;
+use App\WhatsAppLink;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -243,7 +244,8 @@ class ServiceJobController extends Controller
     public function show(Request $request, int $job): Response
     {
         $workspace = $request->attributes->get('customerWorkspace');
-        $record = $this->listing($workspace, $request->user()->getMorphClass())->where('service_jobs.id', $job)->firstOrFail();
+        $record = $this->listing($workspace, $request->user()->getMorphClass())->addSelect('service_jobs.customer_id')
+            ->where('service_jobs.id', $job)->firstOrFail();
         $rows = DB::table('job_items')->where('tenant_id', $workspace->tenant_id)->where('service_job_id', $job)->orderBy('id')->get();
         $subtotal = BigDecimal::zero()->toScale(2);
         $items = [];
@@ -276,8 +278,14 @@ class ServiceJobController extends Controller
         $canBill = $record->status !== 'cancelled' && $items !== []
             && SalesInvoices::canTakeMoney($request->user(), $workspace->tenant_id, SubscriptionAccess::effective($workspace->tenant_id));
 
+        $billing = $record->status === 'cancelled' ? [] : JobBilling::states($workspace, [$job]);
+
         return Inertia::render('JobDetails', [
-            'shop' => $this->shop($workspace), 'job' => $this->summary($record, $record->status === 'cancelled' ? [] : JobBilling::states($workspace, [$job])), 'notes' => $record->notes,
+            'shop' => $this->shop($workspace), 'job' => $this->summary($record, $billing), 'notes' => $record->notes,
+            'whatsappUrl' => $record->status === 'ready'
+                ? WhatsAppLink::jobReady($workspace, $request->user(), $record->customer_id === null ? null : (int) $record->customer_id,
+                    $record->job_no, $billing[$job] ?? null)
+                : null,
             'items' => $items, 'subtotal' => (string) $subtotal, 'history' => $history,
             'version' => (int) $record->version, 'allowed' => $allowed, 'billedOpen' => $billedOpen,
             'editUrl' => $editable ? route('jobs.edit', $job) : null,

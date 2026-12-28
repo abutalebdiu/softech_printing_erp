@@ -73,7 +73,7 @@ return [
         'scanner' => ['name' => 'Document scanner', 'text' => 'Capture or add up to 10 pages, and read Bangla and English text from them.'],
         'pdf' => ['name' => 'PDF tools', 'text' => 'Arrange, split and combine PDFs and images, or save PDF text as Word or Excel.'],
         'codes' => ['name' => 'QR and barcode', 'text' => 'Make QR, Code 128 and EAN-13 codes as PNG.'],
-        'bangla' => ['name' => 'Bangla tools', 'text' => 'Numbers in words, Bangla and English dates, and Bangla typed in Roman letters.'],
+        'bangla' => ['name' => 'Bangla tools', 'text' => 'Bijoy and Unicode, numbers in words, Bangla and English dates, and Bangla typed in Roman letters.'],
         'compress' => ['name' => 'Compress images', 'text' => 'Make photos smaller by quality or file size and save them as JPG, up to 20 at once.'],
         'cv' => ['name' => 'CV and biodata', 'text' => 'Write a Bangla or English CV, biodata, cover letter or application and save it as an A4 PDF.'],
     ],

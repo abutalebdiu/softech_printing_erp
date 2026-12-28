@@ -8,11 +8,14 @@ export const photoSizes = {
     '30x40': { width: 30, height: 40 },
     '45x55': { width: 45, height: 55 },
     '35x50': { width: 35, height: 50 },
+    // 3R (3.5 × 5 inch): the lab print the passport office asks for a child under six.
+    '3r': { width: 88.9, height: 127 },
 } satisfies Record<string, Dimensions>;
 
 export const papers = {
     a4: { width: 210, height: 297 },
     '4r': { width: 101.6, height: 152.4 },
+    '3r': { width: 88.9, height: 127 },
 } satisfies Record<string, Dimensions>;
 
 export type Sheet = { paper: Dimensions; photo: Dimensions; capacity: number; positions: Point[] };
@@ -48,6 +51,10 @@ export function cropFrame(source: Dimensions, target: Dimensions, rotation: numb
 }
 
 export function layoutSheet(paper: Dimensions, photo: Dimensions, copies: number): Sheet {
+    // A print as large as the paper, such as 3R on 3R paper, has no margin to keep.
+    if (photo.width === paper.width && photo.height === paper.height) {
+        return { paper, photo, capacity: 1, positions: copies >= 1 ? [{ x: 0, y: 0 }] : [] };
+    }
     const margin = 5;
     const gap = 3;
     const columns = Math.floor((paper.width - 2 * margin + gap) / (photo.width + gap));

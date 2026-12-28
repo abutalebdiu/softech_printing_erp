@@ -6,15 +6,17 @@ import { PrintableBill, PrintableReceipt, printCopy, type Letterhead } from '../
 import { jobButton, jobCopy, jobDate, taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
 import { StatusBadge } from '../layouts/ui';
+import WhatsAppSend from '../layouts/WhatsAppSend';
 
 type Item = { name_bn: string; name_en: string | null; unit: string | null; quantity: string; price: string; total: string };
 type Props = {
     shop: JobShop; number: string | null; jobNumber: string | null; customer: string | null; issuedAt: string | null;
     items: Item[]; total: string; backUrl: string; postUrl: string | null; payment: Payment | null; counterUrl: string | null; letterhead: Letterhead | null;
     voided: { at: string; reason: string | null } | null; voidUrl: string | null; token: { number: number; date: string } | null;
+    whatsappUrl: string | null;
 };
 
-export default function SalesInvoiceDetails({ shop, number, jobNumber, customer, issuedAt, items, total, backUrl, postUrl, payment, counterUrl, letterhead, voided, voidUrl, token }: Props) {
+export default function SalesInvoiceDetails({ shop, number, jobNumber, customer, issuedAt, items, total, backUrl, postUrl, payment, counterUrl, letterhead, voided, voidUrl, token, whatsappUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const jobs = jobCopy[locale];
@@ -51,6 +53,7 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
                 <Link href={backUrl} className={textLink}>{number ? copy.invoices : copy.jobs}</Link>
                 {counterUrl && <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>}
                 {letterhead && number && <button type="button" className={textLink} onClick={() => window.print()}>{printing.printBill}</button>}
+                {whatsappUrl && <WhatsAppSend url={whatsappUrl} locale={locale} />}
                 {voidUrl && <Link href={voidUrl} className={textLink}>{copy.voidInvoice}</Link>}
             </div>
             {voided && (

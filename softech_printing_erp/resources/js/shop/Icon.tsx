@@ -38,6 +38,7 @@ const paths = {
     forward: 'M5 12h14M13 6l6 6-6 6',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
     cover: 'M4 5h16v14H4zM7 10h10M7 12h10M7 14h10',
+    send: 'M4 12l16-8-5 16-3.5-6.5zM11.5 13.5L20 4',
 } as const;
 
 export type IconName = keyof typeof paths;

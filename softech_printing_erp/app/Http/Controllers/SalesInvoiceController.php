@@ -16,6 +16,7 @@ use App\ServiceJobs;
 use App\ServiceSelection;
 use App\ShopExpenses;
 use App\ShopSettings;
+use App\WhatsAppLink;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\JsonResponse;
@@ -137,7 +138,7 @@ class SalesInvoiceController extends Controller
             'shop' => $this->shop($workspace), 'number' => null, 'issuedAt' => null, 'jobNumber' => $source->job_no,
             'customer' => $source->customer, 'items' => array_map(fn (array $line): array => $this->item((object) $line), $snapshot['items']),
             'total' => $snapshot['total'], 'postUrl' => route('invoices.post', $job), 'backUrl' => route('invoices.jobs'), 'payment' => null,
-            'counterUrl' => null, 'letterhead' => null, 'voided' => null, 'voidUrl' => null,
+            'counterUrl' => null, 'letterhead' => null, 'voided' => null, 'voidUrl' => null, 'whatsappUrl' => null,
         ]);
     }
 
@@ -194,6 +195,10 @@ class SalesInvoiceController extends Controller
             'letterhead' => $record->state === 'posted' ? ShopSettings::letterhead($workspace) : null,
             'voided' => $voided ? ['at' => $this->issuedAt($record->voided_at), 'reason' => $record->void_reason] : null,
             'voidUrl' => $canRefund ? route('invoices.void.form', $invoice) : null,
+            'whatsappUrl' => $record->state === 'posted' && $record->currency === 'BDT'
+                ? WhatsAppLink::bill($workspace, $request->user(), $record->customer_id === null ? null : (int) $record->customer_id,
+                    $record->invoice_no, Money::decimal((string) $record->total), $balance)
+                : null,
             'payment' => [
                 ...$balance, 'history' => $history, 'postUrl' => $receivable ? route('invoices.receive', $invoice) : null,
                 'submission' => $receivable ? Str::uuid()->toString() : null,
