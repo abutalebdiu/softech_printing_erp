@@ -156,7 +156,7 @@ final class PrintOrders
     public static function retry(object $workspace, int $id, int $actor): void
     {
         self::change($workspace, $id, function (object $order) use ($workspace, $actor): void {
-            if ($order->state === 'done') {
+            if (in_array($order->state, ['done', 'unclaimed'], true)) {
                 return;
             }
             $jobs = DB::table('print_jobs')->where('tenant_id', $order->tenant_id)->where('queue_token_id', $order->id)
@@ -207,21 +207,70 @@ final class PrintOrders
     /**
      * The customer has been given the prints.
      *
-     * @throws ValidationException when nothing of the order has been sent to a printer
+     * @param  bool  $unpaidOk  the person has been told that the money has not all come in, and gives the prints anyway
+     *
+     * @throws ValidationException when nothing of the order has been sent to a printer, or money is owed and was not asked about
      */
-    public static function done(object $workspace, int $id, int $actor): void
+    public static function done(object $workspace, int $id, int $actor, bool $unpaidOk = false): void
     {
-        self::change($workspace, $id, function (object $order) use ($workspace, $actor): void {
+        self::change($workspace, $id, function (object $order) use ($workspace, $actor, $unpaidOk): void {
             if ($order->state === 'done') {
                 return;
+            }
+            if ($order->state === 'unclaimed') {
+                throw ValidationException::withMessages(['order' => __('orders.closed')]);
             }
             if ($order->state === 'new') {
                 throw ValidationException::withMessages(['order' => __('orders.nothing_printed')]);
             }
+            $owed = PrintBills::owed($workspace, $order);
+            if ($owed !== null && ! $unpaidOk) {
+                throw ValidationException::withMessages(['order' => __('orders.unpaid')]);
+            }
             // Whatever of it was still to be printed is not wanted any more.
             DB::table('queue_tokens')->where('id', $order->id)->update(['auto' => false]);
             self::setState($order, 'done');
-            self::audit('print.order_done', $order->id, $workspace, $actor);
+            self::audit('print.order_done', $order->id, $workspace, $actor, $owed === null ? [] : ['owed' => $owed]);
+        });
+    }
+
+    /**
+     * The customer did not come: the order is closed with no bill. What was printed for it was printed for nothing.
+     *
+     * @throws ValidationException when it has a bill, was handed over, or a PC is printing it
+     */
+    public static function close(object $workspace, int $id, int $actor): void
+    {
+        self::change($workspace, $id, function (object $order) use ($workspace, $actor): void {
+            if ($order->state === 'unclaimed') {
+                return;
+            }
+            if ($order->state === 'done' || PrintBills::invoice($workspace, $order) !== null) {
+                throw ValidationException::withMessages(['order' => __('orders.cannot_close')]);
+            }
+            self::takeFromAuto($order);
+            $now = now();
+            DB::table('queue_tokens')->where('id', $order->id)
+                ->update(['state' => 'unclaimed', 'auto' => false, 'completed_at' => $now, 'updated_at' => $now]);
+            self::audit('print.order_closed', $order->id, $workspace, $actor);
+        });
+    }
+
+    /** The customer came after all, or it was closed by mistake. */
+    public static function reopen(object $workspace, int $id, int $actor): void
+    {
+        self::change($workspace, $id, function (object $order) use ($workspace, $actor): void {
+            if ($order->state !== 'unclaimed') {
+                return;
+            }
+            $states = DB::table('print_jobs')->where('tenant_id', $order->tenant_id)->where('queue_token_id', $order->id)->pluck('state');
+            $state = match (true) {
+                $states->every(fn (string $job): bool => $job === 'printed') => 'ready',
+                $states->contains('printed') => 'printing',
+                default => 'new',
+            };
+            DB::table('queue_tokens')->where('id', $order->id)->update(['state' => $state, 'completed_at' => null, 'updated_at' => now()]);
+            self::audit('print.order_reopened', $order->id, $workspace, $actor);
         });
     }
 
@@ -269,8 +318,9 @@ final class PrintOrders
         ]);
     }
 
-    private static function audit(string $event, int $id, object $workspace, int $actor): void
+    /** @param array<string, string> $details more to keep in the audit record */
+    private static function audit(string $event, int $id, object $workspace, int $actor, array $details = []): void
     {
-        AuditLog::append($event, 'queue_token', $id, $workspace->tenant_id, $actor, ['branch_id' => $workspace->branch_id]);
+        AuditLog::append($event, 'queue_token', $id, $workspace->tenant_id, $actor, ['branch_id' => $workspace->branch_id, ...$details]);
     }
 }

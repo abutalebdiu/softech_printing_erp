@@ -63,7 +63,10 @@ final class InvoicePayments
         return ['received' => (string) $received, 'due' => (string) $due];
     }
 
-    /** @param array{amount: string, method: string, reference?: ?string, idempotency_key: string} $input */
+    /**
+     * @param  array{amount: string, method: string, reference?: ?string, idempotency_key: string}  $input
+     * @param  bool  $printOrder  the invoice is the bill of a print order, whose money anyone in the shop may take
+     */
     public static function receive(object $workspace, User $actor, int $invoiceId, array $input): int
     {
         $amount = Money::decimal($input['amount']);
@@ -74,7 +77,7 @@ final class InvoicePayments
 
         try {
             return DB::transaction(function () use ($workspace, $actor, $invoiceId, $amount, $method, $provider, $reference, $submission): int {
-                SalesInvoices::lockWorkspace($workspace, $actor);
+                SalesInvoices::lockWorkspace($workspace, $actor, takingMoney: true);
                 $invoice = SalesInvoices::query($workspace)->where('invoices.id', $invoiceId)->lockForUpdate()->firstOrFail();
                 $recorded = DB::table('payments')->where('tenant_id', $workspace->tenant_id)->where('idempotency_key', $submission)->first();
                 if ($recorded !== null) {

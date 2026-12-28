@@ -10,6 +10,7 @@ use App\InvoicePayments;
 use App\JobBilling;
 use App\ListQuery;
 use App\Money;
+use App\PrintOrders;
 use App\SalesInvoices;
 use App\ServiceJobs;
 use App\ServiceSelection;
@@ -164,6 +165,8 @@ class SalesInvoiceController extends Controller
         $items = DB::table('invoice_items')->where('tenant_id', $workspace->tenant_id)->where('invoice_id', $invoice)
             ->orderBy('id')->get()->map(fn (object $line): array => $this->item($line));
         $voided = $record->state === 'void';
+        // The token of the print order this bills, so the paper can be matched to it.
+        $token = PrintOrders::query($workspace)->where('queue_tokens.invoice_id', $invoice)->first(['queue_tokens.token_no', 'queue_tokens.service_date']);
         // Nothing is owed on a voided invoice.
         $balance = [...InvoicePayments::balance($record), ...($voided ? ['due' => '0.00'] : [])];
         // Nothing can be recorded on a page that is open only for reading.
@@ -185,6 +188,7 @@ class SalesInvoiceController extends Controller
         return Inertia::render('SalesInvoiceDetails', [
             'shop' => $this->shop($workspace), 'number' => $record->invoice_no, 'issuedAt' => $this->issuedAt($record->issued_at),
             'jobNumber' => $record->job_no, 'customer' => $record->customer, 'items' => $items,
+            'token' => $token === null ? null : ['number' => (int) $token->token_no, 'date' => $token->service_date],
             'total' => Money::decimal((string) $record->total), 'postUrl' => null, 'backUrl' => route('invoices.index'),
             'counterUrl' => $record->counter_key !== null && ! $readOnly ? route('invoices.counter') : null,
             'letterhead' => $record->state === 'posted' ? ShopSettings::letterhead($workspace) : null,

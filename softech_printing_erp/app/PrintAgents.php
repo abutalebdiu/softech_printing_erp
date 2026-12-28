@@ -356,11 +356,11 @@ final class PrintAgents
         });
     }
 
-    /** Sets where an order stands from where its files stand. One that is ready or handed over stays so. */
+    /** Sets where an order stands from where its files stand. One that is ready, handed over or closed stays so. */
     public static function refresh(int $tenantId, int $orderId): void
     {
         $order = DB::table('queue_tokens')->where('tenant_id', $tenantId)->where('id', $orderId)->first(['id', 'state', 'auto']);
-        if ($order === null || in_array($order->state, ['ready', 'done'], true)) {
+        if ($order === null || in_array($order->state, ['ready', 'done', 'unclaimed'], true)) {
             return;
         }
         $states = DB::table('print_jobs')->where('tenant_id', $tenantId)->where('queue_token_id', $orderId)->pluck('state');

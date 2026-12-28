@@ -11,10 +11,10 @@ type Item = { name_bn: string; name_en: string | null; unit: string | null; quan
 type Props = {
     shop: JobShop; number: string | null; jobNumber: string | null; customer: string | null; issuedAt: string | null;
     items: Item[]; total: string; backUrl: string; postUrl: string | null; payment: Payment | null; counterUrl: string | null; letterhead: Letterhead | null;
-    voided: { at: string; reason: string | null } | null; voidUrl: string | null;
+    voided: { at: string; reason: string | null } | null; voidUrl: string | null; token: { number: number; date: string } | null;
 };
 
-export default function SalesInvoiceDetails({ shop, number, jobNumber, customer, issuedAt, items, total, backUrl, postUrl, payment, counterUrl, letterhead, voided, voidUrl }: Props) {
+export default function SalesInvoiceDetails({ shop, number, jobNumber, customer, issuedAt, items, total, backUrl, postUrl, payment, counterUrl, letterhead, voided, voidUrl, token }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const jobs = jobCopy[locale];
@@ -23,6 +23,8 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
     const [receipt, setReceipt] = useState<Transaction | null>(null);
     const printing = printCopy[locale];
     const quantity = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { maximumFractionDigits: 3 });
+    // The print order this bills, so that the paper can be matched to it.
+    const tokenNumber = token && new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { minimumIntegerDigits: 3, useGrouping: false }).format(token.number);
 
     useEffect(() => {
         if (receipt) window.print();
@@ -63,6 +65,7 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
             <div className="my-3 space-y-1">
                 <p className="break-words font-semibold">{customer ?? jobs.walkIn}</p>
                 {jobNumber && <p>{jobs.number} · {jobNumber}</p>}
+                {token && <p>{printing.token} {tokenNumber} · {new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(token.date + 'T00:00:00Z'))}</p>}
                 {issuedAt && <time className="text-sm text-slate-700" dateTime={issuedAt}>{jobDate(issuedAt, locale)}</time>}
             </div>
             <section className="my-4 rounded-xl border border-slate-200 p-3">
@@ -97,7 +100,7 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
                 && <InvoicePaymentPanel payment={payment} locale={locale} onPrint={letterhead && number ? setReceipt : undefined} />}
             {letterhead && number && payment && (receipt
                 ? <PrintableReceipt shop={shop} letterhead={letterhead} invoiceNumber={number} payment={receipt} due={payment.due} locale={locale} />
-                : <PrintableBill shop={shop} letterhead={letterhead} number={number} customer={customer} jobNumber={jobNumber} issuedAt={issuedAt}
+                : <PrintableBill shop={shop} letterhead={letterhead} number={number} customer={customer} jobNumber={jobNumber} token={tokenNumber} issuedAt={issuedAt}
                     items={items} total={total} received={payment.received} due={payment.due} locale={locale} />)}
         </SalesInvoiceLayout>
     );

@@ -3,13 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\FileTransfers;
+use App\Models\User;
+use App\Money;
 use App\PrintAgents;
+use App\PrintBills;
 use App\PrintOrders;
+use App\ServiceJobs;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,13 +28,20 @@ class PrintOrderController extends Controller
         'open' => ['new', 'printing', 'ready'],
         'new' => ['new'],
         'ready' => ['ready'],
-        'done' => ['done'],
+        // Printed and not fully paid for, of any day; only where the shop keeps bills (PrintBills).
+        'due' => [],
+        // Handed over, or closed because the customer did not come.
+        'done' => ['done', 'unclaimed'],
     ];
 
     public function index(Request $request): Response
     {
         $workspace = PrintOrders::workspace($request);
+        $billing = PrintBills::canBill($request->user(), $workspace->tenant_id);
         $tab = $this->tab($request);
+        if ($tab === 'due' && ! $billing) {
+            $tab = 'open';
+        }
         $selected = max(0, $request->integer('order'));
         // One query for the numbers on the tabs and for the newest order, which the page makes a sound for.
         $states = PrintOrders::recent($workspace)->groupBy('state')
@@ -36,13 +50,16 @@ class PrintOrderController extends Controller
         return Inertia::render('PrintOrders', [
             'studioUrl' => route('transfer.studio'),
             'tab' => $tab,
-            'tabs' => collect(self::TABS)->map(fn (array $shown, string $key): array => [
-                'key' => $key,
-                'count' => (int) collect($shown)->sum(fn (string $state): int => (int) ($states[$state]->total ?? 0)),
-                'url' => route('orders.index', ['tab' => $key]),
-            ])->values(),
+            'tabs' => fn () => collect(self::TABS)->when(! $billing, fn (Collection $tabs): Collection => $tabs->forget('due'))
+                ->map(fn (array $shown, string $key): array => [
+                    'key' => $key,
+                    'count' => $key === 'due' ? PrintBills::unpaid($workspace)->count()
+                        : (int) collect($shown)->sum(fn (string $state): int => (int) ($states[$state]->total ?? 0)),
+                    'url' => route('orders.index', ['tab' => $key]),
+                ])->values(),
             'newest' => (int) ($states['new']->newest ?? 0),
-            'orders' => fn () => PrintOrders::recent($workspace)->whereIn('queue_tokens.state', self::TABS[$tab])
+            'orders' => fn () => $this->withMoney($workspace, $billing, ($tab === 'due' ? PrintBills::unpaid($workspace)
+                : PrintOrders::recent($workspace)->whereIn('queue_tokens.state', self::TABS[$tab]))
                 ->join('upload_counters', function (JoinClause $join): void {
                     $join->on('upload_counters.id', '=', 'queue_tokens.upload_counter_id')
                         ->on('upload_counters.tenant_id', '=', 'queue_tokens.tenant_id');
@@ -65,9 +82,15 @@ class PrintOrderController extends Controller
                     'held' => (int) $order->held,
                     'openUrl' => route('orders.index', ['tab' => $tab, 'order' => $order->id]),
                     'doneUrl' => route('orders.done', ['order' => $order->id, 'tab' => $tab]),
-                ]),
-            'order' => fn () => $selected === 0 ? null : $this->opened($workspace, $selected, $tab),
+                ])),
+            'order' => fn () => $selected === 0 ? null : $this->opened($workspace, $request->user(), $billing, $selected, $tab),
             'agents' => fn () => PrintAgents::panel($request, $workspace),
+            // The shop's own price list for printing: an owner's or a manager's to set.
+            'prices' => $billing && ServiceJobs::canManage($request->user(), $workspace->tenant_id) ? [
+                'values' => (object) PrintBills::prices($workspace->tenant_id),
+                'kinds' => PrintBills::kinds(),
+                'saveUrl' => route('orders.prices', ['tab' => $tab]),
+            ] : null,
         ])->toResponse($request)->withHeaders(FileTransfers::PRIVATE_HEADERS);
     }
 
@@ -116,10 +139,53 @@ class PrintOrderController extends Controller
 
     public function done(Request $request, int $order): RedirectResponse
     {
-        PrintOrders::done(PrintOrders::workspace($request), $order, $request->user()->getKey());
-
+        $workspace = PrintOrders::workspace($request);
         // Handed over from the list: the list stays, and an order opened beside it stays open.
-        return $this->back($request, max(0, $request->integer('keep')));
+        $back = $this->back($request, max(0, $request->integer('keep')));
+        try {
+            PrintOrders::done($workspace, $order, $request->user()->getKey(), $request->boolean('unpaid_ok'));
+        } catch (ValidationException $error) {
+            return $back->withErrors($error->errors());
+        }
+
+        return $back;
+    }
+
+    public function close(Request $request, int $order): RedirectResponse
+    {
+        $workspace = PrintOrders::workspace($request);
+        abort_unless(PrintBills::canBill($request->user(), $workspace->tenant_id), 403);
+        try {
+            PrintOrders::close($workspace, $order, $request->user()->getKey());
+        } catch (ValidationException $error) {
+            return $this->back($request, $order)->withErrors($error->errors());
+        }
+
+        return $this->back($request, $order);
+    }
+
+    public function reopen(Request $request, int $order): RedirectResponse
+    {
+        PrintOrders::reopen(PrintOrders::workspace($request), $order, $request->user()->getKey());
+
+        return $this->back($request, $order);
+    }
+
+    public function prices(Request $request): RedirectResponse
+    {
+        $workspace = PrintOrders::workspace($request);
+        abort_unless(PrintBills::canBill($request->user(), $workspace->tenant_id), 403);
+        $prices = $request->input('prices');
+        if (is_array($prices)) {
+            $request->merge(['prices' => array_map(fn (mixed $price): mixed => is_string($price) ? Money::normalizeInput($price) : $price, $prices)]);
+        }
+        $data = $request->validate([
+            'prices' => ['present', 'array:'.implode(',', PrintBills::kinds())],
+            'prices.*' => ['nullable', 'string', Money::INPUT_RULE],
+        ], [], ['prices.*' => __('orders.fields.price')]);
+        PrintBills::savePrices($workspace, $request->user(), $data['prices']);
+
+        return $this->back($request, 0);
     }
 
     private function tab(Request $request): string
@@ -149,8 +215,16 @@ class PrintOrderController extends Controller
         ];
     }
 
+    /** Adds to each row of the list where its money stands, when the shop keeps bills. */
+    private function withMoney(object $workspace, bool $billing, Paginator $page): Paginator
+    {
+        $money = $billing ? PrintBills::states($workspace, $page->getCollection()->pluck('id')->all()) : [];
+
+        return $page->through(fn (array $row): array => [...$row, 'money' => $money[$row['id']] ?? null]);
+    }
+
     /** One order with its files, for printing. A file that has been removed keeps its job but has nothing to open. */
-    private function opened(object $workspace, int $id, string $tab): array
+    private function opened(object $workspace, User $user, bool $billing, int $id, string $tab): array
     {
         $order = PrintOrders::query($workspace)->where('queue_tokens.id', $id)
             ->join('upload_counters', function (JoinClause $join): void {
@@ -201,6 +275,9 @@ class PrintOrderController extends Controller
             'doneUrl' => route('orders.done', ['order' => $id, 'tab' => $tab, 'keep' => $id]),
             'takeUrl' => route('orders.take', ['order' => $id, 'tab' => $tab]),
             'retryUrl' => route('orders.retry', ['order' => $id, 'tab' => $tab]),
+            'closeUrl' => route('orders.close', ['order' => $id, 'tab' => $tab]),
+            'reopenUrl' => route('orders.reopen', ['order' => $id, 'tab' => $tab]),
+            'bill' => $billing ? PrintBills::panel($workspace, $user, $order) : null,
         ];
     }
 }

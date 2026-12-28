@@ -31,6 +31,7 @@ use App\Http\Controllers\PlatformSupportController;
 use App\Http\Controllers\PlatformTwoFactorController;
 use App\Http\Controllers\PlatformVoterSlipController;
 use App\Http\Controllers\PrintAgentController;
+use App\Http\Controllers\PrintBillController;
 use App\Http\Controllers\PrintCostController;
 use App\Http\Controllers\PrinterProfileController;
 use App\Http\Controllers\PrintOrderController;
@@ -318,10 +319,22 @@ Route::middleware('auth')->group(function (): void {
                     Route::post('/{order}/done', [PrintOrderController::class, 'done'])->name('done');
                     Route::post('/{order}/take', [PrintOrderController::class, 'take'])->name('take');
                     Route::post('/{order}/retry', [PrintOrderController::class, 'retry'])->name('retry');
+                    Route::post('/{order}/close', [PrintOrderController::class, 'close'])->name('close');
+                    Route::post('/{order}/reopen', [PrintOrderController::class, 'reopen'])->name('reopen');
+                    Route::post('/prices', [PrintOrderController::class, 'prices'])->name('prices');
                     Route::post('/agents', [PrintAgentController::class, 'store'])->name('agents.store');
                     Route::post('/agents/pause', [PrintAgentController::class, 'pause'])->name('agents.pause');
                     Route::post('/agents/{agent}/code', [PrintAgentController::class, 'code'])->name('agents.code');
                     Route::post('/agents/{agent}/revoke', [PrintAgentController::class, 'revoke'])->name('agents.revoke');
+                });
+            });
+        // Money for print orders: anyone who works in the shop may take it.
+        Route::prefix('app/print-bills')->where(['order' => '[1-9][0-9]{0,17}'])
+            ->middleware(EncryptHistory::class)->name('print-bills.')->group(function (): void {
+                Route::get('/', [PrintBillController::class, 'index'])->name('index');
+                Route::middleware('throttle:60,1,print-bills:')->group(function (): void {
+                    Route::post('/{order}', [PrintBillController::class, 'post'])->name('post');
+                    Route::post('/{order}/payments', [PrintBillController::class, 'receive'])->name('receive');
                 });
             });
         Route::post('/app/workspace', [WorkspaceController::class, 'select'])->name('workspace.select');

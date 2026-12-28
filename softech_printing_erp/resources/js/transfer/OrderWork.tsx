@@ -2,7 +2,9 @@ import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { SharedProps } from '../layouts/AccountLayout';
 import { transferButton } from '../layouts/TransferLayout';
+import { askConfirm } from '../layouts/confirm';
 import { Button, Card, Notice, StatusBadge } from '../layouts/ui';
+import BillPanel, { type Bill } from './BillPanel';
 import { openPdfPreview, PreviewError, type PdfPreviewFile, type PreviewFailure } from './drawPdf';
 import { orderCopy, type OrderCopy } from './orderCopy';
 import { ColourChoice, Copies, segment } from './PrintChoice';
@@ -14,13 +16,14 @@ export type Job = {
     colour: boolean; copies: number; sides: Sides; paper: Paper; range: string | null; printed: boolean;
     state: 'waiting' | 'sending' | 'held' | 'printed'; problem: keyof OrderCopy['problems'] | null; agent: string | null; stuck: boolean;
 };
-export type OrderState = 'new' | 'printing' | 'ready' | 'done';
+export type OrderState = 'new' | 'printing' | 'ready' | 'done' | 'unclaimed';
 export type Order = {
     id: number; number: number; name: string; mobile: string | null; state: OrderState; counter: string; at: string;
     auto: boolean; jobs: Job[]; startUrl: string; printedUrl: string; doneUrl: string; takeUrl: string; retryUrl: string;
+    closeUrl: string; reopenUrl: string; bill: Bill | null;
 };
 
-export const stateTone = { new: 'info', printing: 'warning', ready: 'success', done: 'muted' } as const;
+export const stateTone = { new: 'info', printing: 'warning', ready: 'success', done: 'muted', unclaimed: 'muted' } as const;
 
 type Setting = { include: boolean; colour: boolean; copies: number; range: string };
 type Opened = PdfPreviewFile | PreviewFailure;
@@ -74,7 +77,7 @@ function Preview({ job, document: opened, pages, gray }: { job: Job | undefined;
 }
 
 /** One order opened for printing. Give it a `key` of the order so that another order starts afresh. */
-export default function OrderWork({ order, pcReady, onBusy }: { order: Order; pcReady: boolean; onBusy: (busy: boolean) => void }) {
+export default function OrderWork({ order, tab, pcReady, onBusy }: { order: Order; tab: string; pcReady: boolean; onBusy: (busy: boolean) => void }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = orderCopy[locale];
     const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
@@ -229,18 +232,28 @@ export default function OrderWork({ order, pcReady, onBusy }: { order: Order; pc
         post(order.printedUrl, { sides, paper, jobs }, () => setPending(null));
     }
 
+    // Where the shop keeps bills, giving the prints before the money has all come in is asked about.
+    const unpaid = order.bill !== null && order.bill.invoice?.due !== '0.00';
+
+    async function handOver() {
+        if (!unpaid) post(order.doneUrl, {});
+        else if (await askConfirm(copy.unpaidAsk, { danger: true })) post(order.doneUrl, { unpaid_ok: true });
+    }
+
     const current = order.jobs.find((job) => job.id === shown);
+    const closed = order.state === 'unclaimed';
     // While a PC is to print it, nothing is offered here that would print it a second time.
     const withPc = order.auto && order.state !== 'done' && order.jobs.some((job) => job.name !== null && !job.printed);
     const pcBusy = order.jobs.some((job) => job.state === 'sending' && !job.stuck);
     // Something of it is still the PC's to print; when all that is left is held, it is not.
     const coming = withPc && order.jobs.some((job) => job.name !== null && (job.state === 'waiting' || job.state === 'sending'));
-    const retryable = order.state !== 'done' && order.jobs.some((job) => job.name !== null && (job.state === 'held' || job.stuck));
+    const retryable = order.state !== 'done' && !closed && order.jobs.some((job) => job.name !== null && (job.state === 'held' || job.stuck));
     const tooLong = order.jobs.some((job) => job.problem === 'too_many_pages');
     const doubtful = order.jobs.some((job) => job.stuck || job.problem === 'unsure');
 
     return (
         <section ref={top} className="grid scroll-mt-20 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" aria-label={`${copy.token} ${token}`}>
+            <div className="min-w-0 space-y-4">
             <Card title={<>{copy.token} {token} · <bdi>{order.name}</bdi></>} actions={<StatusBadge tone={stateTone[order.state]}>{copy.states[order.state]}</StatusBadge>}>
                 <div className="space-y-3">
                     <p className="text-muted"><bdi>{order.counter}</bdi>{order.mobile && <> · <a href={`tel:${order.mobile}`} dir="ltr" className="inline-flex min-h-11 items-center font-semibold text-blue-800 underline">{order.mobile}</a></>}</p>
@@ -281,7 +294,7 @@ export default function OrderWork({ order, pcReady, onBusy }: { order: Order; pc
                                 </div>
                                 {failed && <div className="flex flex-wrap items-center gap-2">
                                     <p role="alert" className="text-danger">{failed === 'password' ? copy.password : copy.unreadable}</p>
-                                    {!job.printed && !withPc && <Button variant="secondary" disabled={saving}
+                                    {!job.printed && !withPc && !closed && <Button variant="secondary" disabled={saving}
                                         onClick={() => post(order.printedUrl, { sides, paper, jobs: [{ id: job.id, colour: setting.colour, copies: setting.copies, range: null, pages: null }] })}>{copy.outside}</Button>}
                                 </div>}
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -303,7 +316,7 @@ export default function OrderWork({ order, pcReady, onBusy }: { order: Order; pc
                         );
                     })}
 
-                    {!withPc && order.jobs.some((job) => job.name !== null) && <div className="space-y-3 border-t-2 border-dashed border-line pt-3">
+                    {!withPc && !closed && order.jobs.some((job) => job.name !== null) && <div className="space-y-3 border-t-2 border-dashed border-line pt-3">
                         {order.state === 'new' && <p className="text-sm text-muted">{copy.asChosen}</p>}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                             <label className="inline-flex items-center gap-2">
@@ -336,10 +349,13 @@ export default function OrderWork({ order, pcReady, onBusy }: { order: Order; pc
                         </div>
                     </div>}
                     {(order.state === 'printing' || order.state === 'ready') && !pcBusy && <div className="border-t-2 border-dashed border-line pt-3">
-                        <Button variant="accent" disabled={saving} onClick={() => post(order.doneUrl, {})}>{copy.handOver}</Button>
+                        {/* While money is still to be taken, taking it is the main thing to do. */}
+                        <Button variant={unpaid ? 'secondary' : 'accent'} disabled={saving} onClick={() => void handOver()}>{copy.handOver}</Button>
                     </div>}
                 </div>
             </Card>
+            {order.bill && <BillPanel bill={order.bill} from="orders" tab={tab} closeUrl={order.closeUrl} reopenUrl={order.reopenUrl} onBusy={onBusy} />}
+            </div>
             <Preview key={shown} job={current} document={documents[shown]} pages={current && current.name !== null ? pagesOf(current) : null}
                 gray={current ? !settings[current.id].colour : false} />
         </section>

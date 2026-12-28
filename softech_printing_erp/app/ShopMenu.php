@@ -68,6 +68,8 @@ final class ShopMenu
         $canManagePrices = $workspace !== null && $has('M23') && PrintCostAccess::canManage($user, $workspace->tenant_id);
         $canQuote = $canManagePrices || ($workspace !== null && $has('M23') && PrintCostAccess::canQuote($user, $workspace->tenant_id));
         $salesRole = $workspace !== null && SalesInvoices::canAccess($user, $workspace->tenant_id, $term);
+        // Billing is open to operators too. Asked only when the sales check said no, so owners and sales staff cost no more.
+        $takesMoney = $salesRole || ($workspace !== null && SalesInvoices::canTakeMoney($user, $workspace->tenant_id, $term));
         $canManageSales = $salesRole && ShopExpenses::canManage($user, $workspace->tenant_id);
         // A shop whose plan has run out keeps the links to what it can still read.
         $readsSales = $salesRole || ($workspace !== null && $term === null && SalesInvoices::canReadAfterExpiry($user, $workspace->tenant_id));
@@ -97,14 +99,17 @@ final class ShopMenu
                 'jobs' => $canWorkOnJobs ? route('jobs.index') : null,
                 'fileTransfer' => $tool('M11', 'transfer.studio'),
                 'printOrders' => $has('M14') ? $tool('M11', 'orders.index') : null,
+                // For those who take money but do not open the print orders themselves (cashier, accountant); the others
+                // see it there. Worked out from what is already known, so that no page costs another query.
+                'printDues' => $has('M11') && $has('M14') && $salesRole && ! $documentRole ? route('print-bills.index') : null,
                 'printers' => $tool('M14', 'printers.index'),
                 'printCost' => $canQuote ? route('print.cost') : null,
                 'printQuotes' => $canQuote ? route('print.quotes') : null,
                 'printPrices' => $canManagePrices ? route('print.rates') : null,
                 'templates' => $tool('M08', 'templates.index'),
                 'customers' => $tool('M12', 'customers.index'),
-                'counter' => $salesRole ? route('invoices.counter') : null,
-                'invoices' => $readsSales ? route('invoices.index') : null,
+                'counter' => $takesMoney ? route('invoices.counter') : null,
+                'invoices' => $takesMoney || $readsSales ? route('invoices.index') : null,
                 'expenses' => $canManageSales ? route('expenses.index') : null,
                 'cashbook' => $salesRole ? route('cashbook.index') : null,
                 'cashShifts' => $salesRole ? route('cash-shifts.index') : null,

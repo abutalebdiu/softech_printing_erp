@@ -8,7 +8,7 @@ import type { shopCopy } from './copy';
  * without a URL are hidden, and a section with no visible item is hidden.
  */
 export type LinkKey =
-    | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterSlip' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders'
+    | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterSlip' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders' | 'printDues'
     | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
     | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
     | 'platformBilling';
@@ -25,7 +25,7 @@ export const shopMenu: MenuSection[] = [
     { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printOrders', 'printCost', 'printQuotes', 'printers', 'printPrices'] },
     { id: 'online', icon: 'globe', items: ['voterSlip'] },
     { id: 'customers', icon: 'users', items: ['customers'] },
-    { id: 'money', icon: 'wallet', items: ['counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
+    { id: 'money', icon: 'wallet', items: ['printDues', 'counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
     { id: 'reports', icon: 'chart', items: ['salesReport', 'duesReport', 'incomeExpense'] },
     { id: 'settings', icon: 'sliders', items: ['management', 'shopSettings', 'catalog', 'subscription', 'support', 'newShop'] },
     { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformPlans', 'platformBilling'] },
@@ -51,6 +51,7 @@ export const menuWords: Record<LinkKey, string> = {
     jobs: 'job order list অর্ডার কাজের তালিকা',
     fileTransfer: 'upload mobile file আপলোড মোবাইল ফাইল',
     printOrders: 'print order token প্রিন্ট অর্ডার টোকেন ছাপা',
+    printDues: 'print money due token প্রিন্ট টাকা বাকি টোকেন বিল',
     printers: 'printer প্রিন্টার',
     printCost: 'price estimate calculator দাম হিসাব খরচ',
     printQuotes: 'quotation quote estimate কোটেশন',

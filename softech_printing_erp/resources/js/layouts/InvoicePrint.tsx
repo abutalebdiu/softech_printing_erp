@@ -17,13 +17,13 @@ export const printCopy = {
         bill: 'বিল', receipt: 'রসিদ', refund: 'ফেরতের রসিদ', printBill: 'বিল ছাপুন', printReceipt: 'রসিদ ছাপুন', phone: 'ফোন',
         customer: 'গ্রাহক', job: 'কাজ নম্বর', date: 'তারিখ', total: 'মোট', received: 'ফেরত বাদে জমা', due: 'বাকি', settled: 'বাকি নেই',
         method: 'পেমেন্টের মাধ্যম', reference: 'লেনদেনের রেফারেন্স', invoice: 'বিল নম্বর', amount: 'টাকার পরিমাণ', original: 'মূল রসিদ',
-        dueNow: 'এই বিলে এখন বাকি', thanks: 'ধন্যবাদ',
+        dueNow: 'এই বিলে এখন বাকি', thanks: 'ধন্যবাদ', token: 'টোকেন',
     },
     en: {
         bill: 'Invoice', receipt: 'Receipt', refund: 'Refund receipt', printBill: 'Print invoice', printReceipt: 'Print receipt', phone: 'Phone',
         customer: 'Customer', job: 'Job number', date: 'Date', total: 'Total', received: 'Net received', due: 'Amount due', settled: 'No balance due',
         method: 'Payment method', reference: 'Transaction reference', invoice: 'Invoice number', amount: 'Amount', original: 'Original receipt',
-        dueNow: 'Still due on this invoice', thanks: 'Thank you',
+        dueNow: 'Still due on this invoice', thanks: 'Thank you', token: 'Token',
     },
 };
 
@@ -68,8 +68,8 @@ export function LetterHead({ shop, letterhead, title, locale }: { shop: JobShop;
 }
 
 /** The bill a customer takes: the shop, the services with their prices, the total and what is still due. */
-export function PrintableBill({ shop, letterhead, number, customer, jobNumber, issuedAt, items, total, received, due, locale }: {
-    shop: JobShop; letterhead: Letterhead; number: string; customer: string | null; jobNumber: string | null; issuedAt: string | null;
+export function PrintableBill({ shop, letterhead, number, customer, jobNumber, token = null, issuedAt, items, total, received, due, locale }: {
+    shop: JobShop; letterhead: Letterhead; number: string; customer: string | null; jobNumber: string | null; token?: string | null; issuedAt: string | null;
     items: PrintItem[]; total: string; received: string; due: string; locale: Locale;
 }) {
     const copy = printCopy[locale];
@@ -84,6 +84,7 @@ export function PrintableBill({ shop, letterhead, number, customer, jobNumber, i
                 {issuedAt && <Row label={copy.date}>{jobDate(issuedAt, locale)}</Row>}
                 <Row label={copy.customer}>{customer ?? jobs.walkIn}</Row>
                 {jobNumber && <Row label={copy.job}>{jobNumber}</Row>}
+                {token && <Row label={copy.token}>{token}</Row>}
             </dl>
             <ul className="border-y border-black py-1">
                 {items.map((item, index) => (

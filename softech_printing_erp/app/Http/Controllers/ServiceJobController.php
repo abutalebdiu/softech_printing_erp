@@ -274,7 +274,7 @@ class ServiceJobController extends Controller
             $allowed = array_values(array_diff($allowed, ['cancelled']));
         }
         $canBill = $record->status !== 'cancelled' && $items !== []
-            && SalesInvoices::canAccess($request->user(), $workspace->tenant_id, SubscriptionAccess::effective($workspace->tenant_id));
+            && SalesInvoices::canTakeMoney($request->user(), $workspace->tenant_id, SubscriptionAccess::effective($workspace->tenant_id));
 
         return Inertia::render('JobDetails', [
             'shop' => $this->shop($workspace), 'job' => $this->summary($record, $record->status === 'cancelled' ? [] : JobBilling::states($workspace, [$job])), 'notes' => $record->notes,

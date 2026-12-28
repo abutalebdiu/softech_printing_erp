@@ -79,7 +79,6 @@ class SalesInvoiceTest extends TestCase
             'tenant_id' => $tenant, 'branch_id' => $branch, 'user_id' => $worker->id, 'all_branches' => false,
             'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
         ]);
-        TenantRoles::assign($worker, $tenant, 'operator');
         $this->actingAs($worker)->get($index)->assertForbidden();
         $this->post(route('invoices.post', $job))->assertForbidden();
         $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.invoices', null));
@@ -91,7 +90,7 @@ class SalesInvoiceTest extends TestCase
         $invoice = DB::table('invoices')->value('id');
         $receive = route('invoices.receive', $invoice);
         $this->post($receive, $this->payment('1.00'))->assertSessionHasNoErrors()->assertRedirect(route('invoices.show', $invoice));
-        TenantRoles::assign($worker, $tenant, 'operator');
+        TenantRoles::assign($worker, $tenant, null);
         $this->post($receive, $this->payment('1.00'))->assertForbidden();
         $other = $this->branch($tenant);
         $this->actingAs($owner)->withSession(['workspace_branch' => $other]);
@@ -104,6 +103,51 @@ class SalesInvoiceTest extends TestCase
         $this->withSession(['workspace_branch' => $otherTenantBranch])->get(route('invoices.show', $invoice))->assertNotFound();
         $this->post(route('invoices.post', $job))->assertNotFound();
         $this->post($receive, $this->payment('1.00'))->assertNotFound();
+    }
+
+    public function test_an_operator_bills_and_takes_money_but_leaves_refunds_voids_and_accounts_alone(): void
+    {
+        [, $tenant, $branch] = $this->shop('invoice-operator');
+        $job = $this->createJob($tenant, $branch);
+        $operator = User::factory()->create();
+        DB::table('memberships')->insert([
+            'tenant_id' => $tenant, 'branch_id' => $branch, 'user_id' => $operator->id, 'all_branches' => false,
+            'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        TenantRoles::assign($operator, $tenant, 'operator');
+        $this->actingAs($operator)->withSession(['workspace_branch' => $branch]);
+
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('shopMenu.urls.counter', route('invoices.counter'))->where('shopMenu.urls.invoices', route('invoices.index'))
+            ->where('shopMenu.urls.cashbook', null)->where('shopMenu.urls.cashShifts', null)->where('shopMenu.urls.expenses', null)
+            ->where('shopMenu.urls.salesReport', null)->where('shopMenu.urls.duesReport', null));
+        $this->get(route('jobs.show', $job))->assertInertia(fn (AssertableInertia $page) => $page->where('invoice.url', route('invoices.preview', $job)));
+        $this->get(route('invoices.counter'))->assertOk();
+        $this->get(route('invoices.jobs'))->assertOk();
+        $this->get(route('invoices.preview', $job))->assertOk();
+
+        $service = DB::table('services')->where('tenant_id', $tenant)->first();
+        $this->post(route('invoices.counter.post'), ['branch_id' => $branch, 'submission' => Str::uuid()->toString(), 'items' => [
+            ['service_id' => $service->id, 'quantity' => '2', 'quoted_price' => (string) $service->base_price, 'quoted_unit' => $service->unit],
+        ]])->assertSessionHasNoErrors()->assertRedirect();
+        $invoice = (int) DB::table('invoices')->value('id');
+        $this->post(route('invoices.receive', $invoice), $this->payment('1.00'))->assertSessionHasNoErrors()->assertRedirect(route('invoices.show', $invoice));
+        $receipt = (int) DB::table('payments')->value('id');
+        $this->assertDatabaseHas('payments', ['id' => $receipt, 'invoice_id' => $invoice, 'direction' => 'receipt']);
+        $this->get(route('invoices.show', $invoice))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('voidUrl', null)->where('payment.history.data.0.refundUrl', null));
+        $this->get(route('invoices.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('exportUrl', null)->where('excelUrl', null));
+        $this->post(route('invoices.post', $job))->assertSessionHasNoErrors()->assertRedirect();
+
+        foreach ([route('invoices.void.form', $invoice), route('invoices.refund.form', [$invoice, $receipt]), route('expenses.index'),
+            route('cashbook.index'), route('cash-shifts.index'), route('bank-reconciliation.index'), route('inventory.stock'),
+            route('reports.sales'), route('reports.dues'), route('reports.income-expense'), route('exports.invoices')] as $url) {
+            $this->get($url)->assertForbidden();
+        }
+        $this->post(route('invoices.void.post', $invoice), ['reason' => 'Synthetic reason'])->assertForbidden();
+        $this->post(route('invoices.refund.post', [$invoice, $receipt]), $this->payment('1.00'))->assertForbidden();
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseMissing('invoices', ['state' => 'void']);
     }
 
     public function test_failed_ledger_post_rolls_back_the_invoice_and_can_be_retried(): void
@@ -434,6 +478,68 @@ class SalesInvoiceTest extends TestCase
         $sale['items'][0]['quantity'] = '২.০০';
         $this->post(route('invoices.counter.post'), $sale)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('invoices', ['total' => '91.34']);
+    }
+
+    public function test_a_bill_can_be_typed_at_the_counter_with_no_service_list(): void
+    {
+        [, $tenant, $branch] = $this->shop('counter-typed');
+        $this->withSession(['workspace_branch' => $branch]);
+        $this->get(route('invoices.counter'))->assertInertia(fn (AssertableInertia $page) => $page->component('CounterSale')->has('catalog.entries', 0));
+        $post = route('invoices.counter.post');
+        $sale = ['branch_id' => $branch, 'submission' => Str::uuid()->toString(), 'items' => [
+            ['label' => '  ল্যামিনেশন ', 'quantity' => '৩', 'quoted_price' => '২০.৫'],
+            ['label' => 'Spiral binding', 'quantity' => '1', 'quoted_price' => '40'],
+        ]];
+
+        $this->post($post, $sale)->assertSessionHasNoErrors()->assertRedirect();
+        $invoice = DB::table('invoices')->first();
+        $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'total' => '101.50']);
+        $this->assertDatabaseHas('invoice_items', ['invoice_id' => $invoice->id, 'service_id' => null, 'label_snapshot' => 'ল্যামিনেশন',
+            'label_en_snapshot' => null, 'unit_snapshot' => 'item', 'unit_price' => '20.50', 'line_total' => '61.50']);
+        $this->assertDatabaseCount('services', 0);
+        $this->assertDatabaseCount('journal_entries', 1);
+
+        $show = route('invoices.show', $invoice->id);
+        $this->post($post, [...$sale, 'items' => array_reverse($sale['items'])])->assertSessionHasNoErrors()->assertRedirect($show);
+        foreach (['label' => 'অন্য কিছু', 'quantity' => '4', 'quoted_price' => '21'] as $field => $value) {
+            $changed = $sale;
+            $changed['items'][0][$field] = $value;
+            $this->post($post, $changed)->assertSessionHasErrors('invoice');
+        }
+        $this->assertDatabaseCount('invoices', 1);
+    }
+
+    public function test_listed_and_typed_lines_share_a_bill_and_an_incomplete_typed_line_is_refused(): void
+    {
+        [, $tenant, $branch] = $this->shop('counter-mixed');
+        $this->withSession(['workspace_branch' => $branch]);
+        $service = $this->catalogService($tenant, '45.67');
+        $post = route('invoices.counter.post');
+        $sale = $this->counterInput($branch, $service);
+        $typed = ['label' => 'খাম', 'quantity' => '2', 'quoted_price' => '5'];
+
+        foreach ([
+            ['label' => '   ', 'field' => 'items.1.label'],
+            ['quantity' => '1.5', 'field' => 'items.1.quantity'],
+            ['quantity' => '0', 'field' => 'items.1.quantity'],
+            ['quoted_price' => '', 'field' => 'items.1.quoted_price'],
+            ['quoted_price' => '-5', 'field' => 'items.1.quoted_price'],
+        ] as $wrong) {
+            $field = $wrong['field'];
+            unset($wrong['field']);
+            $this->post($post, [...$sale, 'items' => [...$sale['items'], [...$typed, ...$wrong]]])->assertSessionHasErrors($field);
+        }
+        // A listed service still needs its unit, and cannot be renamed or repriced by typing.
+        $this->post($post, [...$sale, 'items' => [array_diff_key($sale['items'][0], ['quoted_unit' => 0])]])->assertSessionHasErrors('items.0.quoted_unit');
+        $this->post($post, [...$sale, 'items' => [[...$sale['items'][0], 'quoted_price' => '1']]])->assertSessionHasErrors('items.0.service_id');
+        $this->assertDatabaseCount('invoices', 0);
+
+        $this->post($post, [...$sale, 'items' => [...$sale['items'], $typed]])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('invoice_items', 2);
+        $this->assertDatabaseHas('invoice_items', ['service_id' => $service, 'label_snapshot' => 'প্রিন্ট কপি', 'unit_snapshot' => 'hour']);
+        $this->assertDatabaseHas('invoice_items', ['service_id' => null, 'label_snapshot' => 'খাম', 'line_total' => '10.00']);
+        // 1.25 hours at 45.67 is 57.09, and two envelopes at 5.
+        $this->assertDatabaseHas('invoices', ['total' => '67.09']);
     }
 
     public function test_counter_sale_rejects_stale_catalog_quotes_and_wrong_branch(): void
