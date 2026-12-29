@@ -55,6 +55,7 @@ class HandleInertiaRequests extends Middleware
                 'reset' => route('password.update'),
                 'language' => route('language'),
                 'logout' => route('logout'),
+                'password' => route('account.password.edit'),
                 'resend' => route('verification.send'),
                 'workspace' => route('workspace.select'),
                 'dashboard' => route('dashboard'),

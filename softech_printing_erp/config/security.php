@@ -32,11 +32,12 @@ return [
     | Platform second factor
     |--------------------------------------------------------------------------
     |
-    | With PLATFORM_2FA=on the platform team enters an authenticator code before its pages under /admin. It is off
-    | unless set. Turn it on for a live site: without it the password alone opens shop approval, payments and plans.
+    | With the second factor on, the platform team enters an authenticator code before its pages under /admin. Without
+    | it the password alone opens shop approval, payments and plans. It is on when APP_ENV=production and off
+    | elsewhere; PLATFORM_2FA=on or off overrides that.
     |
     */
 
-    'platform_two_factor' => strtolower((string) env('PLATFORM_2FA', 'off')) === 'on',
+    'platform_two_factor' => strtolower((string) env('PLATFORM_2FA', env('APP_ENV') === 'production' ? 'on' : 'off')) === 'on',
 
 ];

@@ -65,8 +65,9 @@ final class PrintOrders
      *
      * @param  list<array{id: int, mime: string}>  $files
      * @param  list<array{colour: bool|int|string, copies: int|string}>  $choices  what the customer chose, file by file
+     * @param  ?string  $sender  what TransferCounter::address() says of who sent it
      */
-    public static function issue(object $counter, string $name, ?string $mobile, array $files, array $choices = []): void
+    public static function issue(object $counter, string $name, ?string $mobile, array $files, array $choices = [], ?string $sender = null): void
     {
         // Locked so that two sends at the same moment cannot be given one number.
         DB::table('branches')->where('tenant_id', $counter->tenant_id)->where('id', $counter->branch_id)->lockForUpdate()->first();
@@ -86,6 +87,7 @@ final class PrintOrders
             'state' => 'new',
             // Printed by a connected PC without anyone pressing anything (PrintAgents).
             'auto' => $counter->mode === 'auto',
+            'sender_hash' => $sender === null ? null : hash_hmac('sha256', $sender, (string) config('app.key')),
             'created_at' => $now,
             'updated_at' => $now,
         ]);

@@ -131,11 +131,15 @@ final class CashShifts
         }, 3);
     }
 
+    /**
+     * The shift that a cash entry of this moment belongs to, if any. A finalized day seals itself and every day before
+     * it, because an entry dated earlier would change the totals that day was closed with.
+     */
     public static function forCashPosting(object $workspace, CarbonInterface $effectiveAt, string $errorField): ?int
     {
         $date = $effectiveAt->copy()->setTimezone(Cashbook::TIMEZONE)->toDateString();
         $shifts = self::query($workspace);
-        if ((clone $shifts)->where('finalized_day', $date)->exists()) {
+        if ((clone $shifts)->where('finalized_day', '>=', $date)->exists()) {
             throw ValidationException::withMessages([$errorField => __('cash_shifts.day_locked')]);
         }
         $active = (clone $shifts)->where('open_slot', 1)->first(['id', 'business_date']);

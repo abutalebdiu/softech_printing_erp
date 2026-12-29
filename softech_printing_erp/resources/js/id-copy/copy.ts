@@ -31,7 +31,7 @@ export const idCopy = {
         pdf: 'A4 PDF ডাউনলোড', print: 'A4 প্রিন্ট করুন', printHint: 'প্রিন্টের সময় A4 ও Actual size বা 100% বাছুন।',
         exportError: 'কপি তৈরি করা যায়নি। আবার চেষ্টা করুন।', preparing: 'কপি তৈরি হচ্ছে…', saved: 'PDF ডাউনলোড শুরু হয়েছে।',
         badType: 'JPG, PNG বা WebP ছবি বাছুন।', invalidImage: 'ছবিটি খোলা যায়নি। অন্য ফাইল বাছুন।',
-        tooLarge: 'ছবিটি বেশি বড়। ২০ MB ও ৩২ মেগাপিক্সেলের মধ্যে ছবি দিন।',
+        tooLarge: 'ছবিটি বেশি বড়। ২০ MB ও ৬৪ মেগাপিক্সেলের মধ্যে ছবি দিন।',
         leave: 'এই পাতা ছাড়লে খোলা ছবিগুলো সরিয়ে দেওয়া হবে। বের হবেন?',
     },
     en: {
@@ -66,7 +66,7 @@ export const idCopy = {
         pdf: 'Download A4 PDF', print: 'Print A4 sheet', printHint: 'Choose A4 paper and Actual size or 100% in the print dialog.',
         exportError: 'The copy could not be made. Try again.', preparing: 'Preparing copy…', saved: 'The PDF download has started.',
         badType: 'Choose a JPG, PNG, or WebP image.', invalidImage: 'This image could not be opened. Choose another file.',
-        tooLarge: 'Choose an image no larger than 20 MB and 32 megapixels.',
+        tooLarge: 'Choose an image no larger than 20 MB and 64 megapixels.',
         leave: 'Leaving clears the images from this editor. Leave this page?',
     },
 };

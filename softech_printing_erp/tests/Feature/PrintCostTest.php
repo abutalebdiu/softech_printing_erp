@@ -264,7 +264,7 @@ class PrintCostTest extends TestCase
         $this->staff($other, $otherBranch, 'accountant', $user);
         $this->flushSession();
 
-        $this->actingAs($user)->get(route('print.cost'))->assertNotFound();
+        $this->actingAs($user)->get(route('print.cost'))->assertRedirect(route('dashboard'));
         $this->withSession(['workspace_branch' => $branch])->get(route('print.cost'))->assertOk();
         $this->withSession(['workspace_branch' => $otherBranch])->get(route('print.cost'))->assertForbidden();
         DB::table('memberships')->where('tenant_id', $tenant)->where('user_id', $user->id)->update(['status' => 'suspended']);

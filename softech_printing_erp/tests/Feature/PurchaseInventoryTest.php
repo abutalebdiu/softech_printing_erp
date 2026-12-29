@@ -66,6 +66,39 @@ class PurchaseInventoryTest extends TestCase
         $this->post($receive, $input)->assertSessionHasErrors('branch_id');
     }
 
+    public function test_a_wrong_receipt_is_voided_once_and_its_goods_leave_stock(): void
+    {
+        [, $tenant, $branch] = $this->shop('purchase-void');
+        $this->withSession(['workspace_branch' => $branch]);
+        $supplier = $this->supplier($tenant, $branch);
+        $paper = $this->product($tenant, $branch);
+        $this->post(route('inventory.purchases.receive'), $this->receipt($branch, $supplier, $paper))->assertSessionHasNoErrors();
+        $purchase = DB::table('purchases')->value('id');
+        $void = route('inventory.purchases.void', $purchase);
+        $reason = ['branch_id' => $branch, 'reason' => 'Wrong unit cost'];
+
+        // Some of it has been used: the goods cannot leave stock twice.
+        $this->post(route('inventory.stock.post', $paper), $this->movement($branch, 'issue', '1.000', $this->revision($branch, $paper)))->assertSessionHasNoErrors();
+        $this->post($void, $reason)->assertSessionHasErrors('reason');
+        $this->assertDatabaseHas('purchases', ['id' => $purchase, 'state' => 'received']);
+
+        // The right receipt is added first, then the wrong one can go.
+        $this->post(route('inventory.purchases.receive'), $this->receipt($branch, $supplier, $paper))->assertSessionHasNoErrors();
+        $this->post($void, ['branch_id' => $branch, 'reason' => ''])->assertSessionHasErrors('reason');
+        $this->post($void, $reason)->assertSessionHasNoErrors()->assertRedirect(route('inventory.purchases.show', $purchase));
+        $this->post($void, $reason)->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('purchases', ['id' => $purchase, 'state' => 'void', 'void_reason' => 'Wrong unit cost']);
+        $this->assertSame(1, DB::table('stock_movements')->where('movement_type', 'purchase_void')->count());
+        $this->assertDatabaseHas('stock_movements', ['movement_type' => 'purchase_void', 'quantity_delta' => '-1.250', 'balance_before' => '1.500']);
+        $this->assertSame(1, DB::table('audit_logs')->where('event_code', 'purchase.voided')->count());
+        $this->get(route('inventory.stock'))->assertInertia(fn (AssertableInertia $page) => $page->where('records.data.0.onHand', '0.250'));
+        $this->get(route('reports.income-expense'))->assertInertia(fn (AssertableInertia $page) => $page->where('purchases', '57.09'));
+        $this->get(route('inventory.purchases.show', $purchase))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('voided.reason', 'Wrong unit cost')->where('voidUrl', null));
+        $this->get(route('inventory.stock.show', $paper))->assertOk();
+    }
+
     public function test_blocked_items_and_archived_suppliers_leave_no_partial_receipt(): void
     {
         [, $tenant, $branch] = $this->shop('purchase-validation');

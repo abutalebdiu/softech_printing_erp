@@ -12,14 +12,14 @@ import { EmptyState, StatusBadge } from '../layouts/ui';
 
 type StockRow = Names & { kind: 'stock'; id: number; sku: string; unit: StockUnit; onHand: string; low: boolean; active: boolean; url: string; movementsUrl: string };
 type SupplierRow = { kind: 'suppliers'; id: number; name: string; phone: string | null; archived: boolean; url: string };
-type ReceiptRow = { kind: 'purchases'; id: number; number: string; supplier: string; date: string; total: string; url: string };
+type ReceiptRow = { kind: 'purchases'; id: number; number: string; supplier: string; date: string; total: string; url: string; void: boolean };
 type Props = { shop: JobShop; tab: InventoryTab; nav: InventoryLinks; records: Page<StockRow | SupplierRow | ReceiptRow>; query: ListQuery; createUrl: string };
 
 const listCopy = {
     bn: {
         searchStock: 'পণ্য খুঁজুন', hintStock: 'পণ্যের কোড বা নাম', searchSuppliers: 'সরবরাহকারী খুঁজুন', hintSuppliers: 'নাম বা ফোন নম্বর',
         action: 'কাজ', open: 'দেখুন', searchPurchases: 'ক্রয় খুঁজুন', hintPurchases: 'ক্রয় নম্বর বা সরবরাহকারীর নাম',
-        product: 'পণ্য', code: 'কোড', status: 'অবস্থা', stock: 'স্টক', supplier: 'সরবরাহকারী', phone: 'ফোন', number: 'ক্রয় নম্বর', date: 'তারিখ', total: 'মোট',
+        product: 'পণ্য', code: 'কোড', status: 'অবস্থা', stock: 'স্টক', supplier: 'সরবরাহকারী', phone: 'ফোন', number: 'ক্রয় নম্বর', voided: 'বাতিল', date: 'তারিখ', total: 'মোট',
         byCode: 'কোড অনুযায়ী (ক→খ)', byCodeBack: 'কোড অনুযায়ী (উল্টো)', fewest: 'কম স্টক আগে', most: 'বেশি স্টক আগে',
         nameUp: 'নাম অনুযায়ী (ক→খ)', nameDown: 'নাম অনুযায়ী (উল্টো)',
         newest: 'নতুন ক্রয় আগে', oldest: 'পুরোনো ক্রয় আগে', biggest: 'বেশি টাকার ক্রয় আগে', smallest: 'কম টাকার ক্রয় আগে',
@@ -27,7 +27,7 @@ const listCopy = {
     en: {
         searchStock: 'Find a product', hintStock: 'Product code or name', searchSuppliers: 'Find a supplier', hintSuppliers: 'Name or phone number',
         action: 'Action', open: 'View', searchPurchases: 'Find a purchase', hintPurchases: 'Receipt number or supplier name',
-        product: 'Product', code: 'Code', status: 'Status', stock: 'Stock', supplier: 'Supplier', phone: 'Phone', number: 'Receipt number', date: 'Date', total: 'Total',
+        product: 'Product', code: 'Code', status: 'Status', stock: 'Stock', supplier: 'Supplier', phone: 'Phone', number: 'Receipt number', voided: 'Void', date: 'Date', total: 'Total',
         byCode: 'Code, A to Z', byCodeBack: 'Code, Z to A', fewest: 'Lowest stock first', most: 'Highest stock first',
         nameUp: 'Name, A to Z', nameDown: 'Name, Z to A',
         newest: 'Newest first', oldest: 'Oldest first', biggest: 'Largest total first', smallest: 'Smallest total first',
@@ -73,7 +73,12 @@ export default function InventoryDirectory({ shop, tab, nav, records, query, cre
         { id: 'action', header: words.action, end: true, cell: (row) => <RowActions><IconAction icon="pen" label={`${copy.editSupplier} · ${row.name}`} href={row.url} /></RowActions> },
     ];
     const receiptColumns: Column<ReceiptRow>[] = [
-        { id: 'number', header: words.number, cell: (row) => <Link href={row.url} className={textLink + ' whitespace-nowrap'}><bdi>{row.number}</bdi></Link> },
+        {
+            id: 'number', header: words.number, cell: (row) => <>
+                <Link href={row.url} className={textLink + ' whitespace-nowrap'}><bdi>{row.number}</bdi></Link>
+                {row.void && <StatusBadge tone="danger" className="ml-2 whitespace-nowrap">{words.voided}</StatusBadge>}
+            </>,
+        },
         { id: 'supplier', header: words.supplier, cell: (row) => row.supplier },
         {
             id: 'date', header: words.date, sortKey: 'date', startsIn: 'desc',

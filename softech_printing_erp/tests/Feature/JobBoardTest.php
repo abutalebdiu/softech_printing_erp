@@ -92,7 +92,8 @@ class JobBoardTest extends TestCase
         $otherBranch = $this->branch($tenant, 'SECOND');
         $otherJob = $this->job($tenant, $otherBranch);
         $url = route('jobs.board.status', $job);
-        $this->get($board)->assertNotFound();
+        // Two branches and none chosen: the person is sent to choose one.
+        $this->get($board)->assertRedirect(route('dashboard'));
         $this->withSession(['workspace_branch' => $branch])->get($board)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('JobBoard', shouldExist: false)->has('columns', 5)->has('columns.0.jobs.data', 1)
             ->where('columns.0.jobs.data.0.id', $job)->where('columns.0.jobs.data.0.next', 'processing')

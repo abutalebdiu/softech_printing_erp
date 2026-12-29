@@ -80,7 +80,17 @@ namespace Softech.PrintAgent
             return list;
         }
 
-        /// <summary>Prints the file, or throws <see cref="PrintRefused"/> without having sent anything.</summary>
+        /// <summary>A "printer" that writes a file or sends a fax: it opens a window and waits, with nobody there to answer.</summary>
+        public static bool NotPaper(string name)
+        {
+            return Regex.IsMatch(name ?? "", @"print to pdf|xps document writer|onenote|adobe pdf|cutepdf|dopdf|pdf24|pdfcreator|bullzip|foxit|nitro pdf|\bfax\b",
+                RegexOptions.IgnoreCase);
+        }
+
+        /// <summary>
+        /// Prints the file, or throws <see cref="PrintRefused"/>. With any code but "unsure" nothing has been sent; "unsure"
+        /// says it stopped part of the way, so that some of it may be on paper.
+        /// </summary>
         public static PrintOutcome Print(PrintOrder order)
         {
             if (order.Copies < 1 || order.Copies > MaxCopies) throw new PrintRefused("failed", "Copies must be from 1 to " + MaxCopies + ".");
@@ -89,6 +99,7 @@ namespace Softech.PrintAgent
             var settings = new PrinterSettings { PrinterName = order.Printer };
             if (string.IsNullOrEmpty(order.Printer) || !settings.IsValid) throw new PrintRefused("no_printer", "No such printer: " + order.Printer);
             var toFile = order.ToFile != null;
+            if (!toFile && NotPaper(order.Printer)) throw new PrintRefused("no_printer", "This one does not put anything on paper: " + order.Printer);
             if (order.Colour && !settings.SupportsColor) throw new PrintRefused("no_colour", "This printer prints only black and white.");
             // A file has no sides; the blank backs are still put in, so that a test shows what paper would get.
             if (order.BothSides && !toFile && !settings.CanDuplex) throw new PrintRefused("no_duplex", "This printer cannot print on both sides.");
@@ -137,8 +148,17 @@ namespace Softech.PrintAgent
                             e.Cancel = true;
                         }
                     };
-                    document.Print();
-                    if (broken != null) throw new PrintRefused("failed", "A page could not be drawn: " + broken.Message);
+                    try
+                    {
+                        document.Print();
+                    }
+                    catch (Exception error)
+                    {
+                        if (at == 0) throw;
+                        throw new PrintRefused("unsure", "Stopped after " + at + " of " + sequence.Count + " sides: " + error.Message);
+                    }
+                    // Pages already handed to the printer may come out although the job was cancelled.
+                    if (broken != null) throw new PrintRefused(at == 0 ? "failed" : "unsure", "A page could not be drawn: " + broken.Message);
                 }
                 return new PrintOutcome
                 {

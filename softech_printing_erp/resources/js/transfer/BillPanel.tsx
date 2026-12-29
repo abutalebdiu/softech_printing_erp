@@ -11,7 +11,7 @@ import { Button, Card, fieldControl, Notice, Select, StatusBadge, IconLabel } fr
 import { billCopy } from './billCopy';
 import { billTotal, lineTotal, poisha, wholeCount } from './billMath';
 
-export type MoneyState = { state: 'unbilled' | 'due' | 'paid'; due: string | null };
+export type MoneyState = { state: 'unbilled' | 'due' | 'paid'; due: string | null; more?: boolean };
 
 type Line = { kind: string; label: string; label_en: string; price: string | null; quantity: number | null };
 type Extra = { id: number; name_bn: string; name_en: string | null; price: string };
@@ -20,7 +20,7 @@ type Invoice = {
     letterhead: Letterhead; shop: JobShop; url: string;
 };
 export type Bill = {
-    number: number; name: string; state: string; invoice: Invoice | null; lines: Line[]; printed: number; unprinted: number; extras: Extra[];
+    number: number; name: string; state: string; invoice: Invoice | null; printedAfterBill: boolean; lines: Line[]; printed: number; unprinted: number; extras: Extra[];
     canSaveCustomer: boolean; submission: string; paymentKey: string; postUrl: string; receiveUrl: string;
 };
 
@@ -49,9 +49,12 @@ export function MoneyBadge({ money }: { money: MoneyState }) {
     const { locale, copy } = useWords();
 
     return (
-        <StatusBadge tone={money.state === 'paid' ? 'success' : money.state === 'due' ? 'danger' : 'warning'}>
-            {money.state === 'paid' ? copy.paid : money.state === 'unbilled' ? copy.unbilled : `${copy.owes} ${taka(money.due!, locale)}`}
-        </StatusBadge>
+        <>
+            <StatusBadge tone={money.state === 'paid' ? 'success' : money.state === 'due' ? 'danger' : 'warning'}>
+                {money.state === 'paid' ? copy.paid : money.state === 'unbilled' ? copy.unbilled : `${copy.owes} ${taka(money.due!, locale)}`}
+            </StatusBadge>
+            {money.more && <StatusBadge tone="warning">{copy.more}</StatusBadge>}
+        </>
     );
 }
 
@@ -150,6 +153,7 @@ function Made({ bill, invoice, where, send, saving }: { bill: Bill; invoice: Inv
                 <div className="flex justify-between gap-3"><dt>{copy.soFar}</dt><dd>{taka(invoice.received, locale)}</dd></div>
                 {invoice.due !== '0.00' && <div className="flex justify-between gap-3 text-danger"><dt>{copy.due}</dt><dd className="text-xl font-bold">{taka(invoice.due, locale)}</dd></div>}
             </dl>
+            {bill.printedAfterBill && <Notice tone="neutral">{copy.moreHelp}</Notice>}
             {invoice.due === '0.00' ? <Notice tone="success">{copy.settled}</Notice>
                 // A new form after each payment, so that the next one is not taken for the last one sent again.
                 : <Due key={invoice.received} bill={bill} invoice={invoice} where={where} send={send} saving={saving} />}

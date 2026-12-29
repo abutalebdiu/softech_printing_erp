@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\BdLocations;
 use App\Models\User;
+use App\WorkspaceAccess;
 use Closure;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -48,6 +49,11 @@ class AccountController extends Controller
         }
 
         $request->session()->regenerate();
+        // With one branch there is nothing to choose, so the page that was asked for before signing in can open.
+        $branches = WorkspaceAccess::branches($request->user())->limit(2)->pluck('branches.id');
+        if ($branches->count() === 1) {
+            $request->session()->put('workspace_branch', (int) $branches->first());
+        }
 
         return redirect()->intended(route('dashboard'));
     }

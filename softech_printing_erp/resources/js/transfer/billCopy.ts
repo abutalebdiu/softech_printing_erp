@@ -2,7 +2,7 @@
 const bn = {
     title: 'বিল ও টাকা', duesTitle: 'প্রিন্টের টাকা বাকি', duesList: 'ছাপা হয়েছে, পুরো টাকা আসেনি', none: 'কোনো প্রিন্টের টাকা বাকি নেই।',
     noMobile: 'মোবাইল দেননি', pages: 'পাতা', pagesUnknown: 'পাতা জানা নেই', takeMoney: 'টাকা নিন',
-    token: 'টোকেন', unbilled: 'বিল হয়নি', owes: 'বাকি', paid: 'পরিশোধিত',
+    token: 'টোকেন', unbilled: 'বিল হয়নি', owes: 'বাকি', paid: 'পরিশোধিত', more: 'বিলের পরে আরও ছাপা', moreHelp: 'বিল করার পরে আবার ছাপা চিহ্নিত হয়েছে; সেটা এই বিলে ধরা নেই। টাকা নিতে হলে কাউন্টার বিক্রিতে নিন।',
     printFirst: 'আগে ছাপুন। ছাপা হলে এখানে বিল আসবে।',
     closedNote: 'গ্রাহক আসেননি বলে অর্ডারটা বন্ধ করা আছে।', reopen: 'আবার খুলুন',
     unprinted: ':count টা ফাইল এখনো ছাপা হয়নি। বিলে শুধু ছাপা পাতা ধরা হয়েছে।',
@@ -24,7 +24,7 @@ const bn = {
 const en: typeof bn = {
     title: 'Bill and money', duesTitle: 'Money due for prints', duesList: 'Printed and not fully paid', none: 'No money is due for any print.',
     noMobile: 'No mobile given', pages: 'pages', pagesUnknown: 'Pages not known', takeMoney: 'Take money',
-    token: 'Token', unbilled: 'Not billed', owes: 'Due', paid: 'Paid',
+    token: 'Token', unbilled: 'Not billed', owes: 'Due', paid: 'Paid', more: 'Printed after the bill', moreHelp: 'Something was printed after the bill was made and is not in it. If it is to be paid for, take it as a counter sale.',
     printFirst: 'Print first. The bill appears here once something is printed.',
     closedNote: 'The order is closed because the customer did not come.', reopen: 'Open again',
     unprinted: ':count file(s) are not printed yet. The bill has only the printed pages.',

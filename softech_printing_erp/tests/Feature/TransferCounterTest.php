@@ -170,38 +170,58 @@ class TransferCounterTest extends TestCase
         $this->assertDatabaseCount('files', 2);
     }
 
-    public function test_wrong_codes_from_many_senders_pause_the_code_until_it_is_changed(): void
+    public function test_wrong_codes_from_many_senders_change_the_code_and_only_so_often_a_day(): void
     {
         $this->scanner();
         [$owner, $tenant, $branch] = $this->shop('counter-many');
         $counter = $this->makeCounter($owner, $tenant, $branch);
         $this->becomeGuest();
-        $wrong = $this->wrong($counter['code']);
+        $codes = [$counter['code']];
+        $guess = function (int $round, int $sender, string $code) use ($counter): TestResponse {
+            $this->becomeGuest();
 
-        for ($i = 1; $i <= 40; $i++) {
-            $this->withServerVariables(['REMOTE_ADDR' => '10.1.0.'.$i])->send($counter['url'], $wrong)
-                ->assertSessionHasErrors(['upload_code' => __('transfer.wrong_code', [], 'bn')]);
+            return $this->withServerVariables(['REMOTE_ADDR' => "10.1.{$round}.{$sender}"])->send($counter['url'], $code);
+        };
+
+        // Each time wrong tries use a code up, the counter takes a new one, so the shop stays open.
+        for ($round = 1; $round <= TransferCounter::NEW_CODES_A_DAY; $round++) {
+            $wrong = $this->wrong(end($codes));
+            for ($sender = 1; $sender <= 40; $sender++) {
+                $guess($round, $sender, $wrong)->assertSessionHasErrors(['upload_code' => __('transfer.wrong_code', [], 'bn')]);
+            }
+            $codes[] = $this->codeOf($tenant, $branch);
+            $this->assertNotSame($codes[$round - 1], $codes[$round]);
         }
-        $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.1']);
+        $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.1'])->send($counter['url'], end($codes))->assertSessionHasNoErrors();
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('counters.list.0.paused', false)->where('counters.list.0.renewed', TransferCounter::NEW_CODES_A_DAY));
+        $this->assertSame(TransferCounter::NEW_CODES_A_DAY, DB::table('audit_logs')->where('event_code', 'transfer.counter_code_renewed')->count());
+
+        // After the day's new codes are spent, the next one used up stays shut.
+        $wrong = $this->wrong(end($codes));
+        for ($sender = 1; $sender <= 40; $sender++) {
+            $guess(9, $sender, $wrong);
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.2']);
         for ($i = 0; $i < 10; $i++) {
-            $this->send($counter['url'], $counter['code'])->assertSessionHasErrors(['upload_code' => __('transfer.code_locked', [], 'bn')]);
+            $this->send($counter['url'], end($codes))->assertSessionHasErrors(['upload_code' => __('transfer.code_locked', [], 'bn')]);
         }
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->get(route('transfer.studio'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('counters.list.0.paused', true));
+        $this->assertSame(end($codes), $this->codeOf($tenant, $branch));
 
-        // A quarter of an hour later the shop's counter is open again by itself.
+        // A quarter of an hour later the same code is open again by itself.
         $this->travel(16)->minutes();
-        $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counters.list.0.paused', false));
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->get(route('transfer.studio'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('counters.list.0.paused', false));
 
         for ($round = 0; $round < 3; $round++) {
-            for ($i = 1; $i <= ($round < 2 ? 40 : 30); $i++) {
-                $this->becomeGuest();
-                $this->withServerVariables(['REMOTE_ADDR' => "10.3.{$round}.{$i}"])->send($counter['url'], $wrong);
+            for ($sender = 1; $sender <= ($round < 2 ? 40 : 30); $sender++) {
+                $guess(20 + $round, $sender, $wrong);
             }
             $this->travel(16)->minutes();
         }
         // 150 wrong tries on one code: it stays shut for the day, until staff make a new one.
-        $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.1'])->send($counter['url'], $counter['code'])
+        $this->becomeGuest();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.2'])->send($counter['url'], end($codes))
             ->assertSessionHasErrors(['upload_code' => __('transfer.code_locked', [], 'bn')]);
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('transfer.counters.code', $counter['id']))->assertRedirect();
         $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('counters.list.0.paused', false));
@@ -528,6 +548,20 @@ class TransferCounterTest extends TestCase
         $this->assertSame([], Storage::disk('transfer')->allFiles());
     }
 
+    public function test_a_large_camera_picture_is_taken_and_a_larger_one_is_not(): void
+    {
+        config(['file-transfer.scan' => false]);
+        [$owner, $tenant, $branch] = $this->shop('counter-large');
+        $counter = $this->makeCounter($owner, $tenant, $branch);
+        $this->becomeGuest();
+
+        $this->send($counter['url'], $counter['code'], [$this->pictureOf(9248, 7100)])->assertSessionHasErrors(['documents' => __('transfer.image', [], 'bn')]);
+        $this->send($counter['url'], $counter['code'], [$this->pictureOf(12001, 100)])->assertSessionHasErrors('documents');
+        $this->assertDatabaseCount('files', 0);
+        $this->send($counter['url'], $counter['code'], [$this->pictureOf(9248, 6936)])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('files', 1);
+    }
+
     public function test_the_counter_takes_files_with_scanning_switched_off_but_still_needs_the_code(): void
     {
         config(['file-transfer.scan' => false, 'file-transfer.clamav_port' => 0]);
@@ -706,6 +740,14 @@ class TransferCounterTest extends TestCase
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
+    }
+
+    /** A PNG that only says how large it is, which is all the upload reads. */
+    private function pictureOf(int $width, int $height): UploadedFile
+    {
+        $header = pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0);
+
+        return UploadedFile::fake()->createWithContent('large.png', "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.$header.pack('N', crc32('IHDR'.$header)));
     }
 
     private function banglaDigits(string $digits): string

@@ -37,6 +37,7 @@ type Today = { salesToday: string | null; receivedToday: string | null; due: str
 type Props = {
     branches: Branch[];
     selectedBranch: number | null;
+    pageWaiting: boolean;
     supportAnswered: number | null;
     shopOverview: Overview | null;
     today: Today | null;
@@ -164,6 +165,7 @@ export default function Workspace(props: Props) {
             )}
             {branches.length > 0 && !currentBranch && (
                 <section className="max-w-lg rounded-card border border-line bg-white p-5">
+                    {props.pageWaiting && <Notice tone="neutral" spaced>{copy.pickToOpen}</Notice>}
                     <p className="mb-4 text-muted">{copy.pickBranchFirst}</p>
                     {branchForm}
                 </section>

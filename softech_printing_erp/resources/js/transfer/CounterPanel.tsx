@@ -9,7 +9,7 @@ import { Button, Card, Notice, StatusBadge, IconLabel } from '../layouts/ui';
 import useQrImage from '../layouts/useQrImage';
 
 type Counter = {
-    id: number; name: string; state: 'on' | 'off'; url: string | null; code: string | null; paused: boolean; received: number;
+    id: number; name: string; state: 'on' | 'off'; url: string | null; code: string | null; paused: boolean; renewed: number; received: number;
     filterUrl: string; renameUrl: string; replaceUrl: string; stateUrl: string; codeUrl: string; posterUrl: string;
     mode: 'file' | 'print' | 'auto'; autoMaxPages: number; modeUrl: string;
 };
@@ -87,6 +87,7 @@ function PageLimit({ counter, busy, error, onSave }: { counter: Counter; busy: b
                 <Button type="submit" variant="secondary" disabled={busy}><IconLabel icon="check">{copy.autoLimitSave}</IconLabel></Button>
             </div>
             {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+            <p className="text-sm text-muted">{copy.autoDayHint}</p>
         </form>
     );
 }
@@ -166,6 +167,7 @@ export default function CounterPanel({ counters, busy, error, limitError, onActi
                                 </>}
                             </div> : counter.mode !== 'file' && <StatusBadge tone="info">{copy.modes[counter.mode]}</StatusBadge>)}
                             {counter.paused && <Notice tone="error">{copy.counterPaused}</Notice>}
+                            {!counter.paused && counter.renewed > 0 && <Notice tone="neutral">{copy.counterRenewed.replace(':count', numbers.format(counter.renewed))}</Notice>}
                             {counter.received >= counters.dailyLimit && <Notice tone="neutral">{copy.counterFullStudio}</Notice>}
                             {counter.url === null && <Notice tone="error">{copy.counterLost}</Notice>}
                             <div className="flex flex-wrap items-start justify-between gap-3">

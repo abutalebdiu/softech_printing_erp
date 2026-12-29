@@ -14,6 +14,9 @@ namespace Softech.PrintAgent
     {
         private const int AskEvery = 5000;
         private const int StillHere = 15000;
+        private const int FetchTries = 3;
+        /// <summary>How often each file could not be brought here, since the agent was started.</summary>
+        private readonly Dictionary<long, int> missed = new Dictionary<long, int>();
         private readonly AutoResetEvent wake = new AutoResetEvent(false);
         private volatile bool stopping;
         private volatile bool held;
@@ -138,7 +141,7 @@ namespace Softech.PrintAgent
             var names = new List<string>();
             foreach (string name in PrinterSettings.InstalledPrinters)
             {
-                if (names.Count < 40) names.Add(name);
+                if (names.Count < 40 && !PrintEngine.NotPaper(name)) names.Add(name);
             }
             return new { all = names, mono = settings.Mono, colour = settings.Colour };
         }
@@ -189,8 +192,16 @@ namespace Softech.PrintAgent
                     catch (ServerRefused refused)
                     {
                         // Busy or down for a moment: the order goes back as it was and is asked for again.
-                        if (refused.Status == 401 || refused.Status == 429 || (refused.Status >= 502 && refused.Status <= 504)) throw;
-                        Hold(server, order, job, "failed");
+                        if (refused.Status == 401 || refused.Status == 429) throw;
+                        if (refused.Status >= 502 && refused.Status <= 504 && !GiveUp(job.id)) throw;
+                        Hold(server, order, job, "not_downloaded");
+                    }
+                    catch (Exception)
+                    {
+                        // Cut off, no room on the disk or kept from writing: tried again, but not for ever, since every
+                        // later order waits behind this one.
+                        if (!GiveUp(job.id)) throw;
+                        Hold(server, order, job, "not_downloaded");
                     }
                 }
                 if (order.pageLimit > 0 && total > order.pageLimit)
@@ -201,10 +212,18 @@ namespace Softech.PrintAgent
                 foreach (var item in ready)
                 {
                     // Asked before each file, so that "stop all printing" works in the middle of an order too.
-                    if (Held || server.Post<Reply>("ping", null).paused)
+                    var answer = Held ? null : server.Post<Reply>("ping", null);
+                    if (answer == null || answer.paused)
                     {
                         Say("টোকেন " + order.number + ": থামানো হয়েছে, বাকি ফাইল ফেরত গেল।");
                         Tell(server, new Report { Job = item.Job.id, Status = "released" });
+                        continue;
+                    }
+                    // While this PC was out of reach, staff may have taken the order to print themselves.
+                    if (answer.jobs != null && !answer.jobs.Contains(item.Job.id))
+                    {
+                        Say("টোকেন " + order.number + ": " + item.Job.name + " দোকানের স্ক্রিন থেকে নিয়ে নেওয়া হয়েছে, এই PC ছাপবে না।");
+                        Journal.Remove(item.Job.id);
                         continue;
                     }
                     Print(server, settings, order, item);
@@ -225,6 +244,17 @@ namespace Softech.PrintAgent
                 {
                 }
             }
+        }
+
+        /// <summary>Counts a file that did not arrive; true at the last try, when it is left to staff.</summary>
+        private bool GiveUp(long job)
+        {
+            int times;
+            missed.TryGetValue(job, out times);
+            missed[job] = ++times;
+            if (times < FetchTries) return false;
+            missed.Remove(job);
+            return true;
         }
 
         private static string Fetch(Server server, Job job, string folder)
@@ -262,9 +292,10 @@ namespace Softech.PrintAgent
             Report report;
             try
             {
-                PrintEngine.Print(request);
+                PrintWithin(request, TimeSpan.FromMinutes(3) + TimeSpan.FromSeconds(5 * item.Pages * job.copies));
                 report = new Report { Job = job.id, Status = "printed", Pages = item.Pages };
-                Say("টোকেন " + order.number + ": " + job.name + " প্রিন্টারে পাঠানো হয়েছে।");
+                Say("টোকেন " + order.number + ": " + job.name
+                    + (request.ToFile == null ? " প্রিন্টারে পাঠানো হয়েছে।" : " ফাইলে লেখা হয়েছে। পরীক্ষা মোড চালু, কাগজে ছাপা হয়নি।"));
             }
             catch (PrintRefused refused)
             {
@@ -277,6 +308,33 @@ namespace Softech.PrintAgent
                 Say("টোকেন " + order.number + ": " + job.name + " ছাপা যায়নি। " + error.Message);
             }
             Tell(server, report);
+        }
+
+        /// <summary>
+        /// Gives the printer a limited time. One that does not answer is left where it is, and this PC takes no more
+        /// until a person has looked: every later order would hang in the same way.
+        /// </summary>
+        private void PrintWithin(PrintOrder request, TimeSpan patience)
+        {
+            Exception failure = null;
+            var printing = new Thread(delegate()
+            {
+                try
+                {
+                    PrintEngine.Print(request);
+                }
+                catch (Exception error)
+                {
+                    failure = error;
+                }
+            }) { IsBackground = true };
+            printing.Start();
+            if (!printing.Join(patience))
+            {
+                Held = true;
+                throw new PrintRefused("unsure", "প্রিন্টার অনেকক্ষণ সাড়া দিচ্ছে না। প্রিন্টার ঠিক করে \"এই PC আবার চালু করুন\" চাপুন।");
+            }
+            if (failure != null) throw failure;
         }
 
         private void Hold(Server server, Order order, Job job, string problem)

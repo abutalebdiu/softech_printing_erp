@@ -91,7 +91,7 @@ namespace Softech.PrintAgent
                         {
                             case "--mono": settings.Mono = args[at + 1]; break;
                             case "--colour": settings.Colour = args[at + 1]; break;
-                            case "--to-folder": settings.ToFolder = Path.GetFullPath(args[at + 1]); break;
+                            case "--to-folder": settings.ToFolder = args[at + 1].Length == 0 ? null : Path.GetFullPath(args[at + 1]); break;
                             default: throw new ArgumentException("Unknown option: " + args[at]);
                         }
                     }

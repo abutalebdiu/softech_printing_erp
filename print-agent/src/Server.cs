@@ -32,6 +32,8 @@ namespace Softech.PrintAgent
     {
         public bool paused { get; set; }
         public Order order { get; set; }
+        /// <summary>From "ping": the files this PC may still print.</summary>
+        public List<long> jobs { get; set; }
     }
 
     public sealed class Order

@@ -259,6 +259,11 @@ export default function ShopLayout({ title, showTitle = true, fill = false, back
                                         </a>
                                     </li>
                                     <li>
+                                        <Link href={links.password} className={menuRow + ' items-center gap-2 hover:bg-blue-50'}>
+                                            <Icon name="lock" className="size-5 shrink-0 text-blue-700" />{copy.changePassword}
+                                        </Link>
+                                    </li>
+                                    <li>
                                         <Link href={links.logout} method="post" as="button" onBefore={() => router.clearHistory()}
                                             className={'flex min-h-11 w-full items-center gap-2 rounded-lg px-3 font-semibold text-blue-700 hover:bg-blue-50 ' + focus}>
                                             <Icon name="logout" />{copy.signOut}

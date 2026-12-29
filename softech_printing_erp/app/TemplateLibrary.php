@@ -112,6 +112,8 @@ final class TemplateLibrary
      */
     public static function save(object $workspace, User $actor, ?int $id, array $input, bool $publish): int
     {
+        // A request may leave these out, and an empty box arrives as null.
+        $input = [...$input, 'title_en' => $input['title_en'] ?? null, 'title' => $input['title'] ?? null, 'body' => (string) ($input['body'] ?? '')];
         self::checkContent($input, $publish);
 
         return DB::transaction(function () use ($workspace, $actor, $id, $input, $publish): int {

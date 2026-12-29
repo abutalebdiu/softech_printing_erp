@@ -2,6 +2,7 @@
 
 use App\CatalogEntity;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\BanglaToolsController;
 use App\Http\Controllers\BankReconciliationController;
 use App\Http\Controllers\BranchManagementController;
@@ -61,6 +62,7 @@ use App\Http\Controllers\VoterSlipController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EncryptHistory;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureBranchChosen;
 use App\Http\Middleware\EnsureCatalogAccess;
 use App\Http\Middleware\EnsureCustomerAccess;
 use App\Http\Middleware\EnsurePlatformAccess;
@@ -149,8 +151,11 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/email/verification-notification', [AccountController::class, 'resendVerification'])
         ->middleware('throttle:6,1,resend:')->name('verification.send');
 
-    Route::middleware(['verified', EnsureAccountIsActive::class])->group(function (): void {
+    Route::middleware(['verified', EnsureAccountIsActive::class, EnsureBranchChosen::class])->group(function (): void {
         Route::get('/app', [WorkspaceController::class, 'show'])->name('dashboard');
+        Route::get('/app/account/password', [AccountPasswordController::class, 'edit'])->name('account.password.edit');
+        Route::put('/app/account/password', [AccountPasswordController::class, 'update'])
+            ->middleware('throttle:6,1,password:')->name('account.password.update');
         Route::get('/app/tools/passport-photo', [PhotoWorkspaceController::class, 'studio'])->name('photo.studio');
         Route::get('/app/tools/id-copy', [IdCopyController::class, 'studio'])->middleware(EncryptHistory::class)->name('id-copy.studio');
         Route::get('/app/tools/signature-resize', [SignatureResizeController::class, 'studio'])
@@ -343,6 +348,7 @@ Route::middleware('auth')->group(function (): void {
                 Route::post('/purchases/lookup', [PurchaseInventoryController::class, 'lookup'])->name('purchases.lookup');
                 Route::post('/purchases', [PurchaseInventoryController::class, 'receive'])->name('purchases.receive');
                 Route::get('/purchases/{purchase}', [PurchaseInventoryController::class, 'show'])->name('purchases.show');
+                Route::post('/purchases/{purchase}/void', [PurchaseInventoryController::class, 'void'])->name('purchases.void');
             });
         });
         Route::prefix('app/file-transfer')->where(['session' => '[1-9][0-9]{0,17}', 'file' => '[1-9][0-9]{0,17}', 'counter' => '[1-9][0-9]{0,17}'])

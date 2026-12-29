@@ -120,10 +120,27 @@ final class PrintBills
     }
 
     /**
+     * Which of these orders had something printed, or printed again, after their bill was made. The bill does not
+     * cover it, so it is shown: an order has one bill, and more money is taken as a counter sale.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public static function printedAfterBill(object $workspace, array $ids): array
+    {
+        return PrintOrders::query($workspace)->whereIn('queue_tokens.id', $ids)
+            ->join('invoices', function (JoinClause $join): void {
+                $join->on('invoices.tenant_id', '=', 'queue_tokens.tenant_id')->on('invoices.id', '=', 'queue_tokens.invoice_id')
+                    ->where('invoices.state', '=', 'posted');
+            })->whereExists(fn (Builder $jobs): Builder => self::printed($jobs)->whereColumn('print_jobs.completed_at', '>', 'invoices.issued_at'))
+            ->pluck('queue_tokens.id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    /**
      * Where the money of each order stands, for a list. An order with nothing printed is left out.
      *
      * @param  list<int>  $ids
-     * @return array<int, array{state: string, due: ?string}>
+     * @return array<int, array{state: string, due: ?string, more?: true}>
      */
     public static function states(object $workspace, array $ids): array
     {
@@ -137,13 +154,14 @@ final class PrintBills
                     ->where('invoices.state', '=', 'posted');
             })->select(['queue_tokens.id', 'invoices.id as invoice', 'invoices.total']);
         $states = [];
+        $more = self::printedAfterBill($workspace, $ids);
         foreach (InvoicePayments::addBalance($query, $workspace)->get() as $row) {
             $due = $row->invoice === null ? null : InvoicePayments::balance($row)['due'];
             $states[(int) $row->id] = match (true) {
                 $due === null => ['state' => 'unbilled', 'due' => null],
                 $due === '0.00' => ['state' => 'paid', 'due' => null],
                 default => ['state' => 'due', 'due' => $due],
-            };
+            } + (in_array((int) $row->id, $more, true) ? ['more' => true] : []);
         }
 
         return $states;
@@ -183,6 +201,7 @@ final class PrintBills
             'name' => $order->customer_name,
             'state' => $order->state,
             'invoice' => $invoice === null ? null : self::view($workspace, $invoice),
+            'printedAfterBill' => $invoice !== null && self::printedAfterBill($workspace, [(int) $order->id]) !== [],
             'lines' => $invoice === null ? self::lines($printed, self::prices($workspace->tenant_id)) : [],
             'printed' => $printed->count(),
             'unprinted' => $jobs->count() - $printed->count(),

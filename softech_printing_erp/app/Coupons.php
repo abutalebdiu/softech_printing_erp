@@ -52,11 +52,16 @@ final class Coupons
         return $code === '' ? null : $code;
     }
 
-    /** Payments that are waiting or approved hold a use of the coupon. Rejected ones release it. */
-    private static function uses(int $couponId, ?int $tenantId = null): int
+    /**
+     * Payments that are waiting or approved hold a use of the coupon. Rejected ones release it. A caller that is about
+     * to take a use passes $lock: a plain read inside its transaction would not see what was committed while it waited
+     * for the coupon row, on MySQL and MariaDB.
+     */
+    private static function uses(int $couponId, ?int $tenantId = null, bool $lock = false): int
     {
         return DB::table('subscription_payments')->where('coupon_id', $couponId)->whereIn('state', ['pending', 'paid'])
-            ->when($tenantId !== null, fn (Builder $query) => $query->where('tenant_id', $tenantId))->count();
+            ->when($tenantId !== null, fn (Builder $query) => $query->where('tenant_id', $tenantId))
+            ->when($lock, fn (Builder $query) => $query->lockForUpdate())->count();
     }
 
     /**
@@ -91,8 +96,8 @@ final class Coupons
             $coupon === null || ! $coupon->active => 'not_valid',
             $coupon->starts_at > $now => 'not_started',
             $coupon->ends_at < $now => 'expired',
-            self::uses($coupon->id, $tenantId) > 0 => 'already_used',
-            $coupon->max_uses !== null && self::uses($coupon->id) >= $coupon->max_uses => 'used_up',
+            self::uses($coupon->id, $tenantId, $lock) > 0 => 'already_used',
+            $coupon->max_uses !== null && self::uses($coupon->id, lock: $lock) >= $coupon->max_uses => 'used_up',
             default => null,
         };
         if ($reason !== null) {

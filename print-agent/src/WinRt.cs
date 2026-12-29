@@ -1,5 +1,7 @@
 // The parts of Windows' own libraries that the agent uses, made to be waited for from ordinary code.
 // The usual .NET helpers for this need the Windows SDK, which a shop PC does not have.
+using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using Windows.Foundation;
@@ -9,9 +11,21 @@ namespace Softech.PrintAgent
 {
     internal static class WinRt
     {
+        /// <summary>No single step takes this long on a sound file; one that does would hold the queue for good.</summary>
+        private static readonly TimeSpan Patience = TimeSpan.FromMinutes(5);
+
         public static void Wait(IAsyncInfo work)
         {
-            while (work.Status == AsyncStatus.Started) Thread.Sleep(5);
+            var clock = Stopwatch.StartNew();
+            while (work.Status == AsyncStatus.Started)
+            {
+                if (clock.Elapsed > Patience)
+                {
+                    work.Cancel();
+                    throw new TimeoutException("Windows did not finish reading the file.");
+                }
+                Thread.Sleep(5);
+            }
             if (work.Status != AsyncStatus.Completed) throw work.ErrorCode;
         }
 

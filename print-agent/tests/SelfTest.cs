@@ -66,6 +66,18 @@ namespace Softech.PrintAgent
             File.WriteAllText(At("broken.pdf"), "%PDF-1.4\nnot really a document\n%%EOF\n");
             Refuses("a file that cannot be read", "unreadable", new PrintOrder { File = At("broken.pdf") });
             Refuses("a printer that is not there", "no_printer", new PrintOrder { File = document, Printer = "No such printer" });
+            Refuses("a file writer is not printed to unless asked for a file", "no_printer", new PrintOrder { File = document }, false);
+            Check("what does not put anything on paper", delegate
+            {
+                foreach (var name in new[] { FilePrinter, "Microsoft XPS Document Writer", "Fax", "OneNote (Desktop)", "HP LaserJet M404 (FAX)" })
+                {
+                    That(PrintEngine.NotPaper(name), name + " is taken for a printer");
+                }
+                foreach (var name in new[] { "HP LaserJet Pro M404", "Canon LBP6230", "Canon Generic Plus XPS" })
+                {
+                    That(!PrintEngine.NotPaper(name), name + " is not taken for a printer");
+                }
+            });
             Check("the order of pages", delegate
             {
                 Same(string.Join(" ", PrintEngine.Sequence(new List<int> { 1, 2, 3 }, 2, false)), "1 2 3 1 2 3", "one side");
@@ -242,12 +254,12 @@ namespace Softech.PrintAgent
             }
         }
 
-        private static void Refuses(string name, string code, PrintOrder order)
+        private static void Refuses(string name, string code, PrintOrder order, bool intoFile = true)
         {
             Check(name, delegate
             {
                 order.Printer = order.Printer ?? FilePrinter;
-                order.ToFile = At("refused.pdf");
+                order.ToFile = intoFile ? At("refused.pdf") : null;
                 try
                 {
                     PrintEngine.Print(order);

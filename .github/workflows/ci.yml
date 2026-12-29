@@ -32,9 +32,13 @@ jobs:
       - run: php artisan key:generate --no-interaction
       - run: php vendor/bin/pint --test
       - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
       - run: npm run test:js
       - run: npm run build
       - run: php artisan test
+      # Last, so that a newly published advisory does not hide whether the code itself passes.
+      - run: composer audit
+      - run: npm audit
 
   mysql-schema:
     runs-on: ubuntu-latest

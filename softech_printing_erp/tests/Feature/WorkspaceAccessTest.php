@@ -89,6 +89,31 @@ class WorkspaceAccessTest extends TestCase
             ->assertSessionMissing('workspace_branch');
     }
 
+    public function test_a_shop_page_asked_for_before_signing_in_takes_the_only_branch_or_asks_which(): void
+    {
+        $this->withoutVite();
+        $tenant = $this->tenant('chooser');
+        $first = $this->branch($tenant, 'MAIN');
+        $user = User::factory()->create();
+        $this->grant($user, $tenant);
+        TenantRoles::assign($user, $tenant, TenantRoles::OWNER);
+        $page = route('manage.branches.index', 'chooser', false);
+
+        // One branch: there is nothing to choose, so signing in takes it and the page opens.
+        $this->get($page)->assertRedirect(route('login'));
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])->assertRedirect($page)->assertSessionHas('workspace_branch', $first);
+
+        $second = $this->branch($tenant, 'SECOND');
+        $this->post(route('logout'));
+        $this->get($page)->assertRedirect(route('login'));
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])->assertRedirect($page)->assertSessionMissing('workspace_branch');
+        $this->get($page)->assertRedirect(route('dashboard'));
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('pageWaiting', true));
+        $this->post(route('workspace.select'), ['branch_id' => $second])->assertRedirect($page)->assertSessionHas('workspace_branch', $second);
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('pageWaiting', false));
+        $this->post(route('workspace.select'), ['branch_id' => $first])->assertRedirect(route('dashboard'));
+    }
+
     public function test_already_signed_in_suspended_account_is_denied_workspace(): void
     {
         $this->actingAs(User::factory()->create(['status' => 'suspended']))

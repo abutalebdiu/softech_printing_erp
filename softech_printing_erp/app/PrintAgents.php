@@ -28,10 +28,19 @@ final class PrintAgents
 
     public const MAX_AGENTS = 5;
 
+    /**
+     * How many times its counter's limit for one order the PCs print by themselves for one sender in a day. Nothing is
+     * paid before auto printing, so beyond this a person looks first.
+     */
+    public const SENDER_DAY_ORDERS = 3;
+
+    /** An order no PC has taken in this long is no longer printed by itself: the customer may have gone. */
+    public const AUTO_WAIT_HOURS = 2;
+
     /** Why a file was not printed, as a PC may say it. */
     public const PROBLEMS = [
         'too_many_pages', 'no_colour', 'no_printer', 'no_paper', 'no_duplex',
-        'unreadable', 'bad_pages', 'threat', 'not_scanned', 'failed', 'unsure',
+        'unreadable', 'bad_pages', 'threat', 'not_scanned', 'failed', 'unsure', 'not_downloaded',
     ];
 
     /** No letters or digits that are read for one another when a code is typed from a screen. */
@@ -254,6 +263,13 @@ final class PrintAgents
         return (bool) DB::table('print_agents')->where('id', $agent->id)->value('paused');
     }
 
+    /** @return list<int> the files the PC may still print; one it holds that is not here has been taken from it */
+    public static function inHand(object $agent): array
+    {
+        return DB::table('print_jobs')->where('tenant_id', $agent->tenant_id)->where('print_agent_id', $agent->id)
+            ->where('state', 'sending')->orderBy('id')->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
     /**
      * Gives the PC the oldest auto order that waits, all of it, or nothing. A PC asks only when it has nothing in hand,
      * so anything still marked as with it was lost on the way and may or may not be on paper.
@@ -269,6 +285,7 @@ final class PrintAgents
             if (self::paused($agent)) {
                 return null;
             }
+            self::holdLate($agent);
             $readable = fn (): Builder => FileTransfers::inbox($agent)->select('files.id');
             $order = PrintOrders::recent($agent)->where('queue_tokens.auto', true)->whereIn('queue_tokens.state', ['new', 'printing'])
                 ->whereExists(fn (Builder $jobs): Builder => $jobs->select(DB::raw(1))->from('print_jobs')
@@ -287,13 +304,23 @@ final class PrintAgents
                 ->update(['state' => 'sending', 'print_agent_id' => $agent->id, 'claimed_at' => now()]);
             DB::table('queue_tokens')->where('id', $order->id)->update(['state' => 'printing', 'updated_at' => now()]);
             $limit = (int) DB::table('upload_counters')->where('tenant_id', $agent->tenant_id)->where('id', $order->upload_counter_id)->value('auto_max_pages');
+            // Staff who send an order again that was too long have looked at it and said yes.
+            $approved = $jobs->contains('problem', 'too_many_pages');
+            $left = $limit * self::SENDER_DAY_ORDERS - self::senderPages($agent, $order);
+            if (! $approved && $left <= 0) {
+                DB::table('print_jobs')->whereIn('id', $jobs->pluck('id')->all())->update(['state' => 'held', 'problem' => 'too_many_pages']);
+                self::refresh($agent->tenant_id, $order->id);
+
+                // The PC asks again in a moment and is given the next order.
+                return null;
+            }
 
             return [
                 'id' => (int) $order->id,
                 'number' => (int) $order->token_no,
                 'customer' => $order->customer_name,
-                // Staff who send an order again that was too long have looked at it and said yes.
-                'pageLimit' => $jobs->contains('problem', 'too_many_pages') ? 0 : $limit,
+                // The PC counts the pages and holds an order with more than this; 0 is no limit.
+                'pageLimit' => $approved ? 0 : min($limit, $left),
                 'jobs' => $jobs->map(function (object $job) use ($files): array {
                     $file = $files->get($job->file_id);
                     $settings = json_decode($job->settings, true, flags: JSON_THROW_ON_ERROR);
@@ -384,6 +411,36 @@ final class PrintAgents
         if ($state !== $order->state) {
             DB::table('queue_tokens')->where('id', $orderId)->update(['state' => $state, 'updated_at' => now()]);
         }
+    }
+
+    /**
+     * Leaves to a person the orders that have waited too long, such as those sent while the PC was switched off.
+     * Staff who send one again start its wait afresh.
+     */
+    private static function holdLate(object $agent): void
+    {
+        $orders = PrintOrders::recent($agent)->where('queue_tokens.auto', true)->whereIn('queue_tokens.state', ['new', 'printing'])
+            ->where('queue_tokens.updated_at', '<', now()->subHours(self::AUTO_WAIT_HOURS))->pluck('queue_tokens.id');
+        if ($orders->isNotEmpty()) {
+            DB::table('print_jobs')->where('tenant_id', $agent->tenant_id)->whereIn('queue_token_id', $orders)
+                ->where('state', 'waiting')->update(['state' => 'held', 'problem' => 'waited_too_long']);
+        }
+    }
+
+    /** Pages the PCs have printed by themselves, on the order's day, for whoever sent it. */
+    private static function senderPages(object $agent, object $order): int
+    {
+        if ($order->sender_hash === null) {
+            return 0;
+        }
+
+        return (int) DB::table('print_jobs')->join('queue_tokens', function (JoinClause $join): void {
+            $join->on('queue_tokens.id', '=', 'print_jobs.queue_token_id')->on('queue_tokens.tenant_id', '=', 'print_jobs.tenant_id');
+        })->where('queue_tokens.tenant_id', $agent->tenant_id)->where('queue_tokens.branch_id', $agent->branch_id)
+            ->where('queue_tokens.service_date', $order->service_date)->where('queue_tokens.sender_hash', $order->sender_hash)
+            ->where('queue_tokens.auto', true)->where('print_jobs.state', 'printed')->whereNotNull('print_jobs.print_agent_id')
+            ->get(['print_jobs.copies', 'print_jobs.settings'])
+            ->sum(fn (object $job): int => (int) $job->copies * (int) (json_decode($job->settings, true, flags: JSON_THROW_ON_ERROR)['pages'] ?? 1));
     }
 
     /** @return array{all: list<string>, mono: ?string, colour: ?string} */

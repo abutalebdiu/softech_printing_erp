@@ -62,7 +62,8 @@ final class IncomeExpenseReport
      */
     private static function purchases(object $workspace, string $start, string $end): string
     {
-        $minor = PurchaseInventory::receipts($workspace)->where('purchased_at', '>=', $start)->where('purchased_at', '<', $end)
+        $minor = PurchaseInventory::receipts($workspace)->where('state', '!=', 'void')
+            ->where('purchased_at', '>=', $start)->where('purchased_at', '<', $end)
             ->selectRaw('COALESCE(SUM('.InvoicePayments::minorUnits('total').'), 0) AS minor')->value('minor');
 
         return (string) BigDecimal::of((string) $minor)->withPointMovedLeft(2)->toScale(2);

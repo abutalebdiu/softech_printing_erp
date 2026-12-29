@@ -167,6 +167,26 @@ class PrintBillTest extends TestCase
         $this->assertNotEquals($void, DB::table('queue_tokens')->where('id', $other)->value('invoice_id'));
     }
 
+    public function test_printing_again_after_the_bill_is_shown_beside_the_money(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('bill-more', self::MODULES);
+        $counter = $this->printCounter($owner, $tenant, $branch);
+        $order = $this->printedOrder($counter, $owner, $branch);
+        $this->travel(1)->minutes();
+        $this->as($owner, $branch)->post(route('print-bills.post', $order), $this->bill(['give' => false]))->assertSessionHasNoErrors();
+        $page = route('orders.index', ['tab' => 'open', 'order' => $order]);
+        $this->get($page)->assertInertia(fn (AssertableInertia $inertia) => $inertia
+            ->where('order.bill.printedAfterBill', false)->missing('orders.data.0.money.more'));
+
+        $this->travel(1)->minutes();
+        $job = DB::table('print_jobs')->where('queue_token_id', $order)->value('id');
+        $this->post(route('orders.printed', $order), ['sides' => 1, 'paper' => 'A4',
+            'jobs' => [['id' => $job, 'colour' => false, 'copies' => 10, 'range' => null, 'pages' => 2]]])->assertSessionHasNoErrors();
+
+        $this->get($page)->assertInertia(fn (AssertableInertia $inertia) => $inertia
+            ->where('order.bill.printedAfterBill', true)->where('orders.data.0.money.state', 'paid')->where('orders.data.0.money.more', true));
+    }
+
     public function test_a_bill_is_refused_whole_when_anything_about_it_is_wrong(): void
     {
         [$owner, $tenant, $branch] = $this->shop('bill-wrong', self::MODULES);

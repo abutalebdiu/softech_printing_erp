@@ -6,6 +6,12 @@ export class LocalImageError extends Error {
     }
 }
 
+/** The largest picture taken: a phone's 64-megapixel mode is just under it. */
+const PIXEL_LIMIT = 65_000_000;
+const SIDE_LIMIT = 12_000;
+/** The tools work on no more than this; a larger picture is made smaller before any of them sees it. */
+const WORKING_PIXELS = 32_000_000;
+
 export async function decodeLocalImage(input: File | HTMLCanvasElement): Promise<ImageBitmap> {
     if (input instanceof File) {
         if (input.size > 20 * 1024 * 1024) throw new LocalImageError('tooLarge');
@@ -18,10 +24,17 @@ export async function decodeLocalImage(input: File | HTMLCanvasElement): Promise
     }
 
     const bitmap = await createImageBitmap(input, { imageOrientation: 'from-image' });
-    if (bitmap.width * bitmap.height > 32_000_000 || Math.max(bitmap.width, bitmap.height) > 12_000) {
+    const pixels = bitmap.width * bitmap.height;
+    if (pixels > PIXEL_LIMIT || Math.max(bitmap.width, bitmap.height) > SIDE_LIMIT) {
         bitmap.close();
         throw new LocalImageError('tooLarge');
     }
+    if (pixels <= WORKING_PIXELS) return bitmap;
 
-    return bitmap;
+    const scale = Math.sqrt(WORKING_PIXELS / pixels);
+    try {
+        return await createImageBitmap(bitmap, { resizeWidth: Math.floor(bitmap.width * scale), resizeHeight: Math.floor(bitmap.height * scale), resizeQuality: 'high' });
+    } finally {
+        bitmap.close();
+    }
 }

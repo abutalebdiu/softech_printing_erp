@@ -18,7 +18,8 @@ namespace Softech.PrintAgent
         private readonly CheckBox bothSides = new CheckBox { Text = "দুই পিঠে (Both sides)", AutoSize = true };
         private readonly Button print = new Button { Text = "পরীক্ষামূলক ছাপুন (Test print)", AutoSize = true, Padding = new Padding(12, 6, 12, 6) };
         private readonly Label status = new Label { AutoSize = true, MaximumSize = new Size(520, 0) };
-        private readonly System.Collections.Generic.List<PrinterInfo> printers = PrintEngine.Printers();
+        private readonly System.Collections.Generic.List<PrinterInfo> printers =
+            PrintEngine.Printers().FindAll(delegate(PrinterInfo info) { return !PrintEngine.NotPaper(info.Name); });
 
         public TestWindow()
         {

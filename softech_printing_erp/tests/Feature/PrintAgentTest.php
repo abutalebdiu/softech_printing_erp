@@ -252,7 +252,7 @@ class PrintAgentTest extends TestCase
             ->post(route('orders.agents.pause'), ['paused' => true])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('audit_logs', ['event_code' => 'print.agents_paused']);
         $this->becomeGuest();
-        $this->withToken($token)->postJson(route('agent.ping'))->assertOk()->assertExactJson(['paused' => true]);
+        $this->withToken($token)->postJson(route('agent.ping'))->assertOk()->assertExactJson(['paused' => true, 'jobs' => [$job]]);
         // What it had not yet begun it gives back untouched.
         $this->report($token, $job, ['status' => 'released'])->assertOk();
         $this->assertDatabaseHas('print_jobs', ['id' => $job, 'state' => 'waiting', 'print_agent_id' => null]);
@@ -369,6 +369,81 @@ class PrintAgentTest extends TestCase
         $this->becomeGuest();
         $this->send($counter);
         $this->assertSame(50, $this->poll($token)->json('order.pageLimit'));
+    }
+
+    public function test_one_sender_has_only_so_many_pages_printed_by_itself_in_a_day(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('agent-allowance');
+        $counter = $this->autoCounter($owner, $tenant, $branch);
+        $this->post(route('transfer.counters.mode', $counter['id']), ['mode' => 'auto', 'auto_max_pages' => 2])->assertSessionHasNoErrors();
+        $token = $this->connectedPc($owner, $branch);
+        $this->becomeGuest();
+        $twoCopies = ['print' => [['colour' => '0', 'copies' => '2']]];
+
+        // Three orders of two pages use up three times the limit of one order.
+        for ($sent = 1; $sent <= 3; $sent++) {
+            $this->send($counter, null, $twoCopies);
+            $order = $this->poll($token)->json('order');
+            $this->assertSame([$sent, 2], [$order['number'], $order['pageLimit']]);
+            $this->report($token, $order['jobs'][0]['id'], ['status' => 'printed', 'pages' => 1])->assertOk();
+        }
+
+        // The next one is not handed out: it waits for staff, and someone else's order goes past it.
+        $this->send($counter, null, $twoCopies);
+        $this->assertNull($this->poll($token)->json('order'));
+        $this->assertDatabaseHas('print_jobs', ['state' => 'held', 'problem' => 'too_many_pages']);
+        $this->withServerVariables(['REMOTE_ADDR' => '10.9.0.9'])->send($counter, null, $twoCopies);
+        $other = $this->poll($token)->json('order');
+        $this->assertSame([5, 2], [$other['number'], $other['pageLimit']]);
+        $this->report($token, $other['jobs'][0]['id'], ['status' => 'printed', 'pages' => 1])->assertOk();
+
+        // Staff who send it again have looked at it.
+        $held = DB::table('queue_tokens')->where('token_no', 4)->value('id');
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('orders.retry', $held))->assertSessionHasNoErrors();
+        $again = $this->poll($token)->json('order');
+        $this->assertSame([4, 0], [$again['number'], $again['pageLimit']]);
+    }
+
+    public function test_an_order_that_waited_hours_for_a_pc_is_left_to_staff(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('agent-late');
+        $counter = $this->autoCounter($owner, $tenant, $branch);
+        $token = $this->connectedPc($owner, $branch);
+        $this->becomeGuest();
+        $this->send($counter);
+
+        // The PC was off: the order is not printed hours later.
+        $this->travel(PrintAgents::AUTO_WAIT_HOURS * 60 + 1)->minutes();
+        $this->send($counter);
+        $this->assertSame(2, $this->poll($token)->json('order.number'));
+        $this->assertSame(['held', 'sending'], $this->states());
+        $this->assertDatabaseHas('print_jobs', ['state' => 'held', 'problem' => 'waited_too_long']);
+        $this->report($token, (int) DB::table('print_jobs')->where('state', 'sending')->value('id'), ['status' => 'printed', 'pages' => 1])->assertOk();
+
+        // Sent again by staff, it is taken like a new one.
+        $late = DB::table('queue_tokens')->where('token_no', 1)->value('id');
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('orders.retry', $late))->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->poll($token)->json('order.number'));
+    }
+
+    public function test_a_pc_back_in_touch_is_told_which_files_are_still_its_to_print(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('agent-in-hand');
+        $counter = $this->autoCounter($owner, $tenant, $branch);
+        $token = $this->connectedPc($owner, $branch);
+        $this->becomeGuest();
+        $this->send($counter, [$this->png(), $this->pdf()]);
+        $jobs = array_column($this->poll($token)->json('order.jobs'), 'id');
+        $this->withToken($token)->postJson(route('agent.ping'))->assertExactJson(['paused' => false, 'jobs' => $jobs]);
+
+        // Out of reach long enough to look switched off, and staff take the order to print themselves.
+        $this->travel(PrintAgents::ONLINE_SECONDS + 1)->seconds();
+        $order = DB::table('queue_tokens')->value('id');
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post(route('orders.take', $order))->assertSessionHasNoErrors();
+        $this->becomeGuest();
+
+        $this->withToken($token)->postJson(route('agent.ping'))->assertExactJson(['paused' => false, 'jobs' => []]);
+        $this->report($token, $jobs[0], ['status' => 'held', 'problem' => 'not_downloaded'])->assertOk();
     }
 
     public function test_the_migration_is_not_rolled_back_once_a_pc_has_printed(): void

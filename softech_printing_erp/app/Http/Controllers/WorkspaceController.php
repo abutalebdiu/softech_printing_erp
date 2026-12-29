@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureBranchChosen;
 use App\ServiceSelection;
 use App\ShopDashboard;
 use App\ShopMenu;
@@ -86,6 +87,7 @@ class WorkspaceController extends Controller
             'branches' => $branches,
             'blockedShops' => $blockedShops,
             'selectedBranch' => $selectedBranch,
+            'pageWaiting' => $selectedBranch === null && $request->session()->has(EnsureBranchChosen::RETURN_TO),
             'planNotice' => $workspace !== null && ! $access['hasPlan'] ? $this->planNotice($workspace, $isOwner) : null,
             'firstServiceUrl' => $salesRole || $canWorkOnJobs ? ServiceSelection::firstServiceUrl($request, $workspace) : null,
             'shopOverview' => $workspace === null ? null : ShopSettings::overview($workspace),
@@ -119,7 +121,9 @@ class WorkspaceController extends Controller
         abort_unless(WorkspaceAccess::branches($request->user())->where('branches.id', $branchId)->exists(), 404);
 
         $request->session()->put('workspace_branch', $branchId);
+        // The page that was asked for before there was a branch to open it in.
+        $wanted = $request->session()->pull(EnsureBranchChosen::RETURN_TO);
 
-        return to_route('dashboard');
+        return is_string($wanted) ? redirect($wanted) : to_route('dashboard');
     }
 }

@@ -16,6 +16,10 @@ class SecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        // PHP adds its own version to every answer unless the server's settings say not to.
+        if (! headers_sent()) {
+            header_remove('X-Powered-By');
+        }
         $headers = [
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',

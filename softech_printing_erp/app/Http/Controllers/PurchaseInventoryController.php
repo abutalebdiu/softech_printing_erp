@@ -129,7 +129,7 @@ class PurchaseInventoryController extends Controller
         $rows = $listing->paginate(25)->appends(ListQuery::carried($request, $term, $order))->through(fn (object $row): array => [
             'kind' => 'purchases', 'id' => (int) $row->id, 'number' => $row->purchase_no, 'supplier' => $row->supplier_name_snapshot,
             'date' => $this->receivedOn($row->purchased_at), 'total' => Money::decimal((string) $row->total),
-            'url' => route('inventory.purchases.show', $row->id),
+            'url' => route('inventory.purchases.show', $row->id), 'void' => $row->state === 'void',
         ]);
 
         return Inertia::render('InventoryDirectory', [
@@ -264,7 +264,26 @@ class PurchaseInventoryController extends Controller
             ...$this->view($workspace, 'purchases'), 'number' => $receipt->purchase_no, 'supplier' => $receipt->supplier_name_snapshot,
             'reference' => $receipt->supplier_reference, 'date' => $this->receivedOn($receipt->purchased_at),
             'total' => Money::decimal((string) $receipt->total), 'items' => $items,
+            'voided' => $receipt->state === 'void' ? ['reason' => $receipt->void_reason, 'date' => $this->receivedOn($receipt->voided_at)] : null,
+            'voidUrl' => $receipt->state === 'void' ? null : route('inventory.purchases.void', $purchase),
         ]);
+    }
+
+    public function void(Request $request, int $purchase): RedirectResponse
+    {
+        $workspace = $this->workspace($request);
+        $input = $request->validate(
+            ['branch_id' => ['required', 'integer'], 'reason' => ['required', 'string', 'max:200']],
+            [], ['reason' => __('purchase_inventory.void_reason')],
+        );
+
+        try {
+            PurchaseInventory::void($workspace, $request->user(), (int) $input['branch_id'], $purchase, $input['reason']);
+        } catch (ValidationException $error) {
+            return to_route('inventory.purchases.show', $purchase)->withErrors($error->errors());
+        }
+
+        return to_route('inventory.purchases.show', $purchase)->with('status', __('purchase_inventory.voided'));
     }
 
     private function choices(object $workspace, string $type, string $term): array

@@ -43,7 +43,7 @@ class AgentApiController extends Controller
         $agent = $this->agent($request);
         PrintAgents::seen($agent);
 
-        return $this->answer(['paused' => PrintAgents::paused($agent)]);
+        return $this->answer(['paused' => PrintAgents::paused($agent), 'jobs' => PrintAgents::inHand($agent)]);
     }
 
     public function file(Request $request, int $job): StreamedResponse

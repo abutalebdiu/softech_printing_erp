@@ -16,6 +16,9 @@ return [
     'total_limit' => 'The purchase total exceeds the supported amount.',
     'changed_submission' => 'This submission already recorded a different purchase. Open a new receipt form.',
     'received' => 'Purchase received and branch stock updated.',
+    'voided' => 'The purchase receipt was voided and its goods were taken out of stock.',
+    'void_stock' => 'There is not that much of :product in stock, so this receipt cannot be voided. Add the correct receipt first, then void this one.',
+    'void_reason' => 'reason for voiding',
     'fields' => [
         'branch_id' => 'branch', 'supplier_id' => 'supplier', 'name' => 'supplier name', 'phone' => 'phone', 'email' => 'email',
         'address' => 'address', 'sku' => 'product code', 'name_bn' => 'Bangla product name', 'name_en' => 'English product name',

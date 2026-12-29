@@ -20,6 +20,8 @@ namespace Softech.PrintAgent
         private readonly Button hold = new Button { AutoSize = true, Padding = new Padding(10, 4, 10, 4) };
         private readonly Button test = new Button { Text = "প্রিন্টার পরীক্ষা করুন", AutoSize = true, Padding = new Padding(10, 4, 10, 4) };
         private readonly Label shop = new Label { AutoSize = true, MaximumSize = new Size(560, 0), Font = new Font("Nirmala UI", 11f, FontStyle.Bold) };
+        private readonly Label trial = new Label { AutoSize = true, MaximumSize = new Size(560, 0), ForeColor = Color.Firebrick, Font = new Font("Nirmala UI", 11f, FontStyle.Bold) };
+        private readonly Button endTrial = new Button { Text = "পরীক্ষা মোড বন্ধ করুন", AutoSize = true, Padding = new Padding(10, 4, 10, 4) };
         private readonly ListBox log = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
         private readonly NotifyIcon tray = new NotifyIcon { Icon = SystemIcons.Application, Text = "Softech Print Agent" };
         private readonly ToolStripMenuItem trayHold = new ToolStripMenuItem();
@@ -39,6 +41,10 @@ namespace Softech.PrintAgent
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             Wide(grid, shop);
+            var warning = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0), FlowDirection = FlowDirection.TopDown, WrapContents = false };
+            warning.Controls.Add(trial);
+            warning.Controls.Add(endTrial);
+            Wide(grid, warning);
             Row(grid, "server-এর ঠিকানা", address);
             var pairing = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0) };
             pairing.Controls.Add(code);
@@ -57,7 +63,7 @@ namespace Softech.PrintAgent
             buttons.Controls.Add(test);
             Wide(grid, buttons);
             Wide(grid, log);
-            for (var row = 0; row < 8; row++) grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            for (var row = 0; row < 9; row++) grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             Controls.Add(grid);
 
@@ -69,6 +75,14 @@ namespace Softech.PrintAgent
             hold.Click += delegate { Toggle(); };
             trayHold.Click += delegate { Toggle(); };
             test.Click += delegate { new TestWindow().Show(); };
+            endTrial.Click += delegate
+            {
+                var settings = Settings.Load();
+                settings.ToFolder = null;
+                settings.Save();
+                Words();
+                worker.Wake();
+            };
 
             var menu = new ContextMenuStrip();
             menu.Items.Add("খুলুন", null, delegate { Open(); });
@@ -87,7 +101,12 @@ namespace Softech.PrintAgent
             var handle = Handle;
             worker.Said += delegate(string text)
             {
-                if (handle != IntPtr.Zero && !IsDisposed) BeginInvoke((MethodInvoker)delegate { Note(text); });
+                if (handle != IntPtr.Zero && !IsDisposed) BeginInvoke((MethodInvoker)delegate
+                {
+                    Note(text);
+                    // The worker stops itself when a printer does not answer.
+                    Words();
+                });
             };
             worker.Start();
         }
@@ -141,7 +160,10 @@ namespace Softech.PrintAgent
             {
                 box.Items.Clear();
                 box.Items.Add(None);
-                foreach (string name in PrinterSettings.InstalledPrinters) box.Items.Add(name);
+                foreach (string name in PrinterSettings.InstalledPrinters)
+                {
+                    if (!PrintEngine.NotPaper(name)) box.Items.Add(name);
+                }
             }
             mono.SelectedIndex = Math.Max(0, mono.Items.IndexOf(settings.Mono ?? None));
             colour.SelectedIndex = Math.Max(0, colour.Items.IndexOf(settings.Colour ?? None));
@@ -173,6 +195,9 @@ namespace Softech.PrintAgent
         private void Words()
         {
             hold.Text = trayHold.Text = worker.Held ? "এই PC আবার চালু করুন" : "এই PC থামান";
+            var folder = Settings.Load().ToFolder;
+            trial.Text = "পরীক্ষা মোড চালু: কাগজে কিছুই ছাপা হচ্ছে না! ফাইল জমা হচ্ছে: " + folder;
+            trial.Visible = endTrial.Visible = !string.IsNullOrEmpty(folder);
         }
 
         private void Note(string text)

@@ -79,6 +79,27 @@ class CashShiftTest extends TestCase
             ->where('dayTotals.received', '72.00')->where('dayTotals.spent', '5.75')->has('history.data', 2));
     }
 
+    public function test_a_finalized_day_also_seals_the_days_before_it(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-19 05:00:00', 'UTC'));
+        [, , $branch] = $this->shop('sealed-past');
+        $this->withSession(['workspace_branch' => $branch]);
+        $this->post(route('cash-shifts.open'), $this->opening($branch, '100.00'))->assertSessionHasNoErrors();
+        $shift = DB::table('cash_shifts')->value('id');
+        $this->post(route('cash-shifts.close', $shift), ['amount' => '100.00', 'expected' => '100.00'])->assertSessionHasNoErrors();
+        $this->post(route('cash-shifts.finalize', $shift))->assertSessionHasNoErrors();
+
+        $url = route('expenses.post');
+        // The day before had no shift, yet cash dated there would move the opening balance of the finalized day.
+        $this->post($url, $this->expense($branch, '500.00', '2026-12-18'))->assertSessionHasErrors('expense');
+        $this->assertDatabaseCount('expenses', 0);
+        $this->assertDatabaseCount('journal_entries', 0);
+        $this->post($url, [...$this->expense($branch, '500.00', '2026-12-18'), 'method' => 'owner'])->assertSessionHasNoErrors();
+
+        $this->travelTo(Carbon::parse('2026-12-20 05:00:00', 'UTC'));
+        $this->post($url, $this->expense($branch, '5.00'))->assertSessionHasNoErrors();
+    }
+
     public function test_previous_day_shift_is_closed_with_its_own_movements_across_dhaka_midnight(): void
     {
         $this->travelTo(Carbon::parse('2026-12-19 17:59:59', 'UTC'));

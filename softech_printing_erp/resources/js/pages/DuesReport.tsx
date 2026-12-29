@@ -11,12 +11,12 @@ import WhatsAppSend from '../layouts/WhatsAppSend';
 
 type Row = {
     id: number | null; name: string | null; phone: string | null; url: string | null; due: string; oldest: string; whatsappUrl: string | null;
-    invoices: { id: number; number: string; issuedAt: string; total: string; due: string; url: string }[];
+    invoices: { id: number; number: string; issuedAt: string; total: string; due: string; url: string }[]; moreBills: number;
 };
 type Props = { shop: JobShop; today: string; limit: number; total: string; invoices: number; customers: number; shown: number; page: number;
-    rows: Row[]; prevUrl: string | null; nextUrl: string | null; exportUrl: string | null; excelUrl: string | null };
+    rows: Row[]; prevUrl: string | null; nextUrl: string | null; allDueUrl: string; exportUrl: string | null; excelUrl: string | null };
 
-export default function DuesReport({ shop, today, limit, total, invoices, customers, shown, page, rows, prevUrl, nextUrl, exportUrl, excelUrl }: Props) {
+export default function DuesReport({ shop, today, limit, total, invoices, customers, shown, page, rows, prevUrl, nextUrl, allDueUrl, exportUrl, excelUrl }: Props) {
     const { locale, shopMenu } = usePage<SharedProps>().props;
     const copy = duesReportCopy[locale];
     const count = (value: number) => new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(value);
@@ -66,6 +66,9 @@ export default function DuesReport({ shop, today, limit, total, invoices, custom
                                         </li>
                                     ))}
                                 </ul>
+                                {row.moreBills > 0 && <p className="border-t border-slate-200 py-2 text-sm">
+                                    <Link href={allDueUrl} className={textLink}><IconLabel icon="receipt">{copy.moreBills.replace(':count', count(row.moreBills))}</IconLabel></Link>
+                                </p>}
                             </li>
                         ))}
                     </ul>

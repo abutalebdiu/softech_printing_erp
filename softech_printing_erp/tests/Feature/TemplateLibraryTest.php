@@ -170,6 +170,17 @@ class TemplateLibraryTest extends TestCase
         $this->assertDatabaseCount('templates', 2);
     }
 
+    public function test_a_draft_is_saved_with_an_empty_body_and_without_the_optional_titles(): void
+    {
+        [$owner, $tenant] = $this->shop('bare-draft');
+        $input = [...$this->input($this->category($tenant)), 'body' => ''];
+        unset($input['title_en'], $input['title']);
+
+        $this->actingAs($owner)->post(route('templates.store'), $input)->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertDatabaseHas('templates', ['tenant_id' => $tenant, 'title_en' => null, 'status' => 'draft']);
+    }
+
     public function test_templates_can_be_archived_and_restored_without_losing_their_versions(): void
     {
         [, $tenant] = $this->shop('archive-shop');

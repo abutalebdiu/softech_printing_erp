@@ -1,11 +1,11 @@
 export const shopCopy = {
     bn: {
-        brand: 'ডিজিটাল স্টুডিও', menu: 'মেনু', closeMenu: 'মেনু বন্ধ করুন', skip: 'মূল অংশে যান', nav: 'দোকানের মেনু', findInMenu: 'মেনুতে খুঁজুন', account: 'অ্যাকাউন্ট', narrowMenu: 'মেনু ছোট করুন', widenMenu: 'মেনু বড় করুন', mainTasks: 'প্রতিদিনের কাজ', menuFound: ':count টি পাতা', menuNothing: 'মেনুতে কিছু পাওয়া যায়নি।', signOut: 'লগআউট', help: 'সাহায্য', newTab: '(নতুন ট্যাবে খুলবে)',
+        brand: 'ডিজিটাল স্টুডিও', menu: 'মেনু', closeMenu: 'মেনু বন্ধ করুন', skip: 'মূল অংশে যান', nav: 'দোকানের মেনু', findInMenu: 'মেনুতে খুঁজুন', account: 'অ্যাকাউন্ট', narrowMenu: 'মেনু ছোট করুন', widenMenu: 'মেনু বড় করুন', mainTasks: 'প্রতিদিনের কাজ', menuFound: ':count টি পাতা', menuNothing: 'মেনুতে কিছু পাওয়া যায়নি।', signOut: 'লগআউট', changePassword: 'পাসওয়ার্ড বদলান', help: 'সাহায্য', newTab: '(নতুন ট্যাবে খুলবে)',
         title: 'দোকানের কাজের পাতা', today: 'আজকের হিসাব', salesToday: 'আজকের বিক্রি', receivedToday: 'আজ হাতে পাওয়া টাকা', waitingJobs: 'অপেক্ষমাণ কাজ', due: 'বাকি টাকা',
         quick: 'দ্রুত কাজ', recent: 'সাম্প্রতিক কাজ', recentEmpty: 'এখনো কোনো কাজ নেই। নতুন কাজ শুরু করুন।', startJob: 'নতুন কাজ শুরু করুন',
         openJob: 'খুলুন', allJobs: 'সব কাজ দেখুন', walkIn: 'সরাসরি গ্রাহক', moreServices: 'আরও {count}টি সার্ভিস', urgent: 'জরুরি',
         chooseBranch: 'শাখা বাছুন', selectPlaceholder: 'একটি শাখা বাছুন', selectBranch: 'শাখা নির্বাচন করুন', changeBranch: 'শাখা বদলান',
-        noBranch: 'আপনার অ্যাকাউন্টে এখনো কোনো শাখা যুক্ত করা হয়নি।', pickBranchFirst: 'কাজ শুরু করতে একটি শাখা বাছুন।',
+        noBranch: 'আপনার অ্যাকাউন্টে এখনো কোনো শাখা যুক্ত করা হয়নি।', pickBranchFirst: 'কাজ শুরু করতে একটি শাখা বাছুন।', pickToOpen: 'পাতাটি খুলতে আগে শাখা বাছুন। বাছলেই পাতাটি খুলবে।',
         blocked: 'এই দোকানে এখন কাজ করা যাবে না। প্ল্যাটফর্ম কর্তৃপক্ষের সাথে যোগাযোগ করুন।',
         pendingShop: 'যাচাই চলছে। প্ল্যাটফর্ম যাচাই করলে কাজ শুরু করতে পারবেন।', seeRegistration: 'নিবন্ধনের অবস্থা দেখুন',
         accessStopped: 'অ্যাক্সেস থামানো', accessStoppedHelp: 'এই দোকানে আপনার অ্যাক্সেস থামানো আছে। দোকানের মালিকের সঙ্গে কথা বলুন।', registerShop: 'দোকান নিবন্ধন করুন',
@@ -29,12 +29,12 @@ export const shopCopy = {
         bar: { jobs: 'সব কাজ', invoices: 'বিল', platformHome: 'ড্যাশবোর্ড', platformShops: 'দোকান', platformSupport: 'সহায়তা', platformBilling: 'পেমেন্ট' } as Record<string, string>,
     },
     en: {
-        brand: 'Digital Studio', menu: 'Menu', closeMenu: 'Close menu', skip: 'Skip to main content', nav: 'Shop menu', findInMenu: 'Search the menu', account: 'Account', narrowMenu: 'Narrow the menu', widenMenu: 'Widen the menu', mainTasks: 'Everyday tasks', menuFound: ':count pages', menuNothing: 'Nothing in the menu matches.', signOut: 'Sign out', help: 'Help', newTab: '(opens in a new tab)',
+        brand: 'Digital Studio', menu: 'Menu', closeMenu: 'Close menu', skip: 'Skip to main content', nav: 'Shop menu', findInMenu: 'Search the menu', account: 'Account', narrowMenu: 'Narrow the menu', widenMenu: 'Widen the menu', mainTasks: 'Everyday tasks', menuFound: ':count pages', menuNothing: 'Nothing in the menu matches.', signOut: 'Sign out', changePassword: 'Change password', help: 'Help', newTab: '(opens in a new tab)',
         title: 'Shop workspace', today: 'Today', salesToday: 'Sales today', receivedToday: 'Money received today', waitingJobs: 'Waiting jobs', due: 'Money due',
         quick: 'Quick tasks', recent: 'Recent jobs', recentEmpty: 'No jobs yet. Start a new job.', startJob: 'Start a new job',
         openJob: 'Open', allJobs: 'See all jobs', walkIn: 'Walk-in customer', moreServices: '+{count} more', urgent: 'Urgent',
         chooseBranch: 'Choose a branch', selectPlaceholder: 'Select a branch', selectBranch: 'Select branch', changeBranch: 'Change branch',
-        noBranch: 'Your account has no assigned branch yet.', pickBranchFirst: 'Choose a branch to start working.',
+        noBranch: 'Your account has no assigned branch yet.', pickBranchFirst: 'Choose a branch to start working.', pickToOpen: 'Choose a branch first. The page you asked for opens after that.',
         blocked: 'You cannot work in this shop now. Contact the platform team.',
         pendingShop: 'Waiting for verification. You can start once the platform has verified the shop.', seeRegistration: 'See the registration',
         accessStopped: 'Access stopped', accessStoppedHelp: 'Your access to this shop has been stopped. Talk to the shop owner.', registerShop: 'Register your shop',

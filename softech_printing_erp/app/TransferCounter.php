@@ -44,6 +44,12 @@ final class TransferCounter
     /** Wrong codes everyone together may try on one code: in 15 minutes, and in a day. A new code starts again. */
     public const CODE_WRONG = [40, 150];
 
+    /**
+     * How often a day a counter gets a new code by itself when wrong tries have used the last one up, so that a stranger
+     * cannot keep the shop closed. Each new code is another CODE_WRONG of guesses, so after these it stays closed.
+     */
+    public const NEW_CODES_A_DAY = 5;
+
     public const NAME_LENGTH = 40;
 
     private const SHORT_SECONDS = 900;
@@ -150,14 +156,16 @@ final class TransferCounter
     public static function changeCode(object $workspace, int $id, int $actor): void
     {
         self::change($workspace, $id, function (object $counter) use ($workspace, $actor): void {
-            $next = clone $counter;
-            do {
-                $next->code_version++;
-            } while (self::code($next) === self::code($counter));
             DB::table('upload_counters')->where('id', $counter->id)
-                ->update(['code_version' => $next->code_version, 'updated_at' => now()]);
+                ->update(['code_version' => self::nextCodeVersion($counter), 'updated_at' => now()]);
             self::audit('transfer.counter_code_changed', $counter->id, $workspace, $actor);
         });
+    }
+
+    /** How many times today the counter's code was changed because of wrong tries. */
+    public static function renewedToday(object $counter): int
+    {
+        return (int) RateLimiter::attempts(self::renewalKey($counter));
     }
 
     /**
@@ -265,6 +273,7 @@ final class TransferCounter
             $counted[] = [$key, $seconds];
         }
         if (! hash_equals(self::code($counter), $code)) {
+            self::renewWhenUsedUp($counter);
             throw ValidationException::withMessages(['upload_code' => __('transfer.wrong_code')]);
         }
         self::giveBack($counted);
@@ -355,6 +364,7 @@ final class TransferCounter
                     'url' => $on ? self::url($counter) : null,
                     'code' => $on ? self::code($counter) : null,
                     'paused' => $on && self::paused($counter),
+                    'renewed' => $on ? self::renewedToday($counter) : 0,
                     'received' => (int) ($received[$counter->id] ?? 0),
                     // A counter left on print orders by a shop whose plan no longer has them only takes files.
                     'mode' => $orders ? $counter->mode : 'file',
@@ -369,6 +379,36 @@ final class TransferCounter
                 ];
             })->all(),
         ];
+    }
+
+    private static function renewWhenUsedUp(object $counter): void
+    {
+        if (! self::paused($counter) || self::renewedToday($counter) >= self::NEW_CODES_A_DAY) {
+            return;
+        }
+        // Of the requests that saw the code used up at once, only the one that moves the version on does anything.
+        $changed = DB::table('upload_counters')->where('id', $counter->id)->where('code_version', $counter->code_version)
+            ->update(['code_version' => self::nextCodeVersion($counter), 'updated_at' => now()]);
+        if ($changed === 1) {
+            RateLimiter::hit(self::renewalKey($counter), self::DAY_SECONDS);
+            AuditLog::append('transfer.counter_code_renewed', 'upload_counter', $counter->id, $counter->tenant_id, null, ['branch_id' => $counter->branch_id]);
+        }
+    }
+
+    private static function renewalKey(object $counter): string
+    {
+        return 'counter-renewed:'.$counter->id.':'.self::today();
+    }
+
+    /** The next version whose code differs from the present one. */
+    private static function nextCodeVersion(object $counter): int
+    {
+        $next = clone $counter;
+        do {
+            $next->code_version++;
+        } while (self::code($next) === self::code($counter));
+
+        return $next->code_version;
     }
 
     private static function query(object $workspace): Builder

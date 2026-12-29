@@ -22,14 +22,14 @@ export const duesReportCopy = {
         title: 'বাকির রিপোর্ট', print: 'রিপোর্ট ছাপুন', asOf: ':date পর্যন্ত বাকির হিসাব',
         scope: 'যাদের বিলের টাকা এখনো পুরো জমা হয়নি, বেশি বাকি যার তার নাম আগে। বাকির দিন ধরা হয় বিল তৈরির তারিখ থেকে।',
         total: 'মোট বাকি', customers: 'গ্রাহক', invoices: 'বাকি বিল', walkIn: 'কাউন্টারের গ্রাহক (নাম ছাড়া)', since: 'সবচেয়ে পুরোনো বিল', due: 'বাকি', billTotal: 'বিলের মোট',
-        empty: 'এই শাখায় কোনো বাকি নেই।', limit: 'মোট :all জন গ্রাহকের বাকি আছে। এই পাতায় বেশি বাকির ক্রমে :from থেকে :to নম্বর। ওপরের মোট অঙ্কে সবার হিসাব ধরা, ছাপলে শুধু এই পাতাটি ছাপা হবে।',
+        empty: 'এই শাখায় কোনো বাকি নেই।', moreBills: 'আরও :count টি বাকি বিল আছে — সব দেখুন', limit: 'মোট :all জন গ্রাহকের বাকি আছে। এই পাতায় বেশি বাকির ক্রমে :from থেকে :to নম্বর। ওপরের মোট অঙ্কে সবার হিসাব ধরা, ছাপলে শুধু এই পাতাটি ছাপা হবে।',
         call: 'ফোন করুন', sales: 'বিক্রির রিপোর্ট দেখুন', exportCsv: 'বাকির তালিকা CSV নামান', exportExcel: 'বাকির তালিকা Excel নামান',
     },
     en: {
         title: 'Dues report', print: 'Print report', asOf: 'Balances as of :date',
         scope: 'People who have not paid in full, the biggest balance first. Age counts from the day the invoice was issued.',
         total: 'Total unpaid', customers: 'Customers', invoices: 'Unpaid invoices', walkIn: 'Counter customer (no name)', since: 'Oldest invoice', due: 'Unpaid', billTotal: 'Invoice total',
-        empty: 'This branch has nothing unpaid.', limit: ':all customers owe money. This page lists numbers :from to :to, the biggest balance first. The totals above include everyone; printing prints this page only.',
+        empty: 'This branch has nothing unpaid.', moreBills: ':count more unpaid bills — see all', limit: ':all customers owe money. This page lists numbers :from to :to, the biggest balance first. The totals above include everyone; printing prints this page only.',
         call: 'Call', sales: 'Open the sales report', exportCsv: 'Download the dues (CSV)', exportExcel: 'Download the dues (Excel)',
     },
 };

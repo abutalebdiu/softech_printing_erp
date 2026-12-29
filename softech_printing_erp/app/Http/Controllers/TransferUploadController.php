@@ -20,6 +20,11 @@ use Symfony\Component\HttpFoundation\Response;
 /** What a customer sees without an account: a temporary link with a PIN, or the counter QR with today's code. */
 class TransferUploadController extends Controller
 {
+    /** A sent picture is kept as it is and only its header is read, so this leaves room for a phone's 64-megapixel mode. */
+    private const MAX_IMAGE_PIXELS = 65_000_000;
+
+    private const MAX_IMAGE_SIDE = 12_000;
+
     public function show(Request $request, string $token, UploadMalwareScanner $scanner): Response
     {
         $session = $request->hasValidSignature() ? FileTransfers::intake($token) : null;
@@ -134,7 +139,7 @@ class TransferUploadController extends Controller
                 $documents = $this->documents($request);
                 $choices = $orders ? $this->choices($request, count($documents)) : [];
                 FileTransfers::checkCapacity($inbox, count($documents));
-                TransferCounter::withinShare($counter, $address, count($documents), function () use ($token, $scanner, $inbox, $identity, $documents, $counter, $orders, $choices): void {
+                TransferCounter::withinShare($counter, $address, count($documents), function () use ($token, $scanner, $inbox, $identity, $documents, $counter, $orders, $choices, $address): void {
                     $this->inspect($documents, $scanner);
                     FileTransfers::save(
                         $inbox,
@@ -142,7 +147,7 @@ class TransferUploadController extends Controller
                         $identity['batch'],
                         $documents,
                         array_filter(['customer' => $identity['customer_name'], 'mobile' => $identity['customer_mobile'] ?? null]),
-                        $orders ? fn (array $files) => PrintOrders::issue($counter, $identity['customer_name'], $identity['customer_mobile'] ?? null, $files, $choices) : null,
+                        $orders ? fn (array $files) => PrintOrders::issue($counter, $identity['customer_name'], $identity['customer_mobile'] ?? null, $files, $choices, $address) : null,
                     );
                 });
             }
@@ -262,7 +267,7 @@ class TransferUploadController extends Controller
             $mime = $document->getMimeType();
             if (str_starts_with($mime, 'image/')) {
                 $size = @getimagesize($document->getPathname());
-                if ($size === false || $size['mime'] !== $mime || max($size[0], $size[1]) > 12_000 || $size[0] * $size[1] > 32_000_000) {
+                if ($size === false || $size['mime'] !== $mime || max($size[0], $size[1]) > self::MAX_IMAGE_SIDE || $size[0] * $size[1] > self::MAX_IMAGE_PIXELS) {
                     throw ValidationException::withMessages(['documents' => __('transfer.image')]);
                 }
             }

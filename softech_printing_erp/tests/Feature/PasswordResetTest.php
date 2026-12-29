@@ -25,6 +25,33 @@ class PasswordResetTest extends TestCase
         $this->withoutVite();
     }
 
+    public function test_a_signed_in_person_changes_their_password_and_other_devices_are_signed_out(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = User::factory()->create(['password' => 'the-old-password-1']);
+        DB::table('sessions')->insert(['id' => 'another-device', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+        Password::broker()->createToken($user);
+        $url = route('account.password.update');
+        $next = ['password' => 'a-brand-new-password-2', 'password_confirmation' => 'a-brand-new-password-2'];
+
+        $this->put($url, $next)->assertRedirect(route('login'));
+        $this->actingAs($user)->get(route('account.password.edit'))->assertOk();
+        $this->put($url, [...$next, 'current_password' => 'not-the-password'])->assertSessionHasErrors('current_password');
+        $this->put($url, ['current_password' => 'the-old-password-1', 'password' => 'the-old-password-1', 'password_confirmation' => 'the-old-password-1'])
+            ->assertSessionHasErrors('password');
+        $this->put($url, ['current_password' => 'the-old-password-1', 'password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('the-old-password-1', $user->fresh()->password));
+
+        $this->put($url, [...$next, 'current_password' => 'the-old-password-1'])->assertSessionHasNoErrors()
+            ->assertRedirect(route('account.password.edit'))->assertSessionHas('status', 'password-changed');
+
+        $this->assertTrue(Hash::check('a-brand-new-password-2', $user->fresh()->password));
+        $this->assertDatabaseMissing('sessions', ['id' => 'another-device']);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+        $this->assertDatabaseHas('audit_logs', ['event_code' => 'account.password_changed', 'user_id' => $user->id]);
+        $this->assertAuthenticatedAs($user->fresh());
+    }
+
     public function test_the_pages_are_for_people_who_are_signed_out(): void
     {
         $this->get(route('login'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('links.forgot', route('password.request')));

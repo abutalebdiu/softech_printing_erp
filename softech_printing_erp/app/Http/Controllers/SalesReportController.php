@@ -42,12 +42,18 @@ class SalesReportController extends Controller
 
         $dues = SalesReports::dues($workspace, SalesReports::maySeePhones($request->user(), (int) $workspace->tenant_id),
             $canOpenCustomers, $request->integer('page', 1));
-        $dues['rows'] = WhatsAppLink::dues($workspace, $request->user(), $dues['rows']);
+        // Counted by the message first, then cut: the row's total still holds every bill.
+        $dues['rows'] = array_map(fn (array $row): array => [
+            ...$row,
+            'invoices' => array_slice($row['invoices'], 0, SalesReports::DUES_BILLS),
+            'moreBills' => max(0, count($row['invoices']) - SalesReports::DUES_BILLS),
+        ], WhatsAppLink::dues($workspace, $request->user(), $dues['rows']));
         $url = fn (int $page): string => route('reports.dues', ['page' => $page]);
 
         return Inertia::render('DuesReport', [
             'shop' => $this->shop($workspace),
             'today' => now(Cashbook::TIMEZONE)->toDateString(), 'limit' => SalesReports::DUES_LIMIT,
+            'allDueUrl' => route('invoices.index', ['due' => 1]),
             'exportUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.dues') : null,
             'excelUrl' => ShopExpenses::canManage($request->user(), $workspace->tenant_id) ? route('exports.dues.xlsx') : null,
             'prevUrl' => $dues['page'] > 1 ? $url($dues['page'] - 1) : null,

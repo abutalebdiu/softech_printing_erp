@@ -12,7 +12,7 @@ import { IconLabel } from '../layouts/ui';
 
 type StockAction = 'issue' | 'count';
 type StockState = { onHand: string; revision: string };
-type Movement = { id: number; kind: 'purchase_receipt' | 'issue' | 'count_adjustment'; quantity: string; before: string | null;
+type Movement = { id: number; kind: 'purchase_receipt' | 'purchase_void' | 'issue' | 'count_adjustment'; quantity: string; before: string | null;
     after: string | null; reason: string | null; date: string; receipt: { number: string; url: string } | null };
 type Props = { shop: JobShop; nav: InventoryLinks; branchId: number; product: Names & { sku: string; unit: StockUnit };
     stock: StockState; submission: string; postUrl: string; movements: Page<Movement> };
@@ -21,7 +21,7 @@ export default function ProductStockMovements({ shop, nav, branchId, product, st
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = inventoryCopy[locale];
     const name = shopName(product, locale);
-    const kind = { purchase_receipt: copy.received, issue: copy.issued, count_adjustment: copy.adjusted };
+    const kind = { purchase_receipt: copy.received, purchase_void: copy.voided, issue: copy.issued, count_adjustment: copy.adjusted };
     const words = locale === 'bn' ? { date: 'তারিখ', kind: 'ধরন', note: 'কারণ বা রসিদ', change: 'পরিবর্তন' } : { date: 'Date', kind: 'Type', note: 'Reason or receipt', change: 'Change' };
     const quantity = (value: string | null) => value === null ? '—' : <bdi>{inventoryQuantity(value, locale)}</bdi>;
     const columns: Column<Movement>[] = [

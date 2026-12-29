@@ -159,6 +159,20 @@ class SalesReportsTest extends TestCase
         $this->get(route('reports.dues', ['page' => 'abc']))->assertInertia(fn (AssertableInertia $page) => $page->where('page', 1));
     }
 
+    public function test_dues_report_writes_out_only_so_many_bills_under_one_name_but_totals_them_all(): void
+    {
+        [, $tenant, $branch] = $this->shop('sales-report-bills');
+        $service = $this->service($tenant, '10.00');
+        for ($index = 1; $index <= SalesReports::DUES_BILLS + 2; $index++) {
+            $this->sale($branch, $service);
+        }
+
+        $total = (string) number_format((SalesReports::DUES_BILLS + 2) * 10, 2, '.', '');
+        $this->get(route('reports.dues'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('rows', 1)->has('rows.0.invoices', SalesReports::DUES_BILLS)->where('rows.0.moreBills', 2)
+            ->where('rows.0.due', $total)->where('invoices', SalesReports::DUES_BILLS + 2));
+    }
+
     public function test_sales_report_splits_sales_by_service_and_takes_voided_bills_off(): void
     {
         [, $tenant, $branch] = $this->shop('sales-report-services');

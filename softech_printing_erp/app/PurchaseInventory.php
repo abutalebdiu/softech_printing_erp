@@ -199,6 +199,49 @@ final class PurchaseInventory
         }, 3);
     }
 
+    /**
+     * Takes a wrong receipt back with a reason: it stays on the list marked void, and each of its goods leaves stock
+     * with its own movement. Goods that are no longer in stock cannot leave it, so the right receipt is added first.
+     * Asking again for a receipt that is already void changes nothing.
+     */
+    public static function void(object $workspace, User $actor, int $branch, int $purchase, string $reason): void
+    {
+        DB::transaction(function () use ($workspace, $actor, $branch, $purchase, $reason): void {
+            self::lockForWrite($workspace, $actor, $branch);
+            $tenant = (int) $workspace->tenant_id;
+            $receipt = self::receipts($workspace)->where('id', $purchase)->lockForUpdate()->firstOrFail();
+            if ($receipt->state === 'void') {
+                return;
+            }
+            $items = DB::table('purchase_items')->where('tenant_id', $tenant)->where('branch_id', $workspace->branch_id)
+                ->where('purchase_id', $purchase)->orderBy('product_id')->get();
+            self::products($workspace)->whereIn('id', $items->pluck('product_id')->all())->orderBy('id')->lockForUpdate()->get(['id']);
+
+            $now = now();
+            $movements = [];
+            foreach ($items as $item) {
+                $quantity = BigDecimal::of((string) $item->quantity)->toScale(3);
+                $onHand = BigDecimal::of(StockMovements::state($workspace, (int) $item->product_id)['onHand']);
+                if ($quantity->isGreaterThan($onHand)) {
+                    throw ValidationException::withMessages(['reason' => __('purchase_inventory.void_stock', ['product' => $item->sku_snapshot])]);
+                }
+                $movements[] = [
+                    'tenant_id' => $tenant, 'branch_id' => $workspace->branch_id, 'product_id' => $item->product_id,
+                    'source_ref' => (string) $purchase, 'movement_type' => 'purchase_void', 'quantity_delta' => (string) $quantity->negated(),
+                    'balance_before' => (string) $onHand, 'unit_cost' => Money::decimal((string) $item->unit_cost),
+                    'reason' => $receipt->purchase_no.' · '.$reason, 'occurred_at' => $now, 'event_key' => 'purchase-void:'.$item->id,
+                ];
+            }
+            DB::table('stock_movements')->insert($movements);
+            DB::table('purchases')->where('tenant_id', $tenant)->where('id', $purchase)->update([
+                'state' => 'void', 'voided_at' => $now, 'voided_by' => $actor->getKey(), 'void_reason' => $reason,
+            ]);
+            AuditLog::append('purchase.voided', 'purchase', $purchase, $tenant, $actor->getKey(), [
+                'branch_id' => $workspace->branch_id, 'purchase_no' => $receipt->purchase_no,
+            ]);
+        }, 3);
+    }
+
     private static function sameLines(int $tenant, int $purchase, array $lines): bool
     {
         $stored = DB::table('purchase_items')->where('tenant_id', $tenant)->where('purchase_id', $purchase)

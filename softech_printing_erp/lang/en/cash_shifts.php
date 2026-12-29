@@ -14,7 +14,7 @@ return [
     'amount_changed' => 'Cash moved while you were counting. Check the updated expected amount and submit the count again.',
     'total_limit' => 'This shift’s cash total exceeds the supported amount.',
     'close_latest_first' => 'Close the latest shift for this day before closing the cash day.',
-    'day_locked' => 'The cash day for this date is already closed.',
+    'day_locked' => 'The cash day for this date or a later one is already closed, so no cash can be recorded on this date.',
     'previous_open' => 'Close the previous day’s open shift before recording today’s cash.',
     'open_needed' => 'This date has a closed shift. Open a shift to record more cash today.',
     'past_shift_closed' => 'The shift for this past date has closed and its cash count is saved.',

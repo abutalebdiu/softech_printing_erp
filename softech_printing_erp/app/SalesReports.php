@@ -22,6 +22,9 @@ final class SalesReports
     /** How many customers one page of the dues list shows. */
     public const DUES_LIMIT = 200;
 
+    /** The most unpaid bills the page writes out under one name; all nameless bills share one. */
+    public const DUES_BILLS = 50;
+
     /** The rules for a report period, shared by the page and its download. */
     public static function periodValidator(mixed $from, mixed $to): Validator
     {
