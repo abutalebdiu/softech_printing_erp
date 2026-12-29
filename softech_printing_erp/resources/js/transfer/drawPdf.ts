@@ -5,6 +5,7 @@
  */
 import jbig2Url from 'pdfjs-dist/wasm/jbig2.wasm?url';
 import openjpegUrl from 'pdfjs-dist/wasm/openjpeg.wasm?url';
+import { loadPdfWorker } from '../pdf/worker';
 import { PREVIEW_BYTE_LIMIT, PREVIEW_IMAGE_LIMIT, PREVIEW_SECONDS, previewScale, printScale, withDeadline } from './previewLimits';
 
 export type PreviewFailure = 'password' | 'failed';
@@ -51,12 +52,9 @@ export async function openPdfPreview(url: string, signal: AbortSignal): Promise<
     const data = new Uint8Array(await response.arrayBuffer());
     if (data.byteLength > PREVIEW_BYTE_LIMIT) throw new PreviewError('failed');
 
-    const [pdfjs, { default: ReaderWorker }] = await Promise.all([
-        import('pdfjs-dist/legacy/build/pdf.mjs'),
-        import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker'),
-    ]);
+    const [pdfjs, startWorker] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), loadPdfWorker()]);
     signal.throwIfAborted();
-    const worker = new ReaderWorker();
+    const worker = startWorker();
     const reader = new pdfjs.PDFWorker({ port: worker as unknown as null });
     const task = pdfjs.getDocument({
         data,

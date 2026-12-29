@@ -3,6 +3,7 @@
  * this one file, and nothing is sent anywhere. PDF.js is fetched only when a PDF is chosen. Only text is read: no
  * script runs, no image is decoded and no network request is made by the reader.
  */
+import { loadPdfWorker } from '../pdf/worker';
 import { LIMITS } from './model';
 import { layoutFromItems, type Line, type PdfItem } from './pdfRows';
 
@@ -34,11 +35,8 @@ const LINE_LIMIT = LIMITS.rows * 3;
 type TextPiece = { str?: string; transform?: number[]; width?: number; height?: number };
 
 export async function readPdf(file: File, progress: (page: number, pages: number) => void, cancelled: () => boolean): Promise<PdfLines> {
-    const [pdfjs, { default: ReaderWorker }] = await Promise.all([
-        import('pdfjs-dist/legacy/build/pdf.mjs'),
-        import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker'),
-    ]);
-    const worker = new ReaderWorker();
+    const [pdfjs, startWorker] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), loadPdfWorker()]);
+    const worker = startWorker();
     const reader = new pdfjs.PDFWorker({ port: worker as unknown as null });
     const bytes = new Uint8Array(await file.arrayBuffer());
     const task = pdfjs.getDocument({
@@ -74,7 +72,7 @@ export async function readPdf(file: File, progress: (page: number, pages: number
                 });
             }
             pieces += items.length;
-            const found = layoutFromItems(items);
+            const found = layoutFromItems(items, { splitColumns: true });
             layout.push(found);
             for (const line of found) lines.push(line.cells.map((cell) => cell.text));
             page.cleanup();

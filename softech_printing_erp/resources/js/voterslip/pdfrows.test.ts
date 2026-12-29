@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { brokenText, checkRows, looksGarbled, readPdfRows } from './model.ts';
-import { rowsFromItems, type PdfItem } from './pdfRows.ts';
+import { layoutFromItems, rowsFromItems, type PdfItem } from './pdfRows.ts';
 
 // Every name and number here is invented. The tests never read a real voter list.
 const piece = (text: string, x: number, y: number, width = text.length * 5, height = 10): PdfItem => ({ text, x, y, width, height });
@@ -48,6 +48,26 @@ test('empty and space-only pieces and broken numbers are dropped', () => {
     assert.deepEqual(rowsFromItems([]), []);
     assert.deepEqual(rowsFromItems([piece('  ', 20, 500), piece('', 40, 500), piece('A', Number.NaN, 500)]), []);
     assert.deepEqual(rowsFromItems([piece('Test', 20, 500), piece(' ', 60, 500), piece('Row', 200, 500)]), [['Test', 'Row']]);
+});
+
+test('a long line that nearly reaches the next column is kept apart from it when columns are asked for', () => {
+    // Five lines begin both columns; on the sixth the left text ends 8 short of the right column, closer than a cell gap.
+    const items = [700, 686, 672, 658, 644].flatMap((y) => [piece('left', 20, y, 40), piece('right', 300, y, 40)]);
+    items.push(piece('a long address', 20, 630, 272), piece('next address', 300, 630, 60));
+    const last = (lines: { cells: { text: string }[] }[]) => lines.at(-1)?.cells.map((cell) => cell.text);
+
+    assert.deepEqual(last(layoutFromItems(items)), ['a long address next address']);
+    assert.deepEqual(last(layoutFromItems(items, { splitColumns: true })), ['a long address', 'next address']);
+});
+
+test('words of one cell stay together when no column begins between them', () => {
+    const items = [700, 686, 672, 658, 644].flatMap((y) => [piece('নমুনা', 20, y, 30), piece('ঠিকানা', 56, y, 30)]);
+    // Only the last line has a word starting at 100: one line does not make a column.
+    items.push(piece('one', 20, 630, 76), piece('line', 100, 630, 20));
+
+    const lines = layoutFromItems(items, { splitColumns: true });
+    assert.deepEqual(lines[0].cells.map((cell) => cell.text), ['নমুনা ঠিকানা']);
+    assert.deepEqual(lines.at(-1)?.cells.map((cell) => cell.text), ['one line']);
 });
 
 test('a heading, the same heading on the next page, page numbers and a centre line are told apart from the rows', () => {

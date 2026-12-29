@@ -6,6 +6,7 @@
 import type { PDFPageProxy } from 'pdfjs-dist';
 import { layoutFromItems, type PdfItem } from '../voterslip/pdfRows';
 import { textLines, type TextLine } from './textLayout';
+import { loadPdfWorker } from './worker';
 
 /** A page to read: its file, its place in that file and the turn the person gave it. Null stands for a picture page. */
 export type TextSource = { file: File; index: number; rotation: number } | null;
@@ -36,11 +37,8 @@ export async function linesOfPage(page: PDFPageProxy, rotation: number): Promise
 export async function readTextPages(sources: TextSource[], cancelled: () => boolean): Promise<TextLine[][]> {
     if (sources.every((source) => source === null)) return sources.map(() => []);
 
-    const [pdfjs, { default: ReaderWorker }] = await Promise.all([
-        import('pdfjs-dist/legacy/build/pdf.mjs'),
-        import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker'),
-    ]);
-    const worker = new ReaderWorker();
+    const [pdfjs, startWorker] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), loadPdfWorker()]);
+    const worker = startWorker();
     const reader = new pdfjs.PDFWorker({ port: worker as unknown as null });
     const tasks = new Map<File, ReturnType<typeof pdfjs.getDocument>>();
 

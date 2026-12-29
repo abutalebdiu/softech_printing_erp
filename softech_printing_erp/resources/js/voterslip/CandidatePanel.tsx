@@ -65,14 +65,13 @@ export function CandidateSlip({ candidate, design, voter, lang, date, printer, d
 }
 
 /**
- * Which kind of slip to print and, for a candidate's, who the candidate is: their written approval, the design,
- * the words and the pictures. Everything stays on this computer.
+ * Which kind of slip to print and, for a candidate's, who the candidate is: the design, the words and the pictures.
+ * Their written approval is ticked beside the buttons that make the slips (Desk). Everything stays on this computer.
  */
-export default function CandidatePanel({ copy, lang, kind, onKind, candidate, onChange, approved, onApproved, voter, date, printer, hasExtra, saved, number }: {
+export default function CandidatePanel({ copy, lang, kind, onKind, candidate, onChange, voter, date, printer, saved, number }: {
     copy: SlipCopy; lang: SlipLang; kind: SlipKind; onKind: (kind: SlipKind) => void;
     candidate: Candidate; onChange: (change: Partial<Candidate>) => void;
-    approved: boolean; onApproved: (approved: boolean) => void;
-    voter: Voter; date: string; printer: Printer | null; hasExtra: boolean; saved: boolean; number: Intl.NumberFormat;
+    voter: Voter; date: string; printer: Printer | null; saved: boolean; number: Intl.NumberFormat;
 }) {
     const text = copy.candidate;
     const [problem, setProblem] = useState<{ kind: PictureKind; message: string } | null>(null);
@@ -117,18 +116,9 @@ export default function CandidatePanel({ copy, lang, kind, onKind, candidate, on
 
             {kind === 'candidate' && (
                 <>
-                    <div className="space-y-2">
-                        <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-950">{text.legal}</p>
-                        <label className="flex min-h-11 cursor-pointer items-start gap-3 font-medium text-slate-900">
-                            <input id="candidate-approved" type="checkbox" className="mt-1 size-5 shrink-0" checked={approved} onChange={(event) => onApproved(event.currentTarget.checked)} />
-                            {text.approval}
-                        </label>
-                        {!hasExtra && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-blue-950">{text.noExtra}</p>}
-                    </div>
-
                     <fieldset className="min-w-0 space-y-4">
                         <legend className="font-semibold text-slate-900">{text.details}</legend>
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid gap-3 sm:grid-cols-2">
                             {field('name')}
                             {field('post')}
                             {field('place', text.placeHint)}
@@ -158,7 +148,7 @@ export default function CandidatePanel({ copy, lang, kind, onKind, candidate, on
 
                     <fieldset className="min-w-0 space-y-3">
                         <legend className="font-semibold text-slate-900">{text.designTitle}</legend>
-                        <div className="grid grid-cols-1 gap-3 min-[30rem]:grid-cols-2 lg:grid-cols-5">
+                        <div className="grid grid-cols-1 gap-3 min-[30rem]:grid-cols-2 md:grid-cols-3">
                             {DESIGN_IDS.map((design) => (
                                 <label key={design} className={choice + ' flex-col'}>
                                     <span className="flex items-start gap-3">

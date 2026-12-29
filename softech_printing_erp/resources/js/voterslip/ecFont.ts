@@ -20,6 +20,10 @@ const C = (text: string): Glyph => ({ text, kind: 'C' });
 const GLYPHS: Record<number, Glyph> = {
     207: { text: 'ে', kind: 'PRE' }, 208: { text: 'ৈ', kind: 'PRE' },
     206: { text: '', kind: 'REPH' }, 203: { text: '্য', kind: 'Y' }, 140: { text: 'ন্', kind: 'H' },
+    145: { text: 'ম্', kind: 'H' }, 148: { text: 'ল্', kind: 'H' },
+    // A ন with its hasanta standing alone, before a space or a mark.
+    162: C('ন্'),
+    221: C('ক্ব'), 306: C('প্প'), 307: C('প্ন'),
     297: C('ন্স'), 253: C('ঞ্জ'), 366: C('স্ব'), 293: C('ন্ম'), 332: C('ল্ল'), 276: C('ত্র'), 246: C('জ্র'), 279: C('দ্দ'),
     344: C('শ্র'), 290: C('ন্ত'), 314: C('ব্দ'), 245: C('জ্জ'), 303: C('ন্য'), 215: C('ক্ত'), 234: C('ঙ্গ'), 296: C('ন্ন'),
     316: C('ব্ব'), 259: C('ড্র'), 308: C('প্র'), 275: C('ত্ত'), 251: C('ঞ্চ'), 361: C('স্ত'), 281: C('দ্র'), 317: C('ব্র'),
@@ -69,8 +73,9 @@ export function hasEcGlyphs(text: string): boolean {
 
 /**
  * Puts the text of one line cell in reading order. A vowel sign drawn first (ি ে ৈ) goes after the letters it belongs
- * to, a half-form joins the next letter, and the r-mark drawn last goes first. Anything that cannot be placed
- * (a vowel sign with no letter, a r-mark with none) becomes U+FFFD.
+ * to, a half-form joins the next letter, and the r-mark drawn last goes first. The moon-dot (ঁ), drawn before the
+ * vowel sign written beside the letter (খ ঁ া), goes after it. Anything that cannot be placed (a vowel sign with no
+ * letter, a r-mark with none) becomes U+FFFD.
  */
 export function decodeEcText(input: string): string {
     const tokens = Array.from(input, classify);
@@ -119,5 +124,5 @@ export function decodeEcText(input: string): string {
         }
     }
 
-    return out.normalize('NFC');
+    return out.replace(/\u0981([\u09be-\u09cc\u09d7])/g, '$1\u0981').normalize('NFC');
 }

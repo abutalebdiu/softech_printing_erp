@@ -6,6 +6,7 @@ import type { PDFDocumentLoadingTask, PDFPageProxy } from 'pdfjs-dist';
 import { canvasLimits, renderScale } from './pictures';
 import { linesOfPage } from './textRead';
 import type { TextLine } from './textLayout';
+import { loadPdfWorker } from './worker';
 
 export type DrawnPage = {
     canvas: HTMLCanvasElement;
@@ -30,12 +31,12 @@ export function releaseCanvas(canvas: HTMLCanvasElement) {
 }
 
 export async function createReader(): Promise<PdfReader> {
-    const [pdfjs, { default: ReaderWorker }, { BundledPdfData }] = await Promise.all([
+    const [pdfjs, startWorker, { BundledPdfData }] = await Promise.all([
         import('pdfjs-dist/legacy/build/pdf.mjs'),
-        import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker'),
+        loadPdfWorker(),
         import('./pdfData'),
     ]);
-    const worker = new ReaderWorker();
+    const worker = startWorker();
     const shared = new pdfjs.PDFWorker({ port: worker as unknown as null });
     const tasks = new Map<Blob, Promise<PDFDocumentLoadingTask>>();
     let closed = false;

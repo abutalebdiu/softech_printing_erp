@@ -40,8 +40,23 @@ test('a half-form joins the letter after it, also when a vowel sign comes first'
     assert.equal(decodeEcText('ডা\u09dfম\u008cড'), 'ডা\u09af\u09bcমন্ড');
 });
 
+test('conjuncts and half-forms met in a list of 2026 are read', () => {
+    assert.equal(decodeEcText('\u00ddা'), 'ক্বা', 'glyph 221');
+    assert.equal(decodeEcText('বা\u09bf\u0132'), 'বাপ্পি', 'glyph 306');
+    assert.equal(decodeEcText('স\u0133া'), 'সপ্না', 'glyph 307');
+    assert.equal(decodeEcText('ভা\u0091গা'), 'ভাম্গা', 'glyph 145 is a half ম');
+    assert.equal(decodeEcText('আি\u0094দ'), 'আল্দি', 'glyph 148 is a half ল');
+    assert.equal(decodeEcText('উ\u00a2 '), 'উন্ ', 'glyph 162 stands alone');
+});
+
+test('the moon-dot drawn before a vowel sign goes after it', () => {
+    assert.equal(decodeEcText('খ\u0981া'), 'খা\u0981');
+    assert.equal(decodeEcText('Ïচ\u0981\u09d7'), 'চৌ\u0981', 'also after a vowel sign in two parts');
+    assert.equal(decodeEcText('চ\u0981দ'), 'চ\u0981দ', 'and stays where it is with no sign after it');
+});
+
 test('a glyph that is not in the table is not guessed, and a sign with nothing to stand on is marked', () => {
-    assert.equal(decodeEcText('নাম\u0094'), 'নাম\ufffd');
+    assert.equal(decodeEcText('নাম\u008f'), 'নাম\ufffd');
     assert.equal(decodeEcText('ি'), '\ufffd');
     assert.equal(decodeEcText('Î'), '\ufffd');
     assert.equal(decodeEcText('ক\u0130খ'), 'ক\ufffdখ');
