@@ -28,7 +28,7 @@ final class PublicSite
         'billing' => ['icon' => 'receipt', 'items' => ['invoice' => ['M13'], 'dues' => ['M13'], 'print' => ['M13'], 'void' => ['M13']]],
         'accounts' => ['icon' => 'chart', 'items' => ['cash' => ['M13'], 'shifts' => ['M13'], 'bank' => ['M13'], 'reports' => ['M13']]],
         'studio' => ['icon' => 'camera', 'items' => ['photo' => ['M03', 'M04'], 'papers' => ['M05', 'M06', 'M07'], 'transfer' => ['M11'], 'templates' => ['M08']]],
-        'print' => ['icon' => 'printer', 'items' => ['cost' => ['M23'], 'printers' => ['M14'], 'stock' => ['M13'], 'purchases' => ['M13']]],
+        'print' => ['icon' => 'printer', 'items' => ['press' => ['M24'], 'cost' => ['M23'], 'printers' => ['M14'], 'stock' => ['M13'], 'purchases' => ['M13']]],
         'team' => ['icon' => 'users', 'items' => ['branches' => ['M02'], 'staff' => ['M02'], 'catalog' => ['M02']]],
     ];
 

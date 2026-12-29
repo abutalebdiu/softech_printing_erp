@@ -75,7 +75,7 @@ final class ShopMenu
         $hasManagement = $workspace !== null && ($isOwner || TenantRoles::allows($user, $workspace->tenant_id, TenantRoles::VIEW_BRANCHES)) && $has('M02');
         $hasCustomers = $has('M12');
         $documentRole = $workspace !== null
-            && ($has('M03') || $has('M04') || $has('M18') || $has('M05') || $has('M06') || $has('M10') || $has('M20') || $has('M07') || $has('M11') || $hasCustomers || $has('M14') || $has('M08'))
+            && ($has('M03') || $has('M04') || $has('M18') || $has('M05') || $has('M06') || $has('M10') || $has('M20') || $has('M07') || $has('M11') || $hasCustomers || $has('M14') || $has('M08') || $has('M24'))
             && TenantRoles::canUseDocumentTools($user, $workspace->tenant_id);
         $canManagePrices = $workspace !== null && $has('M23') && PrintCostAccess::canManage($user, $workspace->tenant_id);
         $canQuote = $canManagePrices || ($workspace !== null && $has('M23') && PrintCostAccess::canQuote($user, $workspace->tenant_id));
@@ -106,6 +106,14 @@ final class ShopMenu
                 'codes' => $tool('M10', 'codes.studio'),
                 'banglaTools' => $tool('M20', 'bangla.studio'),
                 'cvBuilder' => $tool('M07', 'cv.studio'),
+                'pdfForm' => $tool(DeskTool::PdfForm->module(), DeskTool::PdfForm->route()),
+                'ageCalculator' => $tool(DeskTool::AgeCalculator->module(), DeskTool::AgeCalculator->route()),
+                'bulkCards' => $tool(DeskTool::BulkCards->module(), DeskTool::BulkCards->route()),
+                'memoBook' => $tool(DeskTool::MemoBook->module(), DeskTool::MemoBook->route()),
+                'photoSheet' => $tool(DeskTool::PhotoSheet->module(), DeskTool::PhotoSheet->route()),
+                'cardSheet' => $tool(DeskTool::CardSheet->module(), DeskTool::CardSheet->route()),
+                'booklet' => $tool(DeskTool::Booklet->module(), DeskTool::Booklet->route()),
+                'poster' => $tool(DeskTool::Poster->module(), DeskTool::Poster->route()),
                 'voterLists' => $voterSlipAccess ? route('voter-slips.lists.index') : null,
                 'voterCentres' => $voterSlipAccess ? route('voter-slips.centres.index') : null,
                 'voterCandidates' => $voterSlipAccess ? route('voter-slips.candidates.index') : null,

@@ -11,7 +11,8 @@ export type LinkKey =
     | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterLists' | 'voterCentres' | 'voterCandidates' | 'voterSlip' | 'voterBackup' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders' | 'printDues'
     | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
     | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformCustomers'
-    | 'platformVoterSlips' | 'platformSupport' | 'platformPlans' | 'platformCoupons' | 'platformPages' | 'platformBilling';
+    | 'platformVoterSlips' | 'platformSupport' | 'platformPlans' | 'platformCoupons' | 'platformPages' | 'platformBilling'
+    | 'pdfForm' | 'ageCalculator' | 'bulkCards' | 'memoBook' | 'photoSheet' | 'cardSheet' | 'booklet' | 'poster';
 
 export type SectionId = keyof typeof shopCopy.bn.sections;
 
@@ -19,9 +20,10 @@ export type MenuSection = { id: SectionId; icon: IconName; items: LinkKey[] };
 
 export const shopMenu: MenuSection[] = [
     { id: 'home', icon: 'home', items: ['today'] },
-    { id: 'photo', icon: 'camera', items: ['photoStudio', 'photoResize', 'signatureResize'] },
-    { id: 'documents', icon: 'file', items: ['idCopy', 'scanner', 'pdfTools', 'codes'] },
-    { id: 'write', icon: 'pen', items: ['cvBuilder', 'banglaTools', 'templates'] },
+    { id: 'photo', icon: 'camera', items: ['photoStudio', 'photoResize', 'signatureResize', 'photoSheet'] },
+    { id: 'documents', icon: 'file', items: ['idCopy', 'scanner', 'pdfTools', 'pdfForm', 'codes'] },
+    { id: 'write', icon: 'pen', items: ['cvBuilder', 'banglaTools', 'templates', 'bulkCards', 'ageCalculator'] },
+    { id: 'press', icon: 'grid', items: ['cardSheet', 'booklet', 'poster', 'memoBook'] },
     { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printOrders', 'printCost', 'printQuotes', 'printers', 'printPrices'] },
     { id: 'voter', icon: 'ballot', items: ['voterLists', 'voterCentres', 'voterCandidates', 'voterSlip', 'voterBackup'] },
     { id: 'customers', icon: 'users', items: ['customers'] },
@@ -41,7 +43,8 @@ export const itemIcons: Record<LinkKey, IconName> = {
     inventory: 'box', salesReport: 'chart', duesReport: 'clock', incomeExpense: 'chart', management: 'users', shopSettings: 'sliders',
     catalog: 'tag', subscription: 'calendar', support: 'help', newShop: 'store', platformHome: 'chart', platformShops: 'store',
     platformCustomers: 'users', platformVoterSlips: 'ballot', platformSupport: 'help', platformPlans: 'calendar', platformCoupons: 'tag',
-    platformPages: 'file', platformBilling: 'cash',
+    platformPages: 'file', platformBilling: 'cash', pdfForm: 'pen', ageCalculator: 'calendar', bulkCards: 'idCard', memoBook: 'receipt',
+    photoSheet: 'grid', cardSheet: 'crop', booklet: 'book', poster: 'zoom',
 };
 
 /**
@@ -100,6 +103,14 @@ export const menuWords: Record<LinkKey, string> = {
     platformCoupons: 'coupon discount কুপন ছাড়',
     platformPages: 'website page terms ওয়েবসাইট পাতা শর্তাবলী',
     platformBilling: 'payment review পেমেন্ট যাচাই',
+    pdfForm: 'pdf form fill sign পিডিএফ ফরম ফর্ম পূরণ স্বাক্ষর',
+    ageCalculator: 'age birth date job বয়স জন্ম তারিখ চাকরি',
+    bulkCards: 'id card admit certificate csv bulk আইডি কার্ড প্রবেশপত্র অ্যাডমিট সার্টিফিকেট সনদ',
+    memoBook: 'cash memo bill challan receipt book ক্যাশ মেমো বিল বই চালান রসিদ',
+    photoSheet: 'photo sheet stamp passport 3r 4r ছবি শিট স্ট্যাম্প পাসপোর্ট সাজানো',
+    cardSheet: 'visiting card imposition cut marks ভিজিটিং কার্ড সাজানো কাটার দাগ',
+    booklet: 'booklet n-up fold বুকলেট বই ভাঁজ',
+    poster: 'poster tile banner পোস্টার ব্যানার ভাগ',
 };
 
 type MenuNames = { sections: Record<SectionId, string>; items: Record<LinkKey, string> };

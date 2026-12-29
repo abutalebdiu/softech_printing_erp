@@ -1,6 +1,7 @@
 <?php
 
 use App\CatalogEntity;
+use App\DeskTool;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\BanglaToolsController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CodeGeneratorController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\CvBuilderController;
+use App\Http\Controllers\DeskToolController;
 use App\Http\Controllers\DocumentScannerController;
 use App\Http\Controllers\FileTransferController;
 use App\Http\Controllers\IdCopyController;
@@ -172,6 +174,14 @@ Route::middleware('auth')->group(function (): void {
             ->middleware(EncryptHistory::class)->name('bangla.studio');
         Route::get('/app/tools/cv', [CvBuilderController::class, 'studio'])
             ->middleware(EncryptHistory::class)->name('cv.studio');
+        foreach (DeskTool::cases() as $deskTool) {
+            Route::get('/app/tools/'.$deskTool->value, [DeskToolController::class, 'studio'])->defaults('tool', $deskTool->value)
+                ->middleware(EncryptHistory::class)->name($deskTool->route());
+        }
+        Route::post('/app/tools/memo-book/designs', [DeskToolController::class, 'storeDesign'])
+            ->middleware('throttle:30,1,memo-design:')->name('memo-book.designs.store');
+        Route::delete('/app/tools/memo-book/designs/{design}', [DeskToolController::class, 'destroyDesign'])
+            ->where('design', '[1-9][0-9]{0,17}')->name('memo-book.designs.destroy');
         Route::prefix('app/customers')->where(['customer' => '[1-9][0-9]{0,17}'])
             ->middleware([EncryptHistory::class, EnsureCustomerAccess::class])->name('customers.')->group(function (): void {
                 Route::get('/', [CustomerProfileController::class, 'index'])->name('index');

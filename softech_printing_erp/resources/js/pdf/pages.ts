@@ -32,20 +32,24 @@ export async function loadImageEntry(file: File, id: number): Promise<ImageEntry
     }
 }
 
-export async function loadPdfEntries(file: File, firstId: number, availablePages: number): Promise<PdfEntry[]> {
+/** A PDF file opened with pdf-lib, or a `PdfInputError` naming why it cannot be. */
+export async function openPdf(file: File): Promise<PDFDocument> {
+    if (file.size > pdfLimits.pdfBytes) throw new PdfInputError('pdfLimit');
     const header = await file.slice(0, 1024).text();
     if (!header.includes('%PDF-')) throw new PdfInputError('invalidPdf');
 
     const { PDFDocument } = await import('pdf-lib');
-    let document: PDFDocument;
     try {
-        document = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false, throwOnInvalidObject: true });
+        return await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false, throwOnInvalidObject: true });
     } catch (error) {
         // pdf-lib 1.17.1 exposes its encryption error as a plain Error.
         const encrypted = error instanceof Error && error.message.startsWith('Input document to `PDFDocument.load` is encrypted.');
         throw new PdfInputError(encrypted ? 'encrypted' : 'invalidPdf');
     }
+}
 
+export async function loadPdfEntries(file: File, firstId: number, availablePages: number): Promise<PdfEntry[]> {
+    const document = await openPdf(file);
     const count = document.getPageCount();
     if (!count) throw new PdfInputError('invalidPdf');
     if (count > availablePages) throw new PdfInputError('pageLimit');

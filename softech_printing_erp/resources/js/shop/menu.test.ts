@@ -53,7 +53,7 @@ test('every page has other words to be found by', () => {
 
 test('the sections follow the order of the menu table in the UI specification', () => {
     const order = shopMenu.map((section) => section.id);
-    assert.deepEqual(order.slice(0, 8), ['home', 'photo', 'documents', 'write', 'jobs', 'voter', 'customers', 'money']);
+    assert.deepEqual(order.slice(0, 9), ['home', 'photo', 'documents', 'write', 'press', 'jobs', 'voter', 'customers', 'money']);
     assert.equal(order.at(-1), 'platform');
 });
 

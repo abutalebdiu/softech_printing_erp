@@ -75,9 +75,10 @@ Guest purchase: choose shop and service → upload only required file → see pr
 | বাংলা | English | Submenus (simple labels, English equivalents) | Modules |
 |---|---|---|---|
 | প্রথম পাতা | Home | আজকের কাজ / Today; দ্রুত কাজ / Quick tools | M02,M12,M16 |
-| ছবি ও সই | Photo & signature | পাসপোর্ট ছবি / Passport photo; ছবি ছোট / Resize; সই ছোট / Signature; ছবি ঠিক / Photo lab | M03,M18,M19 |
-| কাগজ ও PDF | Documents & PDF | আইডি কপি / ID copy; স্ক্যান / Scan; PDF টুলস / PDF tools; লেখা নিন / OCR | M04,M05,M06 |
-| লিখুন ও ডিজাইন | Writing & design | CV; আবেদন / Application; বাংলা টুলস / Bangla; ডিজাইন / Design; নমুনা / Templates | M07,M08,M10,M20,M21,M25 |
+| ছবি ও সই | Photo & signature | পাসপোর্ট ছবি / Passport photo; ছবি ছোট / Resize; সই ছোট / Signature; ছবি ঠিক / Photo lab; ছবি সাজানো / Photo sheet | M03,M18,M19,M24 |
+| কাগজ ও PDF | Documents & PDF | আইডি কপি / ID copy; স্ক্যান / Scan; PDF টুলস / PDF tools; ফর্ম পূরণ / Fill a form; লেখা নিন / OCR | M04,M05,M06 |
+| লিখুন ও ডিজাইন | Writing & design | CV; আবেদন / Application; বাংলা টুলস / Bangla; ডিজাইন / Design; নমুনা / Templates; একসাথে কার্ড / Bulk cards; বয়স হিসাব / Age | M07,M08,M10,M20,M21,M25 |
+| প্রেসের কাজ | Press work | কার্ড সাজানো / Cards on a sheet; বই ও N-up / Booklet; পোস্টার ভাগ / Poster tiles; মেমো বই / Memo book | M08,M24 |
 | কাজ ও প্রিন্ট | Jobs & print | নতুন কাজ / New job; কাজের তালিকা / Jobs; ফাইল নিন / QR upload; প্রিন্ট / Print; দাম হিসাব / Print cost; উৎপাদন / Production; সিরিয়াল / Queue | M11,M12,M14,M23,M24,M27,M28 |
 | ভোটার স্লিপ (সীমিত) | Voter slips (restricted) | ভোটার তালিকা / Voter lists; ভোট কেন্দ্র / Polling centres; প্রার্থী / Candidates; স্লিপ তৈরি / Make slips; ব্যাকআপ / Backup | M09 |
 | অনলাইন সেবা | Online services | চাকরি / Job; পাসপোর্ট / Passport; ভর্তি / Admission; সব আবেদন / All applications | M17 |

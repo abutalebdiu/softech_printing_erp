@@ -13,7 +13,7 @@ export const shopCopy = {
         planKept: 'পুরোনো বিল ও বাকি দেখা যাবে।', planNext: 'কেনা প্ল্যান :date থেকে চালু হবে।', askOwnerToRenew: 'দোকানের মালিককে প্ল্যান নবায়ন করতে বলুন।',
         renewPlan: 'প্ল্যান নবায়ন করুন', choosePlan: 'প্ল্যান বাছুন', firstServiceHelp: 'কাজ বা বিল তৈরির আগে দোকানের সার্ভিস ও দাম লিখুন।', firstService: 'প্রথম সার্ভিস যোগ করুন',
         sections: {
-            home: 'প্রথম পাতা', photo: 'ছবি ও সই', documents: 'কাগজ ও PDF', write: 'লিখুন ও ডিজাইন', jobs: 'কাজ ও প্রিন্ট', voter: 'ভোটার স্লিপ', customers: 'গ্রাহক',
+            home: 'প্রথম পাতা', photo: 'ছবি ও সই', documents: 'কাগজ ও PDF', write: 'লিখুন ও ডিজাইন', press: 'প্রেসের কাজ', jobs: 'কাজ ও প্রিন্ট', voter: 'ভোটার স্লিপ', customers: 'গ্রাহক',
             money: 'টাকা-পয়সা', reports: 'রিপোর্ট', settings: 'দোকানের সেটিং', platform: 'প্ল্যাটফর্ম পরিচালনা',
         },
         items: {
@@ -24,6 +24,7 @@ export const shopCopy = {
             salesReport: 'বিক্রির রিপোর্ট', duesReport: 'বাকির রিপোর্ট', incomeExpense: 'আয়-ব্যয়ের রিপোর্ট', management: 'শাখা ও কর্মী', shopSettings: 'দোকানের তথ্য', catalog: 'সার্ভিস ও দাম', subscription: 'দোকানের প্ল্যান', support: 'সহায়তা',
             newShop: 'দোকান নিবন্ধন', platformHome: 'প্ল্যাটফর্ম ড্যাশবোর্ড', platformShops: 'দোকান যাচাই', platformCustomers: 'নিবন্ধিত অ্যাকাউন্ট',
             platformVoterSlips: 'ভোটার স্লিপ অনুমোদন', platformSupport: 'সহায়তার অনুরোধ', platformPlans: 'প্ল্যান পরিচালনা', platformCoupons: 'কুপন', platformPages: 'ওয়েবসাইটের পাতা', platformBilling: 'পেমেন্ট যাচাই',
+            pdfForm: 'PDF ফর্ম পূরণ', ageCalculator: 'বয়স হিসাব', bulkCards: 'একসাথে কার্ড ও সার্টিফিকেট', memoBook: 'ক্যাশ মেমো ও বিল বই', photoSheet: 'ছবি সাজিয়ে ছাপা', cardSheet: 'কার্ড সাজানো', booklet: 'বই ও N-up', poster: 'পোস্টার ভাগ',
         },
         /** Short names for the phone's bottom bar, where a long one would break into three lines. */
         bar: { jobs: 'সব কাজ', invoices: 'বিল', platformHome: 'ড্যাশবোর্ড', platformShops: 'দোকান', platformSupport: 'সহায়তা', platformBilling: 'পেমেন্ট' } as Record<string, string>,
@@ -42,7 +43,7 @@ export const shopCopy = {
         planKept: 'Old bills and dues can still be opened.', planNext: 'The plan already bought starts on :date.', askOwnerToRenew: 'Ask the shop owner to renew the plan.',
         renewPlan: 'Renew the plan', choosePlan: 'Choose a plan', firstServiceHelp: 'Write the shop’s services and prices before taking a job or making a bill.', firstService: 'Add the first service',
         sections: {
-            home: 'Home', photo: 'Photo & signature', documents: 'Documents & PDF', write: 'Writing & design', jobs: 'Jobs & print', voter: 'Voter slips', customers: 'Customers',
+            home: 'Home', photo: 'Photo & signature', documents: 'Documents & PDF', write: 'Writing & design', press: 'Press work', jobs: 'Jobs & print', voter: 'Voter slips', customers: 'Customers',
             money: 'Money', reports: 'Reports', settings: 'Shop settings', platform: 'Platform administration',
         },
         items: {
@@ -53,6 +54,7 @@ export const shopCopy = {
             salesReport: 'Sales report', duesReport: 'Dues report', incomeExpense: 'Income and expenses', management: 'Branches and staff', shopSettings: 'Shop details', catalog: 'Services and pricing', subscription: 'Shop plans', support: 'Help and support',
             newShop: 'Shop registration', platformHome: 'Platform dashboard', platformShops: 'Shop verification', platformCustomers: 'Registered accounts',
             platformVoterSlips: 'Voter slip approval', platformSupport: 'Support requests', platformPlans: 'Manage plans', platformCoupons: 'Coupons', platformPages: 'Website pages', platformBilling: 'Payment review',
+            pdfForm: 'Fill a PDF form', ageCalculator: 'Age calculator', bulkCards: 'Cards and certificates in bulk', memoBook: 'Cash memo and bill book', photoSheet: 'Photo sheets', cardSheet: 'Cards on a sheet', booklet: 'Booklet and N-up', poster: 'Poster tiles',
         },
         bar: { jobs: 'Jobs', invoices: 'Invoices', platformHome: 'Dashboard', platformShops: 'Shops', platformSupport: 'Support', platformBilling: 'Payments' } as Record<string, string>,
     },

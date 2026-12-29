@@ -214,7 +214,7 @@ Pages can also be drawn in the browser with PDF.js. Its standard fonts, characte
 - **Black out** (FR-06-15): draw boxes on a page preview (or add one and move it with the arrow keys). While any listed page has a box, the download is a new PDF in which *every* page is a 200 DPI picture with the boxes painted in, so no text, object, link, comment, form value, attachment or file detail of the source is carried over. Word and Excel are off meanwhile. Removing a sensitive page, or splitting, is not redaction: a page copy can keep hidden parts of other pages, for example those a link points to.
 - **Compare two PDFs** (FR-06-14): pages are matched by number. The words removed and added are listed, and each pair of pages is shown side by side or with differing pixels marked. File details, links and comments are not compared.
 
-In a shop with **PDF management (M06)**, an owner, manager, or operator can select an accessible branch and open **PDF tools**. Password protection and fillable forms are not built.
+In a shop with **PDF management (M06)**, an owner, manager, or operator can select an accessible branch and open **PDF tools**. Password protection is not built. Writing onto a form is a separate page, **PDF form fill** (see Desk and press tools).
 
 ## QR and barcode
 
@@ -229,6 +229,32 @@ Open `/tools/bangla` for four tools that work in the browser; nothing typed is s
 In a shop with **Bangla language tools (M20)**, owners, managers and operators open the same page at `/app/tools/bangla` from the **Documents & PDF** menu group. The conversions are in `resources/js/bangla`, and `npm run test:js` runs their tests with Node's built-in test runner, including a check of every day from 1900 to 2100 in both directions.
 
 Built: FR-20-01 and FR-20-02 (Bijoy and Unicode conversion), FR-20-10 (number to words), FR-20-11 (date conversion) and FR-20-13 (phonetic typing). The conversion was checked by showing its output in SutonnyMJ beside the Unicode words on screen, and by converting words there and back; it was not checked against shops' own Bijoy documents, against text pasted from Word, or in other MJ fonts. Not built: font mapping beyond those fonts (20-12), spell check (20-03, which needs dictionary data), the optional AI and voice tools (20-04, 20-05, 20-06, 20-08, 20-09) and OCR (20-07; the document scanner reads text from pictures, but the Bangla tools page does not). The Hijri calendar is left out.
+
+## Desk and press tools
+
+Eight tools that work in the browser: the customer's files, names, photos and birth dates are not sent to the server. An owner, manager or operator opens each one from the shop menu, in the selected branch, when the shop's plan has its module.
+
+| Tool | Address | Module | Menu group |
+| --- | --- | --- | --- |
+| PDF form fill | `/app/tools/pdf-form` | M06 | Documents & PDF |
+| Age calculator | `/app/tools/age` | M07 | Writing & design |
+| Bulk ID cards, admit cards and certificates | `/app/tools/bulk-cards` | M08 | Writing & design |
+| Cash memo and bill books | `/app/tools/memo-book` | M08 | Press work |
+| Photo sheets | `/app/tools/photo-sheet` | M24 | Photo & signature |
+| Cards on a sheet | `/app/tools/card-sheet` | M24 | Press work |
+| Booklet and N-up | `/app/tools/booklet` | M24 | Press work |
+| Poster tiles | `/app/tools/poster` | M24 | Press work |
+
+**M24** is new among the modules a plan can sell (`PlanCatalog::AVAILABLE`). A subscription keeps the modules its plan had when it was bought, so a shop gets the four M24 tools only after the platform publishes a plan with M24 and the shop moves to it.
+
+- **PDF form fill**: writing, ticks, dates, a typed name and a picture of a signature or seal are put on the pages, then fixed to the page or left as stamps a PDF reader can move. A PDF's own form fields are not filled by name. A signature picture is not a digital signature.
+- **Age calculator**: the age on a chosen date, against a youngest and oldest age, with a slip to print.
+- **Bulk cards**: up to 500 people typed in or read from a CSV file (UTF-8 or UTF-16; not `.xlsx`), photos matched by roll number, the built-in designs or the shop's own picture, one or two sides, as a PDF or straight to the printer.
+- **Memo books**: a memo, bill, challan or money receipt leaf in one ink colour, A5, A6 or one eighth of a demy sheet, numbered so that the cut stacks run in order, with all originals before all duplicates and at most 10,000 leaves in one run. A shop keeps up to 200 designs (table `memo_designs`, so run `php artisan migrate`).
+- **Photo sheets**: up to 30 photos in sizes from stamp to 4R on A4, 4R, 5R or 12×18 inch paper. Face framing uses the model of the passport photo page.
+- **Press sheets**: cards with bleed and cut marks on A4 to 13×19 inch, both sides; saddle-stitched booklets and 2, 4, 6, 9 or 16 pages to an A4 side; posters from A2 to 3×2 ft cut into overlapping A4 or A3 pages.
+
+The layout rules are in `resources/js/{age,bulk,memo,pdfform,press}` with tests run by `npm run test:js`; `tests/Feature/DeskToolTest.php` covers who may open each tool and the saved designs. The tools were tried with made-up files in a headless browser and by looking at the downloaded PDFs. Nothing was printed on paper: make a test print before a large order to check bleed, two-side alignment and cut marks.
 
 ## CV and biodata
 
@@ -466,7 +492,7 @@ Leaving a page with unsaved work (a tool with a loaded photo, a filled form) by 
 
 **Finding a page in the menu.** The box at the top of the menu finds pages by their Bangla name, English name, section or another word people use for them (`menuWords` in `resources/js/shop/menu.ts`: NID, passport, stock and so on), whichever language the screen is in. Every word typed must be found. Enter opens the first match and Escape clears the box. It searches only the pages this person already has in the menu, in the browser; nothing is sent to the server. The platform pages' own menu has no search.
 
-**Three steps on the file tools.** The passport photo, resize, signature, ID copy, scanner, PDF and image compression pages show *Choose a file, Adjust, Print or download* under the title (`layouts/ToolSteps.tsx`) as three joined stages, with the first marked until a file is chosen and the second after; a passed stage shows a check. It is a guide only: every control stays on the page. QR and barcode, Bangla tools, the CV builder and voter slips do not show it.
+**Three steps on the file tools.** The passport photo, resize, signature, ID copy, scanner, PDF, image compression, PDF form, photo sheet, card sheet, booklet and poster pages show *Choose a file, Adjust, Print or download* under the title (`layouts/ToolSteps.tsx`) as three joined stages, with the first marked until a file is chosen and the second after; a passed stage shows a check. It is a guide only: every control stays on the page. QR and barcode, Bangla tools, the CV builder and voter slips do not show it.
 
 **Icons, titles, help and width.** Every shop page, tool page and platform page draws its heading with one component (`layouts/PageTitle.tsx`): the icon of the menu section the page belongs to, then the title, at the same size everywhere. The icon set (`shop/Icon.tsx`) has eleven new pictures (plus, printer, download, search, help, check, alert, info, board, list), and the main buttons carry one with `IconLabel`: new job, search, show report, print (reports and the CV builder) and download (PDF tools, QR codes, image tools). A status badge shows a check, a warning or an info mark for its tone; the words still carry the meaning and the icons are hidden from screen readers. A **Help** link (icon and word) is always in the header of the shop and platform frames; it opens the public help page in a new tab, in the person's language (`links.help`). On a phone the shop header keeps it inside the Account menu. The platform screens now use the same kind of frame as the shop: a header (help, language, sign out) and a side menu with an icon and a word for each place the person may open, behind a Menu button below 1024 px. The frame grows to 1536 px instead of 1280 px, a wide list or report is no longer held to 1024 px, and its card has less padding. The *Fields marked * are required* line now takes a row of its own in forms laid out as a grid.
 

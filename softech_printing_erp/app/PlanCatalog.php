@@ -52,7 +52,7 @@ final class PlanCatalog
      * The modules that give a shop something today. A plan cannot be published with any other module, and an older plan
      * that has one shows it as "coming soon", so nothing that is not built is sold.
      */
-    public const AVAILABLE = ['M01', 'M02', 'M03', 'M04', 'M05', 'M06', 'M07', 'M08', 'M10', 'M11', 'M12', 'M13', 'M14', 'M18', 'M20', 'M23', 'M36'];
+    public const AVAILABLE = ['M01', 'M02', 'M03', 'M04', 'M05', 'M06', 'M07', 'M08', 'M10', 'M11', 'M12', 'M13', 'M14', 'M18', 'M20', 'M23', 'M24', 'M36'];
 
     /** @return array<string, array{bn: string, en: string, soon: bool}> The module names, with what is not built yet marked. */
     public static function names(): array

@@ -44,6 +44,23 @@ function draw(source: ImageBitmap, longest: number, rotation = 0) {
     return { canvas, context };
 }
 
+/** Where the head is in an upright photo, for framing it; null when no face is found. The background is left alone. */
+export async function findPerson(source: ImageBitmap, base: string): Promise<Heads | null> {
+    const segmenter = await loadSegmenter(base);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const result = segmenter.segment(draw(source, longestInput).canvas);
+    try {
+        const background = result.confidenceMasks?.[0];
+        const faceSkin = result.confidenceMasks?.[3];
+        if (!background || !faceSkin) throw new Error('mask');
+        const face = faceSkin.getAsFloat32Array();
+
+        return hasFace(face) ? findHeads(background.getAsFloat32Array(), face, background.width, background.height) : null;
+    } finally {
+        result.close();
+    }
+}
+
 /** The photo with a transparent background, and where the head is in the photo as turned by `rotation`. */
 export type Cutout = { bitmap: ImageBitmap; rotation: number; heads: Heads | null };
 

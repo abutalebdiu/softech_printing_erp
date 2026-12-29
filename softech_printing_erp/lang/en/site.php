@@ -111,6 +111,7 @@ return [
                 'templates' => 'Applications, letters and cards from ready templates',
             ]],
             'print' => ['title' => 'Printing and stock', 'items' => [
+                'press' => 'Print-ready PDFs of photos, cards, booklets and posters laid out on sheets',
                 'cost' => 'Work out printing costs and quote the customer',
                 'printers' => 'Keep the settings of each printer',
                 'stock' => 'Paper and ink stock, marked when it runs low',
