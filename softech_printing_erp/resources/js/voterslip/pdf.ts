@@ -4,7 +4,7 @@ import { PAPER, slipContent, slotOf, type PerSheet, type Printer, type SlipLang,
 import { drawSlip, loadSlipFonts, slipPixels } from './slip';
 
 /**
- * The slips of one batch on A4 sheets, four, six or eight to a sheet (FR-09-09, 09-10), with the printer's line at the
+ * The slips of one batch on A4 sheets, four to fourteen to a sheet (FR-09-09, 09-10), with the printer's line at the
  * bottom of each when one is given. Each slip is drawn as a picture so that Bangla letters print the same on every
  * computer. The file is built in memory and handed to the person to save: it is not stored or sent anywhere.
  */

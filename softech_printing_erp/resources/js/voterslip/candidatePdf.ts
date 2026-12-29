@@ -1,8 +1,8 @@
 import { canvasBlob } from '../photo/canvas';
 import { imageDocumentPdf } from '../photo/exports';
-import { candidateSlot, DESIGNS, packBits, slipsPerPage, type Box, type Candidate } from './candidate';
+import { candidateSlot, designFor, packBits, slipsPerPage, type Box, type Candidate } from './candidate';
 import { drawData, drawStatic, loadPictures, slipLines } from './candidateDraw';
-import type { Printer, SlipLang, Voter } from './model';
+import type { PerSheet, Printer, SlipLang, Voter } from './model';
 import { loadSlipFonts } from './slip';
 
 /** The dots per inch of a voter's lines. One bit a dot needs more of them than a grey picture to look as clean. */
@@ -13,25 +13,25 @@ async function deflate(bytes: Uint8Array): Promise<ArrayBuffer> {
 }
 
 /**
- * The candidate slips of one batch on A4 sheets (FR-09-09, 09-10). The candidate's part is one picture, kept once and
+ * The candidate slips of one batch on A4 sheets, four to fourteen to a sheet (FR-09-09, 09-10). The candidate's part is one picture, kept once and
  * placed on every slip; only each voter's lines are added, in black and white, so a batch stays a small file. Like
  * the plain slips, the file is built in memory and handed to the person to save: it is not stored or sent anywhere.
  */
-export async function candidatePdf(voters: Voter[], lang: SlipLang, date: string, candidate: Candidate, printer: Printer | null): Promise<Blob> {
+export async function candidatePdf(voters: Voter[], lang: SlipLang, date: string, candidate: Candidate, printer: Printer | null, size: PerSheet): Promise<Blob> {
     await loadSlipFonts();
-    const design = DESIGNS[candidate.design];
-    const perPage = slipsPerPage(candidate.design);
+    const design = designFor(candidate.design, size);
+    const perPage = slipsPerPage(design);
     const canvas = document.createElement('canvas');
-    drawStatic(canvas, candidate, await loadPictures(candidate), lang, printer);
+    drawStatic(canvas, design, candidate, await loadPictures(candidate), lang, printer);
     const shared = { jpeg: await (await canvasBlob(canvas, 'image/jpeg', 0.9)).arrayBuffer(), size: { width: canvas.width, height: canvas.height } };
     const pages = [];
 
     for (let first = 0; first < voters.length; first += perPage) {
         const slips = voters.slice(first, first + perPage);
-        const places: Box[] = slips.map((_, offset) => candidateSlot(offset, candidate.design));
+        const places: Box[] = slips.map((_, offset) => candidateSlot(offset, design));
         const data = [];
         for (const [offset, voter] of slips.entries()) {
-            drawData(canvas, candidate.design, slipLines(voter, lang, date), DATA_DPI);
+            drawData(canvas, design, slipLines(voter, lang, date), DATA_DPI);
             const { data: pixels, width, height } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
             const place = places[offset];
             data.push({

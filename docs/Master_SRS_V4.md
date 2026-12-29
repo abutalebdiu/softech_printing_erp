@@ -294,7 +294,7 @@ Priority: P1 / expansion
 
 - FR-09-08: Authorized lookup.
 
-- FR-09-09: Slip templates: a neutral slip, and a candidate slip (the candidate's photo, symbol and name with the voter's details) made only with that candidate's written approval. No party name and no leader's photo; no slip bigger than 5 × 3 inches.
+- FR-09-09: Slip templates: a neutral slip, and a candidate slip (the candidate's photo, symbol and name with the voter's details). The shop enters only candidates who come to it and is not asked to tick an approval; the first print for a candidate is written to the audit log with the name. No party name and no leader's photo; no slip bigger than 5 × 3 inches.
 
 - FR-09-10: Batch PDF.
 
@@ -304,7 +304,7 @@ Priority: P1 / expansion
 
 - FR-09-13: Data expiry.
 
-- FR-09-14: Secure local storage.
+- FR-09-14: Secure storage: each shop's lists on the server, personal fields and the original file encrypted, deleted after the authorized days.
 
 - FR-09-15: Authorization audit.
 
@@ -1266,7 +1266,8 @@ Guest purchase: choose shop and service → upload only required file → see pr
 | কাগজ ও PDF | Documents & PDF | আইডি কপি / ID copy; স্ক্যান / Scan; PDF টুলস / PDF tools; লেখা নিন / OCR | M04,M05,M06 |
 | লিখুন ও ডিজাইন | Writing & design | CV; আবেদন / Application; বাংলা টুলস / Bangla; ডিজাইন / Design; নমুনা / Templates | M07,M08,M10,M20,M21,M25 |
 | কাজ ও প্রিন্ট | Jobs & print | নতুন কাজ / New job; কাজের তালিকা / Jobs; ফাইল নিন / QR upload; প্রিন্ট / Print; দাম হিসাব / Print cost; উৎপাদন / Production; সিরিয়াল / Queue | M11,M12,M14,M23,M24,M27,M28 |
-| অনলাইন সেবা | Online services | চাকরি / Job; পাসপোর্ট / Passport; ভর্তি / Admission; সব আবেদন / All applications; অনুমোদিত স্লিপ / Authorized slip (restricted) | M17,M09 |
+| ভোটার স্লিপ (সীমিত) | Voter slips (restricted) | ভোটার তালিকা / Voter lists; ভোট কেন্দ্র / Polling centres; প্রার্থী / Candidates; স্লিপ তৈরি / Make slips; ব্যাকআপ / Backup | M09 |
+| অনলাইন সেবা | Online services | চাকরি / Job; পাসপোর্ট / Passport; ভর্তি / Admission; সব আবেদন / All applications | M17 |
 | গ্রাহক ও অর্ডার | Customers & orders | গ্রাহক / Customers; অনলাইন অর্ডার / Online orders; ফাইল ভল্ট / Vault; ডেলিভারি / Delivery; অফিস গ্রাহক / B2B; ফটো বুকিং / Photography | M12,M22,M26,M32,M33,M34 |
 | টাকা-পয়সা | Money | নতুন বিল / POS; বিল / Invoices; টাকা নিন / Receive; বাকি / Due; খরচ / Expenses; স্টক / Stock; ক্রয় / Purchases; দিনের হিসাব / Closing | M13 |
 | রিপোর্ট | Reports | বিক্রি / Sales; আয়-ব্যয় / Income & expense; স্টক / Stock; কর্মী / Staff; প্রিন্ট / Print; বাকি / Due | M16,M13 |
@@ -1487,7 +1488,7 @@ Table budget: 37 core application tables + 13 baseline framework/package tables 
 
 ### Restricted election module M09 (not central application tables)
 
-During development use synthetic records only. Store authorization review state, tenant entitlement, expiry and aggregate permitted print usage in existing subscription/usage/audit data. A separate isolated encrypted local data design may be approved only after written legal review, access-control and retention approval. No centralized voter registry, no cloud syncing of voter data, no political profiling/targeting, no turnout tracking. Print only: neutral informational slips, or a candidate's slips with that candidate's written approval, the candidate's name kept in the audit log. No detailed actual voter schema or file ingestion implementation before authorization.
+During development use synthetic records only. Store authorization review state, tenant entitlement, expiry and aggregate permitted print usage in existing subscription/usage/audit data. Decided by the product owner on 2026-12-29 (it replaces the earlier rule of local-only data): each authorized shop saves its voter lists, polling centres and candidates on the server, in the shop's own rows, with personal fields and original files encrypted and lists deleted after the authorized days. **A written legal review of this storage, with access-control and retention approval, is still required before it goes live.** No registry shared between shops, no platform access to voter rows, no political profiling/targeting, no turnout tracking, no national ID numbers or occupations. Print only: neutral informational slips, or a candidate's slips, the candidate's name kept in the audit log. No real voter file is read before the shop's authorization is recorded.
 
 ## 3. ERD
 

@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('transfers:prune')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('voter-slips:prune')->hourly()->withoutOverlapping(10);

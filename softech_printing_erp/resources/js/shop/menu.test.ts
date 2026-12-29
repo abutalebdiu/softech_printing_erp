@@ -53,13 +53,13 @@ test('every page has other words to be found by', () => {
 
 test('the sections follow the order of the menu table in the UI specification', () => {
     const order = shopMenu.map((section) => section.id);
-    assert.deepEqual(order.slice(0, 8), ['home', 'photo', 'documents', 'write', 'jobs', 'online', 'customers', 'money']);
+    assert.deepEqual(order.slice(0, 8), ['home', 'photo', 'documents', 'write', 'jobs', 'voter', 'customers', 'money']);
     assert.equal(order.at(-1), 'platform');
 });
 
 test('a page without an address is hidden and a section with no page left is hidden', () => {
     const menu = resolveMenu({ today: '/app', idCopy: '/app/tools/id-copy', cvBuilder: null, voterSlip: '/app/voter-slips' });
-    assert.deepEqual(menu.map((section) => section.id), ['home', 'documents', 'online']);
+    assert.deepEqual(menu.map((section) => section.id), ['home', 'documents', 'voter']);
     assert.deepEqual(menu.find((section) => section.id === 'documents')?.items, [{ id: 'idCopy', href: '/app/tools/id-copy' }]);
     assert.deepEqual(resolveMenu({}), []);
 });

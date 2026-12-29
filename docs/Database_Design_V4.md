@@ -119,9 +119,19 @@ Do not represent optional features as free-form records merely to avoid tables. 
 
 Table budget: 38 core application tables (37 in the V4 baseline plus bank_reconciliations for FR-13-16) + 13 baseline framework/package tables = 51 total at full core rollout. The first tenant/auth/catalog milestone needs only the relevant subset (tenants, users, branches, memberships, plans, plan_modules, subscriptions, subscription_payments, usage_logs, service_categories, services, audit_logs); add remaining core migrations as relevant flows ship. Advanced scope adds 30 proposed tables, and optional Sanctum adds one, so the indicative full central schema is 81–82 tables. This is a much smaller design than one table per child requirement. Do not create all tables on day one. Use package-provided migrations, not hand-written replicas. Install 13 baseline framework/permission tables, plus optional Sanctum table when necessary; package migrations may vary with selected releases. Spatie teams context set AFTER authenticated tenant membership and before authorization; clear cached relation state on switch and job context reset. Do not use global Role filtering that corrupts permission cache. Membership identifies actor scope; package roles decide permissions. Platform admin has a separate explicit platform capability, checked by middleware, not a null-tenant bypass. Branch scope checked separately. Use DB/file cache only.
 
-### Restricted election module M09 (not central application tables)
+### Restricted election module M09 (tables of its own, outside the core budget)
 
-During development use synthetic records only. Store authorization review state, tenant entitlement, expiry and aggregate permitted print usage in existing subscription/usage/audit data. A separate isolated encrypted local data design may be approved only after written legal review, access-control and retention approval. No centralized voter registry, no cloud syncing of voter data, no political profiling/targeting, no turnout tracking. Neutral informational print only. No detailed actual voter schema or file ingestion implementation before authorization.
+During development use synthetic records only. The authorization and its history stay in `audit_logs`, and printed counts in `usage_logs`. Decided by the product owner on 2026-12-29 (it replaces the earlier rule of local-only data): each authorized shop saves its data on the server. **A written legal review of this storage is still required before it goes live.**
+
+| Table | Holds | Keys and rules |
+|---|---|---|
+| voter_centres | T, name v150, address v200?, note v200? | UQ T/name |
+| voter_lists | T, centre FK?, title v160, note v500?, details json, voter_count, original_path v191?, original_name v191? | FK T/centre; the file is encrypted on the private disk |
+| voters | T, list FK, serial?, voter_no v20, name/father/mother/address/birth_date text (encrypted), area v200 | UQ list/voter_no; IX T/list/serial; deleted with the list |
+| voter_candidates | T, name v60, role v12, union_name?, ward?, symbol_name?, phone?, address?, heading?, call_line?, vote_date?, note?, photo/symbol/poster longtext (encrypted) | IX T/role/name |
+| voter_slip_runs | T, candidate FK?, candidate_name?, user?, options json, slip_count, part_count | choices and counts only, never a voter's name or details |
+
+Lists are deleted when the authorized days are over or the authorization ends (`voter-slips:prune`, hourly). No registry shared between shops, no platform access to voter rows, no political profiling/targeting, no turnout tracking, no national ID numbers or occupations.
 
 ## 3. ERD
 

@@ -86,7 +86,7 @@ test('a heading, the same heading on the next page, page numbers and a centre li
     ];
     const { table, ignored } = readPdfRows(lines);
     assert.deepEqual(table.header, heading);
-    assert.deepEqual(table.mapping, { serial: 0, name: 1, voterNo: 2, centre: 3 });
+    assert.deepEqual(table.mapping, { serial: 0, name: 1, voterNo: 2 });
     assert.equal(table.columns, 4);
     assert.equal(table.rows.length, 3);
     assert.equal(table.rows[2][1], 'নমুনা ভোটার তিন');
@@ -122,20 +122,9 @@ test('a PDF with no rows gives an empty table and counts every line as left out'
     assert.deepEqual(ignored.samples, ['Title', 'Page 1'], 'Page 1 and Page 2 are one kind of line, shown once');
 });
 
-test('a value for a field without a column fills every row, and a column always wins', () => {
-    const rows = [['Test One', '999999900001'], ['Test Two', '999999900002']];
-    const mapping = { name: 0, voterNo: 1 };
-    assert.equal(checkRows(rows, mapping).voters.length, 0, 'no centre column and no value: every row is left out');
-    assert.equal(checkRows(rows, mapping).counts.missingCentre, 2);
-
-    const filled = checkRows(rows, mapping, 1, { centre: '  Test   School ', area: 'Ward 9' });
-    assert.deepEqual(filled.voters.map((voter) => [voter.centre, voter.area]), [['Test School', 'Ward 9'], ['Test School', 'Ward 9']]);
-
-    const withColumn = checkRows([['Test One', '999999900001', 'School From Column']], { ...mapping, centre: 2 }, 1, { centre: 'Ignored Value' });
-    assert.equal(withColumn.voters[0].centre, 'School From Column');
-    assert.equal(checkRows([['Test One', '999999900001', '']], { ...mapping, centre: 2 }, 1, { centre: 'Ignored Value' }).counts.missingCentre, 1, 'an empty cell in a chosen column is not filled in');
-
-    assert.equal(checkRows(rows, mapping, 1, { centre: 'x'.repeat(200) }).counts.tooLong, 2);
+test('only name and voter number are needed: a list without other columns is read', () => {
+    const checked = checkRows([['Test One', '999999900001'], ['Test Two', '999999900002']], { name: 0, voterNo: 1 });
+    assert.deepEqual(checked.voters.map((voter) => [voter.name, voter.serial, voter.centre, voter.area]), [['Test One', '', '', ''], ['Test Two', '', '', '']]);
 });
 
 test('text from a PDF that went through the whole reading ends up as checked voters', () => {
@@ -176,7 +165,7 @@ test('good Bangla passes and the marks of a failed reading are found', () => {
 });
 
 test('a row whose text could not be read is left out and counted, not kept with holes in it', () => {
-    const mapping = { name: 0, voterNo: 1, centre: 2 };
+    const mapping = { name: 0, voterNo: 1, area: 2 };
     const checked = checkRows([
         ['নমুনা ভোটার', '999999900001', 'নমুনা বিদ্যালয়'],
         ['নমুনা \u0000ুদ্র', '999999900002', 'নমুনা বিদ্যালয়'],

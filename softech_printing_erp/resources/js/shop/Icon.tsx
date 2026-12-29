@@ -39,6 +39,11 @@ const paths = {
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
     cover: 'M4 5h16v14H4zM7 10h10M7 12h10M7 14h10',
     send: 'M4 12l16-8-5 16-3.5-6.5zM11.5 13.5L20 4',
+    eye: `M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z${circle(12, 12)}`,
+    pin: `M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z${circle(12, 9.5)}`,
+    upload: 'M12 16V4M7 9l5-5 5 5M5 20h14',
+    lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+    ballot: 'M4 12h16v8H4zM8 12V4h8v8M10.5 8l1.3 1.3L14 7M8 16h8',
 } as const;
 
 export type IconName = keyof typeof paths;

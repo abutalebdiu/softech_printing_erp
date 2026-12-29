@@ -1,5 +1,5 @@
 import { decodeLocalImage } from '../photo/localImage';
-import { callLine, candidateContent, DESIGNS, PICTURES, toGrey, type Box, type Candidate, type CandidateContent, type DesignId, type PictureKind, type Row } from './candidate';
+import { callLine, candidateContent, PICTURES, toGrey, type Box, type Candidate, type CandidateContent, type Design, type PictureKind, type Row } from './candidate';
 import { cleanText, printerLines, showDate, slipWords, toBanglaDigits, type Printer, type SlipLang, type Voter } from './model';
 import { fitText, SLIP_FONT } from './slip';
 
@@ -55,7 +55,7 @@ export function slipLines(voter: Voter, lang: SlipLang, date: string): Candidate
     const words = slipWords[lang];
     const digits = (text: string) => (lang === 'bn' ? toBanglaDigits(text) : text);
 
-    return candidateContent(voter, words, digits, date === '' ? '' : showDate(date, lang));
+    return candidateContent(voter, words, digits, showDate(voter.birthDate ?? '', lang), showDate(date, lang));
 }
 
 /** Drawing in millimetres on one canvas. */
@@ -148,10 +148,60 @@ function mark(draw: Pen, image: HTMLImageElement | undefined, box: Box, label: s
     }
 }
 
+/**
+ * The candidate's part of a strip slip: the pictures, then the post and the name in a column on the left, and over the
+ * voter's side the line that asks for the vote. A short slip has no room for the post in the column, so it goes over
+ * the voter's side too. `words` are already cleaned.
+ */
+function stripPart(draw: Pen, design: Design, pictures: Pictures, words: { heading: string; place: string; name: string; post: string; symbolName: string; call: string }) {
+    const { width, height } = design.top;
+    const { photo, symbol, poster } = pictures;
+    const short = height < 40;
+    const middle = width / 2;
+
+    draw.line(width, 0, width, height, 0.5);
+    const head = short ? [words.post, words.call].filter((part) => part !== '').join(' · ') : words.call || words.heading || words.place;
+    draw.centred(head, '700', 3.3, width + (design.width - width) / 2, 3.9, design.width - width - 2);
+    draw.line(width, 5.2, design.width, 5.2, 0.25);
+    if (poster) {
+        draw.picture(poster, { x: 0.8, y: 0.8, width: width - 1.6, height: height - 1.6 });
+
+        return;
+    }
+
+    const band = Math.min(9, Math.max(7, height * 0.18));
+    const postRoom = short ? 0 : 4.6;
+    const room = height - band - postRoom - 1.6;
+    const marked = symbol !== undefined || words.symbolName !== '';
+    // How much of the place the photo gets when there is also a symbol.
+    const share = design.look === 'banner' ? 0.64 : design.look === 'symbol' ? 0.4 : 0.54;
+    const stacked = height >= 60;
+    const full = width - 2;
+    const photoBox = !marked
+        ? { x: 4, y: 1, width: width - 8, height: room }
+        : stacked ? { x: 4, y: 1, width: width - 8, height: room * share } : { x: 1, y: 1, width: (full - 1) * share, height: room };
+    const symbolBox = !photo
+        ? { x: 4, y: 1, width: width - 8, height: room }
+        : stacked
+            ? { x: 4, y: photoBox.y + photoBox.height + 1, width: width - 8, height: room - photoBox.height - 1 }
+            : { x: photoBox.x + photoBox.width + 1, y: 1, width: full - 1 - photoBox.width, height: room };
+    portrait(draw, photo, photoBox);
+    if (symbol) {
+        const named = words.symbolName !== '' && !short;
+        draw.picture(symbol, named ? { ...symbolBox, height: symbolBox.height - 3.4 } : symbolBox);
+        if (named) draw.centred(words.symbolName, '700', 2.8, symbolBox.x + symbolBox.width / 2, symbolBox.y + symbolBox.height - 0.6, symbolBox.width);
+    } else if (words.symbolName !== '') {
+        draw.centred(words.symbolName, '700', short ? 3.6 : 5, symbolBox.x + symbolBox.width / 2, symbolBox.y + symbolBox.height / 2 + 1.5, symbolBox.width, 2);
+    }
+    if (!short) draw.centred(words.post, '700', 2.9, middle, height - band - 1.4, width - 2);
+    draw.black({ x: 0, y: height - band, width, height: band });
+    draw.centred(words.name, '700', Math.min(4.8, band * 0.55), middle, height - band * 0.32, width - 1.5, 1, true);
+}
+
 /** The candidate's part of a slip, the same on every one of them. */
-function candidatePart(draw: Pen, candidate: Candidate, pictures: Pictures, lang: SlipLang) {
-    const id = candidate.design;
-    const { top } = DESIGNS[id];
+function candidatePart(draw: Pen, design: Design, candidate: Candidate, pictures: Pictures, lang: SlipLang) {
+    const id = design.shape;
+    const { top } = design;
     const heading = cleanText(candidate.heading);
     const place = cleanText(candidate.place);
     const name = cleanText(candidate.name);
@@ -160,6 +210,12 @@ function candidatePart(draw: Pen, candidate: Candidate, pictures: Pictures, lang
     const call = cleanText(callLine(candidate, lang));
     const { photo, symbol, poster } = pictures;
 
+    if (id === 'strip') {
+        stripPart(draw, design, pictures, { heading, place, name, post, symbolName, call });
+        draw.line(0, top.height, design.width, top.height, 0.5);
+
+        return;
+    }
     if (poster) {
         draw.picture(poster, { x: 1, y: 1, width: top.width - 2, height: top.height - 2 });
 
@@ -220,10 +276,9 @@ function candidatePart(draw: Pen, candidate: Candidate, pictures: Pictures, lang
 }
 
 /** Everything on a slip that does not change from voter to voter: the candidate's part, the frame and the printer's line. */
-export function drawStatic(canvas: HTMLCanvasElement, candidate: Candidate, pictures: Pictures, lang: SlipLang, printer: Printer | null, dpi = 300): void {
-    const design = DESIGNS[candidate.design];
+export function drawStatic(canvas: HTMLCanvasElement, design: Design, candidate: Candidate, pictures: Pictures, lang: SlipLang, printer: Printer | null, dpi = 300): void {
     const draw = pen(canvas, design.width, design.height, dpi);
-    candidatePart(draw, candidate, pictures, lang);
+    candidatePart(draw, design, candidate, pictures, lang);
 
     // The printer's line: who and how many on one line where it fits, else one under the other, clear of the cut line.
     const { footer } = design;
@@ -241,15 +296,14 @@ export function drawStatic(canvas: HTMLCanvasElement, candidate: Candidate, pict
 type Block = { kind: 'row'; row: Row; big: boolean } | { kind: 'numbers' };
 
 /** One voter's lines, on a canvas the size of the design's data box. Writing is made smaller only when it would not fit. */
-export function drawData(canvas: HTMLCanvasElement, id: DesignId, content: CandidateContent, dpi = 300): void {
-    const design = DESIGNS[id];
+export function drawData(canvas: HTMLCanvasElement, design: Design, content: CandidateContent, dpi = 300): void {
     const { width, height } = design.data;
     const draw = pen(canvas, width, height, dpi);
     const pad = 1.8;
     const inner = width - 2 * pad;
     const row = (value: Row, big = false): Block[] => (value.value === '' ? [] : [{ kind: 'row', row: value, big }]);
     const where = [...row(content.centre), ...row(content.area)];
-    const whom = [...row(content.name, true), ...row(content.father), ...row(content.mother), ...row(content.address)];
+    const whom = [...row(content.name, true), ...row(content.father), ...row(content.mother), ...row(content.birth), ...row(content.address)];
     const blocks: Block[] = design.placeFirst
         ? [...where, { kind: 'numbers' }, ...whom, ...row(content.date)]
         : [{ kind: 'numbers' }, ...whom, ...where.slice().reverse(), ...row(content.date)];
@@ -304,12 +358,12 @@ export function drawData(canvas: HTMLCanvasElement, id: DesignId, content: Candi
 }
 
 /** One whole slip, as the PDF puts it together. */
-export function drawCandidateSlip(canvas: HTMLCanvasElement, candidate: Candidate, pictures: Pictures, voter: Voter, lang: SlipLang, date: string, printer: Printer | null, dpi = 300): void {
-    drawStatic(canvas, candidate, pictures, lang, printer, dpi);
+export function drawCandidateSlip(canvas: HTMLCanvasElement, design: Design, candidate: Candidate, pictures: Pictures, voter: Voter, lang: SlipLang, date: string, printer: Printer | null, dpi = 300): void {
+    drawStatic(canvas, design, candidate, pictures, lang, printer, dpi);
     const data = document.createElement('canvas');
-    drawData(data, candidate.design, slipLines(voter, lang, date), dpi);
-    const box = DESIGNS[candidate.design].data;
-    const unit = canvas.width / DESIGNS[candidate.design].width;
+    drawData(data, design, slipLines(voter, lang, date), dpi);
+    const unit = canvas.width / design.width;
+    const box = design.data;
     canvas.getContext('2d')?.drawImage(data, box.x * unit, box.y * unit, box.width * unit, box.height * unit);
     data.width = data.height = 0;
 }

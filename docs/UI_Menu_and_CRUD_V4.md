@@ -79,7 +79,8 @@ Guest purchase: choose shop and service → upload only required file → see pr
 | কাগজ ও PDF | Documents & PDF | আইডি কপি / ID copy; স্ক্যান / Scan; PDF টুলস / PDF tools; লেখা নিন / OCR | M04,M05,M06 |
 | লিখুন ও ডিজাইন | Writing & design | CV; আবেদন / Application; বাংলা টুলস / Bangla; ডিজাইন / Design; নমুনা / Templates | M07,M08,M10,M20,M21,M25 |
 | কাজ ও প্রিন্ট | Jobs & print | নতুন কাজ / New job; কাজের তালিকা / Jobs; ফাইল নিন / QR upload; প্রিন্ট / Print; দাম হিসাব / Print cost; উৎপাদন / Production; সিরিয়াল / Queue | M11,M12,M14,M23,M24,M27,M28 |
-| অনলাইন সেবা | Online services | চাকরি / Job; পাসপোর্ট / Passport; ভর্তি / Admission; সব আবেদন / All applications; অনুমোদিত স্লিপ / Authorized slip (restricted) | M17,M09 |
+| ভোটার স্লিপ (সীমিত) | Voter slips (restricted) | ভোটার তালিকা / Voter lists; ভোট কেন্দ্র / Polling centres; প্রার্থী / Candidates; স্লিপ তৈরি / Make slips; ব্যাকআপ / Backup | M09 |
+| অনলাইন সেবা | Online services | চাকরি / Job; পাসপোর্ট / Passport; ভর্তি / Admission; সব আবেদন / All applications | M17 |
 | গ্রাহক ও অর্ডার | Customers & orders | গ্রাহক / Customers; অনলাইন অর্ডার / Online orders; ফাইল ভল্ট / Vault; ডেলিভারি / Delivery; অফিস গ্রাহক / B2B; ফটো বুকিং / Photography | M12,M22,M26,M32,M33,M34 |
 | টাকা-পয়সা | Money | নতুন বিল / POS; বিল / Invoices; টাকা নিন / Receive; বাকি / Due; খরচ / Expenses; স্টক / Stock; ক্রয় / Purchases; দিনের হিসাব / Closing | M13 |
 | রিপোর্ট | Reports | বিক্রি / Sales; আয়-ব্যয় / Income & expense; স্টক / Stock; কর্মী / Staff; প্রিন্ট / Print; বাকি / Due | M16,M13 |

@@ -4,25 +4,25 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\PlanCatalog;
-use App\TenantRoles;
 use App\UsageLog;
+use App\VoterRecords;
 use App\VoterSlips;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
-use PragmaRX\Google2FA\Google2FA;
+use Tests\Support\VoterShops;
 use Tests\TestCase;
 
 /**
- * M09, FR-09-01, 09-11 to 09-15. The list of voters never reaches the server, so there is nothing of it to test here:
- * these tests cover the authorization a platform reviewer records, who may open the page, and the only things the
- * server takes in (a count per print batch, and that a list was loaded or deleted). Every name and number below is invented.
+ * M09, FR-09-01, 09-15: the authorization a platform reviewer records, who may open the pages, and what the platform
+ * sees. What a shop saves and makes is in VoterRecordsTest. Every name and number below is invented.
  */
 class VoterSlipTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use VoterShops;
 
     protected function setUp(): void
     {
@@ -36,7 +36,8 @@ class VoterSlipTest extends TestCase
         $this->get(route('home'))->assertOk()->assertDontSee('voter-slips', false);
         $this->get(route('site.sitemap'))->assertDontSee('voter-slips', false);
         $this->get(route('voter-slips.show'))->assertRedirect(route('login'));
-        $this->post(route('voter-slips.printed'), ['batch' => (string) Str::uuid(), 'count' => 3])->assertRedirect(route('login'));
+        $this->get(route('voter-slips.lists.index'))->assertRedirect(route('login'));
+        $this->post(route('voter-slips.runs.store'))->assertRedirect(route('login'));
     }
 
     public function test_only_a_shop_reviewer_with_a_second_factor_can_record_an_authorization_and_every_field_is_checked(): void
@@ -161,204 +162,94 @@ class VoterSlipTest extends TestCase
             ->where('authorization.reason', 'The Commission withdrew the permission')->has('history', 2));
     }
 
-    public function test_only_an_owner_or_manager_of_a_shop_with_an_authorization_on_record_opens_the_page(): void
+    public function test_only_an_owner_or_manager_of_a_shop_with_an_authorization_on_record_opens_the_pages(): void
     {
         [$tenant, $branch, $owner] = $this->shopWithOwner('role-shop');
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-        $page = route('voter-slips.show');
+        $pages = [
+            'voterSlip' => route('voter-slips.show'),
+            'voterLists' => route('voter-slips.lists.index'),
+            'voterCentres' => route('voter-slips.centres.index'),
+            'voterCandidates' => route('voter-slips.candidates.index'),
+            'voterBackup' => route('voter-slips.backup.show'),
+        ];
+        $menu = fn (bool $shown) => $this->get(route('dashboard'))->assertInertia(function (AssertableInertia $inertia) use ($pages, $shown): void {
+            foreach ($pages as $key => $url) {
+                $inertia->where('shopMenu.urls.'.$key, $shown ? $url : null);
+            }
+        });
+        $forbidden = function () use ($pages): void {
+            foreach ($pages as $url) {
+                $this->get($url)->assertForbidden();
+            }
+        };
 
-        $this->get($page)->assertForbidden();
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('shopMenu.urls.voterSlip', null));
+        $forbidden();
+        $menu(false);
 
         $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
-        $this->get($page)->assertInertia(fn (AssertableInertia $inertia) => $inertia
-            ->component('VoterSlips', shouldExist: false)->where('allowed', true)->where('planRunning', true)
-            ->where('authorization.state', 'active')->where('authorization.valid_to', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'))
-            ->missing('authorization.reason')->where('limits.batch', 500)->where('shop.id', $tenant));
-        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('shopMenu.urls.voterSlip', $page));
-        $this->get($page)->assertHeader('Cache-Control', 'no-store, private');
+        $this->get($pages['voterSlip'])->assertInertia(fn (AssertableInertia $inertia) => $inertia
+            ->component('VoterSlips', shouldExist: false)->where('gate.allowed', true)->where('gate.planRunning', true)
+            ->where('gate.state', 'active')->where('gate.validTo', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'))
+            ->where('limits.part', VoterSlips::BATCH_LIMIT)->where('limits.run', VoterRecords::RUN_LIMIT));
+        $menu(true);
+        foreach ($pages as $url) {
+            $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        }
 
         foreach (['operator', 'cashier', 'accountant'] as $role) {
             $staff = User::factory()->create();
             $this->addStaff($staff, $tenant, $branch, $role);
-            $this->actingAs($staff)->withSession(['workspace_branch' => $branch])->get($page)->assertForbidden();
-            $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('shopMenu.urls.voterSlip', null));
+            $this->actingAs($staff)->withSession(['workspace_branch' => $branch]);
+            $forbidden();
+            $menu(false);
         }
         $manager = User::factory()->create();
         $this->addStaff($manager, $tenant, $branch, 'manager');
-        $this->actingAs($manager)->withSession(['workspace_branch' => $branch])->get($page)->assertOk();
+        $this->actingAs($manager)->withSession(['workspace_branch' => $branch])->get($pages['voterSlip'])->assertOk();
 
         [$otherTenant, $otherBranch, $otherOwner] = $this->shopWithOwner('other-shop');
-        $this->actingAs($otherOwner)->withSession(['workspace_branch' => $otherBranch])->get($page)->assertForbidden();
+        $this->actingAs($otherOwner)->withSession(['workspace_branch' => $otherBranch]);
+        $forbidden();
         $this->assertNotSame($tenant, $otherTenant);
     }
 
-    public function test_a_running_authorization_that_has_ended_still_opens_the_page_but_cannot_load_or_print(): void
+    public function test_withdrawing_an_authorization_deletes_the_shops_voter_lists_at_once(): void
     {
-        [$tenant, $branch, $owner] = $this->shopWithOwner('ended-shop');
+        [$tenant] = $this->shopWithOwner('withdrawn-shop');
         $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
-        $this->revoke($tenant);
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        VoterRecords::create($tenant, null, ['title' => 'নমুনা', 'note' => null, 'voter_centre_id' => null, 'details' => VoterRecords::details([])], [
+            ['serial' => 1, 'voter_no' => '999999900001', 'name' => 'নমুনা ভোটার'],
+        ]);
+        [$reviewer, $code] = $this->reviewer();
+        $this->actingAs($reviewer)->post(route('admin.two-factor.confirm'), ['authenticator_code' => $code])->assertRedirect();
+        $this->actingAs($reviewer->fresh());
 
-        $this->get(route('voter-slips.show'))->assertInertia(fn (AssertableInertia $page) => $page->where('allowed', false)->where('authorization.state', 'revoked'));
-        $this->post(route('voter-slips.printed'), ['batch' => (string) Str::uuid(), 'count' => 3])->assertForbidden();
-        $this->post(route('voter-slips.dataset'), ['event' => 'imported', 'rows' => 10, 'expires_on' => now('Asia/Dhaka')->format('Y-m-d')])->assertForbidden();
-        $this->post(route('voter-slips.dataset'), ['event' => 'wiped', 'rows' => 10, 'reason' => 'authorization_ended'])->assertRedirect();
-        $this->assertSame(0, DB::table('usage_logs')->where('metric', VoterSlips::METRIC)->count());
-        $this->assertSame(1, DB::table('audit_logs')->where('event_code', VoterSlips::WIPED)->count());
-    }
+        $this->post(route('admin.voter-slips.revoke', 'withdrawn-shop'), ['reason' => 'The Commission withdrew the permission'])->assertRedirect();
 
-    public function test_a_print_batch_is_recorded_as_a_count_once_and_nothing_about_the_voters(): void
-    {
-        [$tenant, $branch, $owner] = $this->shopWithOwner('print-shop');
-        $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-        $batch = (string) Str::uuid();
-
-        $this->assertSame('M09', UsageLog::METRICS[VoterSlips::METRIC]);
-        $this->post(route('voter-slips.printed'), ['batch' => $batch, 'count' => 25, 'name' => 'Invented Voter', 'voter_no' => '000000'])->assertRedirect();
-        $this->post(route('voter-slips.printed'), ['batch' => $batch, 'count' => 25])->assertRedirect();
-        $this->post(route('voter-slips.printed'), ['batch' => (string) Str::uuid(), 'count' => 500])->assertRedirect();
-
-        $rows = DB::table('usage_logs')->where('metric', VoterSlips::METRIC)->orderBy('id')->get();
-        $this->assertCount(2, $rows);
-        $this->assertSame([$tenant, 'M09', 25], [$rows[0]->tenant_id, $rows[0]->module_code, (int) $rows[0]->units]);
-        $this->assertNotNull($rows[0]->subscription_id);
-        $this->assertStringNotContainsString('Invented', json_encode($rows));
-        $this->assertStringNotContainsString('000000', json_encode($rows));
-
-        foreach ([['batch' => 'not-a-uuid', 'count' => 3], ['batch' => (string) Str::uuid(), 'count' => 0], ['batch' => (string) Str::uuid(), 'count' => 501], ['count' => 3], ['batch' => (string) Str::uuid()]] as $bad) {
-            $this->from(route('voter-slips.show'))->post(route('voter-slips.printed'), $bad)->assertSessionHasErrors();
-        }
-        $this->assertSame(2, DB::table('usage_logs')->where('metric', VoterSlips::METRIC)->count());
-
-        $this->get(route('voter-slips.show'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('batches', 2)->where('batches.0.units', 500)->where('batches.1.units', 25)->missing('batches.0.name'));
-    }
-
-    public function test_candidate_slips_need_the_candidates_approval_and_the_candidate_is_written_down_once(): void
-    {
-        [$tenant, $branch, $owner] = $this->shopWithOwner('candidate-shop');
-        $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-        $printed = fn (array $more = []) => $this->from(route('voter-slips.show'))
-            ->post(route('voter-slips.printed'), ['batch' => (string) Str::uuid(), 'count' => 4, ...$more]);
-        $noted = fn () => DB::table('audit_logs')->where('tenant_id', $tenant)->where('event_code', VoterSlips::CANDIDATE_PRINTED)->orderBy('id')->pluck('changes');
-
-        foreach ([
-            [['candidate' => 'Invented Candidate'], 'candidate_approved'],
-            [['candidate' => 'Invented Candidate', 'candidate_approved' => 0], 'candidate_approved'],
-            [['candidate' => '', 'candidate_approved' => 1], 'candidate'],
-            [['candidate' => str_repeat('a', VoterSlips::CANDIDATE_NAME_LIMIT + 1), 'candidate_approved' => 1], 'candidate'],
-            [['candidate_approved' => 1], 'candidate_approved'],
-        ] as [$bad, $field]) {
-            $printed($bad)->assertSessionHasErrors($field);
-        }
-        $this->assertSame(0, DB::table('usage_logs')->where('metric', VoterSlips::METRIC)->count(), 'a refused batch is not counted');
-        $this->assertCount(0, $noted());
-
-        $printed()->assertSessionHasNoErrors();
-        $this->assertCount(0, $noted(), 'plain slips name nobody');
-        $printed(['candidate' => 'Invented Candidate', 'candidate_approved' => 1])->assertSessionHasNoErrors();
-        $printed(['candidate' => 'Invented Candidate', 'candidate_approved' => 1])->assertSessionHasNoErrors();
-        $printed(['candidate' => 'Another Invented', 'candidate_approved' => 1])->assertSessionHasNoErrors();
-
-        $this->assertSame(4, DB::table('usage_logs')->where('metric', VoterSlips::METRIC)->count());
-        $this->assertSame(['Invented Candidate', 'Another Invented'], $noted()->map(fn (string $changes) => json_decode($changes, true)['candidate'])->all());
-        $this->assertTrue(VoterSlips::history($tenant)->contains(fn (array $entry) => $entry['event'] === VoterSlips::CANDIDATE_PRINTED));
-        $this->assertSame('active', VoterSlips::authorization($tenant)['state'], 'a candidate note is not an authorization decision');
-    }
-
-    public function test_loading_a_list_is_recorded_with_a_count_and_a_last_day_inside_what_the_reviewer_allowed(): void
-    {
-        [$tenant, $branch, $owner] = $this->shopWithOwner('load-shop');
-        $today = now('Asia/Dhaka');
-        $this->record($tenant, '2026-01-01', $today->copy()->addDays(20)->format('Y-m-d'), 10);
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-        $route = route('voter-slips.dataset');
-        $last = $today->copy()->addDays(10)->format('Y-m-d');
-
-        foreach ([
-            ['event' => 'imported', 'rows' => 0, 'expires_on' => $last],
-            ['event' => 'imported', 'rows' => VoterSlips::DATASET_LIMIT + 1, 'expires_on' => $last],
-            ['event' => 'imported', 'rows' => 5, 'expires_on' => $today->copy()->subDay()->format('Y-m-d')],
-            ['event' => 'imported', 'rows' => 5, 'expires_on' => $today->copy()->addDays(11)->format('Y-m-d')],
-            ['event' => 'imported', 'rows' => 5],
-            ['event' => 'imported', 'rows' => 5, 'expires_on' => $last, 'reason' => 'manual'],
-            ['event' => 'wiped', 'rows' => 5, 'reason' => 'whatever'],
-            ['event' => 'wiped', 'rows' => 5, 'reason' => 'manual', 'expires_on' => $last],
-            ['event' => 'other', 'rows' => 5],
-        ] as $bad) {
-            $this->from(route('voter-slips.show'))->post($route, $bad)->assertSessionHasErrors();
-        }
-        $this->assertSame(0, DB::table('audit_logs')->whereIn('event_code', [VoterSlips::IMPORTED, VoterSlips::WIPED])->count());
-
-        $this->post($route, ['event' => 'imported', 'rows' => 1200, 'expires_on' => $last, 'name' => 'Invented Voter'])->assertRedirect();
-        $this->post($route, ['event' => 'wiped', 'rows' => 1200, 'reason' => 'expired'])->assertRedirect();
-
-        $imported = DB::table('audit_logs')->where('event_code', VoterSlips::IMPORTED)->sole();
+        $this->assertSame(0, DB::table('voter_lists')->count());
+        $this->assertSame(0, DB::table('voters')->count());
         $wiped = DB::table('audit_logs')->where('event_code', VoterSlips::WIPED)->sole();
-        $this->assertEquals(['rows' => 1200, 'expires_on' => $last], json_decode($imported->changes, true));
-        $this->assertEquals(['rows' => 1200, 'reason' => 'expired'], json_decode($wiped->changes, true));
-        $this->assertSame([VoterSlips::DATASET, (string) $tenant, $owner->id], [$imported->subject_type, $imported->subject_ref, $imported->user_id]);
+        $this->assertSame('authorization_ended', json_decode($wiped->changes, true)['reason']);
     }
 
-    public function test_the_last_day_cannot_pass_the_end_of_the_authorization(): void
-    {
-        [$tenant, $branch, $owner] = $this->shopWithOwner('cap-shop');
-        $today = now('Asia/Dhaka');
-        $this->record($tenant, '2026-01-01', $today->copy()->addDays(3)->format('Y-m-d'), 30);
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-
-        $this->from(route('voter-slips.show'))->post(route('voter-slips.dataset'), ['event' => 'imported', 'rows' => 5, 'expires_on' => $today->copy()->addDays(4)->format('Y-m-d')])
-            ->assertSessionHasErrors('expires_on');
-        $this->post(route('voter-slips.dataset'), ['event' => 'imported', 'rows' => 5, 'expires_on' => $today->copy()->addDays(3)->format('Y-m-d')])->assertRedirect();
-        $this->assertSame(1, DB::table('audit_logs')->where('event_code', VoterSlips::IMPORTED)->count());
-    }
-
-    public function test_the_shop_page_and_the_dashboard_use_a_fixed_number_of_queries(): void
-    {
-        [$tenant, $branch, $owner] = $this->shopWithOwner('count-shop');
-        $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-        $count = function (string $url): int {
-            $queries = 0;
-            DB::listen(function (QueryExecuted $query) use (&$queries): void {
-                $queries++;
-            });
-            $this->get($url)->assertOk();
-
-            return $queries;
-        };
-
-        $this->get(route('voter-slips.show'));
-        $before = $count(route('voter-slips.show'));
-        foreach (range(1, 4) as $unused) {
-            UsageLog::record($tenant, null, VoterSlips::METRIC, 'voter-slip:'.Str::uuid(), '7');
-        }
-        $this->assertSame($before, $count(route('voter-slips.show')), 'more print batches must not add queries');
-        $this->assertLessThanOrEqual(25, $before);
-    }
-
-    public function test_the_page_gets_the_shops_address_to_start_off_the_printer_line(): void
+    public function test_the_page_starts_the_printer_line_from_the_shops_own_details(): void
     {
         [$tenant, $branch, $owner] = $this->shopWithOwner('press-shop');
         $this->record($tenant, '2026-01-01', now('Asia/Dhaka')->addDays(10)->format('Y-m-d'));
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
-        $address = function (?string $bn, ?string $en): void {
-            $this->get(route('voter-slips.show'))->assertInertia(fn (AssertableInertia $page) => $page->where('shop.address_bn', $bn)->where('shop.address_en', $en));
+        $printer = function (string $address, string $phone): void {
+            $this->get(route('voter-slips.show'))->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('printer.name', 'পরীক্ষার দোকান')->where('printer.address', $address)->where('printer.phone', $phone));
         };
 
-        $address(null, null);
+        $printer('', '');
 
-        DB::table('tenants')->where('id', $tenant)->update(['settings' => json_encode(['profile' => ['address_bn' => 'নমুনা বাজার']])]);
-        $address('নমুনা বাজার', 'নমুনা বাজার');
-
-        DB::table('tenants')->where('id', $tenant)->update(['settings' => json_encode(['profile' => ['address_bn' => 'নমুনা বাজার', 'address_en' => 'Sample Bazar']])]);
-        $address('নমুনা বাজার', 'Sample Bazar');
+        DB::table('tenants')->where('id', $tenant)->update(['settings' => json_encode(['profile' => ['address_bn' => 'নমুনা বাজার', 'phone' => '01700000000']])]);
+        $printer('নমুনা বাজার', '01700000000');
 
         DB::table('branches')->where('id', $branch)->update(['address' => 'শাখার ঠিকানা']);
-        $address('শাখার ঠিকানা', 'শাখার ঠিকানা');
+        $printer('শাখার ঠিকানা', '01700000000');
     }
 
     public function test_the_platform_list_shows_where_every_shop_stands_to_a_shop_reviewer_only(): void
@@ -413,75 +304,5 @@ class VoterSlipTest extends TestCase
             'scope' => 'Test area only', 'valid_from' => now('Asia/Dhaka')->subDay()->format('Y-m-d'),
             'valid_to' => now('Asia/Dhaka')->addDays(30)->format('Y-m-d'), 'retention_days' => 30, 'reviewed' => true,
         ];
-    }
-
-    private function revoke(int $tenant): void
-    {
-        DB::table('audit_logs')->insert([
-            'tenant_id' => $tenant, 'user_id' => null, 'event_code' => VoterSlips::REVOKED, 'subject_type' => VoterSlips::AUTHORIZATION,
-            'subject_ref' => (string) $tenant, 'request_id' => (string) Str::uuid(), 'created_at' => now(),
-            'changes' => json_encode(['reason' => 'The Commission withdrew the permission']),
-        ]);
-    }
-
-    private function record(int $tenant, string $from, string $to, int $retention = 30): void
-    {
-        DB::table('audit_logs')->insert([
-            'tenant_id' => $tenant, 'user_id' => null, 'event_code' => VoterSlips::RECORDED, 'subject_type' => VoterSlips::AUTHORIZATION,
-            'subject_ref' => (string) $tenant, 'request_id' => (string) Str::uuid(), 'created_at' => now(),
-            'changes' => json_encode([
-                'reference' => 'TEST-REF-001', 'authority' => 'Test Election Office', 'election' => 'Test Election 2099',
-                'scope' => 'Test area only', 'valid_from' => $from, 'valid_to' => $to, 'retention_days' => $retention,
-            ]),
-        ]);
-    }
-
-    /** @return array{User, int, int} */
-    private function shop(string $slug): array
-    {
-        [$tenant, $branch, $owner] = $this->shopWithOwner($slug);
-
-        return [$owner, $tenant, $branch];
-    }
-
-    /** @return array{int, int, User} */
-    private function shopWithOwner(string $slug): array
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner)->post(route('shops.register'), [
-            'slug' => $slug, 'name_bn' => 'পরীক্ষার দোকান', 'business_type' => 'studio', 'branch_name_bn' => 'প্রধান শাখা',
-        ])->assertRedirect();
-        $tenant = DB::table('tenants')->where('slug', $slug)->value('id');
-        DB::table('tenants')->where('id', $tenant)->update(['status' => 'active', 'verified_at' => now()]);
-        $branch = DB::table('branches')->where('tenant_id', $tenant)->value('id');
-        $plan = DB::table('plans')->insertGetId([
-            'code' => $slug, 'name_bn' => 'প্ল্যান', 'name_en' => 'Plan', 'price' => '50.00', 'term_days' => 30,
-            'branch_limit' => 1, 'staff_limit' => 5, 'storage_bytes' => 0, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        DB::table('subscriptions')->insert([
-            'tenant_id' => $tenant, 'plan_id' => $plan, 'state' => 'active', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDay(),
-            'terms_snapshot' => json_encode(['modules' => ['M02']]), 'created_at' => now(), 'updated_at' => now(),
-        ]);
-
-        return [$tenant, $branch, $owner];
-    }
-
-    private function addStaff(User $user, int $tenant, int $branch, string $role): void
-    {
-        DB::table('memberships')->insert([
-            'tenant_id' => $tenant, 'user_id' => $user->id, 'branch_id' => $branch, 'all_branches' => false,
-            'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        TenantRoles::assign($user, $tenant, $role);
-    }
-
-    /** @return array{User, string} */
-    private function reviewer(): array
-    {
-        $authenticator = new Google2FA;
-        $secret = $authenticator->generateSecretKey();
-        $reviewer = User::factory()->create(['platform_shop_reviewer' => true, 'two_factor_secret' => $secret]);
-
-        return [$reviewer, $authenticator->getCurrentOtp($secret)];
     }
 }

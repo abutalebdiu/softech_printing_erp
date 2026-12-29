@@ -1,23 +1,30 @@
 /**
- * M09 voter slip: the list, its checks and the lookup. Everything here runs in the browser of one computer. The
- * list is never sent anywhere. Only the fields a slip shows are ever kept: the five a plain slip shows, and, when
- * the person asks for them for a candidate's slip, father, mother and address.
+ * M09 voter slip: a voter, the checks on a list that is being read, and what one slip says and where it goes on the
+ * paper. This file is pure and tested in Node. A list is read in the browser; the rows that pass are then saved on
+ * the server (VoterRecords in PHP checks every one again).
  */
-export type Voter = { serial: string; name: string; voterNo: string; centre: string; area: string; father?: string; mother?: string; address?: string };
+export type Voter = {
+    serial: string; name: string; voterNo: string; centre: string; area: string; father?: string; mother?: string; address?: string;
+    /** Year-month-day. */
+    birthDate?: string;
+};
 export type Field = keyof Voter;
-/** The extra fields only a candidate's slip shows. A voter is kept without them when they are missing or unfit. */
+/** Text a voter is kept without when it is missing or unfit. */
 export const EXTRA_FIELDS = ['father', 'mother', 'address'] as const;
-export const FIELDS: Field[] = ['serial', 'name', 'voterNo', 'centre', 'area', ...EXTRA_FIELDS];
+/** What a list file can give. The polling centre is chosen for the whole list, so it is not among them. */
+export const IMPORT_FIELDS: Field[] = ['serial', 'name', 'voterNo', 'birthDate', ...EXTRA_FIELDS, 'area'];
 /** Fields a row cannot be kept without. */
-export const REQUIRED: Field[] = ['name', 'voterNo', 'centre'];
+export const REQUIRED: Field[] = ['name', 'voterNo'];
 
+/** The server holds the same limits (VoterRecords and VoterSlips in PHP). */
 export const LIMITS = {
-    serial: 10, name: 120, centre: 150, area: 120, father: 120, mother: 120, address: 200,
+    serial: 6, name: 120, area: 120, father: 120, mother: 120, address: 200,
     voterNo: { min: 4, max: 20 },
-    printerName: 60, printerAddress: 100,
-    rows: 50_000, batch: 500, results: 10, shown: 50, files: 200,
-    /** Letters needed before a name search answers, and digits before a number search answers. */
-    nameChars: 3, numberDigits: 6,
+    printerName: 60, printerAddress: 100, printerPhone: 20,
+    /** The most voters one list holds, the most slips in one PDF, and the most files read in one go. */
+    rows: 10_000, batch: 500, files: 200,
+    /** Bad rows named in a message. */
+    shown: 50,
     passphrase: 10, file: 25 * 1024 * 1024,
 };
 
@@ -168,7 +175,8 @@ const aliases: Record<Field, string[]> = {
     name: ['name', 'votername', 'fullname', 'নাম', 'ভোটারেরনাম'],
     voterNo: ['voterno', 'voternumber', 'voterid', 'votersno', 'ভোটারনং', 'ভোটারনম্বর', 'ভোটারনাম্বার', 'ভোটারআইডি'],
     centre: ['centre', 'center', 'pollingcentre', 'pollingcenter', 'votecentre', 'votecenter', 'ভোটকেন্দ্র', 'কেন্দ্র', 'কেন্দ্রেরনাম'],
-    area: ['area', 'ward', 'union', 'এলাকা', 'ওয়ার্ড', 'ইউনিয়ন'],
+    area: ['area', 'voterarea', 'ward', 'union', 'এলাকা', 'ভোটারএলাকা', 'ওয়ার্ড', 'ইউনিয়ন'],
+    birthDate: ['birthdate', 'dateofbirth', 'dob', 'জন্মতারিখ', 'জন্মেরতারিখ'],
     father: ['father', 'fathername', 'fathersname', 'পিতা', 'পিতারনাম', 'বাবা', 'বাবারনাম'],
     mother: ['mother', 'mothername', 'mothersname', 'মাতা', 'মাতারনাম', 'মা', 'মায়েরনাম'],
     address: ['address', 'ঠিকানা'],
@@ -184,7 +192,7 @@ export type Mapping = Partial<Record<Field, number>>;
 export function guessColumns(header: string[]): Mapping {
     const mapping: Mapping = {};
     const used = new Set<number>();
-    for (const field of FIELDS) {
+    for (const field of IMPORT_FIELDS) {
         const column = header.findIndex((text, index) => !used.has(index) && aliases[field].includes(headerKey(text)));
         if (column >= 0) {
             mapping[field] = column;
@@ -266,7 +274,7 @@ export function readPdfRows(lines: string[][]): { table: Table; ignored: Ignored
     };
 }
 
-export type IssueCode = 'missingName' | 'missingNumber' | 'badNumber' | 'nidNumber' | 'badSerial' | 'missingCentre' | 'brokenText' | 'longNumber' | 'tooLong' | 'duplicateNumber';
+export type IssueCode = 'missingName' | 'missingNumber' | 'badNumber' | 'nidNumber' | 'badSerial' | 'brokenText' | 'longNumber' | 'tooLong' | 'duplicateNumber';
 export type Issue = { line: number; code: IssueCode };
 export type Checked = {
     voters: Voter[];
@@ -274,23 +282,38 @@ export type Checked = {
     issues: Issue[];
     counts: Record<IssueCode, number>;
     tooMany: boolean;
-    /** Voters kept with a father, mother or address left empty because what was there could not be used. */
+    /** Voters kept with a father, mother, address or birth date left empty because what was there could not be used. */
     blanked: number;
 };
 
 const emptyCounts = (): Record<IssueCode, number> => ({
-    missingName: 0, missingNumber: 0, badNumber: 0, nidNumber: 0, badSerial: 0, missingCentre: 0, brokenText: 0, longNumber: 0, tooLong: 0, duplicateNumber: 0,
+    missingName: 0, missingNumber: 0, badNumber: 0, nidNumber: 0, badSerial: 0, brokenText: 0, longNumber: 0, tooLong: 0, duplicateNumber: 0,
 });
+
+/**
+ * A date of birth written day/month/year (as the Commission writes it, in either digits) or year-month-day, as
+ * year-month-day. Empty when it is neither, when there is no such day, or when nobody living was born on it.
+ */
+export function parseBirthDate(text: string): string {
+    const plain = toLatinDigits(cleanText(text)).replace(/\s/g, '');
+    const last = /^([0-9]{1,2})[/.-]([0-9]{1,2})[/.-]([0-9]{4})$/.exec(plain);
+    const first = /^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})$/.exec(plain);
+    const parts = last ? [last[3], last[2], last[1]] : first ? [first[1], first[2], first[3]] : null;
+    if (parts === null) return '';
+    const day = parts[0] + '-' + parts[1].padStart(2, '0') + '-' + parts[2].padStart(2, '0');
+    const time = Date.parse(day + 'T00:00:00Z');
+    if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== day) return '';
+
+    return day >= '1900-01-01' && time <= Date.now() ? day : '';
+}
 
 /**
  * Checks every row against the layout and keeps the good ones (FR-09-06). A voter number seen twice is kept once,
  * the first time (FR-09-07). Rows that fail are left out and counted: nothing is guessed or repaired. A father,
- * mother or address that cannot be used (broken, too long, or holding a long number) is left empty and counted,
- * and the voter is still kept.
+ * mother, address or birth date that cannot be used is left empty and counted, and the voter is still kept.
  * `firstLine` is the line number in the file of the first row given, so a message can point at the right line.
- * `fixed` is a value for a field that has no column: every row gets it. A field with a column always uses the column.
  */
-export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1, fixed: Partial<Record<Field, string>> = {}): Checked {
+export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1): Checked {
     const result: Checked = { voters: [], rowsRead: rows.length, issues: [], counts: emptyCounts(), tooMany: rows.length > LIMITS.rows, blanked: 0 };
     if (result.tooMany) return result;
 
@@ -302,30 +325,29 @@ export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1, fix
     const cell = (row: string[], field: Field) => {
         const column = mapping[field];
 
-        return column === undefined ? cleanText(fixed[field] ?? '') : cleanText(row[column] ?? '');
+        return column === undefined ? '' : cleanText(row[column] ?? '');
     };
 
     rows.forEach((row, index) => {
         const line = firstLine + index;
         const name = cell(row, 'name');
         const voterNo = toLatinDigits(cell(row, 'voterNo')).replace(/\s/g, '');
-        const serial = toLatinDigits(cell(row, 'serial')).replace(/\s/g, '');
-        const centre = cell(row, 'centre');
+        // Some lists write 0007 for serial 7.
+        const serial = toLatinDigits(cell(row, 'serial')).replace(/\s/g, '').replace(/^0+(?=[0-9])/, '');
         const area = cell(row, 'area');
 
         if (name === '') return fail(line, 'missingName');
         if (voterNo === '') return fail(line, 'missingNumber');
         if (!new RegExp('^[0-9]{' + LIMITS.voterNo.min + ',' + LIMITS.voterNo.max + '}$').test(voterNo)) return fail(line, 'badNumber');
         if (NID_LENGTHS.includes(voterNo.length)) return fail(line, 'nidNumber');
-        if (serial !== '' && !/^[0-9]+$/.test(serial)) return fail(line, 'badSerial');
-        if (centre === '') return fail(line, 'missingCentre');
-        if ((['name', 'centre', 'area'] as Field[]).some((field) => mapping[field] !== undefined && brokenText(row[mapping[field] as number] ?? ''))) return fail(line, 'brokenText');
-        if ([serial, name, centre, area].some(hasLongNumber)) return fail(line, 'longNumber');
-        if (name.length > LIMITS.name || centre.length > LIMITS.centre || area.length > LIMITS.area || serial.length > LIMITS.serial) return fail(line, 'tooLong');
+        if (serial !== '' && !/^[1-9][0-9]*$/.test(serial)) return fail(line, 'badSerial');
+        if ((['name', 'area'] as Field[]).some((field) => mapping[field] !== undefined && brokenText(row[mapping[field] as number] ?? ''))) return fail(line, 'brokenText');
+        if ([serial, name, area].some(hasLongNumber)) return fail(line, 'longNumber');
+        if (name.length > LIMITS.name || area.length > LIMITS.area || serial.length > LIMITS.serial) return fail(line, 'tooLong');
         if (seen.has(voterNo)) return fail(line, 'duplicateNumber');
 
         seen.add(voterNo);
-        const voter: Voter = { serial, name, voterNo, centre, area };
+        const voter: Voter = { serial, name, voterNo, centre: '', area };
         let blanked = false;
         for (const field of EXTRA_FIELDS) {
             const text = cell(row, field);
@@ -334,6 +356,12 @@ export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1, fix
             if ((column !== undefined && brokenText(row[column] ?? '')) || hasLongNumber(text) || text.length > LIMITS[field]) blanked = true;
             else voter[field] = text;
         }
+        const born = cell(row, 'birthDate');
+        if (born !== '') {
+            const day = parseBirthDate(born);
+            if (day === '') blanked = true;
+            else voter.birthDate = day;
+        }
         if (blanked) result.blanked++;
         result.voters.push(voter);
     });
@@ -341,89 +369,23 @@ export function checkRows(rows: string[][], mapping: Mapping, firstLine = 1, fix
     return result;
 }
 
-export type Place = { centre: string; area: string; count: number };
+/** Cuts a list into parts of at most `size` (one PDF holds at most 500 slips). */
+export function partsOf(voters: Voter[], size: number = LIMITS.batch): Voter[][] {
+    const parts: Voter[][] = [];
+    for (let first = 0; first < voters.length; first += size) parts.push(voters.slice(first, first + size));
 
-/** The polling centres in the list, with their areas and how many voters each has (FR-09-03, 09-04). */
-export function centres(voters: Voter[]): Place[] {
-    const places = new Map<string, Place>();
-    for (const voter of voters) {
-        const key = voter.area + '\u0000' + voter.centre;
-        const place = places.get(key);
-        if (place) place.count++;
-        else places.set(key, { centre: voter.centre, area: voter.area, count: 1 });
-    }
-
-    return [...places.values()].sort((a, b) => a.area.localeCompare(b.area) || a.centre.localeCompare(b.centre));
+    return parts;
 }
 
-export type Lookup =
-    | { kind: 'idle' }
-    | { kind: 'short' }
-    | { kind: 'needCentre' }
-    | { kind: 'found'; voters: Voter[]; more: boolean };
+export type SortBy = 'serial' | 'address' | 'name';
 
-/**
- * One voter at a time (FR-09-08). A name needs three letters and a voter number six digits, and a shorter number is a
- * serial number inside one chosen centre. At most ten answers come back; when there are more, the person is asked to
- * be more exact and the rest is not shown. There is no way to list or export the whole list.
- */
-export function lookup(voters: Voter[], query: string, centre: string | null): Lookup {
-    const text = cleanText(query);
-    if (text === '') return { kind: 'idle' };
+/** The order slips come out in. `serial` is the order the server gives: list by list, by serial number. */
+export function sortVoters(voters: Voter[], by: SortBy): Voter[] {
+    if (by === 'serial') return voters;
+    const collator = new Intl.Collator('bn', { numeric: true });
+    const key = (voter: Voter) => (by === 'name' ? voter.name : voter.address ?? '');
 
-    const digits = toLatinDigits(text).replace(/\s/g, '');
-    const inCentre = (voter: Voter) => centre === null || voter.centre === centre;
-    let matches: (voter: Voter) => boolean;
-
-    if (/^[0-9]+$/.test(digits)) {
-        if (digits.length >= LIMITS.numberDigits) {
-            matches = (voter) => voter.voterNo.startsWith(digits) && inCentre(voter);
-        } else if (centre === null) {
-            return { kind: 'needCentre' };
-        } else {
-            matches = (voter) => voter.serial === digits && voter.centre === centre;
-        }
-    } else {
-        const letters = text.toLowerCase();
-        if ([...letters].length < LIMITS.nameChars) return { kind: 'short' };
-        matches = (voter) => voter.name.toLowerCase().includes(letters) && inCentre(voter);
-    }
-
-    const found: Voter[] = [];
-    let more = false;
-    for (const voter of voters) {
-        if (!matches(voter)) continue;
-        if (found.length === LIMITS.results) {
-            more = true;
-            break;
-        }
-        found.push(voter);
-    }
-
-    return { kind: 'found', voters: found, more };
-}
-
-/** A print batch holds each voter once and at most 500 slips. */
-export function addToBatch(batch: Voter[], voter: Voter): Voter[] {
-    if (batch.length >= LIMITS.batch || batch.some((entry) => entry.voterNo === voter.voterNo)) return batch;
-
-    return [...batch, voter];
-}
-
-/** How many days from `today` (both yyyy-mm-dd) until `day`; negative when it has passed. */
-export function daysUntil(day: string, today: string): number {
-    return Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86_400_000);
-}
-
-export function addDays(day: string, days: number): string {
-    return new Date(Date.parse(day + 'T00:00:00Z') + days * 86_400_000).toISOString().slice(0, 10);
-}
-
-/** The last day a list may be kept: the sooner of the days the reviewer allowed and the end of the authorization. */
-export function latestExpiry(today: string, validTo: string, retentionDays: number): string {
-    const byDays = addDays(today, retentionDays);
-
-    return byDays < validTo ? byDays : validTo;
+    return [...voters].sort((a, b) => collator.compare(key(a), key(b)));
 }
 
 /** Invented people for tests and the sample file. None of these is a real person or a real voter number. */
@@ -447,7 +409,10 @@ export function sampleVoters(count: number): Voter[] {
 }
 
 export function sampleCsv(): string {
-    return ['serial,name,voter_no,centre,area', ...sampleVoters(6).map((voter) => [voter.serial, voter.name, voter.voterNo, voter.centre, voter.area].join(','))].join('\r\n') + '\r\n';
+    const rows = sampleVoters(6).map((voter) => [voter.serial, voter.name, voter.voterNo, '01/01/1980', 'নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম', voter.area]);
+
+    return [['serial', 'name', 'voter_no', 'birth_date', 'father', 'mother', 'address', 'area'], ...rows]
+        .map((row) => row.map((value) => (value.includes(',') ? '"' + value + '"' : value)).join(',')).join('\r\n') + '\r\n';
 }
 
 export type SlipLang = 'bn' | 'en';
@@ -457,19 +422,19 @@ export const slipWords = {
     bn: {
         heading: 'ভোটার স্লিপ', serial: 'ক্রমিক নং', name: 'নাম', voterNo: 'ভোটার নম্বর', centre: 'ভোট কেন্দ্র', area: 'এলাকা', date: 'ভোটের তারিখ',
         note: 'এই স্লিপ শুধু তথ্যের জন্য। এটি ভোটের কার্ড নয়।', printer: 'মুদ্রণ', quantity: 'সংখ্যা', printedOn: 'মুদ্রণের তারিখ',
-        father: 'পিতা', mother: 'মাতা', address: 'ঠিকানা', voterArea: 'ভোটার এলাকা', voterNoShort: 'ভোটার নং',
+        father: 'পিতা', mother: 'মাতা', address: 'ঠিকানা', voterArea: 'ভোটার এলাকা', voterNoShort: 'ভোটার নং', birth: 'জন্ম তারিখ', mobile: 'মোবাইল',
         months: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'],
     },
     en: {
         heading: 'Voter slip', serial: 'Serial no.', name: 'Name', voterNo: 'Voter number', centre: 'Polling centre', area: 'Area', date: 'Voting date',
         note: 'This slip is for information only. It is not a voter card.', printer: 'Printed by', quantity: 'Copies', printedOn: 'Printed on',
-        father: 'Father', mother: 'Mother', address: 'Address', voterArea: 'Voter area', voterNoShort: 'Voter no.',
+        father: 'Father', mother: 'Mother', address: 'Address', voterArea: 'Voter area', voterNoShort: 'Voter no.', birth: 'Born', mobile: 'Mobile',
         months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     },
 } as const;
 
 /** The printer's line that election printing carries: who printed, where, how many copies and on which day. */
-export type Printer = { name: string; address: string; quantity: number; date: string };
+export type Printer = { name: string; address: string; phone: string; quantity: number; date: string };
 
 export type SlipContent = { heading: string; subheading: string; rows: { label: string; value: string }[]; note: string; printer: string[] };
 
@@ -487,8 +452,8 @@ export function showDate(date: string, lang: SlipLang): string {
 }
 
 /**
- * The words printed on one slip, in order. A blank serial, area or date leaves out that line, and without a printer's
- * name there is no printer's line.
+ * The words printed on one slip, in order. A blank value leaves out its line, and without a printer's name there is
+ * no printer's line. What of a voter is printed is decided before this, by {@link trimVoter}.
  */
 export function slipContent(voter: Voter, lang: SlipLang, election: string, date: string, printer: Printer | null = null): SlipContent {
     const words = slipWords[lang];
@@ -497,6 +462,10 @@ export function slipContent(voter: Voter, lang: SlipLang, election: string, date
         { label: words.serial, value: digits(voter.serial) },
         { label: words.name, value: voter.name },
         { label: words.voterNo, value: digits(voter.voterNo) },
+        { label: words.father, value: voter.father ?? '' },
+        { label: words.mother, value: voter.mother ?? '' },
+        { label: words.birth, value: showDate(voter.birthDate ?? '', lang) },
+        { label: words.address, value: voter.address ?? '' },
         { label: words.centre, value: voter.centre },
         { label: words.area, value: voter.area },
         { label: words.date, value: showDate(date, lang) },
@@ -512,7 +481,8 @@ export function printerLines(printer: Printer | null, lang: SlipLang): string[] 
     const quantity = lang === 'bn' ? toBanglaDigits(String(printer.quantity)) : String(printer.quantity);
 
     return [
-        words.printer + ': ' + [name, cleanText(printer.address)].filter((part) => part !== '').join(', '),
+        words.printer + ': ' + [name, cleanText(printer.address), cleanText(printer.phone) === '' ? '' : words.mobile + ' ' + (lang === 'bn' ? toBanglaDigits(cleanText(printer.phone)) : cleanText(printer.phone))]
+            .filter((part) => part !== '').join(', '),
         words.quantity + ': ' + quantity + ' · ' + words.printedOn + ': ' + showDate(printer.date, lang),
     ];
 }
@@ -540,12 +510,12 @@ export function wrapText(text: string, fits: (line: string) => boolean, most: nu
 }
 
 /**
- * The paper and the three ways a sheet is cut into slips: four, six or eight to an A4 sheet. Every layout keeps at
+ * The paper and the ways a sheet is cut into slips: four, six, eight, ten or fourteen to an A4 sheet. Every layout keeps at
  * least 10 mm clear of the paper's edge and the slips apart from one another, and no slip is bigger than SLIP_MAX.
  * Measures are in millimetres.
  */
-export type PerSheet = 4 | 6 | 8;
-export const PER_SHEET_CHOICES: PerSheet[] = [4, 6, 8];
+export type PerSheet = 4 | 6 | 8 | 10 | 14;
+export const PER_SHEET_CHOICES: PerSheet[] = [4, 6, 8, 10, 14];
 export const PAPER = { width: 210, height: 297 };
 /**
  * The biggest a slip may be, long side by short side. The Union Parishad rules are reported to allow 5 x 3 inches
@@ -553,6 +523,8 @@ export const PAPER = { width: 210, height: 297 };
  */
 export const SLIP_MAX = { long: 120, short: 76 };
 export const LAYOUTS: Record<PerSheet, { columns: number; rows: number; width: number; height: number; gap: number }> = {
+    14: { columns: 2, rows: 7, width: 92, height: 36, gap: 4 },
+    10: { columns: 2, rows: 5, width: 92, height: 52, gap: 4 },
     8: { columns: 2, rows: 4, width: 90, height: 60, gap: 10 },
     6: { columns: 2, rows: 3, width: 92, height: 76, gap: 6 },
     4: { columns: 2, rows: 2, width: 76, height: 120, gap: 10 },
@@ -573,31 +545,23 @@ export function slotOf(index: number, perSheet: PerSheet = 8): { x: number; y: n
     };
 }
 
-/** The voters of one place (an area and a centre) in serial order. A voter with no serial goes last; equals keep the list order. */
-export function votersAt(voters: Voter[], area: string, centre: string): Voter[] {
-    const serial = (voter: Voter) => (voter.serial === '' ? Number.MAX_SAFE_INTEGER : Number(voter.serial));
+/** What of a voter may be printed beyond the number, the name and the polling centre. */
+export type SlipField = 'father' | 'mother' | 'address' | 'area' | 'birth_date';
+export const SLIP_FIELDS: SlipField[] = ['father', 'mother', 'address', 'area', 'birth_date'];
 
-    return voters
-        .filter((voter) => voter.area === area && voter.centre === centre)
-        .map((voter, index) => ({ voter, index }))
-        .sort((a, b) => serial(a.voter) - serial(b.voter) || a.index - b.index)
-        .map((entry) => entry.voter);
+/** The chosen fields a slip of this size has room for: none at fourteen to a sheet, and no mother or area at eight or ten. */
+export function shownFields(fields: SlipField[], perSheet: PerSheet): SlipField[] {
+    if (perSheet === 14) return [];
+
+    return fields.filter((field) => perSheet < 8 || (field !== 'mother' && field !== 'area'));
 }
 
-/** Cuts a list into parts of at most `size` (a print batch holds at most 500 slips). */
-export function partsOf(voters: Voter[], size: number = LIMITS.batch): Voter[][] {
-    const parts: Voter[][] = [];
-    for (let first = 0; first < voters.length; first += size) parts.push(voters.slice(first, first + size));
+/** A voter with only what is to be printed. What is not chosen, or does not fit, is emptied before anything is drawn. */
+export function trimVoter(voter: Voter, fields: SlipField[]): Voter {
+    const keep = (field: SlipField, value: string | undefined) => (fields.includes(field) ? value ?? '' : '');
 
-    return parts;
-}
-
-/** The different values in one column, in the order they first appear. */
-export function areasOf(rows: string[][], column: number): string[] {
-    return [...new Set(rows.map((row) => row[column] ?? ''))];
-}
-
-/** Adds one cell to every row: the polling centre typed for the row's area (empty when none was typed yet). */
-export function withCentres(rows: string[][], areaColumn: number, centreFor: Record<string, string>): string[][] {
-    return rows.map((row) => [...row, centreFor[row[areaColumn] ?? ''] ?? '']);
+    return {
+        ...voter, area: keep('area', voter.area), father: keep('father', voter.father), mother: keep('mother', voter.mother),
+        address: keep('address', voter.address), birthDate: keep('birth_date', voter.birthDate),
+    };
 }

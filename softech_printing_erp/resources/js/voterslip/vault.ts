@@ -1,43 +1,28 @@
-import type { Voter } from './model';
-
 /**
- * The encrypted copy of the list on this computer (FR-09-13, 09-14). The key comes from a passphrase that is never
- * written anywhere, so without the passphrase the stored bytes cannot be read, not even by the shop. Only the last
- * day, the number of rows and the time of loading are kept in the open, so an old list can be deleted without it.
+ * M09: the backup file. It is locked in the browser with a passphrase that is never sent or written anywhere, so
+ * without the passphrase the file cannot be read. The file is a marker, the salt, the start value, the number of key
+ * rounds and then the data, encrypted with AES-GCM.
  */
 export const ITERATIONS = 600_000;
-export const CHUNK = 1000;
-const CHECK = 'voter-slip-vault-v1';
+/** A file asking for more rounds than this is not one made here, and would only freeze the browser. */
+const MOST_ITERATIONS = 2_000_000;
 
-type Sealed = { iv: Uint8Array; data: ArrayBuffer };
-export type VaultMeta = {
-    version: 1; salt: Uint8Array; iterations: number; check: Sealed;
-    expiresOn: string; rows: number; chunks: number; importedAt: string;
-};
+const encoder = new TextEncoder();
+const MARKER = encoder.encode('softech-voter-backup-1\n');
+const SALT = 16;
+const IV = 12;
+const HEADER = MARKER.length + SALT + IV + 4;
 
-export type VaultFailure = 'wrongPassphrase' | 'damaged' | 'blocked' | 'notDeleted' | 'unsupported';
+export type BackupFailure = 'notBackup' | 'wrongPassphrase';
 
-export class VaultError extends Error {
-    readonly code: VaultFailure;
+export class BackupError extends Error {
+    readonly code: BackupFailure;
 
-    constructor(code: VaultFailure) {
+    constructor(code: BackupFailure) {
         super(code);
         this.code = code;
     }
 }
-
-/** Where the bytes live. The browser version is IndexedDB; tests use memory. */
-export interface VaultStore {
-    read(key: string): Promise<unknown>;
-    /** Writes every entry or none of them. */
-    write(entries: [string, unknown][]): Promise<void>;
-    /** Removes the whole store and reports whether anything is left. */
-    destroy(): Promise<void>;
-    exists(): Promise<boolean>;
-}
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
     const material = await crypto.subtle.importKey('raw', encoder.encode(passphrase.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
@@ -46,167 +31,47 @@ async function deriveKey(passphrase: string, salt: Uint8Array, iterations: numbe
         { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
-async function encrypt(key: CryptoKey, text: string, position: string): Promise<Sealed> {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: encoder.encode(position) }, key, encoder.encode(text));
-
-    return { iv, data };
-}
-
-async function decrypt(key: CryptoKey, sealed: Sealed, position: string): Promise<string> {
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: sealed.iv as BufferSource, additionalData: encoder.encode(position) }, key, sealed.data);
-
-    return decoder.decode(plain);
-}
-
-/** Encrypts the list and keeps it, replacing whatever list was there. Resolves once everything is written. */
-export async function seal(store: VaultStore, voters: Voter[], passphrase: string, expiresOn: string, now: Date, iterations = ITERATIONS): Promise<VaultMeta> {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
+/** Locks a text into the bytes of a backup file. */
+export async function lockBackup(text: string, passphrase: string, iterations = ITERATIONS): Promise<Uint8Array> {
+    const header = new Uint8Array(HEADER);
+    header.set(MARKER);
+    const salt = crypto.getRandomValues(header.subarray(MARKER.length, MARKER.length + SALT));
+    const iv = crypto.getRandomValues(header.subarray(MARKER.length + SALT, MARKER.length + SALT + IV));
+    new DataView(header.buffer).setUint32(HEADER - 4, iterations);
     const key = await deriveKey(passphrase, salt, iterations);
-    const chunks = Math.ceil(voters.length / CHUNK);
-    const entries: [string, unknown][] = [];
+    // The header is checked together with the data, so changing any byte of the file is noticed.
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as BufferSource, additionalData: header as BufferSource }, key, encoder.encode(text));
+    const file = new Uint8Array(HEADER + data.byteLength);
+    file.set(header);
+    file.set(new Uint8Array(data), HEADER);
 
-    for (let index = 0; index < chunks; index++) {
-        entries.push(['chunk-' + index, await encrypt(key, JSON.stringify(voters.slice(index * CHUNK, (index + 1) * CHUNK)), 'chunk-' + index)]);
-    }
-    const meta: VaultMeta = {
-        version: 1, salt, iterations, check: await encrypt(key, CHECK, 'check'),
-        expiresOn, rows: voters.length, chunks, importedAt: now.toISOString(),
-    };
-    await store.destroy();
-    await store.write([['meta', meta], ...entries]);
-
-    return meta;
+    return file;
 }
 
-export async function readMeta(store: VaultStore): Promise<VaultMeta | null> {
-    if (!(await store.exists())) return null;
-    const meta = (await store.read('meta')) as VaultMeta | undefined;
-
-    return meta && meta.version === 1 ? meta : null;
-}
-
-/** Decrypts the list into memory. A wrong passphrase and a damaged store are told apart. */
-export async function open(store: VaultStore, passphrase: string): Promise<Voter[]> {
-    const meta = await readMeta(store);
-    if (meta === null) throw new VaultError('damaged');
-
-    const key = await deriveKey(passphrase, meta.salt, meta.iterations);
+/** Opens a backup file. A file that is something else and a wrong passphrase (or a damaged file) are told apart. */
+export async function unlockBackup(file: Uint8Array, passphrase: string): Promise<string> {
+    if (file.length <= HEADER || MARKER.some((byte, at) => file[at] !== byte)) throw new BackupError('notBackup');
+    const header = file.slice(0, HEADER);
+    const iterations = new DataView(header.buffer).getUint32(HEADER - 4);
+    if (iterations < 1 || iterations > MOST_ITERATIONS) throw new BackupError('notBackup');
+    const key = await deriveKey(passphrase, header.subarray(MARKER.length, MARKER.length + SALT), iterations);
     try {
-        if ((await decrypt(key, meta.check, 'check')) !== CHECK) throw new Error('check');
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: header.subarray(MARKER.length + SALT, MARKER.length + SALT + IV) as BufferSource, additionalData: header as BufferSource },
+            key, file.subarray(HEADER) as BufferSource);
+
+        return new TextDecoder().decode(plain);
     } catch {
-        throw new VaultError('wrongPassphrase');
+        throw new BackupError('wrongPassphrase');
     }
+}
 
-    const voters: Voter[] = [];
-    try {
-        for (let index = 0; index < meta.chunks; index++) {
-            const sealed = (await store.read('chunk-' + index)) as Sealed | undefined;
-            if (!sealed) throw new Error('missing');
-            voters.push(...(JSON.parse(await decrypt(key, sealed, 'chunk-' + index)) as Voter[]));
-        }
-    } catch {
-        throw new VaultError('damaged');
+/**
+ * Until lists were saved on the server, each shop's list was kept in this browser. Whatever is left of that is
+ * removed. A browser that cannot list its databases keeps it; it is still locked with the shop's passphrase.
+ */
+export async function forgetBrowserLists(): Promise<void> {
+    if (typeof indexedDB === 'undefined' || typeof indexedDB.databases !== 'function') return;
+    for (const database of await indexedDB.databases()) {
+        if (database.name?.startsWith('voter-slips-shop-')) indexedDB.deleteDatabase(database.name);
     }
-    if (voters.length !== meta.rows) throw new VaultError('damaged');
-
-    return voters;
-}
-
-/** Deletes the list and then checks that it is gone (FR-09-13). */
-export async function destroy(store: VaultStore): Promise<void> {
-    await store.destroy();
-    if (await store.exists()) throw new VaultError('notDeleted');
-}
-
-export function isExpired(meta: VaultMeta, today: string): boolean {
-    return today > meta.expiresOn;
-}
-
-/** A store that keeps entries in memory only, for tests. */
-export function memoryStore(): VaultStore {
-    let entries = new Map<string, unknown>();
-
-    return {
-        read: async (key) => entries.get(key),
-        write: async (items) => {
-            for (const [key, value] of items) entries.set(key, value);
-        },
-        destroy: async () => {
-            entries = new Map();
-        },
-        exists: async () => entries.size > 0,
-    };
-}
-
-/** The browser store: one IndexedDB database per shop, so two shops on one computer never share a list. */
-export function browserStore(shopId: number): VaultStore {
-    const name = 'voter-slips-shop-' + shopId;
-    const table = 'vault';
-
-    const connect = () => new Promise<IDBDatabase>((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') return reject(new VaultError('unsupported'));
-        const request = indexedDB.open(name, 1);
-        request.onupgradeneeded = () => request.result.createObjectStore(table);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(new VaultError('unsupported'));
-        request.onblocked = () => reject(new VaultError('blocked'));
-    });
-    const finish = (transaction: IDBTransaction) => new Promise<void>((resolve, reject) => {
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error);
-        transaction.onabort = () => reject(transaction.error);
-    });
-
-    return {
-        async read(key) {
-            const db = await connect();
-            try {
-                return await new Promise((resolve, reject) => {
-                    const request = db.transaction(table, 'readonly').objectStore(table).get(key);
-                    request.onsuccess = () => resolve(request.result);
-                    request.onerror = () => reject(request.error);
-                });
-            } finally {
-                db.close();
-            }
-        },
-        async write(items) {
-            const db = await connect();
-            try {
-                const transaction = db.transaction(table, 'readwrite');
-                const done = finish(transaction);
-                for (const [key, value] of items) transaction.objectStore(table).put(value, key);
-                await done;
-            } finally {
-                db.close();
-            }
-        },
-        destroy: () => new Promise<void>((resolve, reject) => {
-            if (typeof indexedDB === 'undefined') return resolve();
-            const request = indexedDB.deleteDatabase(name);
-            request.onsuccess = () => resolve();
-            request.onerror = () => reject(new VaultError('notDeleted'));
-            request.onblocked = () => reject(new VaultError('blocked'));
-        }),
-        async exists() {
-            if (typeof indexedDB === 'undefined') return false;
-            const known = typeof indexedDB.databases === 'function' ? await indexedDB.databases() : null;
-            if (known !== null) return known.some((database) => database.name === name);
-
-            return new Promise<boolean>((resolve) => {
-                let created = false;
-                const request = indexedDB.open(name);
-                request.onupgradeneeded = () => {
-                    created = true;
-                };
-                request.onsuccess = () => {
-                    request.result.close();
-                    if (created) indexedDB.deleteDatabase(name);
-                    resolve(!created);
-                };
-                request.onerror = () => resolve(false);
-            });
-        },
-    };
 }

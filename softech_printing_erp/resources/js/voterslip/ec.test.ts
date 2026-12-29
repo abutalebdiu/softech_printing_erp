@@ -125,7 +125,7 @@ test('father, mother, job, birth date and address are never in what is returned'
     assert.equal(read.rows.every((row) => row.length === 4), true);
 });
 
-test('father, mother and address are read only when asked for, with an address that runs onto a second line', () => {
+test('father, mother, address and birth date are read only when asked for, with an address that runs onto a second line', () => {
     const lines = page('নমুনা এলাকা', [[v(1), v(2), v(3)]]);
     // The first block's address goes on for one more line, just below it in the same column.
     const address = lines.find((entry) => entry.cells.some((cell) => cell.text.startsWith('ঠিকানা')));
@@ -133,10 +133,9 @@ test('father, mother and address are read only when asked for, with an address t
     lines.splice(lines.indexOf(address) + 1, 0, line(address.y - 10, [[columns[0], 'নমুনা থানা,']]));
     const read = readEcList([lines], same, true);
     assert.ok(read);
-    assert.deepEqual(read.rows[0].slice(4), ['নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম, নমুনা ডাকঘর নমুনা থানা']);
-    assert.deepEqual(read.rows[1].slice(4), ['নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম, নমুনা ডাকঘর']);
+    assert.deepEqual(read.rows[0].slice(4), ['নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম, নমুনা ডাকঘর নমুনা থানা', '০১/০১/১৯৮০']);
+    assert.deepEqual(read.rows[1].slice(4), ['নমুনা পিতা', 'নমুনা মাতা', 'নমুনা গ্রাম, নমুনা ডাকঘর', '০১/০১/১৯৮০']);
     assert.equal(JSON.stringify(read).includes('কৃষক'), false, 'the job is never read');
-    assert.equal(JSON.stringify(read).includes('১৯৮০'), false, 'nor the date of birth');
 });
 
 test('a page number under the last block does not become part of an address', () => {
@@ -177,6 +176,41 @@ test('a page with fewer columns, one without a heading, and a footer line do not
     assert.equal(read.rows[4][1], 'নমুনা ভোটার 5');
 });
 
+test('what the cover and the page headings say is returned beside the rows', () => {
+    const cover: Line[] = [
+        line(560, [[67, 'ছবি ছাড়া ভোটার তালিকা (পুরুষ)']]),
+        line(540, [[67, 'জেলা: নমুনা জেলা']]),
+        line(520, [[67, 'উপজেলা/থানা: নমুনা সদর']]),
+        line(500, [[67, 'প্রকাশের তারিখ: ০৯/১২/২০২৬']]),
+        line(480, [[67, 'সর্বমোট ভোটার সংখ্যা'], [300, '৭৭৯']]),
+        line(460, [[67, 'মোট পুরুষ ভোটার সংখ্যা: ৪০৮']]),
+    ];
+    const read = readEcList([cover, page('নমুনা এলাকা', [[v(1), v(2), v(3)]])], same);
+    assert.ok(read);
+    assert.equal(read.total, 408, 'the count for this kind of list, not for the whole area');
+    assert.deepEqual(read.details, {
+        gender: 'পুরুষ', district: 'নমুনা জেলা', upazila: 'নমুনা সদর', union: 'নমুনা ইউনিয়ন', ward: '৭', area: 'নমুনা এলাকা', area_no: '০২৮১', post_office: 'নমুনা', post_code: '', published: '2026-12-09',
+    });
+    assert.equal(readEcList([page('নমুনা এলাকা', [[v(1), v(2), v(3)]])], same)?.total, null);
+});
+
+test('text of two voters or two columns that the file gives as one piece is told apart', () => {
+    const lines = page('নমুনা এলাকা', [[v(1), v(2), v(3)]]);
+    const mother = lines.find((entry) => entry.cells[0]?.text.startsWith('মাতা'));
+    assert.ok(mother);
+    // A watermark drawn just before the second column, run together with that column's mother line.
+    mother.cells.splice(1, 1, { x: 275, text: 'নমুনা ছাপ মাতা: নমুনা মাতা' });
+    const job = lines.find((entry) => entry.cells[0]?.text.startsWith('পেশা'));
+    assert.ok(job);
+    // The first two columns' lines given as one piece.
+    job.cells.splice(0, 2, { x: columns[0], text: 'পেশা: কৃষক, জন্ম তারিখ: ০২/০২/১৯৮২ পেশা: গৃহিণী, জন্ম তারিখ: ০৩/০৩/১৯৮৩' });
+    const read = readEcList([lines], same, true);
+    assert.ok(read);
+    assert.deepEqual(read.rows.map((row) => row[5]), Array(3).fill('নমুনা মাতা'));
+    assert.deepEqual(read.rows.map((row) => row[7]), ['০২/০২/১৯৮২', '০৩/০৩/১৯৮৩', '০১/০১/১৯৮০']);
+    assert.equal(read.rows[0][5].includes('ছাপ'), false);
+});
+
 test('pages that are not a Commission list give null, so the ordinary table reading can be tried', () => {
     const table: Line[] = [line(500, [[20, 'নাম'], [100, 'ভোটার নং']]), line(480, [[20, 'নমুনা এক'], [100, '999999900001']]), line(460, [[20, 'নমুনা দুই'], [100, '999999900002']])];
     assert.equal(readEcList([table], same), null);
@@ -195,10 +229,9 @@ test('a list in the Commission font is decoded, read and checked: unknown glyphs
     assert.equal(read.rows.length, 6);
     assert.deepEqual(read.rows.map((row) => row[1]), ['নমুনা মোহাম্মদ', 'নমুনা মুর্শেদ', 'নমুনা ভোটার\ufffd', 'নমুনা জন্ম', 'নমুনা শ্রমিক', 'নমুনা ভোটার']);
 
-    const checked = checkRows(read.rows, { serial: 0, name: 1, voterNo: 2, area: 3 }, 1, { centre: 'নমুনা কেন্দ্র' });
+    const checked = checkRows(read.rows, { serial: 0, name: 1, voterNo: 2, area: 3 });
     assert.equal(checked.voters.length, 5);
     assert.equal(checked.counts.brokenText, 1);
     assert.deepEqual(checked.issues, [{ line: 3, code: 'brokenText' }]);
-    assert.equal(checked.voters[0].centre, 'নমুনা কেন্দ্র');
     assert.equal(checked.voters[0].voterNo, '999999900001');
 });

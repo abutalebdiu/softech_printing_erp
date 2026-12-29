@@ -52,6 +52,11 @@ use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TemplateLibraryController;
 use App\Http\Controllers\TransferCounterController;
 use App\Http\Controllers\TransferUploadController;
+use App\Http\Controllers\VoterBackupController;
+use App\Http\Controllers\VoterCandidateController;
+use App\Http\Controllers\VoterCentreController;
+use App\Http\Controllers\VoterController;
+use App\Http\Controllers\VoterListController;
 use App\Http\Controllers\VoterSlipController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EncryptHistory;
@@ -211,10 +216,56 @@ Route::middleware('auth')->group(function (): void {
                 Route::put('/prices', [PrintCostController::class, 'saveRates'])->name('rates.save');
             });
         Route::prefix('app/voter-slips')->name('voter-slips.')
-            ->middleware([EncryptHistory::class, EnsureVoterSlipAccess::class])->group(function (): void {
+            ->middleware([EncryptHistory::class, EnsureVoterSlipAccess::class])
+            ->where(['list' => '[1-9][0-9]{0,17}', 'voter' => '[1-9][0-9]{0,17}', 'centre' => '[1-9][0-9]{0,17}', 'candidate' => '[1-9][0-9]{0,17}', 'run' => '[1-9][0-9]{0,17}'])
+            ->group(function (): void {
                 Route::get('/', [VoterSlipController::class, 'show'])->name('show');
-                Route::post('/printed', [VoterSlipController::class, 'printed'])->middleware('throttle:30,1,voter-slip-printed:')->name('printed');
-                Route::post('/dataset', [VoterSlipController::class, 'dataset'])->middleware('throttle:20,1,voter-slip-dataset:')->name('dataset');
+                Route::post('/runs', [VoterSlipController::class, 'store'])->middleware('throttle:30,1,voter-slip-run:')->name('runs.store');
+                Route::get('/runs/{run}', [VoterSlipController::class, 'run'])->name('runs.show');
+                Route::get('/voters/search', [VoterSlipController::class, 'search'])->middleware('throttle:60,1,voter-slip-search:')->name('voters.search');
+                Route::get('/voters/sample', [VoterSlipController::class, 'sample'])->middleware('throttle:60,1,voter-slip-sample:')->name('voters.sample');
+
+                Route::prefix('lists')->group(function (): void {
+                    Route::get('/', [VoterListController::class, 'index'])->name('lists.index');
+                    Route::get('/new', [VoterListController::class, 'create'])->name('lists.create');
+                    Route::post('/', [VoterListController::class, 'store'])->middleware('throttle:30,1,voter-slip-list:')->name('lists.store');
+                    Route::get('/{list}', [VoterListController::class, 'show'])->name('lists.show');
+                    Route::get('/{list}/edit', [VoterListController::class, 'edit'])->name('lists.edit');
+                    Route::put('/{list}', [VoterListController::class, 'update'])->name('lists.update');
+                    Route::delete('/{list}', [VoterListController::class, 'destroy'])->name('lists.destroy');
+                    Route::get('/{list}/csv', [VoterListController::class, 'csv'])->middleware('throttle:30,1,voter-slip-csv:')->name('lists.csv');
+                    Route::get('/{list}/file', [VoterListController::class, 'file'])->middleware('throttle:30,1,voter-slip-file:')->name('lists.file');
+                    Route::get('/{list}/voters/new', [VoterController::class, 'create'])->name('voters.create');
+                    Route::post('/{list}/voters', [VoterController::class, 'store'])->name('voters.store');
+                    Route::get('/{list}/voters/{voter}', [VoterController::class, 'show'])->name('voters.show');
+                    Route::get('/{list}/voters/{voter}/edit', [VoterController::class, 'edit'])->name('voters.edit');
+                    Route::put('/{list}/voters/{voter}', [VoterController::class, 'update'])->name('voters.update');
+                    Route::delete('/{list}/voters/{voter}', [VoterController::class, 'destroy'])->name('voters.destroy');
+                });
+                Route::prefix('centres')->name('centres.')->group(function (): void {
+                    Route::get('/', [VoterCentreController::class, 'index'])->name('index');
+                    Route::get('/new', [VoterCentreController::class, 'create'])->name('create');
+                    Route::post('/', [VoterCentreController::class, 'store'])->name('store');
+                    Route::get('/{centre}', [VoterCentreController::class, 'show'])->name('show');
+                    Route::get('/{centre}/edit', [VoterCentreController::class, 'edit'])->name('edit');
+                    Route::put('/{centre}', [VoterCentreController::class, 'update'])->name('update');
+                    Route::delete('/{centre}', [VoterCentreController::class, 'destroy'])->name('destroy');
+                });
+                Route::prefix('candidates')->name('candidates.')->group(function (): void {
+                    Route::get('/', [VoterCandidateController::class, 'index'])->name('index');
+                    Route::get('/new', [VoterCandidateController::class, 'create'])->name('create');
+                    Route::post('/', [VoterCandidateController::class, 'store'])->middleware('throttle:30,1,voter-slip-candidate:')->name('store');
+                    Route::get('/{candidate}', [VoterCandidateController::class, 'show'])->name('show');
+                    Route::get('/{candidate}/edit', [VoterCandidateController::class, 'edit'])->name('edit');
+                    Route::get('/{candidate}/pictures', [VoterCandidateController::class, 'pictures'])->name('pictures');
+                    Route::put('/{candidate}', [VoterCandidateController::class, 'update'])->middleware('throttle:30,1,voter-slip-candidate:')->name('update');
+                    Route::delete('/{candidate}', [VoterCandidateController::class, 'destroy'])->name('destroy');
+                });
+                Route::prefix('backup')->name('backup.')->group(function (): void {
+                    Route::get('/', [VoterBackupController::class, 'show'])->name('show');
+                    Route::get('/data', [VoterBackupController::class, 'data'])->middleware('throttle:10,1,voter-slip-backup:')->name('data');
+                    Route::post('/restore', [VoterBackupController::class, 'restore'])->middleware('throttle:5,1,voter-slip-restore:')->name('restore');
+                });
             });
         Route::prefix('app/templates')->name('templates.')->where(['template' => '[1-9][0-9]{0,17}'])
             ->middleware([EncryptHistory::class, EnsureTemplateAccess::class])->group(function (): void {

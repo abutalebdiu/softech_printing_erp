@@ -9,7 +9,7 @@ export function slipPixels(perSheet: PerSheet): { width: number; height: number 
 }
 
 /** How much bigger the writing is on a bigger slip. The text is still shrunk or wrapped, never cut, when it is long. */
-const TEXT_SCALE: Record<PerSheet, number> = { 8: 1, 6: 1.15, 4: 1.45 };
+const TEXT_SCALE: Record<4 | 6 | 8, number> = { 8: 1, 6: 1.15, 4: 1.45 };
 /** The smallest writing, in millimetres: about 6 point. */
 const SMALLEST = 2.2;
 
@@ -41,10 +41,59 @@ export function loadSlipFonts(): Promise<unknown> {
     return Promise.allSettled(['Roboto', 'SolaimanLipi'].flatMap((family) => [400, 700].map((weight) => document.fonts.load(`${weight} 16px ${family}`))));
 }
 
+/** Ten and fourteen to a sheet are short slips: one line for each thing, under a one-line heading. */
+function drawShort(ctx: CanvasRenderingContext2D, unit: number, content: SlipContent, width: number, height: number): void {
+    const side = 3.5;
+    const inner = width - 2 * side;
+    const write = (line: string, weight: string, size: number, x: number, y: number, max: number) => {
+        ctx.font = weight + ' ' + size * unit + 'px ' + SLIP_FONT;
+        ctx.fillText(line, x * unit, y * unit, max * unit);
+    };
+    const centred = (text: string, weight: string, size: number, y: number) => {
+        const placed = fitText(ctx, unit, text, weight, size, inner);
+        write(placed.lines[0], weight, placed.size, width / 2, y, inner);
+    };
+
+    ctx.textAlign = 'center';
+    centred([content.heading, content.subheading].filter((part) => part !== '').join(' · '), '700', 3.6, 5);
+    ctx.lineWidth = 0.25 * unit;
+    ctx.beginPath();
+    ctx.moveTo(side * unit, 6.6 * unit);
+    ctx.lineTo((width - side) * unit, 6.6 * unit);
+    ctx.stroke();
+
+    // The bottom is drawn upwards: the printer's line on as many lines as it needs, then the note above it.
+    let y = height - 1.8;
+    if (content.printer.length > 0) {
+        const placed = fitText(ctx, unit, content.printer.join(' · '), '400', SMALLEST, inner, 3);
+        for (const line of [...placed.lines].reverse()) {
+            write(line, '400', placed.size, width / 2, y, inner);
+            y -= 2.6;
+        }
+    }
+    centred(content.note, '400', SMALLEST, y);
+
+    ctx.textAlign = 'left';
+    const top = 10.4;
+    const bottom = y - 3.2;
+    const pitch = Math.min(4.8, (bottom - top) / Math.max(content.rows.length - 1, 1));
+    const size = Math.min(3.4, pitch * 0.9);
+    content.rows.forEach((row, index) => {
+        const label = row.label + ': ';
+        const at = top + index * pitch;
+        ctx.font = '400 ' + size * unit + 'px ' + SLIP_FONT;
+        const indent = ctx.measureText(label).width / unit;
+        write(label, '400', size, side, at, indent);
+        const value = fitText(ctx, unit, row.value, '700', size, inner - indent);
+        write(value.lines[0], '700', value.size, side + indent, at, inner - indent);
+    });
+}
+
 /**
  * Draws one slip. Eight and six to a sheet put each label beside its value; four to a sheet is tall enough to put
- * the value under the label, which leaves room for larger writing. A long name or centre goes onto a second line
- * before the writing gets much smaller. The printer's line, when there is one, sits at the very bottom.
+ * the value under the label, which leaves room for larger writing, unless there is too much to print for that. A long
+ * name or centre goes onto a second line before the writing gets much smaller. The printer's line, when there is one,
+ * sits at the very bottom. Ten and fourteen to a sheet are drawn by {@link drawShort}.
  */
 export function drawSlip(canvas: HTMLCanvasElement, content: SlipContent, perSheet: PerSheet = 8): void {
     const { width, height } = LAYOUTS[perSheet];
@@ -54,8 +103,6 @@ export function drawSlip(canvas: HTMLCanvasElement, content: SlipContent, perShe
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('canvas');
     const unit = canvas.width / width;
-    const t = TEXT_SCALE[perSheet];
-    const stacked = perSheet === 4;
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -66,7 +113,11 @@ export function drawSlip(canvas: HTMLCanvasElement, content: SlipContent, perShe
     ctx.setLineDash([]);
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#000000';
+    if (perSheet === 10 || perSheet === 14) return drawShort(ctx, unit, content, width, height);
 
+    const crowded = perSheet === 4 && content.rows.length > 6;
+    const t = crowded ? 1.1 : TEXT_SCALE[perSheet];
+    const stacked = perSheet === 4 && !crowded;
     const font = (weight: string, fontSize: number) => {
         ctx.font = weight + ' ' + fontSize * unit + 'px ' + SLIP_FONT;
     };

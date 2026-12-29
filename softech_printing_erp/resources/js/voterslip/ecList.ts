@@ -6,18 +6,30 @@
  *     ভোটার নং: <number>
  *     পিতা: …   মাতা: …   পেশা: …, জন্ম তারিখ: …   ঠিকানা: …
  *
- * The serial, the name, the voter number and the voter area are taken. Father, mother and address are read into the
- * result only when asked for (a candidate's slip shows them); occupation and date of birth never are. The polling
- * centre is not in this list at all, so it is not guessed: the person types it once.
+ * The serial, the name, the voter number and the voter area are taken. Father, mother, address and date of birth are
+ * read into the result only when asked for; occupation never is. What the cover and the page headings say (district,
+ * union, ward, voter area and so on) is returned beside the rows. The polling centre is not in this list at all, so it
+ * is not guessed: the person chooses it.
  *
  * Pure: the text of each cell is passed through `decode` first (ecFont.ts does that for the Commission's font), and
  * this file has no value import from another file, so it is tested in Node with invented text only.
  */
 import type { Line } from './pdfRows';
 
+/** What the cover and the page headings of a list say. Anything not found is empty. */
+export type EcDetails = {
+    gender: string; district: string; upazila: string; union: string; ward: string; area: string; area_no: string;
+    post_office: string; post_code: string;
+    /** The day the list was published, as year-month-day. */
+    published: string;
+};
+
 export type EcRead = {
-    /** serial, name, voter number, area, and father, mother, address when asked for: one row per block that could be read. */
+    /** serial, name, voter number, area, and father, mother, address, birth date when asked for: one row per block that could be read. */
     rows: string[][];
+    details: EcDetails;
+    /** How many voters the cover says there are, or null when it does not say. */
+    total: number | null;
     /** Blocks found, and how many of them lacked a voter number and were left out. */
     blocks: number;
     unread: number;
@@ -36,8 +48,26 @@ const FATHER = /^পিতা\s*:\s*(.*)$/s;
 const MOTHER = /^মাতা\s*:\s*(.*)$/s;
 const JOB = /^পেশা\s*:/;
 const ADDRESS = /^ঠিকানা\s*:\s*(.*)$/s;
+const DAY = '([0-9\u09e6-\u09ef]{1,2}\\s*\\/\\s*[0-9\u09e6-\u09ef]{1,2}\\s*\\/\\s*[0-9\u09e6-\u09ef]{4})';
+const BIRTH = new RegExp('জন্ম\\s*তারিখ\\s*:\\s*' + DAY);
+const PUBLISHED = new RegExp('প্রকাশের\\s*তারিখ\\s*:\\s*' + DAY);
+const GENDER = /ভোটার\s*তালিকা.*\((পুরুষ|মহিলা|হিজড়া)\)/s;
+const DISTRICT = /^জেলা\s*:\s*(.+)$/s;
+const UPAZILA = /^উপজেলা\s*(?:\/\s*থানা)?\s*:\s*(.+)$/s;
+const AREA_NO = /^ভোটার\s*এলাকার\s*নম্বর\s*:\s*(\S+)/;
+const POST_OFFICE = /^ডাকঘর\s*:\s*(.+)$/s;
+const POST_CODE = /^পো[সষ]্টকোড\s*:\s*(\S+)/;
+/** The cover gives the count of the whole area and then of this list's kind; the second is the one to compare with. */
+const KIND_TOTAL = /মোট\s*(?:পুরুষ|মহিলা|হিজড়া)\s*ভোটার\s*সংখ্যা\s*:?\s*([0-9\u09e6-\u09ef]*)/;
+const ALL_TOTAL = /সর্বমোট\s*ভোটার\s*সংখ্যা\s*:?\s*([0-9\u09e6-\u09ef]*)/;
 /** Cells whose left edges differ by less than this are in one column. */
 const COLUMN_GAP = 12;
+/** Text this close to the left of a column, holding a label in its middle, is two pieces drawn as one. */
+const OVERRUN = 80;
+const LABELS = '(?:পিতা\\s*:|মাতা\\s*:|পেশা\\s*:|ঠিকানা\\s*:|ভোটার\\s*নং\\s*:)';
+const STARTS_WITH_LABEL = new RegExp('^' + LABELS);
+/** A label that begins a line of a block, found somewhere after the start of a cell. */
+const INNER_LABEL = new RegExp('(?<=\\S.*)' + LABELS, 's');
 
 type Placed = { y: number; x: number; text: string };
 
@@ -48,6 +78,47 @@ function anchorsOf(positions: number[]): number[] {
     }
 
     return anchors;
+}
+
+const latin = (text: string) => text.replace(/[\u09e6-\u09ef]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
+
+/** A day written day/month/year, as year-month-day, or empty when there is none. */
+function isoDay(text: string): string {
+    const [day, month, year] = latin(text).split('/').map((part) => part.trim());
+
+    return year === undefined ? '' : year + '-' + month.padStart(2, '0') + '-' + day.padStart(2, '0');
+}
+
+/** The number beside a count's label on the cover: in the same cell, or in the next cell of the same line. */
+function coverTotal(cells: Placed[], label: RegExp): number | null {
+    for (let at = 0; at < cells.length; at++) {
+        const found = label.exec(cells[at].text);
+        if (!found) continue;
+        const next = cells[at + 1];
+        const text = found[1] !== '' ? found[1] : next && Math.abs(next.y - cells[at].y) < 3 ? next.text.trim() : '';
+        if (/^[0-9\u09e6-\u09ef]{1,6}$/.test(text)) return Number(latin(text));
+    }
+
+    return null;
+}
+
+/**
+ * A watermark or a long line can be drawn so close to the next voter's line that the PDF gives them as one piece of
+ * text. Such a cell is cut before the label, and the labelled part goes to the column it was meant for. What is left
+ * in front is kept only when it starts where its column starts: text that begins part of the way across a column is
+ * a watermark, not a line of the voter there.
+ */
+function uncrossed(cell: Placed, anchors: number[]): Placed[] {
+    const column = anchors.find((anchor) => anchor > cell.x + COLUMN_GAP);
+    const found = column === undefined ? null : INNER_LABEL.exec(cell.text);
+    if (column === undefined || found === null) return [cell];
+    // A label in the middle is ordinary text unless the cell is a whole line already or all but touches the column.
+    if (!STARTS_WITH_LABEL.test(cell.text) && column - cell.x > OVERRUN) return [cell];
+    const tail = { y: cell.y, x: column, text: cell.text.slice(found.index) };
+    const own = anchors.some((anchor) => Math.abs(anchor - cell.x) <= COLUMN_GAP);
+    const head = { ...cell, text: cell.text.slice(0, found.index).trim() };
+
+    return [...(own ? [head] : []), ...uncrossed(tail, anchors)];
 }
 
 function firstMatch(cells: Placed[], pattern: RegExp): string {
@@ -109,6 +180,15 @@ export function readEcList(pages: Line[][], decode: (text: string) => string, ex
     let voterArea = '';
     let union = '';
     let ward = '';
+    const details: EcDetails = {
+        gender: '', district: '', upazila: '', union: '', ward: '', area: '', area_no: '', post_office: '', post_code: '', published: '',
+    };
+    const headings: [keyof EcDetails, RegExp][] = [
+        ['gender', GENDER], ['district', DISTRICT], ['upazila', UPAZILA], ['area_no', AREA_NO],
+        ['post_office', POST_OFFICE], ['post_code', POST_CODE], ['published', PUBLISHED],
+    ];
+    let kindTotal: number | null = null;
+    let allTotal: number | null = null;
 
     for (const page of pages) {
         const cells: Placed[] = page.flatMap((line) => line.cells.map((cell) => ({ y: line.y, x: cell.x, text: decode(cell.text) })));
@@ -119,13 +199,16 @@ export function readEcList(pages: Line[][], decode: (text: string) => string, ex
         voterArea = firstMatch(cells, VOTER_AREA) || voterArea;
         union = firstMatch(cells, UNION) || union;
         ward = firstMatch(cells, WARD) || ward;
+        for (const [key, pattern] of headings) details[key] ||= firstMatch(cells, pattern);
+        kindTotal ??= coverTotal(cells, KIND_TOTAL);
+        allTotal ??= coverTotal(cells, ALL_TOTAL);
         area = [voterArea, ward === '' ? '' : WARD_WORD + ' ' + ward, union].filter((part) => part !== '').join(', ');
         if (starts.length === 0) continue;
 
         const found: { y: number; column: number; row: string[] }[] = [];
         const anchors = anchorsOf(starts.map((cell) => cell.x));
         const columns: Placed[][] = anchors.map(() => []);
-        for (const cell of cells) {
+        for (const cell of cells.flatMap((entry) => uncrossed(entry, anchors))) {
             let column = -1;
             anchors.forEach((anchor, index) => {
                 if (anchor <= cell.x + COLUMN_GAP) column = index;
@@ -143,7 +226,8 @@ export function readEcList(pages: Line[][], decode: (text: string) => string, ex
                     const row = [read.serial, read.name, read.voterNo, area];
                     if (extras) {
                         const spacing = lineSpacing(block);
-                        row.push(labelled(block, FATHER, spacing), labelled(block, MOTHER, spacing), labelled(block, ADDRESS, spacing));
+                        const born = BIRTH.exec(block.map((cell) => cell.text).join(' '))?.[1].replace(/\s+/g, '') ?? '';
+                        row.push(labelled(block, FATHER, spacing), labelled(block, MOTHER, spacing), labelled(block, ADDRESS, spacing), born);
                     }
                     found.push({ y: block[0].y, column: columnIndex, row });
                 } else {
@@ -166,5 +250,7 @@ export function readEcList(pages: Line[][], decode: (text: string) => string, ex
         for (const entry of found) rows.push(entry.row);
     }
 
-    return serials >= 3 && numbers >= 3 ? { rows, blocks, unread } : null;
+    Object.assign(details, { union, ward, area: voterArea, published: isoDay(details.published) });
+
+    return serials >= 3 && numbers >= 3 ? { rows, details, total: kindTotal ?? allTotal, blocks, unread } : null;
 }

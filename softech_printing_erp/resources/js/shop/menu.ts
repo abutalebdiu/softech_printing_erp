@@ -8,7 +8,7 @@ import type { shopCopy } from './copy';
  * without a URL are hidden, and a section with no visible item is hidden.
  */
 export type LinkKey =
-    | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterSlip' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders' | 'printDues'
+    | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterLists' | 'voterCentres' | 'voterCandidates' | 'voterSlip' | 'voterBackup' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders' | 'printDues'
     | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
     | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformCustomers'
     | 'platformVoterSlips' | 'platformSupport' | 'platformPlans' | 'platformCoupons' | 'platformPages' | 'platformBilling';
@@ -23,7 +23,7 @@ export const shopMenu: MenuSection[] = [
     { id: 'documents', icon: 'file', items: ['idCopy', 'scanner', 'pdfTools', 'codes'] },
     { id: 'write', icon: 'pen', items: ['cvBuilder', 'banglaTools', 'templates'] },
     { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printOrders', 'printCost', 'printQuotes', 'printers', 'printPrices'] },
-    { id: 'online', icon: 'globe', items: ['voterSlip'] },
+    { id: 'voter', icon: 'ballot', items: ['voterLists', 'voterCentres', 'voterCandidates', 'voterSlip', 'voterBackup'] },
     { id: 'customers', icon: 'users', items: ['customers'] },
     { id: 'money', icon: 'wallet', items: ['printDues', 'counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
     { id: 'reports', icon: 'chart', items: ['salesReport', 'duesReport', 'incomeExpense'] },
@@ -46,7 +46,11 @@ export const menuWords: Record<LinkKey, string> = {
     codes: 'qr barcode কিউআর বারকোড',
     banglaTools: 'bijoy unicode converter বিজয় ইউনিকোড কনভার্টার',
     cvBuilder: 'cv resume biodata সিভি বায়োডাটা',
-    voterSlip: 'voter slip ভোটার স্লিপ',
+    voterLists: 'voter list pdf ভোটার তালিকা লিস্ট',
+    voterCentres: 'polling centre center ভোট কেন্দ্র',
+    voterCandidates: 'candidate chairman member symbol প্রার্থী চেয়ারম্যান মেম্বার প্রতীক মার্কা',
+    voterSlip: 'voter slip print ভোটার স্লিপ ছাপা তৈরি',
+    voterBackup: 'voter backup restore ভোটার ব্যাকআপ ফেরত',
     newJob: 'new order job অর্ডার নতুন কাজ',
     jobs: 'job order list অর্ডার কাজের তালিকা',
     fileTransfer: 'upload mobile file আপলোড মোবাইল ফাইল',

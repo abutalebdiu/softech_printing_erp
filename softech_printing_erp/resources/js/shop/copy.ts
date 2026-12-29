@@ -13,12 +13,12 @@ export const shopCopy = {
         planKept: 'পুরোনো বিল ও বাকি দেখা যাবে।', planNext: 'কেনা প্ল্যান :date থেকে চালু হবে।', askOwnerToRenew: 'দোকানের মালিককে প্ল্যান নবায়ন করতে বলুন।',
         renewPlan: 'প্ল্যান নবায়ন করুন', choosePlan: 'প্ল্যান বাছুন', firstServiceHelp: 'কাজ বা বিল তৈরির আগে দোকানের সার্ভিস ও দাম লিখুন।', firstService: 'প্রথম সার্ভিস যোগ করুন',
         sections: {
-            home: 'প্রথম পাতা', photo: 'ছবি ও সই', documents: 'কাগজ ও PDF', write: 'লিখুন ও ডিজাইন', jobs: 'কাজ ও প্রিন্ট', online: 'অনলাইন সেবা', customers: 'গ্রাহক',
+            home: 'প্রথম পাতা', photo: 'ছবি ও সই', documents: 'কাগজ ও PDF', write: 'লিখুন ও ডিজাইন', jobs: 'কাজ ও প্রিন্ট', voter: 'ভোটার স্লিপ', customers: 'গ্রাহক',
             money: 'টাকা-পয়সা', reports: 'রিপোর্ট', settings: 'দোকানের সেটিং', platform: 'প্ল্যাটফর্ম পরিচালনা',
         },
         items: {
             today: 'আজকের কাজ', photoStudio: 'পাসপোর্ট ছবি', photoResize: 'ছবি ছোট করুন', signatureResize: 'সই ছোট করুন', idCopy: 'আইডি কপি', scanner: 'ডকুমেন্ট স্ক্যান',
-            pdfTools: 'PDF টুলস', codes: 'QR ও বারকোড', banglaTools: 'বাংলা টুলস', cvBuilder: 'সিভি ও বায়োডাটা', voterSlip: 'ভোটার স্লিপ', newJob: 'নতুন কাজ', jobs: 'কাজের তালিকা', fileTransfer: 'QR দিয়ে ফাইল নিন', printOrders: 'প্রিন্ট অর্ডার', printDues: 'প্রিন্টের টাকা',
+            pdfTools: 'PDF টুলস', codes: 'QR ও বারকোড', banglaTools: 'বাংলা টুলস', cvBuilder: 'সিভি ও বায়োডাটা', voterLists: 'ভোটার তালিকা', voterCentres: 'ভোট কেন্দ্র', voterCandidates: 'প্রার্থী', voterSlip: 'স্লিপ তৈরি', voterBackup: 'ব্যাকআপ', newJob: 'নতুন কাজ', jobs: 'কাজের তালিকা', fileTransfer: 'QR দিয়ে ফাইল নিন', printOrders: 'প্রিন্ট অর্ডার', printDues: 'প্রিন্টের টাকা',
             printers: 'প্রিন্টার প্রোফাইল', printCost: 'প্রিন্টের খরচ', printQuotes: 'সেভ করা কোটেশন', printPrices: 'খরচ হিসাবের দাম', templates: 'ডকুমেন্ট টেমপ্লেট', customers: 'গ্রাহক', counter: 'বিল করুন', invoices: 'বিল', expenses: 'দোকানের খরচ',
             cashbook: 'ক্যাশবুক', cashShifts: 'ক্যাশ শিফট', bankReconciliation: 'ব্যাংক হিসাব মেলান', inventory: 'স্টক',
             salesReport: 'বিক্রির রিপোর্ট', duesReport: 'বাকির রিপোর্ট', incomeExpense: 'আয়-ব্যয়ের রিপোর্ট', management: 'শাখা ও কর্মী', shopSettings: 'দোকানের তথ্য', catalog: 'সার্ভিস ও দাম', subscription: 'দোকানের প্ল্যান', support: 'সহায়তা',
@@ -42,12 +42,12 @@ export const shopCopy = {
         planKept: 'Old bills and dues can still be opened.', planNext: 'The plan already bought starts on :date.', askOwnerToRenew: 'Ask the shop owner to renew the plan.',
         renewPlan: 'Renew the plan', choosePlan: 'Choose a plan', firstServiceHelp: 'Write the shop’s services and prices before taking a job or making a bill.', firstService: 'Add the first service',
         sections: {
-            home: 'Home', photo: 'Photo & signature', documents: 'Documents & PDF', write: 'Writing & design', jobs: 'Jobs & print', online: 'Online services', customers: 'Customers',
+            home: 'Home', photo: 'Photo & signature', documents: 'Documents & PDF', write: 'Writing & design', jobs: 'Jobs & print', voter: 'Voter slips', customers: 'Customers',
             money: 'Money', reports: 'Reports', settings: 'Shop settings', platform: 'Platform administration',
         },
         items: {
             today: 'Today', photoStudio: 'Passport photo', photoResize: 'Resize photo', signatureResize: 'Resize signature', idCopy: 'ID copy', scanner: 'Document scanner',
-            pdfTools: 'PDF tools', codes: 'QR and barcode', banglaTools: 'Bangla tools', cvBuilder: 'CV and biodata', voterSlip: 'Voter slips', newJob: 'New job', jobs: 'Jobs', fileTransfer: 'Receive files by QR', printOrders: 'Print orders', printDues: 'Print money',
+            pdfTools: 'PDF tools', codes: 'QR and barcode', banglaTools: 'Bangla tools', cvBuilder: 'CV and biodata', voterLists: 'Voter lists', voterCentres: 'Polling centres', voterCandidates: 'Candidates', voterSlip: 'Make slips', voterBackup: 'Backup', newJob: 'New job', jobs: 'Jobs', fileTransfer: 'Receive files by QR', printOrders: 'Print orders', printDues: 'Print money',
             printers: 'Printer profiles', printCost: 'Print cost', printQuotes: 'Saved quotes', printPrices: 'Calculator rates', templates: 'Document templates', customers: 'Customers', counter: 'New bill', invoices: 'Invoices', expenses: 'Shop expenses',
             cashbook: 'Cashbook', cashShifts: 'Cash shifts', bankReconciliation: 'Bank reconciliation', inventory: 'Stock',
             salesReport: 'Sales report', duesReport: 'Dues report', incomeExpense: 'Income and expenses', management: 'Branches and staff', shopSettings: 'Shop details', catalog: 'Services and pricing', subscription: 'Shop plans', support: 'Help and support',
