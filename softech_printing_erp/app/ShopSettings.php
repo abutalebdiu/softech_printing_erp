@@ -349,24 +349,36 @@ final class ShopSettings
         return DB::transaction(function () use ($request): int {
             $workspace = ShopManagementAccess::authorizeWrite($request, ownerOnly: true);
             $type = DB::table('tenants')->where('id', $workspace->tenant_id)->value('business_type');
-            $missing = array_values(array_filter(self::starterCategories($workspace->tenant_id, $type), fn (array $row): bool => ! $row['exists']));
-            if ($missing === []) {
+            $added = self::insertMissingCategories($workspace->tenant_id, $type);
+            if ($added === []) {
                 return 0;
             }
-            $order = (int) DB::table('service_categories')->where('tenant_id', $workspace->tenant_id)->max('sort_order');
-            $now = now();
-            foreach ($missing as $index => $row) {
-                DB::table('service_categories')->insert([
-                    'tenant_id' => $workspace->tenant_id, 'code' => $row['code'], 'name_bn' => $row['name_bn'], 'name_en' => $row['name_en'],
-                    'sort_order' => $order + 10 * ($index + 1), 'active' => true, 'created_at' => $now, 'updated_at' => $now,
-                ]);
-            }
             AuditLog::append('shop.starter_categories_added', 'tenant', $workspace->tenant_id, $workspace->tenant_id, $request->user()->getKey(), [
-                'business_type' => $type, 'codes' => array_column($missing, 'code'),
+                'business_type' => $type, 'codes' => $added,
             ]);
 
-            return count($missing);
+            return count($added);
         }, 3);
+    }
+
+    /**
+     * Writes the starter categories the shop lacks after the ones it has. The caller holds the transaction.
+     *
+     * @return list<string> the codes that were added
+     */
+    public static function insertMissingCategories(int $tenantId, string $businessType): array
+    {
+        $missing = array_values(array_filter(self::starterCategories($tenantId, $businessType), fn (array $row): bool => ! $row['exists']));
+        $order = (int) DB::table('service_categories')->where('tenant_id', $tenantId)->max('sort_order');
+        $now = now();
+        foreach ($missing as $index => $row) {
+            DB::table('service_categories')->insert([
+                'tenant_id' => $tenantId, 'code' => $row['code'], 'name_bn' => $row['name_bn'], 'name_en' => $row['name_en'],
+                'sort_order' => $order + 10 * ($index + 1), 'active' => true, 'created_at' => $now, 'updated_at' => $now,
+            ]);
+        }
+
+        return array_column($missing, 'code');
     }
 
     private static function dropLogoRow(int $tenantId, mixed $fileId): ?string

@@ -16,6 +16,9 @@ final class SubscriptionPayment
 {
     private const PROVIDER = 'manual';
 
+    /** The mobile money apps a shop can say it paid with. */
+    public const WALLETS = ['bkash', 'nagad', 'rocket', 'upay'];
+
     public static function ownerWorkspace(Request $request): object
     {
         $workspace = WorkspaceAccess::selected($request);
@@ -53,6 +56,7 @@ final class SubscriptionPayment
                     ? $previous->coupon_id === null
                     : $previous->coupon_id !== null && Coupons::platform()->where('id', $previous->coupon_id)->value('code') === $couponCode;
                 if ($previous->submitted_ref === $input['reference'] && Money::decimal((string) $previous->amount) === $expected
+                    && $previous->wallet === $input['wallet'] && $previous->sender_number === $input['sender_number']
                     && $sameCoupon && (SubscriptionAccess::terms($quote)['code'] ?? null) === $input['plan_code']) {
                     return;
                 }
@@ -88,6 +92,7 @@ final class SubscriptionPayment
             $paymentId = $payments->insertGetId([
                 'tenant_id' => $tenantId, 'subscription_id' => $subscriptionId, 'submitted_by' => $actor->getKey(),
                 'provider' => self::PROVIDER, 'submitted_ref' => $input['reference'], 'amount' => $amount, 'currency' => 'BDT',
+                'wallet' => $input['wallet'], 'sender_number' => $input['sender_number'],
                 'idempotency_key' => $input['idempotency_key'], 'coupon_id' => $coupon?->id, 'discount_amount' => $discount,
                 'state' => 'pending', 'created_at' => $now, 'updated_at' => $now,
             ]);
@@ -109,8 +114,9 @@ final class SubscriptionPayment
                 $tenant = DB::table('tenants')->where('id', $lookup->tenant_id)->lockForUpdate()->firstOrFail();
                 $paymentQuery = self::forShop($tenant->id)->where('id', $id);
                 $payment = (clone $paymentQuery)->lockForUpdate()->firstOrFail();
-                abort_if($payment->submitted_by === $actor->getKey()
-                    || WorkspaceAccess::ownedShops($actor)->where('tenants.id', $tenant->id)->exists(), 403);
+                // Nobody decides a payment of their own, except the super admin who owns the platform.
+                abort_if(! $actor->isSuperAdmin() && ($payment->submitted_by === $actor->getKey()
+                    || WorkspaceAccess::ownedShops($actor)->where('tenants.id', $tenant->id)->exists()), 403);
 
                 $expected = Money::decimal((string) $payment->amount);
                 if ($approve && ($amount !== $expected || $expected === '0.00' || $payment->currency !== 'BDT')) {
@@ -140,13 +146,20 @@ final class SubscriptionPayment
                         throw ValidationException::withMessages(['payment' => __('billing.already_scheduled')]);
                     }
                     self::checkLimits($tenant->id, $terms, 'payment');
+                    // The plan that was bought starts at once. Only the running paid plan bought again waits, and is
+                    // added after it.
                     $current = SubscriptionAccess::effective($tenant->id);
-                    $start = $current === null ? $now : Carbon::parse($current->ends_at);
-                    if ($current?->state === 'trial') {
-                        $start = $start->min(Carbon::parse($current->trial_ends_at));
-                    }
-                    $start = $start->max($now);
+                    $renewal = $current !== null && $current->state !== 'trial' && (int) $current->plan_id === (int) $quote->plan_id;
+                    $start = $renewal ? Carbon::parse($current->ends_at) : $now->copy();
                     $end = $start->copy()->addDays((int) $terms['term_days']);
+                    if (! $renewal && $current !== null) {
+                        if ($current->state === 'active') {
+                            // Days already paid for on the other plan are not lost. Trial days are not carried.
+                            $end->addSeconds((int) $now->diffInSeconds(Carbon::parse($current->ends_at)));
+                        }
+                        SubscriptionAccess::current()->where('tenant_id', $tenant->id)->update(['ends_at' => $now, 'updated_at' => $now]);
+                        $details['replaced_subscription_id'] = $current->id;
+                    }
                     $quoteQuery->update(['state' => 'active', 'starts_at' => $start, 'ends_at' => $end, 'updated_at' => $now]);
                     $details += ['starts_at' => $start->toDateTimeString(), 'ends_at' => $end->toDateTimeString()];
                     if ($payment->coupon_id !== null) {

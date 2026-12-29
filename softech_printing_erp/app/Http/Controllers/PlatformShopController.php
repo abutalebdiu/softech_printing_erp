@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsurePlatformSecondFactor;
 use App\Http\Requests\ChangeShopStateRequest;
 use App\ListQuery;
 use App\Models\User;
+use App\ShopDefaults;
 use App\ShopLifecycle;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -128,6 +129,7 @@ class PlatformShopController extends Controller
             $updated = DB::table('tenants')->where('id', $tenant->id)->where('status', 'pending')->whereNull('verified_at')
                 ->update(['status' => 'active', 'verified_at' => $verifiedAt, 'updated_at' => $verifiedAt]);
             abort_unless($updated === 1, 409);
+            ShopDefaults::add($tenant->id, $reviewer->getKey());
 
             AuditLog::append('tenant.verified', 'tenant', $tenant->id, $tenant->id, $reviewer->getKey(), [
                 'previous_status' => 'pending',

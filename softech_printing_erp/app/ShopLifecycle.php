@@ -22,11 +22,11 @@ final class ShopLifecycle
 
     /**
      * A platform reviewer who works in the shop cannot decide its status. An invitation alone does not count,
-     * otherwise any owner could shield a shop by inviting the reviewers.
+     * otherwise any owner could shield a shop by inviting the reviewers. The super admin is never held back.
      */
     public static function isInsider(User $actor, int $tenantId): bool
     {
-        return DB::table('memberships')->where('tenant_id', $tenantId)->where('user_id', $actor->getKey())
+        return ! $actor->isSuperAdmin() && DB::table('memberships')->where('tenant_id', $tenantId)->where('user_id', $actor->getKey())
             ->whereIn('status', ['active', 'suspended'])->exists();
     }
 

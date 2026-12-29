@@ -27,4 +27,16 @@ return [
 
     'hsts_max_age' => (int) env('HSTS_MAX_AGE', 15552000),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Platform second factor
+    |--------------------------------------------------------------------------
+    |
+    | With PLATFORM_2FA=on the platform team enters an authenticator code before its pages under /admin. It is off
+    | unless set. Turn it on for a live site: without it the password alone opens shop approval, payments and plans.
+    |
+    */
+
+    'platform_two_factor' => strtolower((string) env('PLATFORM_2FA', 'off')) === 'on',
+
 ];

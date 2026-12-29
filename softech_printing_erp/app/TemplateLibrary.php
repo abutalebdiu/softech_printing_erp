@@ -174,34 +174,42 @@ final class TemplateLibrary
         return DB::transaction(function () use ($workspace, $actor): int {
             self::lockWorkspace($workspace, $actor);
             $tenant = (int) $workspace->tenant_id;
-            self::ensureCategories($tenant);
-            $categories = DB::table('template_categories')->where('tenant_id', $tenant)->pluck('id', 'code');
-            $existing = DB::table('templates')->where('tenant_id', $tenant)->where('code', 'like', 'starter-%')->pluck('code')->all();
-            $now = now();
-            $added = 0;
-
-            foreach (TemplatePresets::all() as $preset) {
-                if (in_array($preset['code'], $existing, true)) {
-                    continue;
-                }
-                $id = DB::table('templates')->insertGetId([
-                    'tenant_id' => $tenant, 'category_id' => $categories[$preset['category']], 'code' => $preset['code'], 'type' => $preset['type'],
-                    'title_bn' => $preset['title_bn'], 'title_en' => $preset['title_en'], 'status' => 'published', 'revision' => 1,
-                    'created_at' => $now, 'updated_at' => $now,
-                ]);
-                DB::table('template_versions')->insert([
-                    'tenant_id' => $tenant, 'template_id' => $id, 'version' => 1, 'locale' => $preset['locale'],
-                    'field_schema' => json_encode($preset['fields'], JSON_THROW_ON_ERROR), 'layout_payload' => json_encode($preset['layout'], JSON_THROW_ON_ERROR),
-                    'published_at' => $now, 'created_at' => $now, 'updated_at' => $now,
-                ]);
-                $added++;
-            }
+            $added = self::copyStarters($tenant);
             if ($added > 0) {
                 AuditLog::append('template.starters_added', 'templates', $tenant, $tenant, $actor->getKey(), ['count' => $added]);
             }
 
             return $added;
         }, 3);
+    }
+
+    /** Writes the starter templates and categories the shop lacks. The caller holds the transaction. */
+    public static function copyStarters(int $tenant): int
+    {
+        self::ensureCategories($tenant);
+        $categories = DB::table('template_categories')->where('tenant_id', $tenant)->pluck('id', 'code');
+        $existing = DB::table('templates')->where('tenant_id', $tenant)->where('code', 'like', 'starter-%')->pluck('code')->all();
+        $now = now();
+        $added = 0;
+
+        foreach (TemplatePresets::all() as $preset) {
+            if (in_array($preset['code'], $existing, true)) {
+                continue;
+            }
+            $id = DB::table('templates')->insertGetId([
+                'tenant_id' => $tenant, 'category_id' => $categories[$preset['category']], 'code' => $preset['code'], 'type' => $preset['type'],
+                'title_bn' => $preset['title_bn'], 'title_en' => $preset['title_en'], 'status' => 'published', 'revision' => 1,
+                'created_at' => $now, 'updated_at' => $now,
+            ]);
+            DB::table('template_versions')->insert([
+                'tenant_id' => $tenant, 'template_id' => $id, 'version' => 1, 'locale' => $preset['locale'],
+                'field_schema' => json_encode($preset['fields'], JSON_THROW_ON_ERROR), 'layout_payload' => json_encode($preset['layout'], JSON_THROW_ON_ERROR),
+                'published_at' => $now, 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            $added++;
+        }
+
+        return $added;
     }
 
     public static function setArchived(object $workspace, User $actor, int $id, int $revision, bool $archive): void

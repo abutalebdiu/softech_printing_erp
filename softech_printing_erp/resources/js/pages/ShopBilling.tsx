@@ -1,7 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import AccountLayout, { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
-import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, TermPeriod, type Payment, type PaymentState, type TermDates } from '../layouts/BillingDetails';
+import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, SenderLine, TermPeriod, walletNames, type Payment, type PaymentState, type TermDates, type Wallet } from '../layouts/BillingDetails';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
 import { Notice } from '../layouts/ui';
@@ -50,7 +50,7 @@ const couponButton = 'min-h-11 rounded-lg border border-blue-700 px-4 py-2.5 fon
 export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pending, scheduled, plans, moduleNames, history, coupon, instructions }: Props) {
     const { locale, status, shopMenu } = usePage<SharedProps>().props;
     const copy = billingCopy[locale];
-    const form = useForm({ plan_code: '', reference: '', expected_amount: '', idempotency_key: requestKey, coupon_code: '' });
+    const form = useForm({ plan_code: '', wallet: '', sender_number: '', reference: '', expected_amount: '', idempotency_key: requestKey, coupon_code: '' });
     const [couponText, setCouponText] = useState(coupon?.code ?? '');
     const [checking, setChecking] = useState(false);
     const plan = plans.data.find((candidate) => candidate.code === form.data.plan_code);
@@ -70,7 +70,8 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
         form.transform((values) => ({ ...values, expected_amount: quote ? quote.payable : plan.price, coupon_code: quote && applied ? applied.code : '' }));
         form.post(submitUrl, {
             preserveState: 'errors',
-            onError: (errors) => document.getElementById(errors.plan_code || errors.expected_amount ? 'plan_code' : 'reference')?.focus(),
+            onError: (errors) => document.getElementById(errors.plan_code || errors.expected_amount ? 'plan_code'
+                : errors.wallet ? 'wallet' : errors.sender_number ? 'sender_number' : 'reference')?.focus(),
         });
     }
 
@@ -132,6 +133,24 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
                             </dl>}
                         </div>
                         <div>
+                            <label className="block font-medium" htmlFor="wallet">{copy.wallet}</label>
+                            <select id="wallet" name="wallet" className={billingInput} required value={form.data.wallet}
+                                aria-invalid={!!form.errors.wallet} aria-describedby={form.errors.wallet ? 'wallet-error' : undefined}
+                                onChange={(event) => form.setData('wallet', event.target.value)}>
+                                <option value="" disabled>{copy.chooseWallet}</option>
+                                {(Object.keys(walletNames) as Wallet[]).map((key) => <option key={key} value={key}>{walletNames[key][locale]}</option>)}
+                            </select>
+                            {form.errors.wallet && <p id="wallet-error" className="mt-1 text-sm text-red-700" role="alert">{form.errors.wallet}</p>}
+                        </div>
+                        <div>
+                            <label className="block font-medium" htmlFor="sender_number">{copy.sender}</label>
+                            <input id="sender_number" name="sender_number" type="tel" dir="ltr" inputMode="numeric" autoComplete="tel" className={billingInput} required maxLength={20} value={form.data.sender_number}
+                                aria-invalid={!!form.errors.sender_number} aria-describedby={form.errors.sender_number ? 'sender-hint sender-error' : 'sender-hint'}
+                                onChange={(event) => form.setData('sender_number', event.target.value)} />
+                            <p id="sender-hint" className="mt-1 text-sm text-slate-600">{copy.senderHint}</p>
+                            {form.errors.sender_number && <p id="sender-error" className="mt-1 text-sm text-red-700" role="alert">{form.errors.sender_number}</p>}
+                        </div>
+                        <div>
                             <label className="block font-medium" htmlFor="reference">{copy.reference}</label>
                             <input id="reference" name="reference" className={billingInput} required maxLength={120} value={form.data.reference}
                                 aria-invalid={!!referenceError} aria-describedby={referenceError ? 'reference-hint reference-error' : 'reference-hint'}
@@ -150,7 +169,8 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
                     {history.data.map((payment) => <li key={payment.id} className="py-3">
                         <p className="font-medium">{locale === 'bn' ? payment.terms.name_bn : payment.terms.name_en} · {billingAmount(payment.amount, locale)}</p>
                         <CouponLine coupon={payment.coupon} locale={locale} />
-                        <p className="break-all text-sm text-slate-700">{payment.reference}</p>
+                        <SenderLine payment={payment} locale={locale} />
+                        <p className="break-all text-sm text-slate-700">{copy.reference} · {payment.reference}</p>
                         <p className="text-sm text-slate-700">{copy[payment.state]} · {billingDate(payment.submitted_at, locale)}</p>
                         <TermPeriod dates={payment} locale={locale} />
                     </li>)}

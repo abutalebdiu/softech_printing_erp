@@ -37,7 +37,7 @@ class SubscriptionBillingController extends Controller
                 ->on('subscriptions.tenant_id', '=', 'subscription_payments.tenant_id');
         })->leftJoin('coupons', 'coupons.id', '=', 'subscription_payments.coupon_id')->orderByDesc('subscription_payments.id')->paginate(12, [
             'subscription_payments.id', 'subscription_payments.state', 'subscription_payments.amount', 'subscription_payments.submitted_ref',
-            'subscription_payments.created_at', 'subscription_payments.discount_amount', 'coupons.code as coupon_code',
+            'subscription_payments.wallet', 'subscription_payments.sender_number', 'subscription_payments.created_at', 'subscription_payments.discount_amount', 'coupons.code as coupon_code',
             'subscriptions.starts_at', 'subscriptions.ends_at', 'subscriptions.terms_snapshot',
         ], 'payments_page')->withQueryString();
 
@@ -55,6 +55,7 @@ class SubscriptionBillingController extends Controller
             'history' => $history->through(fn (object $record): array => [
                 'id' => $record->id, 'state' => $record->state, 'amount' => Money::decimal((string) $record->amount),
                 'reference' => $record->submitted_ref, 'submitted_at' => $record->created_at,
+                'wallet' => $record->wallet, 'sender' => $record->sender_number,
                 'coupon' => $record->coupon_code === null ? null : ['code' => $record->coupon_code, 'discount' => Money::decimal((string) $record->discount_amount), 'list' => Money::fromMinor(Money::minor((string) $record->amount) + Money::minor((string) $record->discount_amount))],
                 'starts_at' => $record->state === 'paid' ? $record->starts_at : null,
                 'ends_at' => $record->state === 'paid' ? $record->ends_at : null,

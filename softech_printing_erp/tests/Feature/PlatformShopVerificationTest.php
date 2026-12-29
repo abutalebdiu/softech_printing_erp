@@ -79,6 +79,19 @@ class PlatformShopVerificationTest extends TestCase
             ->has('branches', 1)->where('branches.0.id', $otherBranch));
     }
 
+    public function test_with_the_second_factor_switched_off_platform_access_alone_opens_the_platform(): void
+    {
+        config(['security.platform_two_factor' => false]);
+        [, $shop] = $this->registerShop();
+
+        $this->actingAs(User::factory()->create())->post(route('admin.shops.verify', $shop->slug), ['reviewed' => true])->assertForbidden();
+        $this->actingAs(User::factory()->create(['platform_shop_reviewer' => true]))
+            ->post(route('admin.shops.verify', $shop->slug), ['reviewed' => true])
+            ->assertRedirect(route('admin.shops.show', $shop->slug));
+
+        $this->assertDatabaseHas('tenants', ['id' => $shop->id, 'status' => 'active']);
+    }
+
     public function test_authenticator_code_is_single_use_and_confirmation_expires(): void
     {
         $this->withoutVite();

@@ -53,7 +53,7 @@ class ManageShopReviewer extends Command
 
             $enabled = $action !== 'revoke';
             $user->forceFill([static::CAPABILITY => $enabled]);
-            $hasPlatformAccess = $user->platform_shop_reviewer || $user->platform_plan_manager || $user->platform_billing_reviewer;
+            $hasPlatformAccess = $user->platform_shop_reviewer || $user->platform_plan_manager || $user->platform_billing_reviewer || $user->platform_super_admin;
             $secret = null;
             if ($hasPlatformAccess && ($action === 'rotate' || $user->two_factor_secret === null)) {
                 $secret = $authenticator->generateSecretKey();

@@ -412,6 +412,6 @@ class CouponTest extends TestCase
     /** @return array<string, string> */
     private function payment(array $values = []): array
     {
-        return ['plan_code' => 'starter', 'reference' => 'demo/001', 'expected_amount' => '250.50', 'idempotency_key' => Str::uuid()->toString(), ...$values];
+        return ['plan_code' => 'starter', 'wallet' => 'bkash', 'sender_number' => '01700000000', 'reference' => 'demo/001', 'expected_amount' => '250.50', 'idempotency_key' => Str::uuid()->toString(), ...$values];
     }
 }

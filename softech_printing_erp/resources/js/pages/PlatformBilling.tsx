@@ -1,7 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, TermPeriod, type Locale, type Payment, type PaymentState } from '../layouts/BillingDetails';
+import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, SenderLine, TermPeriod, type Locale, type Payment, type PaymentState } from '../layouts/BillingDetails';
 import { ListTools } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
@@ -76,7 +76,7 @@ export default function PlatformBilling({ state, payments, query, instructions }
             </div>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {errors.payment && <Notice tone="error" spaced>{errors.payment}</Notice>}
-            <ListTools label={locale === 'bn' ? 'পেমেন্ট খুঁজুন' : 'Find a payment'} hint={locale === 'bn' ? 'রেফারেন্স, দোকানের নাম বা লিংক' : 'Reference, shop name or link'}
+            <ListTools label={locale === 'bn' ? 'পেমেন্ট খুঁজুন' : 'Find a payment'} hint={locale === 'bn' ? 'TrxID, নম্বর বা দোকানের নাম' : 'TrxID, number or shop name'}
                 query={query} total={payments.total ?? payments.data.length} />
             {payments.data.length === 0 && <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : labels.noPayments} />}
             <ul className="grid items-start gap-3 xl:grid-cols-2">
@@ -85,6 +85,7 @@ export default function PlatformBilling({ state, payments, query, instructions }
                     <p className="break-words text-sm text-muted">{payment.shop_code} · {billingDate(payment.submitted_at, locale)}</p>
                     <p className="mt-1 font-medium">{locale === 'bn' ? payment.terms.name_bn : payment.terms.name_en} · {billingAmount(payment.amount, locale)}</p>
                     <CouponLine coupon={payment.coupon} locale={locale} />
+                    <SenderLine payment={payment} locale={locale} />
                     <p className="break-all text-sm text-slate-700">{labels.reference} · {payment.reference}</p>
                     <TermPeriod dates={payment} locale={locale} />
                     <ReviewForm payment={payment} locale={locale} />

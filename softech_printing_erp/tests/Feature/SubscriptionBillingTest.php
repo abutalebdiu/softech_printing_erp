@@ -61,36 +61,79 @@ class SubscriptionBillingTest extends TestCase
         $this->getJson(route('workspace.modules'))->assertExactJson(['modules' => ['M02']]);
     }
 
-    public function test_renewal_preserves_the_current_term_and_uses_the_original_quote_at_rollover(): void
+    public function test_a_payment_says_which_app_and_number_the_money_came_from(): void
+    {
+        $this->withoutVite();
+        $this->shop('sender-shop');
+        $this->plan();
+        $url = route('subscription.billing.show', 'sender-shop');
+
+        $this->post($url, [...$this->requestData(), 'wallet' => '', 'sender_number' => ''])->assertSessionHasErrors(['wallet', 'sender_number']);
+        $this->post($url, [...$this->requestData(), 'wallet' => 'cash', 'sender_number' => '12345'])->assertSessionHasErrors(['wallet', 'sender_number']);
+        $this->assertDatabaseCount('subscription_payments', 0);
+
+        $this->post($url, [...$this->requestData(), 'wallet' => 'rocket', 'sender_number' => '+88০১৭১২-৩৪৫৬৭৮৯'])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('subscription_payments', ['wallet' => 'rocket', 'sender_number' => '017123456789']);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('history.data.0.wallet', 'rocket')->where('history.data.0.sender', '017123456789'));
+    }
+
+    public function test_a_plan_bought_during_the_trial_starts_at_once_on_the_quote_that_was_paid(): void
     {
         $this->withoutVite();
         $this->travelTo(now()->startOfSecond());
-        [$owner, $tenant, $branch] = $this->shop('renew-shop');
+        [$owner, $tenant, $branch] = $this->shop('trial-buyer');
         $this->plan('trial-plan');
-        $nextPlan = $this->plan('renewal', modules: ['M03']);
-        $this->post(route('subscription.trial', 'renew-shop'), ['plan_code' => 'trial-plan'])->assertRedirect();
+        $bought = $this->plan('bought', modules: ['M03']);
+        $this->post(route('subscription.trial', 'trial-buyer'), ['plan_code' => 'trial-plan'])->assertRedirect();
         $trial = DB::table('subscriptions')->where('tenant_id', $tenant)->firstOrFail();
-        $url = route('subscription.billing.show', 'renew-shop');
-        $this->post($url, $this->requestData('renewal'))->assertRedirect($url);
+        $url = route('subscription.billing.show', 'trial-buyer');
+        $this->post($url, $this->requestData('bought'))->assertRedirect($url);
         $payment = DB::table('subscription_payments')->firstOrFail();
-        DB::table('plans')->where('id', $nextPlan)->update(['status' => 'retired', 'price' => '900.00', 'term_days' => 60]);
-        DB::table('plan_modules')->where('plan_id', $nextPlan)->update(['enabled' => false]);
+        DB::table('plans')->where('id', $bought)->update(['status' => 'retired', 'price' => '900.00', 'term_days' => 60]);
+        DB::table('plan_modules')->where('plan_id', $bought)->update(['enabled' => false]);
 
+        $this->travel(3)->days();
         $this->confirmReviewer($this->reviewer());
         $this->post(route('admin.billing.approve', $payment->id), $this->confirmation())->assertRedirect();
-        $next = DB::table('subscriptions')->find($payment->subscription_id);
-        $this->assertSame($trial->ends_at, $next->starts_at);
-        $this->assertSame(now()->addDays(44)->toDateTimeString(), $next->ends_at);
-        $this->assertDatabaseHas('subscriptions', ['id' => $trial->id, 'state' => 'trial', 'ends_at' => $trial->ends_at]);
-        $this->assertSame($trial->terms_snapshot, DB::table('subscriptions')->where('id', $trial->id)->value('terms_snapshot'));
-        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->getJson(route('workspace.modules'))->assertExactJson(['modules' => ['M02']]);
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('scheduled.terms.price', '250.50')->where('scheduled.terms.modules', ['M03'])->where('scheduled.starts_at', $trial->ends_at));
-        $this->from($url)->post($url, $this->requestData('trial-plan', 'LATER-2'))->assertSessionHasErrors('plan_code');
-        $this->travel(14)->days();
-        $this->getJson(route('workspace.modules'))->assertExactJson(['modules' => ['M03']]);
+
+        $this->assertDatabaseHas('subscriptions', [
+            'id' => $payment->subscription_id, 'state' => 'active',
+            'starts_at' => now()->toDateTimeString(), 'ends_at' => now()->addDays(30)->toDateTimeString(),
+        ]);
+        $this->assertDatabaseHas('subscriptions', ['id' => $trial->id, 'state' => 'trial', 'ends_at' => now()->toDateTimeString()]);
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->getJson(route('workspace.modules'))->assertExactJson(['modules' => ['M03']]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('scheduled', null));
         $this->travel(30)->days();
         $this->getJson(route('workspace.modules'))->assertExactJson(['modules' => []]);
+    }
+
+    public function test_buying_another_paid_plan_switches_at_once_and_keeps_the_days_already_paid_for(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        [$owner, $tenant, $branch] = $this->shop('switch-shop');
+        $this->plan();
+        $this->plan('bigger', modules: ['M02', 'M03']);
+        $url = route('subscription.billing.show', 'switch-shop');
+        $this->post($url, $this->requestData())->assertRedirect();
+        $this->confirmReviewer($this->reviewer());
+        $first = DB::table('subscription_payments')->firstOrFail();
+        $this->post(route('admin.billing.approve', $first->id), $this->confirmation())->assertRedirect();
+
+        $this->travel(7)->days();
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->post($url, $this->requestData('bigger', 'NEXT-002'))->assertRedirect();
+        $this->confirmReviewer($this->reviewer());
+        $next = DB::table('subscription_payments')->where('state', 'pending')->firstOrFail();
+        $this->post(route('admin.billing.approve', $next->id), $this->confirmation())->assertRedirect();
+
+        // 23 days were left on the first plan.
+        $this->assertDatabaseHas('subscriptions', [
+            'id' => $next->subscription_id, 'tenant_id' => $tenant,
+            'starts_at' => now()->toDateTimeString(), 'ends_at' => now()->addDays(53)->toDateTimeString(),
+        ]);
+        $this->assertDatabaseHas('subscriptions', ['id' => $first->subscription_id, 'ends_at' => now()->toDateTimeString()]);
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->getJson(route('workspace.modules'))->assertExactJson(['modules' => ['M02', 'M03']]);
     }
 
     public function test_paid_renewal_adds_the_new_duration_after_the_current_paid_term(): void
@@ -112,6 +155,11 @@ class SubscriptionBillingTest extends TestCase
             'id' => $next->subscription_id, 'tenant_id' => $tenant,
             'starts_at' => now()->addDays(23)->toDateTimeString(), 'ends_at' => now()->addDays(53)->toDateTimeString(),
         ]);
+        // The renewal waits for its turn, and nothing else can be bought until then.
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch]);
+        $this->withoutVite()->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('scheduled.terms.price', '250.50')->where('scheduled.starts_at', now()->addDays(23)->toDateTimeString()));
+        $this->from($url)->post($url, $this->requestData(reference: 'LATER-3'))->assertSessionHasErrors('plan_code');
     }
 
     public function test_duplicate_receipts_cannot_activate_two_shops_and_rejection_preserves_the_request(): void
@@ -325,7 +373,7 @@ class SubscriptionBillingTest extends TestCase
 
     private function requestData(string $plan = 'starter', string $reference = 'demo/001'): array
     {
-        return ['plan_code' => $plan, 'reference' => $reference, 'expected_amount' => '250.50', 'idempotency_key' => Str::uuid()->toString()];
+        return ['plan_code' => $plan, 'wallet' => 'bkash', 'sender_number' => '01700000000', 'reference' => $reference, 'expected_amount' => '250.50', 'idempotency_key' => Str::uuid()->toString()];
     }
 
     private function confirmation(string $amount = '250.50'): array

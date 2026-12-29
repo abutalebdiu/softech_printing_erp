@@ -25,6 +25,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'platform_shop_reviewer' => false,
         'platform_plan_manager' => false,
         'platform_billing_reviewer' => false,
+        'platform_super_admin' => false,
     ];
 
     public function canSignIn(): bool
@@ -37,14 +38,20 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->locale === 'en' ? 'en' : 'bn';
     }
 
+    /** The platform's own owner. Nothing on the platform side is closed to them, not even their own shop. */
+    public function isSuperAdmin(): bool
+    {
+        return $this->platform_super_admin && $this->status === 'active' && $this->hasVerifiedEmail();
+    }
+
     public function canReviewShops(): bool
     {
-        return $this->platform_shop_reviewer && $this->status === 'active' && $this->hasVerifiedEmail();
+        return ($this->platform_shop_reviewer || $this->platform_super_admin) && $this->status === 'active' && $this->hasVerifiedEmail();
     }
 
     public function canManagePlans(): bool
     {
-        return $this->platform_plan_manager && $this->status === 'active' && $this->hasVerifiedEmail();
+        return ($this->platform_plan_manager || $this->platform_super_admin) && $this->status === 'active' && $this->hasVerifiedEmail();
     }
 
     public function canAccessPlatform(): bool
@@ -54,7 +61,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public function canReviewBilling(): bool
     {
-        return $this->platform_billing_reviewer && $this->status === 'active' && $this->hasVerifiedEmail();
+        return ($this->platform_billing_reviewer || $this->platform_super_admin) && $this->status === 'active' && $this->hasVerifiedEmail();
     }
 
     public function platformHomeRoute(): string
@@ -71,7 +78,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         $ciphertext = $this->getRawOriginal('two_factor_secret');
 
         return $this->two_factor_confirmed_at !== null && is_string($ciphertext)
-            ? hash('sha256', $ciphertext.'|'.(int) $this->platform_shop_reviewer.'|'.(int) $this->platform_plan_manager.'|'.(int) $this->platform_billing_reviewer)
+            ? hash('sha256', $ciphertext.'|'.(int) $this->platform_shop_reviewer.'|'.(int) $this->platform_plan_manager.'|'.(int) $this->platform_billing_reviewer.'|'.(int) $this->platform_super_admin)
             : null;
     }
 
@@ -110,6 +117,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'platform_shop_reviewer' => 'boolean',
             'platform_plan_manager' => 'boolean',
             'platform_billing_reviewer' => 'boolean',
+            'platform_super_admin' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_last_used_step' => 'integer',

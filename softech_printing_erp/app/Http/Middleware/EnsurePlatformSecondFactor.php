@@ -36,8 +36,13 @@ class EnsurePlatformSecondFactor
         ]);
     }
 
+    /** Where the second factor is switched off, having platform access is enough. */
     public static function confirmedFor(User $user, Session $session): bool
     {
+        if (! config('security.platform_two_factor')) {
+            return $user->canAccessPlatform();
+        }
+
         $confirmation = $session->get(self::SESSION_KEY);
         $credential = $user->platformReviewCredential();
 

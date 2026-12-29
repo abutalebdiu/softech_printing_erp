@@ -46,6 +46,16 @@ php artisan platform:shop-review grant reviewer@example.test
 
 Add the displayed setup key to the reviewer's authenticator. After signing in, open `/admin/shops` and enter a current code. The reviewer can inspect a pending registration and confirm its verification. The console command also supports `rotate` to replace an authenticator key and `revoke` to withdraw review access.
 
+**Super admin.** The platform's owner can hold every platform permission with one grant:
+
+```powershell
+php artisan platform:super-admin grant owner@example.test
+```
+
+The super admin reviews shops, plans, payments, pages and support, and is not held back by the own-shop rules: they can approve or reject their own shop's payment and change their own shop's status. Every such action is still audited. Give it to the owner only. `revoke` takes it away.
+
+**The authenticator code is off unless `PLATFORM_2FA=on` is in `.env`** (where configuration is cached, run `php artisan config:cache` again). While it is off, every platform page under `/admin` opens with the password alone, and the code steps described in this file do not apply. Set it to `on` for a live site.
+
 A reviewer can also suspend an active shop, then reactivate or archive it. Each change needs a written reason and is audited. Suspension removes workspace access and closes the shop's upload links on the next request. Subscription days keep counting while a shop is suspended. A reviewer who is a member of a shop cannot change its status.
 
 Any platform account can open `/admin` for a dashboard. It shows shop, plan or payment figures according to the account's capabilities.
@@ -66,13 +76,13 @@ An owner of an active shop selects its branch in the workspace and opens **Shop 
 
 ## Subscription payments
 
-Shop owners submit a plan payment for review by entering the reference of a payment made through the agreed channel. Match the external payment record to the shop, reference, and full BDT amount before approving it. A dedicated billing reviewer uses a verified account and an authenticator. Replace the example address when granting access from a trusted server console.
+Shop owners submit a plan payment for review by choosing the app they paid with (bKash, Nagad, Rocket or Upay) and entering the number they sent from and the transaction number. Where to send the money is the published page `payment-instructions`. Match the external payment record to the sender number, transaction number, and full BDT amount before approving it. A dedicated billing reviewer uses a verified account and an authenticator. Replace the example address when granting access from a trusted server console.
 
 ```powershell
 php artisan platform:billing-review grant billing@example.test
 ```
 
-Sign in and open **Payment review** at `/admin/billing`. Enter the independently verified amount and approve the request to activate the plan or schedule a renewal after the current term. The console command also supports `rotate` and `revoke`. Billing reviewers use the same authenticator as their other explicitly granted platform roles.
+Sign in and open **Payment review** at `/admin/billing`. Enter the independently verified amount and approve the request. The plan that was bought starts at once: a trial ends there, and on a switch from another paid plan its unused days are added to the new term. Only the running paid plan bought again is added after the current term. The console command also supports `rotate` and `revoke`. Billing reviewers use the same authenticator as their other explicitly granted platform roles.
 
 Shops are told where to send the money from a public page whose address is `payment-instructions`. Write it under **Pages** (`/admin/pages`) and publish it; the text appears on the shop's **Buy or renew a plan** screen and is left out of the public footer and site map. Until it is published, that screen asks the shop to ask support, and **Payment review** reminds the reviewer.
 
