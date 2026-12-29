@@ -7,6 +7,8 @@ import { shopCopy } from '../shop/copy';
 import { colorClasses, days, settingsCopy, shopColors, type Day, type ShopColor } from '../shop/settingsCopy';
 import { askConfirm } from '../layouts/confirm';
 import FilePicker from '../layouts/FilePicker';
+import { IconLabel } from '../layouts/ui';
+import Icon from '../shop/Icon';
 
 type Hours = Record<Day, { closed: boolean; open: string; close: string }>;
 type Settings = {
@@ -131,9 +133,9 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
                             describedBy={'logo-help' + (logoForm.errors.logo ? ' logo-error' : '')} invalid={!!logoForm.errors.logo}
                             onChange={(event) => logoForm.setData('logo', event.target.files?.[0] ?? null)} />
                         {logoForm.errors.logo && <p id="logo-error" className="text-sm text-red-700" role="alert">{logoForm.errors.logo}</p>}
-                        <button type="submit" className={primaryButton} disabled={logoForm.processing || logoForm.data.logo === null}>{logoForm.processing ? copy.logoUploading : copy.logoUpload}</button>
+                        <button type="submit" className={primaryButton} disabled={logoForm.processing || logoForm.data.logo === null}><IconLabel icon="upload">{logoForm.processing ? copy.logoUploading : copy.logoUpload}</IconLabel></button>
                     </form>
-                    {logoUrl && <button type="button" className={textLink} onClick={() => void askConfirm(copy.logoConfirmRemove, { danger: true }).then((yes) => yes && router.delete(logoRemoveUrl))}>{copy.logoRemove}</button>}
+                    {logoUrl && <button type="button" className={textLink} onClick={() => void askConfirm(copy.logoConfirmRemove, { danger: true }).then((yes) => yes && router.delete(logoRemoveUrl))}><IconLabel icon="trash">{copy.logoRemove}</IconLabel></button>}
                 </section>
 
                 <form onSubmit={save} className="space-y-6" noValidate>
@@ -233,18 +235,18 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
                                     </label>
                                     <span className="flex gap-1">
                                         <button type="button" className={textLink + ' justify-center rounded-lg border border-slate-300 px-3 disabled:opacity-40'} disabled={index === 0}
-                                            onClick={() => moveCard(card, -1)} aria-label={copy.moveUp + ' · ' + items[card]}>↑</button>
+                                            onClick={() => moveCard(card, -1)} aria-label={copy.moveUp + ' · ' + items[card]}><Icon name="up" /></button>
                                         <button type="button" className={textLink + ' justify-center rounded-lg border border-slate-300 px-3 disabled:opacity-40'} disabled={index === order.length - 1}
-                                            onClick={() => moveCard(card, 1)} aria-label={copy.moveDown + ' · ' + items[card]}>↓</button>
+                                            onClick={() => moveCard(card, 1)} aria-label={copy.moveDown + ' · ' + items[card]}><Icon name="down" /></button>
                                     </span>
                                 </li>
                             ))}
                         </ul>
                         {form.errors.cards && <p className="text-sm text-red-700" role="alert">{form.errors.cards}</p>}
-                        <button type="button" className={textLink} onClick={() => setCards(fullOrder(suggestedCards[form.data.business_type] ?? allCards), allCards)}>{copy.resetCards}</button>
+                        <button type="button" className={textLink} onClick={() => setCards(fullOrder(suggestedCards[form.data.business_type] ?? allCards), allCards)}><IconLabel icon="restore">{copy.resetCards}</IconLabel></button>
                     </fieldset>
 
-                    <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.save}</button>
+                    <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{form.processing ? copy.saving : copy.save}</IconLabel></button>
                 </form>
 
                 <section className={section} aria-labelledby="starter-heading">
@@ -260,12 +262,12 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
                     </ul>
                     {form.isDirty && <p className="text-sm text-slate-700">{copy.starterChangeType}</p>}
                     {missing === 0 ? <p className="text-slate-700">{copy.starterAllDone}</p>
-                        : <Link href={starterUrl} method="post" as="button" className={primaryButton} disabled={form.isDirty}>{copy.starterAdd}</Link>}
-                    <div><Link href={catalogUrl} className={textLink}>{copy.catalog}</Link></div>
+                        : <Link href={starterUrl} method="post" as="button" className={primaryButton + ' inline-flex items-center justify-center'} disabled={form.isDirty}><IconLabel icon="plus">{copy.starterAdd}</IconLabel></Link>}
+                    <div><Link href={catalogUrl} className={textLink}><IconLabel icon="tag">{copy.catalog}</IconLabel></Link></div>
                 </section>
             </div>
             <div className="mt-4 flex flex-wrap gap-x-4">
-                <Link href={branchUrl} className={textLink}>{copy.branches}</Link>
+                <Link href={branchUrl} className={textLink}><IconLabel icon="store">{copy.branches}</IconLabel></Link>
             </div>
         </ShopManagementLayout>
     );

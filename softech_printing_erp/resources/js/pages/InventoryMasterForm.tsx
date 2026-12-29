@@ -5,6 +5,7 @@ import InventoryLayout, { inventoryCopy, type InventoryLinks, type StockUnit } f
 import { jobButton, type JobShop } from '../layouts/jobs';
 import { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
+import { IconLabel } from '../layouts/ui';
 
 type Product = Names & { sku: string; unit: StockUnit; reorder_qty: string; active: boolean; unitLocked: boolean };
 type Supplier = { name: string; phone: string | null; email: string | null; address: string | null; archived: boolean };
@@ -18,7 +19,7 @@ export default function InventoryMasterForm(props: Props) {
     const title = props.tab === 'stock' ? (props.record ? copy.editProduct : copy.addProduct) : (props.record ? copy.editSupplier : copy.addSupplier);
 
     return (
-        <InventoryLayout shop={props.shop} nav={props.nav} tab={props.tab} title={title} error={errors.branch_id ?? errors.inventory}>
+        <InventoryLayout shop={props.shop} nav={props.nav} tab={props.tab} title={title} error={errors.branch_id ?? errors.inventory} back={props.nav[props.tab]}>
             {props.tab === 'stock' ? <ProductForm {...props} /> : <SupplierForm {...props} />}
         </InventoryLayout>
     );
@@ -56,7 +57,7 @@ function ProductForm({ record, branchId, postUrl }: Extract<Props, { tab: 'stock
             </ManagementField>
             <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={form.data.active}
                 onChange={(event) => form.setData('active', event.currentTarget.checked)} />{copy.active}</label>
-            <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.save}</button>
+            <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{form.processing ? copy.saving : copy.save}</IconLabel></button>
         </form>
     );
 }
@@ -94,16 +95,16 @@ function SupplierForm({ record, branchId, postUrl, stateUrl }: Extract<Props, { 
                 </ManagementField>
             </fieldset>
             <div className="flex flex-wrap gap-2">
-                {!record?.archived && <button type="submit" className={primaryButton} disabled={form.processing || state.processing}>
+                {!record?.archived && <button type="submit" className={primaryButton} disabled={form.processing || state.processing}><IconLabel icon="check">
                     {form.processing ? copy.saving : copy.save}
-                </button>}
+                </IconLabel></button>}
                 {stateUrl && <button type="button" className={jobButton} disabled={form.processing || state.processing}
                     onClick={() => {
                         if (record?.archived) state.post(stateUrl);
                         else void askConfirm(copy.confirmArchive, { danger: true }).then((yes) => yes && state.post(stateUrl));
-                    }}>
+                    }}><IconLabel icon={record?.archived ? 'restore' : 'archive'}>
                     {record?.archived ? copy.restore : copy.archive}
-                </button>}
+                </IconLabel></button>}
             </div>
         </form>
     );

@@ -2,6 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
+import { IconLabel } from '../layouts/ui';
 
 type Subscription = { state: 'trial' | 'active' | 'grace' | 'expired'; ends_at: string; terms: Terms };
 type Props = {
@@ -60,7 +61,7 @@ export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvai
                     <p className="mt-3 text-sm text-slate-800">{labels.from} {date(scheduled.starts_at)} · {labels.until} {date(scheduled.ends_at)}</p>
                 </section>
             )}
-            <Link href={billingUrl} className={'mb-5 inline-flex items-center ' + primaryButton}>{labels.billing}</Link>
+            <Link href={billingUrl} className={'mb-5 inline-flex items-center ' + primaryButton}><IconLabel icon="wallet">{labels.billing}</IconLabel></Link>
             {form.errors.plan_code && <p role="alert" className="mb-3 text-sm text-red-700">{form.errors.plan_code}</p>}
             {trialAvailable && (
                 <section className="space-y-3" aria-label={labels.offers}>
@@ -69,7 +70,7 @@ export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvai
                         <article className="rounded-lg border border-slate-200 p-4" key={plan.code}>
                             <p className="mb-2 text-sm font-semibold text-blue-900">{numbers.format(plan.trial_days)} {labels.days}</p>
                             <PlanTerms plan={plan} locale={locale} moduleNames={moduleNames} />
-                            <button type="button" disabled={form.processing} className={primaryButton + ' mt-4'} onClick={() => start(plan.code)}>{labels.start}</button>
+                            <button type="button" disabled={form.processing} className={primaryButton + ' mt-4'} onClick={() => start(plan.code)}><IconLabel icon="play">{labels.start}</IconLabel></button>
                         </article>
                     ))}
                     <Pagination page={plans} locale={locale} />

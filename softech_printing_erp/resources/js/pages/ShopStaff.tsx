@@ -1,8 +1,8 @@
-import { Link, usePage } from '@inertiajs/react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
-import { ConfirmPost } from '../layouts/ConfirmHost';
+import { router, usePage } from '@inertiajs/react';
+import { type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { confirmPost, IconAction, LinkButton, RowActions } from '../layouts/page';
 import ShopManagementLayout, { ManagementNav, managementCopy, shopName, type MembershipState, type Names, type StaffRole } from '../layouts/ShopManagementLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { StatusBadge, type BadgeTone } from '../layouts/ui';
@@ -52,17 +52,13 @@ export default function ShopStaff({ shop, members, query, branchUrl, settingsUrl
         { id: 'status', header: words.status, cell: (member) => <StatusBadge tone={tone[member.status]} className="whitespace-nowrap">{copy[member.status]}</StatusBadge> },
         {
             id: 'action', header: words.action, end: true,
-            cell: (member) => <span className="inline-flex flex-wrap justify-end gap-x-4 md:flex-nowrap md:whitespace-nowrap">
-                {member.editUrl && <Link href={member.editUrl} className={textLink} aria-label={copy.edit + ' ' + member.name}>{copy.edit}</Link>}
+            cell: (member) => <RowActions>
+                {member.editUrl && <IconAction icon="pen" label={copy.edit + ' ' + member.name} href={member.editUrl} />}
                 {member.actions.map((action) => action.name === 'resume'
-                    ? <Link key={action.name} href={action.url} method="post" as="button" preserveScroll className={textLink} aria-label={copy[action.name] + ' ' + member.name}>
-                        {copy[action.name]}
-                    </Link>
-                    : <ConfirmPost key={action.name} href={action.url} preserveScroll className={textLink} label={copy[action.name] + ' ' + member.name}
-                        message={member.name + '\n' + (action.name === 'suspend' ? copy.confirmSuspend : copy.confirmRevoke)}>
-                        {copy[action.name]}
-                    </ConfirmPost>)}
-            </span>,
+                    ? <IconAction key={action.name} icon="play" label={copy[action.name] + ' ' + member.name} onClick={() => router.post(action.url, {}, { preserveScroll: true })} />
+                    : <IconAction key={action.name} icon={action.name === 'suspend' ? 'pause' : 'ban'} danger label={copy[action.name] + ' ' + member.name}
+                        onClick={() => void confirmPost(action.url, member.name + '\n' + (action.name === 'suspend' ? copy.confirmSuspend : copy.confirmRevoke))} />)}
+            </RowActions>,
         },
     ];
     const choices: SortChoice[] = [
@@ -71,11 +67,8 @@ export default function ShopStaff({ shop, members, query, branchUrl, settingsUrl
     ];
 
     return (
-        <ShopManagementLayout title={copy.staff} shop={shop} error={errors.staff} wide>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <ManagementNav branchUrl={branchUrl} staffUrl={indexUrl} settingsUrl={settingsUrl} current="staff" />
-                <Link href={inviteUrl} className={'inline-flex items-center ' + primaryButton}>{copy.invite}</Link>
-            </div>
+        <ShopManagementLayout title={copy.staff} shop={shop} error={errors.staff} wide plain actions={<LinkButton href={inviteUrl} icon="userPlus" variant="accent">{copy.invite}</LinkButton>}>
+            <ManagementNav branchUrl={branchUrl} staffUrl={indexUrl} settingsUrl={settingsUrl} current="staff" />
             <p className="text-sm text-slate-700">{copy.staffSeats} · {count}</p>
             <ListTools label={words.search} hint={words.hint} query={query} total={members.total ?? members.data.length} choices={choices} />
             {members.data.length === 0

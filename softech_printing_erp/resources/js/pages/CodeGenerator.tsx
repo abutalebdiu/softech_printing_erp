@@ -5,12 +5,14 @@ import { codeFormats, prepareCode, type CodeFormat, type CodeIssue } from '../co
 import { renderCode } from '../codes/render';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
+import { PanelTabs } from '../layouts/page';
 import { IconLabel } from '../layouts/ui';
 import PageTitle from '../layouts/PageTitle';
 
 const control = 'block min-h-11 w-full rounded-lg border border-field bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
 const secondaryButton = 'min-h-11 rounded-lg border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 const emptyDraft = { qr: '', code128: '', ean13: '' };
+const formatIcons = { qr: 'qr', code128: 'scan', ean13: 'tag' } as const;
 const fileNames: Record<CodeFormat, string> = { qr: 'qr-code.png', code128: 'barcode-code128.png', ean13: 'barcode-ean13.png' };
 
 export default function CodeGenerator({ shop }: { shop: { name_bn: string; name_en: string | null } | null }) {
@@ -80,23 +82,21 @@ export default function CodeGenerator({ shop }: { shop: { name_bn: string; name_
     }
 
     return (
-        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-5xl" className="space-y-5">
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-5xl" fill className="space-y-5">
             <div>
                 <PageTitle>{copy.title}</PageTitle>
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 text-slate-700">{copy.privacy}</p>
             </div>
-            <div className="grid items-start gap-4 md:grid-cols-2">
+            <PanelTabs label={copy.format} current={format} panel="code-panel"
+                tabs={codeFormats.map((option) => ({ id: option, label: copy.formats[option], icon: formatIcons[option] }))}
+                onChange={(option) => {
+                    if (option === format) return;
+                    discardPreview();
+                    setFormat(option);
+                }} />
+            <div id="code-panel" role="tabpanel" aria-labelledby={'tab-' + format} className="grid items-start gap-4 lg:grid-cols-[28rem_minmax(0,1fr)]">
                 <form onSubmit={generate} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                    <div className="space-y-1.5">
-                        <label htmlFor="code-format" className="block font-semibold text-slate-900">{copy.format}</label>
-                        <select id="code-format" value={format} className={control} onChange={(event) => {
-                            discardPreview();
-                            setFormat(event.currentTarget.value as CodeFormat);
-                        }}>
-                            {codeFormats.map((option) => <option key={option} value={option}>{copy.formats[option]}</option>)}
-                        </select>
-                    </div>
                     <div className="space-y-1.5">
                         <label htmlFor="code-input" className="block font-semibold text-slate-900">{copy.fields[format]}</label>
                         {format === 'qr' ? <textarea id="code-input" rows={4} value={value} dir="auto" spellCheck={false}
@@ -110,17 +110,19 @@ export default function CodeGenerator({ shop }: { shop: { name_bn: string; name_
                         {issue && <p id="code-error" role="alert" className="text-sm font-medium text-red-800">{copy[issue]}</p>}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <button type="submit" className={primaryButton} disabled={working}>{working ? copy.generating : copy.generate}</button>
-                        <button type="button" className={secondaryButton} disabled={!value} onClick={() => edit('')}>{copy.clear}</button>
+                        <button type="submit" className={primaryButton} disabled={working}><IconLabel icon="qr">{working ? copy.generating : copy.generate}</IconLabel></button>
+                        <button type="button" className={secondaryButton} disabled={!value} onClick={() => edit('')}><IconLabel icon="close">{copy.clear}</IconLabel></button>
                     </div>
                 </form>
-                {preview && <section aria-labelledby="code-preview" className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                <section aria-labelledby="code-preview" className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                     <h2 id="code-preview" className="text-lg font-semibold text-slate-950">{copy.preview}</h2>
-                    <div className="grid place-items-center rounded-xl border border-slate-200 bg-white p-2">
-                        <img src={preview} alt={copy.formats[format]} className="block h-auto max-h-96 w-auto max-w-full object-contain [image-rendering:pixelated]" />
-                    </div>
-                    <a href={preview} download={fileNames[format]} className={primaryButton + ' inline-flex items-center'}><IconLabel icon="download">{copy.download}</IconLabel></a>
-                </section>}
+                    {preview ? <>
+                        <div className="grid place-items-center rounded-xl border border-slate-200 bg-white p-2">
+                            <img src={preview} alt={copy.formats[format]} className="block h-auto max-h-96 w-auto max-w-full object-contain [image-rendering:pixelated]" />
+                        </div>
+                        <a href={preview} download={fileNames[format]} className={primaryButton + ' inline-flex items-center'}><IconLabel icon="download">{copy.download}</IconLabel></a>
+                    </> : <p className="grid min-h-56 place-items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-slate-700">{copy.waiting}</p>}
+                </section>
             </div>
             <p role="status" className="sr-only">{working ? copy.generating : preview ? copy.ready : ''}</p>
         </ToolFrame>

@@ -1,9 +1,10 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import { jobButton, taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout, { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Props = {
     shop: JobShop; invoiceNumber: string; receiptNumber: string; method: PaymentMethod;
@@ -45,8 +46,7 @@ export default function InvoiceRefund({ shop, invoiceNumber, receiptNumber, meth
     }
 
     return (
-        <SalesInvoiceLayout shop={shop} title={copy.title} error={errors.refund ?? errors.idempotency_key}>
-            <Link href={backUrl} className={textLink}>{copy.back} · {invoiceNumber}</Link>
+        <SalesInvoiceLayout shop={shop} title={copy.title} error={errors.refund ?? errors.idempotency_key} back={backUrl} backLabel={copy.back + ' · ' + invoiceNumber}>
             <div className="space-y-2 rounded-xl border border-slate-200 p-3">
                 <p className="font-semibold">{receiptNumber} · {paymentMethods[locale][method]}</p>
                 <p className="flex flex-wrap justify-between gap-2">{copy.remaining}<bdi>{taka(available, locale)}</bdi></p>
@@ -65,7 +65,7 @@ export default function InvoiceRefund({ shop, invoiceNumber, receiptNumber, meth
                                 <input id="refund-amount" required inputMode="decimal" maxLength={19} className={fieldControl} value={form.data.amount}
                                     {...fieldError('refund-amount', form.errors.amount)} onChange={(event) => form.setData('amount', event.currentTarget.value)} />
                             </ManagementField>
-                            <button type="button" className={jobButton} onClick={() => form.setData('amount', available)}>{copy.full}</button>
+                            <button type="button" className={jobButton} onClick={() => form.setData('amount', available)}><IconLabel icon="cash">{copy.full}</IconLabel></button>
                             {digital && <ManagementField id="refund-reference" label={copy.reference} error={form.errors.reference}>
                                 <input id="refund-reference" required maxLength={120} autoComplete="off" className={fieldControl} value={form.data.reference}
                                     {...fieldError('refund-reference', form.errors.reference)} onChange={(event) => form.setData('reference', event.currentTarget.value)} />
@@ -73,8 +73,8 @@ export default function InvoiceRefund({ shop, invoiceNumber, receiptNumber, meth
                         </>
                     )}
                     <div className="flex flex-wrap gap-2">
-                        <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : reviewing ? copy.confirm : copy.review}</button>
-                        {reviewing && <button type="button" className={jobButton} disabled={form.processing} onClick={() => setReviewing(false)}>{copy.edit}</button>}
+                        <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon={reviewing ? 'check' : 'eye'}>{form.processing ? copy.saving : reviewing ? copy.confirm : copy.review}</IconLabel></button>
+                        {reviewing && <button type="button" className={jobButton} disabled={form.processing} onClick={() => setReviewing(false)}><IconLabel icon="pen">{copy.edit}</IconLabel></button>}
                     </div>
                 </form>
             )}

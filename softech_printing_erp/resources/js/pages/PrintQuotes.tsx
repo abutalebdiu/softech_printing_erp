@@ -1,8 +1,9 @@
-import { Link, usePage } from '@inertiajs/react';
-import { textLink, type SharedProps } from '../layouts/AccountLayout';
+import { usePage } from '@inertiajs/react';
+import { type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import { jobDate, taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, RowActions } from '../layouts/page';
 import { jobSummary, PrintCostLayout, printCostCopy, type Nav, type SavedQuote } from '../layouts/printCost';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState } from '../layouts/ui';
@@ -48,10 +49,10 @@ export default function PrintQuotes({ shop, quotes, query, nav }: Props) {
         {
             id: 'action', header: words.action, end: true,
             cell: (quote) => (
-                <span className="inline-flex flex-wrap justify-end gap-x-4">
-                    <Link href={quote.url} className={textLink} aria-label={`${copy.open} ${quote.number}`}>{copy.open}</Link>
-                    {quote.jobUrl && <Link href={quote.jobUrl} className={textLink} aria-label={`${copy.useForJob} ${quote.number}`}>{copy.useForJob}</Link>}
-                </span>
+                <RowActions>
+                    <IconAction icon="eye" label={`${copy.open} ${quote.number}`} href={quote.url} />
+                    {quote.jobUrl && <IconAction icon="clipboard" label={`${copy.useForJob} ${quote.number}`} href={quote.jobUrl} />}
+                </RowActions>
             ),
         },
     ];
@@ -61,7 +62,7 @@ export default function PrintQuotes({ shop, quotes, query, nav }: Props) {
     ];
 
     return (
-        <PrintCostLayout shop={shop} title={copy.quotes} nav={nav} current="quotes">
+        <PrintCostLayout shop={shop} title={copy.quotes} nav={nav} current="quotes" plain>
             <ListTools label={words.search} hint={words.hint} query={query} total={quotes.total ?? quotes.data.length} choices={choices} />
             {quotes.data.length === 0
                 ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : copy.emptyQuotes} />

@@ -4,6 +4,7 @@ import { primaryButton, useDraftConfirmation } from '../layouts/AccountLayout';
 import { fieldControl, fieldError, focusError } from '../layouts/ShopManagementLayout';
 import { platformDate } from '../layouts/shopStatus';
 import { supportCopy, type TicketMessage } from './copy';
+import { IconLabel } from '../layouts/ui';
 
 type Props = {
     locale: 'bn' | 'en';
@@ -49,7 +50,7 @@ export default function Thread({ locale, messages, replyUrl, platformView = fals
                     <textarea id="body" name="body" rows={4} maxLength={4000} required className={fieldControl + ' py-2'} value={form.data.body}
                         {...fieldError('body', form.errors.body)} onChange={(event) => form.setData('body', event.target.value)} />
                     {form.errors.body && <p id="body-error" className="text-sm text-red-700" role="alert">{form.errors.body}</p>}
-                    <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.sending : copy.send}</button>
+                    <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="send">{form.processing ? copy.sending : copy.send}</IconLabel></button>
                 </form>
             ) : <p className="mt-5 rounded-lg bg-slate-100 p-3 text-slate-800">{copy.closedNote}</p>}
         </>

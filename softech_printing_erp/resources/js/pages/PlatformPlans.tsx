@@ -1,9 +1,9 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
-import { EmptyState } from '../layouts/ui';
+import { EmptyState, IconLabel } from '../layouts/ui';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
 import { ConfirmPost } from '../layouts/ConfirmHost';
 
@@ -76,7 +76,7 @@ export default function PlatformPlans({ plans, moduleNames, publishUrl }: { plan
                         </div>
                         {form.errors.modules && <p className="text-sm text-red-700" role="alert">{form.errors.modules}</p>}
                     </fieldset>
-                    <button type="submit" className={primaryButton + ' mt-4'} disabled={form.processing}>{labels.publish}</button>
+                    <button type="submit" className={primaryButton + ' mt-4'} disabled={form.processing}><IconLabel icon="upload">{labels.publish}</IconLabel></button>
                 </form>
                 <section aria-label={labels.existing} className="space-y-3">
                     {plans.data.length === 0 && <EmptyState message={labels.empty} />}
@@ -84,7 +84,7 @@ export default function PlatformPlans({ plans, moduleNames, publishUrl }: { plan
                         <article key={plan.code} className="rounded-card border border-line bg-white p-4 sm:p-5">
                             <p className="mb-2 text-sm font-medium text-slate-700">{labels[plan.status]}</p>
                             <PlanTerms plan={plan} locale={locale} moduleNames={moduleNames} />
-                            {plan.status === 'active' && <ConfirmPost href={plan.retireUrl} message={labels.confirm} className={textLink + ' mt-2'}>{labels.retire}</ConfirmPost>}
+                            {plan.status === 'active' && <ConfirmPost href={plan.retireUrl} message={labels.confirm} className={textLink + ' mt-2'}><IconLabel icon="archive">{labels.retire}</IconLabel></ConfirmPost>}
                         </article>
                     ))}
                     <Pagination page={plans} locale={locale} />

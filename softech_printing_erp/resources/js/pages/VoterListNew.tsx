@@ -237,9 +237,9 @@ export default function VoterListNew({ centres, storeUrl, indexUrl, centreStoreU
                             <div className="flex flex-wrap gap-2">
                                 {(['pdf', 'csv'] as const).map((option) => (
                                     <button key={option} type="button" className={chipLink} aria-current={kind === option ? 'true' : undefined}
-                                        onClick={() => { if (kind !== option) { readId.current++; setKind(option); forget(); } }}>
+                                        onClick={() => { if (kind !== option) { readId.current++; setKind(option); forget(); } }}><IconLabel icon={option === 'pdf' ? 'file' : 'list'}>
                                         {option === 'pdf' ? words.pdf : words.csv}
-                                    </button>
+                                    </IconLabel></button>
                                 ))}
                             </div>
                         </fieldset>
@@ -288,7 +288,7 @@ export default function VoterListNew({ centres, storeUrl, indexUrl, centreStoreU
                                             {result.blanked > 0 && <Notice tone="neutral">{words.blanked.replace(':count', number(result.blanked))}</Notice>}
                                             {draft.ignored && draft.ignored.count > 0 && (
                                                 <details className="rounded-control border border-line px-3 py-2">
-                                                    <summary className="min-h-11 cursor-pointer py-2 font-semibold">{words.ignored.replace(':count', number(draft.ignored.count))}</summary>
+                                                    <summary className="min-h-11 cursor-pointer py-2 font-semibold"><IconLabel icon="info">{words.ignored.replace(':count', number(draft.ignored.count))}</IconLabel></summary>
                                                     <ul className="list-disc ps-5 text-sm wrap-anywhere">{draft.ignored.samples.map((sample) => <li key={sample}>{sample}</li>)}</ul>
                                                 </details>
                                             )}
@@ -339,9 +339,9 @@ export default function VoterListNew({ centres, storeUrl, indexUrl, centreStoreU
                             <div className="space-y-4">
                                 <p className="text-muted">{words.centreHint}</p>
                                 <div className="flex flex-wrap gap-2">
-                                    <button type="button" className={chipLink} aria-current={centre === '' ? 'true' : undefined} onClick={() => setCentre('')}>{words.later}</button>
+                                    <button type="button" className={chipLink} aria-current={centre === '' ? 'true' : undefined} onClick={() => setCentre('')}><IconLabel icon="clock">{words.later}</IconLabel></button>
                                     {known.map((entry) => (
-                                        <button key={entry.id} type="button" className={chipLink} aria-current={centre === String(entry.id) ? 'true' : undefined} onClick={() => setCentre(String(entry.id))}>{entry.name}</button>
+                                        <button key={entry.id} type="button" className={chipLink} aria-current={centre === String(entry.id) ? 'true' : undefined} onClick={() => setCentre(String(entry.id))}><IconLabel icon="pin">{entry.name}</IconLabel></button>
                                     ))}
                                     {newCentre === null && <button type="button" className={chipLink} onClick={() => setNewCentre('')}><IconLabel icon="plus">{words.newCentre}</IconLabel></button>}
                                 </div>

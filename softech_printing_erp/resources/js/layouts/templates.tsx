@@ -1,10 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import roboto from '../../fonts/Roboto.woff2';
 import solaimanLipi from '../../fonts/SolaimanLipi.woff2';
 import tinosBold from '../../fonts/Tinos-700.woff2';
 import tinos from '../../fonts/Tinos-400.woff2';
-import { textLink, type SharedProps } from './AccountLayout';
+import { type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
 import ShopManagementLayout, { BranchLine } from './ShopManagementLayout';
 
@@ -86,18 +86,15 @@ export function templateName(template: { title_bn: string; title_en: string | nu
     return locale === 'en' ? template.title_en ?? template.title_bn : template.title_bn;
 }
 
-export function TemplateShell({ shop, title, backUrl, error, children }: {
-    shop: JobShop; title: string; backUrl?: string; error?: string; children: ReactNode;
+export function TemplateShell({ shop, title, backUrl, error, children, ...frame }: {
+    shop: JobShop; title: string; backUrl?: string; error?: string; children: ReactNode; plain?: boolean; actions?: ReactNode;
 }) {
     const { locale } = usePage<SharedProps>().props;
 
     return (
-        <ShopManagementLayout title={title} shop={shop} error={error} wide>
+        <ShopManagementLayout title={title} shop={shop} error={error} wide back={backUrl} backLabel={templateCopy[locale].back} {...frame}>
             <div className="space-y-4">
-                <div>
-                    <BranchLine shop={shop} />
-                    {backUrl && <Link href={backUrl} className={textLink}>{templateCopy[locale].back}</Link>}
-                </div>
+                <BranchLine shop={shop} />
                 {children}
             </div>
         </ShopManagementLayout>

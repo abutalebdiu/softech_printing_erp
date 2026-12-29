@@ -1,8 +1,9 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ShopManagementLayout, { ManagementField, fieldControl, fieldError, focusError, type Names } from '../layouts/ShopManagementLayout';
 import { supportCopy } from '../support/copy';
+import { FormFooter } from '../layouts/page';
 
 export default function SupportTicketForm({ shop, saveUrl, indexUrl }: { shop: Names; saveUrl: string; indexUrl: string }) {
     const { locale } = usePage<SharedProps>().props;
@@ -16,7 +17,7 @@ export default function SupportTicketForm({ shop, saveUrl, indexUrl }: { shop: N
     }
 
     return (
-        <ShopManagementLayout title={copy.formTitle} shop={shop}>
+        <ShopManagementLayout title={copy.formTitle} shop={shop} back={indexUrl}>
             <form onSubmit={save} className="form-columns space-y-4" noValidate>
                 <ManagementField id="subject" label={copy.subject} error={form.errors.subject}>
                     <input id="subject" name="subject" className={fieldControl} required maxLength={180} value={form.data.subject}
@@ -35,9 +36,8 @@ export default function SupportTicketForm({ shop, saveUrl, indexUrl }: { shop: N
                     </select>
                     <p className="mt-1 text-sm text-slate-600" id="priority-hint">{copy.urgentHint}</p>
                 </ManagementField>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.sending : copy.send}</button>
+                <FormFooter cancel={indexUrl} saving={form.processing} label={copy.send} icon="send" />
             </form>
-            <Link href={indexUrl} className={textLink + ' mt-3'}>{copy.cancel}</Link>
         </ShopManagementLayout>
     );
 }

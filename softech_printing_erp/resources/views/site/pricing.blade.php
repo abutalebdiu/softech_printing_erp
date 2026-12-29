@@ -11,7 +11,7 @@
                     <h2 class="text-2xl font-bold">{{ __('site.pricing.empty_title') }}</h2>
                     <p class="mt-2 text-muted">{{ __('site.pricing.empty_text') }}</p>
                     <div class="mt-5">
-                        <x-site.button :href="route('site.home', $locale).'#tools'" variant="accent">{{ __('site.home.cta_tools') }}</x-site.button>
+                        <x-site.button :href="route('site.home', $locale).'#tools'" variant="accent" icon="grid">{{ __('site.home.cta_tools') }}</x-site.button>
                     </div>
                 </div>
             @else
@@ -35,9 +35,9 @@
                 <p class="mt-2 text-lg text-muted">{{ __('site.facilities.how') }}</p>
                 <div class="mt-5">
                     @auth
-                        <x-site.button :href="route('dashboard')" variant="accent" big>{{ __('site.nav.dashboard') }}</x-site.button>
+                        <x-site.button :href="route('dashboard')" variant="accent" big icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
                     @else
-                        <x-site.button :href="route('register')" variant="accent" big>{{ __('site.home.cta_start') }}</x-site.button>
+                        <x-site.button :href="route('register')" variant="accent" big icon="userPlus">{{ __('site.home.cta_start') }}</x-site.button>
                     @endauth
                 </div>
             </div>

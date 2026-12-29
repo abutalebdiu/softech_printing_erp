@@ -7,7 +7,7 @@ import type { District } from '../layouts/places';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { platformDate } from '../layouts/shopStatus';
 import { listHref, tableCopy, type ListQuery } from '../layouts/table';
-import { chipLink, EmptyState, Field } from '../layouts/ui';
+import { chipLink, EmptyState, Field, IconLabel } from '../layouts/ui';
 
 type Customer = {
     id: number; name: string; email: string; phone: string | null; address: string | null; created_at: string;
@@ -67,15 +67,15 @@ export default function PlatformCustomers({ customers, query, filters, locations
                         onChange={(upazila) => { if (upazila !== '') filter(filters.district ?? '', upazila); }} />
                 </Field>
             </div>
-            {filters.district !== null && <button type="button" onClick={() => filter('', '')} className={chipLink + ' mt-3'}>{labels.clear}</button>}
+            {filters.district !== null && <button type="button" onClick={() => filter('', '')} className={chipLink + ' mt-3'}><IconLabel icon="close">{labels.clear}</IconLabel></button>}
             {districtCounts.length > 0 && (
                 <nav aria-label={labels.top} className="mt-4">
                     <p className="font-medium">{labels.top}</p>
                     <div className="mt-1 flex flex-wrap gap-2">
                         {districtCounts.map((district) => (
-                            <Link key={district.id} href={listHref(url, { district: String(district.id), upazila: null })} aria-current={district.id === filters.district ? 'page' : undefined} className={chipLink}>
+                            <Link key={district.id} href={listHref(url, { district: String(district.id), upazila: null })} aria-current={district.id === filters.district ? 'page' : undefined} className={chipLink}><IconLabel icon="pin">
                                 {district[locale]} ({numbers.format(district.total)})
-                            </Link>
+                            </IconLabel></Link>
                         ))}
                     </div>
                 </nav>

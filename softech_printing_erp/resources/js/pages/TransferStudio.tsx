@@ -8,7 +8,7 @@ import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
 import { askConfirm } from '../layouts/confirm';
 import useQrImage from '../layouts/useQrImage';
-import { chipLink, StatusBadge } from '../layouts/ui';
+import { chipLink, StatusBadge, IconLabel } from '../layouts/ui';
 import CounterPanel, { type Counters } from '../transfer/CounterPanel';
 import PdfPreview from '../transfer/PdfPreview';
 
@@ -32,7 +32,7 @@ function IssuedLink({ issued }: { issued: Issued }) {
         <section className="grid items-start gap-4 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:grid-cols-[auto_1fr]">
             {qrUrl && <div className="space-y-2">
                 <img src={qrUrl} alt={copy.qr} className="size-40 rounded border border-blue-200 bg-white [image-rendering:pixelated]" />
-                <a href={qrUrl} download="file-upload-qr.png" className={transferButton}>{copy.saveQr}</a>
+                <a href={qrUrl} download="file-upload-qr.png" className={transferButton}><IconLabel icon="download">{copy.saveQr}</IconLabel></a>
             </div>}
             <div className="min-w-0 space-y-3">
                 <p className="text-slate-800">{copy.share}</p>
@@ -46,7 +46,7 @@ function IssuedLink({ issued }: { issued: Issued }) {
                     } catch {
                         setNotice('copyError');
                     }
-                }}>{copy.copyLink}</button>
+                }}><IconLabel icon="copy">{copy.copyLink}</IconLabel></button>
                 {notice && <p role="status" className="text-sm text-slate-700">{copy[notice]}</p>}
                 <p className="font-semibold">{copy.pin} <span dir="ltr" className="ms-2 font-mono tabular-nums">{issued.pin}</span></p>
             </div>
@@ -89,7 +89,7 @@ export default function TransferStudio({ shop, createUrl, studioUrl, issued, ava
                 {file.counter &&<span className="mt-1 block space-y-1">
                     <StatusBadge tone="info">{file.counterName ?? copy.counterBadge}</StatusBadge>
                     {file.sender && <span className="block wrap-anywhere text-sm font-normal">{copy.sentBy}: <bdi>{file.sender}</bdi></span>}
-                    {file.mobile && <a href={`tel:${file.mobile}`} dir="ltr" className={textLink}>{file.mobile}</a>}
+                    {file.mobile && <a href={`tel:${file.mobile}`} dir="ltr" className={textLink}><IconLabel icon="phone">{file.mobile}</IconLabel></a>}
                 </span>}
                 {preview === file.id && file.previewKind === 'image' && file.previewUrl && <img src={file.previewUrl} alt={file.name}
                     referrerPolicy="no-referrer" className="mt-2 block h-auto max-h-80 max-w-full rounded-lg object-contain" />}
@@ -101,13 +101,13 @@ export default function TransferStudio({ shop, createUrl, studioUrl, issued, ava
             id: 'action', header: words.action, end: true,
             cell: (file) => <span className="inline-flex flex-wrap justify-end gap-2">
                 {file.previewKind === 'image' && <button type="button" aria-expanded={preview === file.id} className={transferButton}
-                    onClick={() => setPreview(preview === file.id ? null : file.id)}>
+                    onClick={() => setPreview(preview === file.id ? null : file.id)}><IconLabel icon={preview === file.id ? 'eyeOff' : 'eye'}>
                     {preview === file.id ? copy.hidePreview : copy.preview}
-                </button>}
+                </IconLabel></button>}
                 {file.previewKind === 'pdf' && <button type="button" aria-haspopup="dialog" className={transferButton}
-                    onClick={() => setPdf(file)}>{copy.showPdf}</button>}
-                <a href={file.downloadUrl} className={transferButton}>{copy.download}</a>
-                {file.jobUrl && <Link href={file.jobUrl} className={transferButton}>{copy.useForJob}</Link>}
+                    onClick={() => setPdf(file)}><IconLabel icon="eye">{copy.showPdf}</IconLabel></button>}
+                <a href={file.downloadUrl} className={transferButton}><IconLabel icon="download">{copy.download}</IconLabel></a>
+                {file.jobUrl && <Link href={file.jobUrl} className={transferButton}><IconLabel icon="clipboard">{copy.useForJob}</IconLabel></Link>}
             </span>,
         },
     ];
@@ -115,10 +115,10 @@ export default function TransferStudio({ shop, createUrl, studioUrl, issued, ava
     return (
         <TransferLayout shop={shop} studio>
             <div className="flex flex-wrap gap-2">
-                <button type="button" className={primaryButton} disabled={form.processing || !available} onClick={() => mutate(createUrl)}>
+                <button type="button" className={primaryButton} disabled={form.processing || !available} onClick={() => mutate(createUrl)}><IconLabel icon="plus">
                     {copy.create}
-                </button>
-                <button type="button" className={transferButton} disabled={form.processing} onClick={() => router.reload(refresh)}>{copy.refresh}</button>
+                </IconLabel></button>
+                <button type="button" className={transferButton} disabled={form.processing} onClick={() => router.reload(refresh)}><IconLabel icon="rotate">{copy.refresh}</IconLabel></button>
             </div>
             {!available && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.studioUnavailable}</p>}
             {!scanning && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{copy.scanOff}</p>}
@@ -132,7 +132,7 @@ export default function TransferStudio({ shop, createUrl, studioUrl, issued, ava
                 <h2 className="text-lg font-semibold">{copy.recent}</h2>
                 {counters.list.length > 1 && <nav aria-label={copy.filterByCounter} className="flex flex-wrap gap-2">
                     <Link href={studioUrl} preserveScroll preserveState className={chipLink}
-                        aria-current={selectedCounter === null ? 'true' : undefined}>{copy.allFiles}</Link>
+                        aria-current={selectedCounter === null ? 'true' : undefined}><IconLabel icon="list">{copy.allFiles}</IconLabel></Link>
                     {counters.list.map((counter) => <Link key={counter.id} href={counter.filterUrl} preserveScroll preserveState className={chipLink}
                         aria-current={selectedCounter === counter.id ? 'true' : undefined}><bdi>{counter.name}</bdi></Link>)}
                 </nav>}
@@ -150,7 +150,7 @@ export default function TransferStudio({ shop, createUrl, studioUrl, issued, ava
                                 <p className="font-semibold">{copy[session.state]} · {copy.uploaded} {numbers.format(session.received)} / {numbers.format(session.maxFiles)}</p>
                                 <p className="text-sm text-slate-600">{copy.expires} {dates.format(new Date(session.expiresAt))}</p>
                             </div>
-                            {session.state === 'active' && <button type="button" className={transferButton} disabled={form.processing} onClick={() => void askConfirm(copy.revokeAsk, { danger: true }).then((yes) => yes && mutate(session.revokeUrl))}>{copy.revoke}</button>}
+                            {session.state === 'active' && <button type="button" className={transferButton} disabled={form.processing} onClick={() => void askConfirm(copy.revokeAsk, { danger: true }).then((yes) => yes && mutate(session.revokeUrl))}><IconLabel icon="ban">{copy.revoke}</IconLabel></button>}
                         </li>)}
                     </ul>
                 )}

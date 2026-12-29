@@ -1,10 +1,11 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import { askConfirm } from '../layouts/confirm';
 import { taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Props = { shop: JobShop; invoiceNumber: string; total: string; received: string; forJob: boolean; backUrl: string; postUrl: string };
 
@@ -39,8 +40,7 @@ export default function InvoiceVoid({ shop, invoiceNumber, total, received, forJ
     }
 
     return (
-        <SalesInvoiceLayout shop={shop} title={copy.title}>
-            <Link href={backUrl} className={textLink}>{copy.back} · {invoiceNumber}</Link>
+        <SalesInvoiceLayout shop={shop} title={copy.title} back={backUrl} backLabel={copy.back + ' · ' + invoiceNumber}>
             <dl className="space-y-2 rounded-xl border border-slate-200 p-3">
                 <div className="flex flex-wrap justify-between gap-2"><dt>{copy.total}</dt><dd className="font-semibold"><bdi>{taka(total, locale)}</bdi></dd></div>
                 {blocked && <div className="flex flex-wrap justify-between gap-2"><dt>{copy.received}</dt><dd className="font-semibold"><bdi>{taka(received, locale)}</bdi></dd></div>}
@@ -52,7 +52,7 @@ export default function InvoiceVoid({ shop, invoiceNumber, total, received, forJ
                         <input id="reason" required maxLength={255} className={fieldControl} value={form.data.reason} readOnly={form.processing}
                             {...fieldError('reason', reasonError)} onChange={(event) => form.setData('reason', event.currentTarget.value)} />
                     </ManagementField>
-                    <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.confirm}</button>
+                    <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="ban">{form.processing ? copy.saving : copy.confirm}</IconLabel></button>
                 </form>
             )}
         </SalesInvoiceLayout>

@@ -1,7 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { SharedProps } from '../layouts/AccountLayout';
-import { Button } from '../layouts/ui';
+import Icon from '../shop/Icon';
+import { Button, IconLabel } from '../layouts/ui';
 import { MAX_COPIES, typedCopies } from './printPlan';
 
 /** One of a few choices shown side by side, the chosen one filled. */
@@ -13,8 +14,8 @@ export function ColourChoice({ colour, onChange, labels }: {
 }) {
     return (
         <div className="inline-flex" role="group" aria-label={labels.colourGroup}>
-            <button type="button" className={segment} aria-pressed={!colour} onClick={() => onChange(false)}>{labels.black}</button>
-            <button type="button" className={segment} aria-pressed={colour} onClick={() => onChange(true)}>{labels.colour}</button>
+            <button type="button" className={segment} aria-pressed={!colour} onClick={() => onChange(false)}><IconLabel icon="contrast">{labels.black}</IconLabel></button>
+            <button type="button" className={segment} aria-pressed={colour} onClick={() => onChange(true)}><IconLabel icon="drop">{labels.colour}</IconLabel></button>
         </div>
     );
 }
@@ -31,7 +32,7 @@ export function Copies({ value, onChange, labels }: {
     return (
         <div className="inline-flex items-center gap-2" role="group" aria-label={labels.copies}>
             <span className="font-semibold">{labels.copies}</span>
-            <Button variant="secondary" className="min-w-11" aria-label={labels.fewer} disabled={value <= 1} onClick={() => onChange(value - 1)}>−</Button>
+            <Button variant="secondary" className="min-w-11" aria-label={labels.fewer} disabled={value <= 1} onClick={() => onChange(value - 1)}><Icon name="minus" /></Button>
             <input type="text" inputMode="numeric" autoComplete="off" aria-label={labels.copies} data-copies
                 className="min-h-11 w-14 rounded-control border border-field bg-white text-center text-xl font-bold tabular-nums"
                 value={typed === null ? numbers.format(value) : typed === '' ? '' : numbers.format(Number(typed))}
@@ -51,7 +52,7 @@ export function Copies({ value, onChange, labels }: {
                         event.currentTarget.blur();
                     }
                 }} />
-            <Button variant="secondary" className="min-w-11" aria-label={labels.more} disabled={value >= MAX_COPIES} onClick={() => onChange(value + 1)}>+</Button>
+            <Button variant="secondary" className="min-w-11" aria-label={labels.more} disabled={value >= MAX_COPIES} onClick={() => onChange(value + 1)}><Icon name="plus" /></Button>
         </div>
     );
 }

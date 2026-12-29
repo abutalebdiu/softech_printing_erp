@@ -1,13 +1,14 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
-import { jobButton, type JobShop } from '../layouts/jobs';
+import { type JobShop } from '../layouts/jobs';
 import { listHref, tableCopy, type ListQuery } from '../layouts/table';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, LinkButton, RowActions, Tabs } from '../layouts/page';
 import { fieldControl } from '../layouts/ShopManagementLayout';
 import { templateCopy, TemplateShell, templateName, type Category, type TemplateRow } from '../layouts/templates';
-import { EmptyState, StatusBadge } from '../layouts/ui';
+import { Button, EmptyState, StatusBadge, IconLabel } from '../layouts/ui';
 import { askConfirm } from '../layouts/confirm';
 
 type Row = TemplateRow & { useUrl: string | null; editUrl: string | null; stateUrl: string | null };
@@ -32,7 +33,6 @@ export default function Templates({ shop, archived, category, categories, templa
     const copy = templateCopy[locale];
     const words = listCopy[locale];
     const [saving, setSaving] = useState(false);
-    const navLink = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
     const bangla = locale === 'bn';
 
     async function changeState(row: Row) {
@@ -71,12 +71,12 @@ export default function Templates({ shop, archived, category, categories, templa
         },
         {
             id: 'action', header: words.action, end: true,
-            cell: (row) => <span className="inline-flex flex-wrap justify-end gap-x-4 md:flex-nowrap md:whitespace-nowrap">
-                {row.useUrl && <Link href={row.useUrl} className={textLink} aria-label={`${copy.use} ${templateName(row, locale)}`}>{copy.use}</Link>}
-                {row.editUrl && <Link href={row.editUrl} className={textLink} aria-label={`${copy.edit} ${templateName(row, locale)}`}>{copy.edit}</Link>}
-                {row.stateUrl && <button type="button" className={textLink} disabled={saving} aria-label={`${archived ? copy.restore : copy.archive} ${templateName(row, locale)}`}
-                    onClick={() => changeState(row)}>{archived ? copy.restore : copy.archive}</button>}
-            </span>,
+            cell: (row) => <RowActions>
+                {row.useUrl && <IconAction icon="printer" label={`${copy.use} ${templateName(row, locale)}`} href={row.useUrl} />}
+                {row.editUrl && <IconAction icon="pen" label={`${copy.edit} ${templateName(row, locale)}`} href={row.editUrl} />}
+                {row.stateUrl && <IconAction icon={archived ? 'restore' : 'archive'} danger={!archived} disabled={saving} label={`${archived ? copy.restore : copy.archive} ${templateName(row, locale)}`}
+                    onClick={() => void changeState(row)} />}
+            </RowActions>,
         },
     ];
     const choices: SortChoice[] = [
@@ -85,21 +85,18 @@ export default function Templates({ shop, archived, category, categories, templa
     ];
 
     const starters = startersUrl && !archived
-        ? <button type="button" className={primaryButton} disabled={saving} onClick={addStarters}>{copy.addStarters}</button>
+        ? <button type="button" className={primaryButton} disabled={saving} onClick={addStarters}><IconLabel icon="plus">{copy.addStarters}</IconLabel></button>
         : undefined;
 
     return (
-        <TemplateShell shop={shop} title={copy.title} error={errors.template}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <nav className="flex flex-wrap gap-4" aria-label={copy.title}>
-                    <Link href={currentUrl} className={navLink} aria-current={archived ? undefined : 'page'}>{copy.current}</Link>
-                    <Link href={archiveUrl} className={navLink} aria-current={archived ? 'page' : undefined}>{copy.archived}</Link>
-                </nav>
-                <div className="flex flex-wrap gap-3">
-                    {startersUrl && !archived && templates.data.length > 0 && <button type="button" className={jobButton} disabled={saving} onClick={addStarters}>{copy.addStarters}</button>}
-                    {createUrl && <Link href={createUrl} className={primaryButton}>{copy.add}</Link>}
-                </div>
-            </div>
+        <TemplateShell shop={shop} title={copy.title} error={errors.template} plain actions={<>
+            {createUrl && <LinkButton href={createUrl} icon="plus" variant="accent">{copy.add}</LinkButton>}
+            {startersUrl && !archived && templates.data.length > 0 && <Button variant="secondary" disabled={saving} onClick={addStarters}><IconLabel icon="plus">{copy.addStarters}</IconLabel></Button>}
+        </>}>
+            <Tabs label={copy.title} tabs={[
+                { href: currentUrl, label: copy.current, icon: 'list', current: !archived },
+                { href: archiveUrl, label: copy.archived, icon: 'archive', current: archived },
+            ]} />
             {categories.length > 0 && <div className="max-w-xs">
                 <label htmlFor="category" className="block font-medium">{copy.category}</label>
                 <select id="category" className={fieldControl} value={category ?? ''} onChange={(event) => filter(event.currentTarget.value)}>

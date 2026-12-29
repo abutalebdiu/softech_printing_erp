@@ -4,7 +4,7 @@ import AccountLayout, { primaryButton, textLink, useDraftConfirmation, type Shar
 import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, SenderLine, TermPeriod, walletNames, type Payment, type PaymentState, type TermDates, type Wallet } from '../layouts/BillingDetails';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
-import { Notice } from '../layouts/ui';
+import { Notice, IconLabel } from '../layouts/ui';
 
 type CouponCheck = { code: string; error: string | null; quotes: Record<string, { discount: string; payable: string } | null> };
 type Instructions = { title: string; lang: string; blocks: { type: string; text: string }[] };
@@ -38,7 +38,7 @@ function PaymentInstructions({ instructions, locale, supportUrl }: { instruction
             ) : (
                 <div className="mt-2">
                     <p>{bn ? 'পেমেন্টের তথ্য এখনো প্রকাশ করা হয়নি। টাকা পাঠানোর আগে সহায়তায় জিজ্ঞেস করুন।' : 'The payment details are not published yet. Ask support before you send money.'}</p>
-                    {supportUrl && <Link href={supportUrl} className={textLink}>{bn ? 'সহায়তা' : 'Support'}</Link>}
+                    {supportUrl && <Link href={supportUrl} className={textLink}><IconLabel icon="help">{bn ? 'সহায়তা' : 'Support'}</IconLabel></Link>}
                 </div>
             )}
         </section>
@@ -86,7 +86,7 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
     }
 
     return (
-        <AccountLayout title={copy.title}>
+        <AccountLayout title={copy.title} back={plansUrl} backLabel={copy.back}>
             <p className="mb-4 font-medium text-slate-800">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {pending && <p className="mb-4 rounded-lg bg-blue-50 p-3 text-blue-950">{copy.pendingNote}</p>}
@@ -119,8 +119,8 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
                                     aria-invalid={!!couponError} aria-describedby={couponError ? 'coupon-hint coupon-error' : 'coupon-hint'}
                                     onChange={(event) => setCouponText(event.target.value)}
                                     onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (typedCoupon) checkCoupon(typedCoupon); } }} />
-                                <button type="button" className={couponButton} disabled={!typedCoupon || checking} onClick={() => checkCoupon(typedCoupon)}>{checking ? copy.applying : copy.apply}</button>
-                                {(coupon || couponText) && <button type="button" className={textLink} onClick={() => { setCouponText(''); if (coupon) checkCoupon(''); }}>{copy.clearCoupon}</button>}
+                                <button type="button" className={couponButton} disabled={!typedCoupon || checking} onClick={() => checkCoupon(typedCoupon)}><IconLabel icon="check">{checking ? copy.applying : copy.apply}</IconLabel></button>
+                                {(coupon || couponText) && <button type="button" className={textLink} onClick={() => { setCouponText(''); if (coupon) checkCoupon(''); }}><IconLabel icon="close">{copy.clearCoupon}</IconLabel></button>}
                             </div>
                             <p id="coupon-hint" className="mt-1 text-sm text-slate-600">{copy.couponHint}</p>
                             {couponError && <p id="coupon-error" className="mt-1 text-sm text-red-700" role="alert">{couponError}</p>}
@@ -158,7 +158,7 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
                             <p id="reference-hint" className="mt-1 text-sm text-slate-600">{copy.instruction}</p>
                             {referenceError && <p id="reference-error" className="mt-1 text-sm text-red-700" role="alert">{referenceError}</p>}
                         </div>
-                        <button type="submit" className={primaryButton} disabled={!plan || form.processing || couponPending || (!!applied && !quote)}>{copy.submit}</button>
+                        <button type="submit" className={primaryButton} disabled={!plan || form.processing || couponPending || (!!applied && !quote)}><IconLabel icon="send">{copy.submit}</IconLabel></button>
                     </form>
                     <Pagination page={plans} locale={locale} />
                 </>
@@ -177,7 +177,6 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
                 </ul>
                 <Pagination page={history} locale={locale} />
             </section>}
-            <Link href={plansUrl} className={textLink + ' mt-4'}>{copy.back}</Link>
         </AccountLayout>
     );
 }

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SharedProps } from '../layouts/AccountLayout';
 import { transferCopy } from '../layouts/TransferCopy';
 import { transferButton } from '../layouts/TransferLayout';
-import { Dialog } from '../layouts/ui';
+import { Dialog, IconLabel } from '../layouts/ui';
 import { openPdfPreview, PreviewError, type PdfPreviewFile, type PreviewFailure } from './drawPdf';
 import { PREVIEW_PAGE_LIMIT } from './previewLimits';
 
@@ -71,7 +71,7 @@ export default function PdfPreview({ name, url, downloadUrl, onClose }: {
             <div className="space-y-3 p-3 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                     <h2 id="pdf-preview-title" className="min-w-0 wrap-anywhere font-semibold"><bdi>{name}</bdi></h2>
-                    <button ref={closeButton} type="button" className={transferButton + ' shrink-0'} onClick={onClose}>{copy.closePreview}</button>
+                    <button ref={closeButton} type="button" className={transferButton + ' shrink-0'} onClick={onClose}><IconLabel icon="close">{copy.closePreview}</IconLabel></button>
                 </div>
 
                 {failure && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-950">{failure === 'password' ? copy.pdfPassword : copy.pdfFailed}</p>}
@@ -81,15 +81,15 @@ export default function PdfPreview({ name, url, downloadUrl, onClose }: {
                 </div>
 
                 {pdf && !failure && <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[auto_1fr_auto]">
-                    <button type="button" className={turnButton} aria-disabled={busy || page === 1} onClick={() => turn(page - 1)}>{copy.previousPage}</button>
+                    <button type="button" className={turnButton} aria-disabled={busy || page === 1} onClick={() => turn(page - 1)}><IconLabel icon="back">{copy.previousPage}</IconLabel></button>
                     <p aria-live="polite" className="order-first col-span-2 text-center font-semibold tabular-nums sm:order-none sm:col-span-1">{copy.page} {numbers.format(page)} / {numbers.format(shown)}</p>
-                    <button type="button" className={turnButton} aria-disabled={busy || page === shown} onClick={() => turn(page + 1)}>{copy.nextPage}</button>
+                    <button type="button" className={turnButton} aria-disabled={busy || page === shown} onClick={() => turn(page + 1)}><IconLabel icon="forward">{copy.nextPage}</IconLabel></button>
                 </div>}
                 {pdf && pdf.pages > shown && <p className="text-sm font-semibold text-amber-950">
                     {copy.pdfCap.replace(':shown', numbers.format(shown)).replace(':total', numbers.format(pdf.pages))}
                 </p>}
                 <p className="text-sm text-slate-600">{copy.pdfNote}</p>
-                <a href={downloadUrl} className={transferButton}>{copy.download}</a>
+                <a href={downloadUrl} className={transferButton}><IconLabel icon="download">{copy.download}</IconLabel></a>
             </div>
         </Dialog>
     );

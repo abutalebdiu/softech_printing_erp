@@ -4,7 +4,7 @@ import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLay
 import PlatformLayout from '../layouts/PlatformLayout';
 import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
 import { platformDate } from '../layouts/shopStatus';
-import { Notice, StatusBadge, type BadgeTone } from '../layouts/ui';
+import { Notice, StatusBadge, type BadgeTone, IconLabel } from '../layouts/ui';
 import { askConfirm } from '../layouts/confirm';
 
 type State = 'active' | 'scheduled' | 'expired' | 'revoked';
@@ -112,7 +112,7 @@ export default function PlatformVoterSlip({ shop, authorization, insider, histor
     };
 
     return (
-        <PlatformLayout title={labels.title}>
+        <PlatformLayout title={labels.title} back={backUrl} backLabel={labels.back}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             <p className="mb-6 text-lg font-semibold text-slate-900">{name}</p>
             {shop.status !== 'active' && <Notice tone="error" spaced>{labels.notActive}</Notice>}
@@ -173,7 +173,7 @@ export default function PlatformVoterSlip({ shop, authorization, insider, histor
                             </label>
                             {form.errors.reviewed && <p id="reviewed-error" className="text-sm text-red-700" role="alert">{form.errors.reviewed}</p>}
                         </div>
-                        <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? labels.saving : labels.save}</button>
+                        <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{form.processing ? labels.saving : labels.save}</IconLabel></button>
                     </form>
                 </section>
             )}
@@ -188,9 +188,9 @@ export default function PlatformVoterSlip({ shop, authorization, insider, histor
                                 {...fieldError('reason', end.errors.reason, 'reason-hint')} onChange={(event) => end.setData('reason', event.target.value)} />
                             <p id="reason-hint" className="mt-1 text-sm text-slate-600">{labels.endReasonHint}</p>
                         </ManagementField>
-                        <button type="submit" className="min-h-11 rounded-lg border border-red-700 bg-white px-4 py-2.5 font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60" disabled={end.processing}>
+                        <button type="submit" className="min-h-11 rounded-lg border border-red-700 bg-white px-4 py-2.5 font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60" disabled={end.processing}><IconLabel icon="ban">
                             {end.processing ? labels.ending : labels.end}
-                        </button>
+                        </IconLabel></button>
                     </form>
                 </section>
             )}
@@ -226,8 +226,7 @@ export default function PlatformVoterSlip({ shop, authorization, insider, histor
             </section>
 
             <div className="flex flex-wrap gap-x-6">
-                <Link href={links.platformVoterSlips} className={textLink}>{labels.list}</Link>
-                <Link href={backUrl} className={textLink}>{labels.back}</Link>
+                <Link href={links.platformVoterSlips} className={textLink}><IconLabel icon="list">{labels.list}</IconLabel></Link>
             </div>
         </PlatformLayout>
     );

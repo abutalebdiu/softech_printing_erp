@@ -20,7 +20,8 @@
         h1,h2{margin:0 0 .5rem;font-size:1.6rem;line-height:1.35}
         p.text{margin:0 0 1.25rem}
         .actions{display:flex;flex-wrap:wrap;gap:.5rem}
-        a.button{display:inline-flex;align-items:center;min-height:2.75rem;padding:.5rem 1rem;border-radius:.625rem;border:2px solid #c3d2ec;color:#103a80;font-weight:700;text-decoration:none;background:#fff}
+        a.button{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.5rem 1rem;border-radius:.625rem;border:2px solid #c3d2ec;color:#103a80;font-weight:700;text-decoration:none;background:#fff}
+        a.button svg{width:1.25rem;height:1.25rem;flex:none}
         a.button.primary{border-color:#f6a821;background:#f6a821;color:#221600}
         a.button:hover{text-decoration:underline}
         a.button:focus-visible{outline:3px solid #174ea6;outline-offset:2px}
@@ -43,7 +44,7 @@
                 <p class="text">{{ $block['text'] }}</p>
                 <div class="actions">
                     @foreach ($block['actions'] as $action)
-                        <a class="button{{ $action['primary'] ? ' primary' : '' }}" href="{{ $action['href'] }}">{{ $action['label'] }}</a>
+                        <a class="button{{ $action['primary'] ? ' primary' : '' }}" href="{{ $action['href'] }}"><x-site.icon :name="$action['icon']" />{{ $action['label'] }}</a>
                     @endforeach
                 </div>
             </div>

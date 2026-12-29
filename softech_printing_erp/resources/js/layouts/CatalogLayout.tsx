@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AccountLayout, { type SharedProps } from './AccountLayout';
-import { namedInHeader } from './ShopManagementLayout';
+import { namedInHeader, type FrameProps } from './ShopManagementLayout';
 import { fieldControl } from './ui';
 
 export type Entity = 'categories' | 'services';
@@ -64,9 +64,9 @@ function ShopLine({ shop }: { shop: string }) {
     return <p className={'mb-4 text-sm font-medium text-slate-700' + (named ? ' hidden print:block' : '')}>{shop}</p>;
 }
 
-export default function CatalogLayout({ title, shop, wide, children }: { title: string; shop: string; wide?: boolean; children: ReactNode }) {
+export default function CatalogLayout({ title, shop, wide, children, ...frame }: { title: string; shop: string; wide?: boolean; children: ReactNode } & FrameProps) {
     return (
-        <AccountLayout title={title} wide={wide}>
+        <AccountLayout title={title} wide={wide} {...frame}>
             <ShopLine shop={shop} />
             {children}
         </AccountLayout>

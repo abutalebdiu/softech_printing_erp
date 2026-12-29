@@ -26,9 +26,9 @@
         @endif
         <div class="mt-auto pt-5">
             @auth
-                <x-site.button :href="route('dashboard')" class="w-full">{{ __('site.nav.dashboard') }}</x-site.button>
+                <x-site.button :href="route('dashboard')" class="w-full" icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
             @else
-                <x-site.button :href="route('register')" class="w-full">{{ __('site.pricing.start') }}</x-site.button>
+                <x-site.button :href="route('register')" class="w-full" icon="userPlus">{{ __('site.pricing.start') }}</x-site.button>
             @endauth
         </div>
     </div>

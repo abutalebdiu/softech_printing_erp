@@ -1,8 +1,9 @@
 import { usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import ToolSteps from '../layouts/ToolSteps';
+import { PanelTabs } from '../layouts/page';
 import ComparePanel from '../pdf/ComparePanel';
 import { pdfCopy } from '../pdf/copy';
 import { docx, xlsx, zipParts } from '../pdf/office';
@@ -22,7 +23,6 @@ import { LocalImageError } from '../photo/localImage';
 import { askConfirm } from '../layouts/confirm';
 import FilePicker from '../layouts/FilePicker';
 import { Dialog, IconLabel } from '../layouts/ui';
-import Icon from '../shop/Icon';
 import PageTitle from '../layouts/PageTitle';
 
 const button = 'min-h-11 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
@@ -30,16 +30,6 @@ const control = 'mt-1 min-h-11 w-full rounded-lg border border-field bg-white px
 type Issue = { name: string; reason: PdfIssue };
 
 const plain: Tone = { chip: 'bg-slate-600', edge: 'border-slate-200' };
-
-/** Settings that are not always needed, closed until asked for. */
-function Fold({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-    return <details id={id} className="group rounded-2xl border border-slate-200 bg-white">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
-            <span id={id + '-title'}>{title}</span><Icon name="chevron" className="size-5 shrink-0 group-open:rotate-180" />
-        </summary>
-        <div className="space-y-3 border-t border-slate-200 p-3">{children}</div>
-    </details>;
-}
 
 function formatBytes(bytes: number, locale: 'bn' | 'en'): string {
     const format = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { maximumFractionDigits: 1 });
@@ -51,6 +41,8 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
     const { locale, shopMenu } = usePage<SharedProps>().props;
     const copy = pdfCopy[locale];
     const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
+    const [view, setView] = useState<'arrange' | 'compare'>('arrange');
+    const [tool, setTool] = useState<'output' | 'finishing' | 'pictures' | 'office'>('output');
     const [pages, setPages] = useState<PageEntry[]>([]);
     const [issues, setIssues] = useState<Issue[]>([]);
     const [activity, setActivity] = useState<'reading' | 'exporting' | 'splitting' | 'converting' | 'redacting' | 'picturing' | null>(null);
@@ -326,13 +318,16 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
     </>;
 
     return (
-        <ToolFrame title={copy.title} homeLabel={copy.home} width={pages.length ? 'max-w-7xl' : 'max-w-5xl'} className="space-y-5">
+        <ToolFrame title={copy.title} homeLabel={copy.home} width={pages.length ? 'max-w-7xl' : 'max-w-5xl'} fill className="space-y-5">
             <div>
                 <PageTitle>{copy.title}</PageTitle>
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 text-slate-700">{copy.privacy}</p>
                 <ToolSteps chosen={pages.length > 0} />
             </div>
+            <PanelTabs label={copy.title} current={view} onChange={setView}
+                tabs={[{ id: 'arrange', label: copy.arrange, icon: 'sort' }, { id: 'compare', label: copy.compare, icon: 'search' }]} />
+            <div id="panel-arrange" role="tabpanel" aria-labelledby="tab-arrange" hidden={view !== 'arrange'} className="space-y-5">
             <section className={'rounded-2xl border border-slate-200 bg-white ' + (pages.length ? 'flex flex-wrap items-center gap-x-4 gap-y-2 p-3' : 'space-y-3 p-4 sm:p-5')}>
                 <label className="block font-semibold text-slate-900" htmlFor="pdf-files">{copy.add}</label>
                 <FilePicker id="pdf-files" multiple names={null} accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
@@ -342,7 +337,7 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                         event.currentTarget.value = '';
                         void add(files);
                     }} />
-                {(pages.length > 0 || busy) && <button type="button" className={button} onClick={() => void askConfirm(copy.confirm, { danger: true }).then((yes) => yes && reset())}>{copy.clear}</button>}
+                {(pages.length > 0 || busy) && <button type="button" className={button} onClick={() => void askConfirm(copy.confirm, { danger: true }).then((yes) => yes && reset())}><IconLabel icon="trash">{copy.clear}</IconLabel></button>}
                 <p id="pdf-limits" className={'text-sm text-slate-600 ' + (pages.length ? 'basis-full' : '')}>{copy.limits}</p>
                 {issues.length > 0 && <div role="alert" className="basis-full rounded-lg bg-red-50 p-3 text-sm text-red-900">
                     <p className="font-semibold">{copy.failedFiles}</p>
@@ -356,12 +351,12 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
             {!pages.length && messages}
             {/* The pages take the wide side and the tools stay beside them. On a narrow screen the panel comes apart, so that
                 the download button can stay at the bottom of the screen while the pages are scrolled. */}
-            {pages.length > 0 && <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+            {pages.length > 0 && <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start">
                 <section aria-labelledby="pdf-page-list" className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
                     <div className="flex flex-wrap items-center gap-2">
                         <h2 id="pdf-page-list" className="me-auto text-lg font-semibold text-slate-950">{copy.pages}</h2>
-                        <button type="button" className={button} disabled={busy || selected.length === pages.length} onClick={() => selectAll(true)}>{copy.chooseAll}</button>
-                        <button type="button" className={button} disabled={busy || !selected.length} onClick={() => selectAll(false)}>{copy.chooseNone}</button>
+                        <button type="button" className={button} disabled={busy || selected.length === pages.length} onClick={() => selectAll(true)}><IconLabel icon="check">{copy.chooseAll}</IconLabel></button>
+                        <button type="button" className={button} disabled={busy || !selected.length} onClick={() => selectAll(false)}><IconLabel icon="close">{copy.chooseNone}</IconLabel></button>
                     </div>
                     {pages.some((page) => page.kind === 'pdf') && <p className="text-sm text-slate-600">{copy.split}</p>}
                     {pages.some((page) => page.kind === 'image') && <p className="text-sm text-slate-600">{copy.imageNote}</p>}
@@ -377,12 +372,18 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                 <aside aria-label={copy.tools} className={'max-lg:contents lg:sticky lg:flex lg:flex-col lg:gap-3 '
                     + (shopMenu ? 'lg:top-20 lg:max-h-[calc(100dvh-6rem)]' : 'lg:top-4 lg:max-h-[calc(100dvh-2rem)]')}>
                     <div className="space-y-3 lg:min-h-0 lg:overflow-y-auto">
+                        <PanelTabs label={copy.tools} current={tool} onChange={setTool} tabs={[
+                            { id: 'output', label: copy.output, icon: 'file' }, { id: 'finishing', label: copy.tabFinishing, icon: 'sliders' },
+                            { id: 'pictures', label: copy.tabPictures, icon: 'image' }, { id: 'office', label: copy.tabOffice, icon: 'clipboard' },
+                        ]} />
+                        {redacting && <p id="pdf-redact-note" className="rounded-2xl border-2 border-slate-800 bg-white p-3 text-sm text-slate-900">{copy.redactNote}</p>}
+                        <div id="panel-output" role="tabpanel" aria-labelledby="tab-output" hidden={tool !== 'output'}>
                         <OutputPreview locale={locale} mode={mode} ranges={ranges} rangesWrong={mode === 'ranges' && ranges.trim() !== '' && pageRanges === null}
                             parts={parts} pageCount={pages.length} finishing={watermarkOn || numbersOn || compress !== 'none'} disabled={busy}
                             onMode={(next) => { setMode(next); setNotice(null); setResult(null); }}
                             onRanges={(next) => { setRanges(next); setNotice(null); setResult(null); }} />
-                        {redacting && <p id="pdf-redact-note" className="rounded-2xl border-2 border-slate-800 bg-white p-3 text-sm text-slate-900">{copy.redactNote}</p>}
-                        <Fold id="pdf-finishing" title={copy.finishing}>
+                        </div>
+                        <div id="panel-finishing" role="tabpanel" aria-labelledby="tab-finishing" hidden={tool !== 'finishing'} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3">
                             <fieldset disabled={busy} className="min-w-0 space-y-3">
                                 <legend className="sr-only">{copy.finishing}</legend>
                                 <label className="flex min-h-11 items-center gap-2 font-medium">
@@ -423,8 +424,9 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                                 {compress !== 'none' && <p className="text-sm text-slate-700">{copy.compressHint}</p>}
                                 {(watermarkOn || numbersOn) && <p className="text-sm text-slate-700">{copy.finishingNote}</p>}
                             </fieldset>
-                        </Fold>
-                        <Fold id="pdf-pictures" title={copy.pictures}>
+                        </div>
+                        <div id="panel-pictures" role="tabpanel" aria-labelledby="tab-pictures" hidden={tool !== 'pictures'} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3">
+                            <h2 className="font-semibold text-slate-900">{copy.pictures}</h2>
                             <p id="pdf-pictures-note" className="text-sm text-slate-700">{copy.picturesNote}</p>
                             <div className="grid gap-3">
                                 <label className="block text-sm font-medium">{copy.pictureFormat}
@@ -440,8 +442,9 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                             </div>
                             <button id="pdf-to-pictures" type="button" className={button} disabled={busy || !selected.length} aria-describedby="pdf-pictures-note"
                                 onClick={() => void toPictures()}><IconLabel icon="download">{copy.toPictures}</IconLabel></button>
-                        </Fold>
-                        <Fold id="pdf-office" title={copy.office}>
+                        </div>
+                        <div id="panel-office" role="tabpanel" aria-labelledby="tab-office" hidden={tool !== 'office'} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3">
+                            <h2 className="font-semibold text-slate-900">{copy.office}</h2>
                             <p id="pdf-office-note" className="text-sm text-slate-700">{copy.officeNote}</p>
                             {redacting && <p id="pdf-office-blocked" className="text-sm font-medium text-slate-900">{copy.officeBlocked}</p>}
                             <div className="flex flex-wrap gap-2">
@@ -450,24 +453,29 @@ export default function PdfTools({ shop }: { shop: { name_bn: string; name_en: s
                                 <button id="pdf-to-excel" type="button" className={button} disabled={busy || !selected.length || redacting} aria-describedby="pdf-office-note"
                                     onClick={() => void convert('xlsx')}><IconLabel icon="download">{copy.toExcel}</IconLabel></button>
                             </div>
-                        </Fold>
+                        </div>
                     </div>
                     <div className={'shrink-0 space-y-2 rounded-2xl border border-slate-200 bg-white p-3 max-lg:sticky max-lg:z-20 max-lg:shadow-lg '
                         + (shopMenu ? 'max-lg:bottom-20' : 'max-lg:bottom-2')}>
                         <button id="pdf-download" type="button" className={primaryButton + ' w-full justify-center'} disabled={busy || !parts.length || watermarkMissing}
                             aria-describedby={redacting ? 'pdf-redact-note' : undefined} onClick={() => void download()}><IconLabel icon="download">
                             {parts.length > 1 ? copy.downloadZip : redacting ? copy.downloadRedacted : mode === 'one' ? copy.download : copy.downloadOne}</IconLabel></button>
+                        {watermarkMissing && tool !== 'finishing' && <p role="alert" className="text-sm text-red-800">{copy.watermarkEmpty}</p>}
+                        {mode === 'ranges' && ranges.trim() !== '' && pageRanges === null && tool !== 'output' && <p role="alert" className="text-sm text-red-800">{copy.rangesError} {numbers.format(pages.length)}</p>}
                         <p aria-live="polite" className="text-sm text-slate-700">{copy.selection} · {numbers.format(selected.length)} / {numbers.format(pages.length)}</p>
                         {messages}
                     </div>
                 </aside>
             </div>}
+            </div>
             {viewed >= 0 && <PageViewer entry={pages[viewed]} boxes={boxes[pages[viewed].id] ?? []} place={viewed + 1} locale={locale} onClose={() => setViewing(null)} />}
             {edited >= 0 && <Dialog wide labelledBy="pdf-box-title" onClose={() => setEditing(null)}>
                 <RedactEditor entry={pages[edited]} boxes={boxes[pages[edited].id] ?? []} place={edited + 1} locale={locale} disabled={busy}
                     onChange={(next) => changeBoxes(pages[edited].id, next)} onClose={() => setEditing(null)} />
             </Dialog>}
-            <ComparePanel locale={locale} />
+            <div id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden={view !== 'compare'}>
+                <ComparePanel locale={locale} />
+            </div>
         </ToolFrame>
     );
 }

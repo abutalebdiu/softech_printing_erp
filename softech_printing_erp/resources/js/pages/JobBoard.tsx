@@ -1,7 +1,8 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState, type DragEvent } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { textLink, type SharedProps } from '../layouts/AccountLayout';
 import { JobLayout, JobPaymentBadge, confirmDelivery, jobButton, jobCopy, jobDate, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
+import { LinkButton } from '../layouts/page';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { IconLabel, StatusBadge } from '../layouts/ui';
 
@@ -38,12 +39,11 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
     }
 
     return (
-        <JobLayout shop={shop} title={copy.board} backUrl={links.dashboard} error={errors.status}>
-            <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-3">
-                <Link href={indexUrl} className={textLink}>{copy.jobs}</Link>
-                <Link href={newUrl} className={primaryButton + ' inline-flex items-center'}><IconLabel icon="plus">{copy.newJob}</IconLabel></Link>
-            </div>
-            <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <JobLayout shop={shop} title={copy.board} backUrl={links.dashboard} error={errors.status} plain actions={<>
+            <LinkButton href={indexUrl} icon="list">{copy.jobs}</LinkButton>
+            <LinkButton href={newUrl} icon="plus" variant="accent">{copy.newJob}</LinkButton>
+        </>}>
+            <div className="mt-3 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-5">
                 {columns.map(({ status, jobs }) => <section key={status} data-status={status} aria-labelledby={'column-' + status}
                     onDragOver={(event) => {
                         if (dragged?.next !== status || saving) return;
@@ -70,9 +70,9 @@ export default function JobBoard({ shop, columns, newUrl, indexUrl }: Props) {
                             {job.due && <p className="text-sm text-slate-700">{copy.due} · {jobDate(job.due, locale)}</p>}
                             {job.overdue && <p><StatusBadge tone="danger">{copy.overdue}</StatusBadge></p>}
                             {job.next && <button type="button" className={jobButton + ' mt-1 w-full text-sm'} disabled={saving}
-                                aria-label={job.number + ' · ' + copy.move + ' ' + copy.status[job.next]} onClick={() => void move(job)}>
+                                aria-label={job.number + ' · ' + copy.move + ' ' + copy.status[job.next]} onClick={() => void move(job)}><IconLabel icon="forward">
                                 {copy.move} {copy.status[job.next]}
-                            </button>}
+                            </IconLabel></button>}
                         </li>)}
                     </ul>}
                     <Pagination page={jobs} locale={locale} />

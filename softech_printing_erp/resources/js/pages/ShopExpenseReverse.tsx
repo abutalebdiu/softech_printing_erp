@@ -1,11 +1,12 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import { askConfirm } from '../layouts/confirm';
 import { expenseCopy, expenseDate, expenseMethods, type ExpenseMethod } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Props = { shop: JobShop; number: string; description: string; date: string; method: ExpenseMethod; amount: string; indexUrl: string; postUrl: string };
 
@@ -39,8 +40,7 @@ export default function ShopExpenseReverse({ shop, number, description, date, me
     }
 
     return (
-        <SalesInvoiceLayout shop={shop} title={copy.title}>
-            <Link href={indexUrl} className={textLink}>{expenseCopy[locale].back}</Link>
+        <SalesInvoiceLayout shop={shop} title={copy.title} back={indexUrl} backLabel={expenseCopy[locale].back}>
             <div className="space-y-1 rounded-xl border border-slate-200 p-3">
                 <p className="font-semibold">{number} · {expenseMethods[locale][method]}</p>
                 <p className="wrap-anywhere">{description}</p>
@@ -55,7 +55,7 @@ export default function ShopExpenseReverse({ shop, number, description, date, me
                     <input id="reason" required maxLength={255} className={fieldControl} value={form.data.reason} readOnly={form.processing}
                         {...fieldError('reason', reasonError)} onChange={(event) => form.setData('reason', event.currentTarget.value)} />
                 </ManagementField>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.confirm}</button>
+                <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="restore">{form.processing ? copy.saving : copy.confirm}</IconLabel></button>
             </form>
         </SalesInvoiceLayout>
     );

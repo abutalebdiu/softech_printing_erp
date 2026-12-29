@@ -28,7 +28,7 @@ export function PageHeader({ title, subtitle, actions, icon }: { title: ReactNod
                 <PageTitle icon={icon}>{title}</PageTitle>
                 {subtitle !== undefined && <p className="mt-1 text-muted">{subtitle}</p>}
             </div>
-            {actions !== undefined && <div className="flex flex-wrap gap-2">{actions}</div>}
+            {actions !== undefined && <div className="flex flex-wrap gap-2 print:hidden">{actions}</div>}
         </header>
     );
 }

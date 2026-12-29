@@ -131,7 +131,7 @@ export default function VoterCandidateForm({ candidate, picturesUrl, rolesWithou
                             <div className="space-y-3">
                                 <div className="flex flex-wrap gap-2" role="group" aria-label={words.previewFor}>
                                     {DESIGN_IDS.map((id) => (
-                                        <button key={id} type="button" className={chipLink} aria-current={design === id ? 'true' : undefined} onClick={() => setDesign(id)}>{copy.make.designs[id]}</button>
+                                        <button key={id} type="button" className={chipLink} aria-current={design === id ? 'true' : undefined} onClick={() => setDesign(id)}><IconLabel icon={design === id ? 'check' : 'image'}>{copy.make.designs[id]}</IconLabel></button>
                                     ))}
                                 </div>
                                 <SlipPreview lang={locale} size={design === 'compact' ? 6 : 4} candidate={drawing} voter={previewVoter(locale)} date={data.vote_date} label={words.preview} />

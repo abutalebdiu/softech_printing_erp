@@ -1,7 +1,8 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ShopManagementLayout, { ManagementField, fieldControl, fieldError, focusError, managementCopy, shopName, type Names, type StaffRole } from '../layouts/ShopManagementLayout';
+import { FormFooter } from '../layouts/page';
 
 type Member = { name: string; email: string; branch_id: number | null; role: StaffRole | null };
 type Props = { shop: Names; member: Member | null; roles: StaffRole[]; branches: (Names & { id: number })[]; saveUrl: string; indexUrl: string };
@@ -25,7 +26,7 @@ export default function ShopStaffForm({ shop, member, roles, branches, saveUrl, 
     }
 
     return (
-        <ShopManagementLayout title={member ? copy.staffEdit : copy.invite} shop={shop}>
+        <ShopManagementLayout title={member ? copy.staffEdit : copy.invite} shop={shop} back={indexUrl}>
             {member && <p className="mb-4 break-words text-slate-800">{member.name} · {member.email}</p>}
             <form onSubmit={save} className="form-columns space-y-4">
                 {!member && <ManagementField id="email" label={copy.staffEmail} error={form.errors.email}>
@@ -52,9 +53,8 @@ export default function ShopStaffForm({ shop, member, roles, branches, saveUrl, 
                         <option value="all">{copy.all}</option>
                     </select>
                 </ManagementField>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : member ? copy.save : copy.sent}</button>
+                <FormFooter cancel={indexUrl} saving={form.processing} label={member ? copy.save : copy.sent} icon={member ? 'check' : 'send'} />
             </form>
-            <Link href={indexUrl} className={textLink + ' mt-3'}>{copy.cancel}</Link>
         </ShopManagementLayout>
     );
 }

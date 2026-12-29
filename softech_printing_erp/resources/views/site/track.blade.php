@@ -39,7 +39,7 @@
                     <span class="block font-heading text-xl font-bold">{{ __('site.brand') }}</span>
                 @endif
             </p>
-            <a href="?lang={{ $other }}" lang="{{ $other }}" hreflang="{{ $other }}" class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control border border-white/50 px-3 font-medium hover:bg-white/10">{{ __('tracking.language') }}</a>
+            <a href="?lang={{ $other }}" lang="{{ $other }}" hreflang="{{ $other }}" class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-control border border-white/50 px-3 font-medium hover:bg-white/10"><x-site.icon name="globe" />{{ __('tracking.language') }}</a>
         </div>
     </header>
 

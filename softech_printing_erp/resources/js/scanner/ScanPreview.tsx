@@ -3,6 +3,7 @@ import { integerIn } from '../signature/raster';
 import { scannerCopy } from './copy';
 import type { ScanPage } from './pages';
 import { renderScan, scanDefaults, suggestScanCrop, type ScanEdits } from './raster';
+import { IconLabel } from '../layouts/ui';
 
 type Copy = typeof scannerCopy.en;
 type CropValues = Record<'x' | 'y' | 'width' | 'height', string>;
@@ -78,9 +79,9 @@ export default function ScanPreview({ page, edit, copy, number, disabled, checkB
             <fieldset disabled={disabled} className="min-w-0 space-y-3">
                 <legend className="mb-2 font-semibold">{copy.adjust}</legend>
                 <div className="flex flex-wrap gap-2">
-                    <button type="button" className={scanButton} onClick={automaticCrop}>{copy.crop}</button>
-                    <button type="button" className={scanButton} onClick={() => change({ rotation: (edits.rotation + 90) % 360 })}>{copy.rotate}</button>
-                    <button type="button" className={scanButton} onClick={() => change(scanDefaults)}>{copy.reset}</button>
+                    <button type="button" className={scanButton} onClick={automaticCrop}><IconLabel icon="crop">{copy.crop}</IconLabel></button>
+                    <button type="button" className={scanButton} onClick={() => change({ rotation: (edits.rotation + 90) % 360 })}><IconLabel icon="rotate">{copy.rotate}</IconLabel></button>
+                    <button type="button" className={scanButton} onClick={() => change(scanDefaults)}><IconLabel icon="restore">{copy.reset}</IconLabel></button>
                 </div>
                 <div className="grid gap-x-5 sm:grid-cols-2">
                     <label className="block text-sm font-medium">
@@ -100,9 +101,9 @@ export default function ScanPreview({ page, edit, copy, number, disabled, checkB
                             onChange={(event) => change({ [option]: event.target.checked })} />{copy[option]}
                     </label>)}
                 </div>
-                <button type="button" className={scanButton} onClick={() => setNotice(checkBlank() ? null : 'hasContent')}>{copy.checkBlank}</button>
+                <button type="button" className={scanButton} onClick={() => setNotice(checkBlank() ? null : 'hasContent')}><IconLabel icon="search">{copy.checkBlank}</IconLabel></button>
                 <details className="border-t border-slate-200">
-                    <summary className="min-h-11 cursor-pointer py-3 font-semibold text-blue-900">{copy.cropManual}</summary>
+                    <summary className="min-h-11 cursor-pointer py-3 font-semibold text-blue-900"><IconLabel icon="sliders">{copy.cropManual}</IconLabel></summary>
                     <form onSubmit={applyCrop} className="space-y-3">
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                             {cropFields.map((field) => <label className="text-sm font-medium" key={field}>{copy[field]}
@@ -110,7 +111,7 @@ export default function ScanPreview({ page, edit, copy, number, disabled, checkB
                                     value={crop[field]} onChange={(event) => setCrop({ ...crop, [field]: event.target.value })} />
                             </label>)}
                         </div>
-                        <button type="submit" className={scanButton}>{copy.cropApply}</button>
+                        <button type="submit" className={scanButton}><IconLabel icon="check">{copy.cropApply}</IconLabel></button>
                     </form>
                 </details>
             </fieldset>

@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import { askConfirm } from '../layouts/confirm';
@@ -7,6 +7,7 @@ import { decimalText, lineAmount, sumAmounts } from '../layouts/lineTotal';
 import NewCustomer from '../layouts/NewCustomer';
 import Lookup, { NoServiceYet } from '../layouts/ServiceLookup';
 import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Line = { service: ServiceChoice; quantity: string };
 type Draft = { branch_id: number; submission: string; customer_id: number | null; priority: Priority; due_at: string; notes: string;
@@ -59,11 +60,8 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
     const serviceName = (service: ServiceChoice) => locale === 'bn' ? service.name_bn : service.name_en ?? service.name_bn;
 
     return (
-        <JobLayout shop={shop} title={job ? copy.editJob : copy.newJob} backUrl={indexUrl}>
-            {job && <>
-                <p><Link href={job.url} className={textLink}><span><bdi>{job.number}</bdi> · {copy.backToJob}</span></Link></p>
-                <p className="mb-3 text-sm text-slate-700">{copy.keptPrice}</p>
-            </>}
+        <JobLayout shop={shop} title={job ? copy.editJob : copy.newJob} backUrl={job ? job.url : indexUrl} backLabel={job ? job.number + ' · ' + copy.backToJob : undefined}>
+            {job && <p className="mb-3 text-sm text-slate-700">{copy.keptPrice}</p>}
             {start && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-800">{start.kind === 'file' ? copy.fromFile : copy.fromQuote}</p>}
             {catalog.entries.length === 0 && <NoServiceYet url={firstServiceUrl} />}
             <div className="grid gap-4 md:grid-cols-2">
@@ -81,7 +79,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
                 <div className="flex flex-wrap items-center gap-x-3">
                     <span className="font-semibold">{copy.customer}</span>
                     <span>{chosen?.name ?? copy.walkIn}</span>
-                    {chosen && <button type="button" className={textLink} disabled={form.processing} onClick={() => choose(null)}>{copy.remove}</button>}
+                    {chosen && <button type="button" className={textLink} disabled={form.processing} onClick={() => choose(null)}><IconLabel icon="trash">{copy.remove}</IconLabel></button>}
                 </div>
                 {lines.length > 0 && <section className="rounded-xl border border-slate-200 p-3">
                     <h2 className="font-semibold">{copy.selected}</h2>
@@ -101,7 +99,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
                             </label>
                             {amounts[index] !== null && <bdi className="min-w-20 text-end font-semibold">{taka(decimalText(amounts[index]), locale)}</bdi>}
                             <button type="button" className={jobButton} disabled={form.processing}
-                                onClick={() => changeLines(lines.filter((line) => line.service.id !== service.id))}>{copy.remove}</button>
+                                onClick={() => changeLines(lines.filter((line) => line.service.id !== service.id))}><IconLabel icon="trash">{copy.remove}</IconLabel></button>
                         </li>)}
                     </ul>
                     {total !== null && <p className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-2 font-semibold">
@@ -128,7 +126,7 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
                 {errors.length > 0 && <ul role="alert" className="list-disc ps-5 text-sm text-red-800">
                     {errors.map(([key, error]) => <li key={key}>{error}</li>)}
                 </ul>}
-                <button className={primaryButton} type="submit" disabled={form.processing || !lines.length}>{form.processing ? copy.saving : job ? copy.saveChanges : copy.save}</button>
+                <button className={primaryButton} type="submit" disabled={form.processing || !lines.length}><IconLabel icon="check">{form.processing ? copy.saving : job ? copy.saveChanges : copy.save}</IconLabel></button>
             </form>
         </JobLayout>
     );

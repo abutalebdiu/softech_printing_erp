@@ -5,16 +5,18 @@ import { customerCopy } from '../layouts/customerCopy';
 import DataTable, { SortSelect, type Column, type SortChoice } from '../layouts/DataTable';
 import { expenseDate } from '../layouts/expenses';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, LinkButton, RowActions, Tabs } from '../layouts/page';
 import ShopManagementLayout, { fieldControl, type Names } from '../layouts/ShopManagementLayout';
 import { dhakaDay, tableCopy, type ListQuery } from '../layouts/table';
+import { IconLabel } from '../layouts/ui';
 
 type Customer = { id: number; name: string; phone: string | null; url: string; added: string | null };
 type SearchResult = { customers: Customer[]; hasMore: boolean };
 type Props = { shop: Names; customers: Page<Customer>; query: ListQuery; archived: boolean; activeUrl: string; archiveUrl: string; searchUrl: string; createUrl: string };
 
 const listCopy = {
-    bn: { added: 'যোগের তারিখ', phone: 'ফোন', nameUp: 'নাম ধরে (শুরু থেকে)', nameDown: 'নাম ধরে (শেষ থেকে)', newest: 'নতুন গ্রাহক আগে', oldest: 'পুরোনো গ্রাহক আগে' },
-    en: { added: 'Added', phone: 'Phone', nameUp: 'Name, A to Z', nameDown: 'Name, Z to A', newest: 'Newest first', oldest: 'Oldest first' },
+    bn: { action: 'কাজ', added: 'যোগের তারিখ', phone: 'ফোন', nameUp: 'নাম ধরে (শুরু থেকে)', nameDown: 'নাম ধরে (শেষ থেকে)', newest: 'নতুন গ্রাহক আগে', oldest: 'পুরোনো গ্রাহক আগে' },
+    en: { action: 'Action', added: 'Added', phone: 'Phone', nameUp: 'Name, A to Z', nameDown: 'Name, Z to A', newest: 'Newest first', oldest: 'Oldest first' },
 };
 
 export default function CustomerDirectory(props: Props) {
@@ -48,6 +50,7 @@ function Directory({ shop, customers, query, archived, activeUrl, archiveUrl, se
             id: 'added', header: words.added, sortKey: 'added', startsIn: 'desc',
             cell: (row) => row.added && <time className="whitespace-nowrap" dateTime={dhakaDay(row.added)}>{expenseDate(dhakaDay(row.added), locale)}</time>,
         },
+        { id: 'action', header: words.action, end: true, cell: (row) => <RowActions><IconAction icon="eye" label={`${copy.viewProfile}: ${row.name}`} href={row.url} /></RowActions> },
     ];
     const choices: SortChoice[] = [
         { sort: 'name', dir: 'asc', label: words.nameUp }, { sort: 'name', dir: 'desc', label: words.nameDown },
@@ -55,29 +58,24 @@ function Directory({ shop, customers, query, archived, activeUrl, archiveUrl, se
     ];
 
     return (
-        <ShopManagementLayout title={copy.title} shop={shop} wide>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href={createUrl} className={primaryButton + ' inline-flex items-center'}>{copy.create}</Link>
-            </div>
-            <nav className="mt-3 flex gap-5 border-b border-slate-200" aria-label={copy.list}>
-                <Link href={activeUrl} aria-current={!archived ? 'page' : undefined}
-                    className={textLink + ' aria-[current=page]:underline'}>{copy.active}</Link>
-                <Link href={archiveUrl} aria-current={archived ? 'page' : undefined}
-                    className={textLink + ' aria-[current=page]:underline'}>{copy.archived}</Link>
-            </nav>
+        <ShopManagementLayout title={copy.title} shop={shop} wide plain actions={<LinkButton href={createUrl} icon="plus" variant="accent">{copy.create}</LinkButton>}>
+            <Tabs label={copy.list} tabs={[
+                { href: activeUrl, label: copy.active, icon: 'check', current: !archived },
+                { href: archiveUrl, label: copy.archived, icon: 'archive', current: archived },
+            ]} />
             <form role="search" onSubmit={(event) => void submit(event)} className="my-5 max-w-2xl space-y-2">
                 <label className="block font-medium" htmlFor="customer-search">{copy.searchLabel}</label>
                 <div className="flex flex-wrap gap-2 sm:flex-nowrap">
                     <input id="customer-search" className={fieldControl + ' mt-0'} required maxLength={160} autoComplete="off"
                         value={search.data.term} onChange={(event) => search.setData('term', event.currentTarget.value)} />
-                    <button type="submit" disabled={search.processing || !search.data.term.trim()} className={primaryButton}>
+                    <button type="submit" disabled={search.processing || !search.data.term.trim()} className={primaryButton}><IconLabel icon="search">
                         {search.processing ? copy.searching : copy.search}
-                    </button>
+                    </IconLabel></button>
                     {result && <button type="button" disabled={search.processing} className={textLink + ' px-2 whitespace-nowrap'} onClick={() => {
                         search.resetAndClearErrors();
                         setResult(null);
                         setFailed(false);
-                    }}>{copy.clear}</button>}
+                    }}><IconLabel icon="close">{copy.clear}</IconLabel></button>}
                 </div>
                 {failed && <p role="alert" className="text-sm text-red-800">{copy.searchError}</p>}
             </form>

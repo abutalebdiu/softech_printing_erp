@@ -7,7 +7,7 @@ import { PrintableBill, type Letterhead, type PrintItem } from '../layouts/Invoi
 import { jobCopy, taka, type JobShop } from '../layouts/jobs';
 import { decimalText } from '../layouts/lineTotal';
 import { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayout';
-import { Button, Card, fieldControl, Notice, Select, StatusBadge } from '../layouts/ui';
+import { Button, Card, fieldControl, Notice, Select, StatusBadge, IconLabel } from '../layouts/ui';
 import { billCopy } from './billCopy';
 import { billTotal, lineTotal, poisha, wholeCount } from './billMath';
 
@@ -65,7 +65,7 @@ function Method({ method, reference, onMethod, onReference }: {
         <div className="space-y-2">
             <div className="flex flex-wrap gap-2" role="group" aria-label={copy.method}>
                 {methods.map((item) => <button key={item} type="button" className={choice} aria-pressed={method === item}
-                    onClick={() => onMethod(item)}>{paymentMethods[locale][item]}</button>)}
+                    onClick={() => onMethod(item)}><IconLabel icon={({ cash: 'cash', bkash: 'phone', nagad: 'phone', bank: 'bank' } as const)[item]}>{paymentMethods[locale][item]}</IconLabel></button>)}
             </div>
             {method !== 'cash' && <label className="block font-medium">{copy.reference}
                 <input type="text" maxLength={120} autoComplete="off" className={fieldControl + ' uppercase'} value={reference}
@@ -101,9 +101,9 @@ function Due({ bill, invoice, where, send, saving }: { bill: Bill; invoice: Invo
             </label>
             {(amount === null || tooMuch) && <Notice tone="error">{tooMuch ? copy.tooMuch : copy.badReceived}</Notice>}
             <Method method={method} reference={reference} onMethod={setMethod} onReference={setReference} />
-            <Button type="submit" variant="accent" className="w-full" disabled={!usable || saving}>
+            <Button type="submit" variant="accent" className="w-full" disabled={!usable || saving}><IconLabel icon="cash">
                 {usable ? `${taka(decimalText(amount), locale)} ${copy.taken[method]}${give ? `, ${copy.given}` : ''}` : copy.takeMoney}
-            </Button>
+            </IconLabel></Button>
         </form>
     );
 }
@@ -154,8 +154,8 @@ function Made({ bill, invoice, where, send, saving }: { bill: Bill; invoice: Inv
                 // A new form after each payment, so that the next one is not taken for the last one sent again.
                 : <Due key={invoice.received} bill={bill} invoice={invoice} where={where} send={send} saving={saving} />}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Button variant="secondary" onClick={() => setPrinting(true)}>{copy.print}</Button>
-                <Link href={invoice.url} className={textLink}>{copy.view}</Link>
+                <Button variant="secondary" onClick={() => setPrinting(true)}><IconLabel icon="printer">{copy.print}</IconLabel></Button>
+                <Link href={invoice.url} className={textLink}><IconLabel icon="eye">{copy.view}</IconLabel></Link>
             </div>
             {printing && <PrintableBill shop={invoice.shop} letterhead={invoice.letterhead} number={invoice.number} customer={invoice.customer} jobNumber={null}
                 token={tokens.format(bill.number)} issuedAt={invoice.issuedAt} items={invoice.items} total={invoice.total} received={invoice.received}
@@ -246,7 +246,7 @@ function Draft({ bill, where, send, saving, canSetPrices }: { bill: Bill; where:
                                     value={row.name} onChange={(event) => change(row.key, { name: event.currentTarget.value })} /></span>
                                     : <span className="min-w-0 wrap-anywhere font-semibold">{label(row)}</span>}
                                 {rows.length > 1 && <button type="button" className={textLink}
-                                    onClick={() => setRows((all) => all.filter((item) => item.key !== row.key))}>{copy.remove}</button>}
+                                    onClick={() => setRows((all) => all.filter((item) => item.key !== row.key))}><IconLabel icon="trash">{copy.remove}</IconLabel></button>}
                             </div>
                             <div className="flex flex-wrap items-end justify-between gap-2">
                                 <div className="flex flex-wrap items-end gap-2">
@@ -267,7 +267,7 @@ function Draft({ bill, where, send, saving, canSetPrices }: { bill: Bill; where:
                 })}
             </ul>
             {canSetPrices && unpriced && <p className="text-sm text-muted">
-                {copy.priceOnce} <button type="button" className={textLink} onClick={openPrices}>{copy.setPrice}</button>
+                {copy.priceOnce} <button type="button" className={textLink} onClick={openPrices}><IconLabel icon="tag">{copy.setPrice}</IconLabel></button>
             </p>}
             {rows.length < 20 && <Select aria-label={copy.addMore} value="" onChange={(event) => add(event.currentTarget.value)}>
                 <option value="">+ {copy.addMore}</option>
@@ -295,10 +295,10 @@ function Draft({ bill, where, send, saving, canSetPrices }: { bill: Bill; where:
                 </label>}
             </>}
             <div className="space-y-2">
-                {(give || (amount !== null && amount > 0n)) && <Button type="submit" variant="accent" className="w-full" disabled={!usable || saving}>
+                {(give || (amount !== null && amount > 0n)) && <Button type="submit" variant="accent" className="w-full" disabled={!usable || saving}><IconLabel icon="cash">
                     {!usable ? copy.takeMoney : amount === 0n ? copy.giveDue : `${money(amount)} ${copy.taken[method]}${give ? `, ${copy.given}` : ''}`}
-                </Button>}
-                <Button variant="secondary" className="w-full" disabled={!complete || saving} onClick={() => post(0n, false)}>{copy.billOnly}</Button>
+                </IconLabel></Button>}
+                <Button variant="secondary" className="w-full" disabled={!complete || saving} onClick={() => post(0n, false)}><IconLabel icon="receipt">{copy.billOnly}</IconLabel></Button>
             </div>
         </form>
     );
@@ -343,13 +343,13 @@ export default function BillPanel({ bill, from, tab = '', closeUrl, reopenUrl, o
                 {problem && <Notice tone="error">{problem}</Notice>}
                 {closed ? <>
                     <p>{copy.closedNote}</p>
-                    {reopenUrl && <Button variant="secondary" disabled={saving} onClick={() => send(reopenUrl, {})}>{copy.reopen}</Button>}
+                    {reopenUrl && <Button variant="secondary" disabled={saving} onClick={() => send(reopenUrl, {})}><IconLabel icon="restore">{copy.reopen}</IconLabel></Button>}
                 </> : bill.invoice ? <Made bill={bill} invoice={bill.invoice} where={where} send={send} saving={saving} />
                     : bill.printed === 0 ? <p className="text-muted">{copy.printFirst}</p>
                         // Printing more, or a new price, starts the lines afresh.
                         : <Draft key={bill.lines.map((line) => `${line.kind}:${line.quantity}:${line.price}`).join('|')}
                             bill={bill} where={where} send={send} saving={saving} canSetPrices={canSetPrices} />}
-                {!closed && !bill.invoice && bill.state !== 'done' && closeUrl && <Button variant="secondary" disabled={saving} onClick={() => void close()}>{copy.noShow}</Button>}
+                {!closed && !bill.invoice && bill.state !== 'done' && closeUrl && <Button variant="secondary" disabled={saving} onClick={() => void close()}><IconLabel icon="ban">{copy.noShow}</IconLabel></Button>}
             </div>
         </Card>
     );

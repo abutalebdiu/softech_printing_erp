@@ -1,8 +1,9 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { textLink, type SharedProps } from './AccountLayout';
+import { type SharedProps } from './AccountLayout';
 import { taka, type JobShop } from './jobs';
 import ShopManagementLayout, { BranchLine } from './ShopManagementLayout';
+import { Tabs } from './page';
 
 export type Locale = 'bn' | 'en';
 export type SizeRates = { bw: string | null; color: string | null; papers: { gsm: number; price: string }[]; lamination: { matt: string | null; gloss: string | null } };
@@ -144,21 +145,21 @@ export function Breakdown({ result, locale }: { result: Result; locale: Locale }
     );
 }
 
-export function PrintCostLayout({ shop, title, nav, current, children, error }: {
+export function PrintCostLayout({ shop, title, nav, current, children, error, ...frame }: {
     shop: JobShop; title: string; nav: Nav; current: 'calculator' | 'quotes' | 'rates'; children: ReactNode; error?: string;
+    plain?: boolean; back?: string; actions?: ReactNode;
 }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = printCostCopy[locale];
-    const item = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
 
     return (
-        <ShopManagementLayout title={title} shop={shop} error={error} wide>
+        <ShopManagementLayout title={title} shop={shop} error={error} wide {...frame}>
             <BranchLine shop={shop} />
-            <nav className="mb-2 flex flex-wrap gap-x-4" aria-label={copy.navLabel}>
-                <Link href={nav.calculator} className={item} aria-current={current === 'calculator' ? 'page' : undefined}>{copy.calculator}</Link>
-                <Link href={nav.quotes} className={item} aria-current={current === 'quotes' ? 'page' : undefined}>{copy.quotes}</Link>
-                {nav.rates && <Link href={nav.rates} className={item} aria-current={current === 'rates' ? 'page' : undefined}>{copy.prices}</Link>}
-            </nav>
+            <Tabs label={copy.navLabel} className="mb-4" tabs={[
+                { href: nav.calculator, label: copy.calculator, icon: 'calculator', current: current === 'calculator' },
+                { href: nav.quotes, label: copy.quotes, icon: 'file', current: current === 'quotes' },
+                nav.rates ? { href: nav.rates, label: copy.prices, icon: 'tag', current: current === 'rates' } : null,
+            ]} />
             {children}
         </ShopManagementLayout>
     );

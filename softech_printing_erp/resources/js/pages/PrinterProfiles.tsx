@@ -1,9 +1,10 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import { type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, LinkButton, RowActions, Tabs } from '../layouts/page';
 import { PrinterLayout, printerCopy, type PrinterProfile } from '../layouts/printers';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { askConfirm } from '../layouts/confirm';
@@ -28,7 +29,6 @@ export default function PrinterProfiles({ shop, archived, profiles, query, curre
     const words = listCopy[locale];
     const [saving, setSaving] = useState(false);
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
-    const navLink = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
 
     async function changeState(row: Row) {
         if (saving || !row.stateUrl || !(await askConfirm(archived ? copy.confirmRestore : copy.confirmArchive, { danger: !archived }))) return;
@@ -49,11 +49,11 @@ export default function PrinterProfiles({ shop, archived, profiles, query, curre
         { id: 'setup', header: words.setup, cell: (row) => <>{copy.colors[row.color_mode]} · {copy.copies} {number.format(row.copies)}</> },
         {
             id: 'action', header: words.action, end: true,
-            cell: (row) => <span className="inline-flex flex-wrap justify-end gap-x-4 md:flex-nowrap md:whitespace-nowrap">
-                {row.editUrl && <Link href={row.editUrl} className={textLink} aria-label={`${copy.edit} ${row.name}`}>{copy.edit}</Link>}
-                {row.stateUrl && <button type="button" className={textLink} disabled={saving} aria-label={`${archived ? copy.restore : copy.archive} ${row.name}`}
-                    onClick={() => changeState(row)}>{archived ? copy.restore : copy.archive}</button>}
-            </span>,
+            cell: (row) => <RowActions>
+                {row.editUrl && <IconAction icon="pen" label={`${copy.edit} ${row.name}`} href={row.editUrl} />}
+                {row.stateUrl && <IconAction icon={archived ? 'restore' : 'archive'} danger={!archived} disabled={saving} label={`${archived ? copy.restore : copy.archive} ${row.name}`}
+                    onClick={() => void changeState(row)} />}
+            </RowActions>,
         },
     ];
     const choices: SortChoice[] = [
@@ -62,14 +62,12 @@ export default function PrinterProfiles({ shop, archived, profiles, query, curre
     ];
 
     return (
-        <PrinterLayout shop={shop} title={copy.title} error={errors.profile ?? errors.version}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <nav className="flex flex-wrap gap-4" aria-label={copy.title}>
-                    <Link href={currentUrl} className={navLink} aria-current={archived ? undefined : 'page'}>{copy.current}</Link>
-                    <Link href={archiveUrl} className={navLink} aria-current={archived ? 'page' : undefined}>{copy.archived}</Link>
-                </nav>
-                {createUrl && <Link href={createUrl} className={primaryButton}>{copy.add}</Link>}
-            </div>
+        <PrinterLayout shop={shop} title={copy.title} error={errors.profile ?? errors.version} plain
+            actions={createUrl ? <LinkButton href={createUrl} icon="plus" variant="accent">{copy.add}</LinkButton> : undefined}>
+            <Tabs label={copy.title} tabs={[
+                { href: currentUrl, label: copy.current, icon: 'list', current: !archived },
+                { href: archiveUrl, label: copy.archived, icon: 'archive', current: archived },
+            ]} />
             <ListTools label={words.search} hint={words.hint} query={query} total={profiles.total ?? profiles.data.length} choices={choices} />
             {profiles.data.length === 0
                 ? <p>{query.q !== '' ? tableCopy[locale].noMatch : copy.empty}</p>

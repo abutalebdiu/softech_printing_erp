@@ -51,7 +51,7 @@ export default function DuesReport({ shop, today, limit, total, invoices, custom
                                     <p className="wrap-anywhere text-lg font-semibold"><bdi>{taka(row.due, locale)}</bdi></p>
                                 </div>
                                 <p className="-mt-2 pb-2 text-sm text-slate-700">
-                                    {row.phone && <><a href={`tel:${row.phone}`} className={textLink}><bdi>{row.phone}</bdi></a> · </>}
+                                    {row.phone && <><a href={`tel:${row.phone}`} className={textLink}><IconLabel icon="phone"><bdi>{row.phone}</bdi></IconLabel></a> · </>}
                                     {copy.since} <time dateTime={row.oldest}>{expenseDate(row.oldest, locale)}</time>
                                 </p>
                                 {row.whatsappUrl && <p className="-mt-1 pb-1"><WhatsAppSend url={row.whatsappUrl} locale={locale} /></p>}
@@ -78,7 +78,7 @@ export default function DuesReport({ shop, today, limit, total, invoices, custom
                     <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
                     {exportUrl && <a href={exportUrl} className={textLink} download><IconLabel icon="download">{copy.exportCsv}</IconLabel></a>}
                     {excelUrl && <a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.exportExcel}</IconLabel></a>}
-                    {shopMenu?.urls.salesReport && <Link href={shopMenu.urls.salesReport} className={textLink}>{copy.sales}</Link>}
+                    {shopMenu?.urls.salesReport && <Link href={shopMenu.urls.salesReport} className={textLink}><IconLabel icon="chart">{copy.sales}</IconLabel></Link>}
                 </div>
             </div>
         </SalesInvoiceLayout>

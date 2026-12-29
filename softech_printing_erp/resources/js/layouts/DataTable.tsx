@@ -43,7 +43,7 @@ export function SearchBox({ label, hint, value }: { label: string; hint: string;
                 <input id="list-search" type="search" name="q" className={field} maxLength={60} autoComplete="off" enterKeyHint="search"
                     placeholder={hint} value={text} onChange={(event) => setText(event.currentTarget.value)} />
                 <button type="submit" className={primaryButton}><IconLabel icon="search">{copy.search}</IconLabel></button>
-                {value !== '' && <Link href={listHref(url, { q: null })} className={textLink + ' whitespace-nowrap'}>{copy.clear}</Link>}
+                {value !== '' && <Link href={listHref(url, { q: null })} className={textLink + ' whitespace-nowrap'}><IconLabel icon="close">{copy.clear}</IconLabel></Link>}
             </div>
         </form>
     );
@@ -69,8 +69,8 @@ export function DateRange({ from, to }: { from: string; to: string }) {
                         onChange={(event) => setDays({ ...days, [key]: event.currentTarget.value })} />
                 </div>
             ))}
-            <button type="submit" className={jobButton}>{copy.showDays}</button>
-            {(from !== '' || to !== '') && <Link href={listHref(url, { from: null, to: null })} className={textLink}>{copy.clearDays}</Link>}
+            <button type="submit" className={jobButton}><IconLabel icon="calendar">{copy.showDays}</IconLabel></button>
+            {(from !== '' || to !== '') && <Link href={listHref(url, { from: null, to: null })} className={textLink}><IconLabel icon="close">{copy.clearDays}</IconLabel></Link>}
         </form>
     );
 }

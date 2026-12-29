@@ -1,11 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
+import { textLink, type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { expenseDate } from '../layouts/expenses';
 import { JobLayout, JobPaymentBadge, jobCopy, jobStatusTone, type Job, type JobShop, type JobStatus } from '../layouts/jobs';
+import { IconAction, LinkButton, RowActions, Tabs } from '../layouts/page';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { dhakaDay, isFiltered, tableCopy, type ListQuery } from '../layouts/table';
-import { chipLink, EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
+import { EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
 
 type Props = { shop: JobShop; jobs: Page<Job>; query: ListQuery; customer: { name: string; url: string } | null; newUrl: string; allUrl: string; boardUrl: string;
     filters: { status: JobStatus | 'all' | 'unbilled'; selected: boolean; url: string }[] };
@@ -13,11 +14,11 @@ type Props = { shop: JobShop; jobs: Page<Job>; query: ListQuery; customer: { nam
 const listCopy = {
     bn: {
         search: 'কাজ খুঁজুন', state: 'অবস্থা', hint: 'কাজ নম্বর বা গ্রাহকের নাম', created: 'তৈরির তারিখ', overdue: 'সময় পার হয়েছে',
-        newest: 'নতুন কাজ আগে', oldest: 'পুরোনো কাজ আগে', soonest: 'সময়সীমা কাছের আগে', latest: 'সময়সীমা দূরের আগে', noDue: '—',
+        action: 'খুলুন', view: 'খুলুন', newest: 'নতুন কাজ আগে', oldest: 'পুরোনো কাজ আগে', soonest: 'সময়সীমা কাছের আগে', latest: 'সময়সীমা দূরের আগে', noDue: '—',
     },
     en: {
         search: 'Find a job', state: 'Status', hint: 'Job number or customer name', created: 'Created', overdue: 'Overdue',
-        newest: 'Newest first', oldest: 'Oldest first', soonest: 'Deadline, soonest first', latest: 'Deadline, latest first', noDue: '—',
+        action: 'Open', view: 'Open', newest: 'Newest first', oldest: 'Oldest first', soonest: 'Deadline, soonest first', latest: 'Deadline, latest first', noDue: '—',
     },
 };
 
@@ -47,26 +48,27 @@ export default function JobDirectory({ shop, jobs, query, customer, newUrl, allU
         },
         { id: 'due', header: copy.due, sortKey: 'due', startsIn: 'asc', cell: (job) => job.due ? day(job.due) : words.noDue },
         { id: 'created', header: words.created, sortKey: 'created', startsIn: 'desc', cell: (job) => day(job.created) },
+        { id: 'action', header: words.action, end: true, cell: (job) => <RowActions><IconAction icon="eye" label={`${words.view}: ${job.number}`} href={job.url} /></RowActions> },
     ];
+    const filterIcons = { all: 'list', unbilled: 'receipt', received: 'clipboard', processing: 'clock', ready: 'check', delivered: 'send', cancelled: 'ban' } as const;
     const choices: SortChoice[] = [
         { sort: 'created', dir: 'desc', label: words.newest }, { sort: 'created', dir: 'asc', label: words.oldest },
         { sort: 'due', dir: 'asc', label: words.soonest }, { sort: 'due', dir: 'desc', label: words.latest },
     ];
 
     return (
-        <JobLayout shop={shop} title={copy.jobs} backUrl={links.dashboard}>
-            <div className="my-2 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-x-4">
-                    <Link href={boardUrl} className={textLink}>{copy.board}</Link>
-                    {customer && <><Link href={customer.url} className={textLink}>{customer.name}</Link>
-                        <Link href={allUrl} className={textLink}>{copy.clearFilter}</Link></>}
-                </div>
-                <Link href={newUrl} className={primaryButton + ' inline-flex items-center'}><IconLabel icon="plus">{copy.newJob}</IconLabel></Link>
-            </div>
-            <nav aria-label={copy.jobs} className="mb-2 flex flex-wrap gap-2">
-                {filters.map((filter) => <Link key={filter.status} href={filter.url} aria-current={filter.selected ? 'page' : undefined}
-                    className={chipLink}>{filter.status === 'all' ? copy.all : filter.status === 'unbilled' ? copy.notBilled : copy.status[filter.status]}</Link>)}
-            </nav>
+        <JobLayout shop={shop} title={copy.jobs} backUrl={links.dashboard} plain actions={<>
+            <LinkButton href={boardUrl} icon="board">{copy.board}</LinkButton>
+            <LinkButton href={newUrl} icon="plus" variant="accent">{copy.newJob}</LinkButton>
+        </>}>
+            {customer && <div className="my-2 flex flex-wrap gap-x-4">
+                <Link href={customer.url} className={textLink}><IconLabel icon="users">{customer.name}</IconLabel></Link>
+                <Link href={allUrl} className={textLink}><IconLabel icon="close">{copy.clearFilter}</IconLabel></Link>
+            </div>}
+            <Tabs label={copy.jobs} className="my-3" tabs={filters.map((filter) => ({
+                href: filter.url, icon: filterIcons[filter.status], current: filter.selected,
+                label: filter.status === 'all' ? copy.all : filter.status === 'unbilled' ? copy.notBilled : copy.status[filter.status],
+            }))} />
             <ListTools label={words.search} hint={words.hint} query={query} total={jobs.total ?? jobs.data.length} choices={choices} dates />
             {jobs.data.length === 0
                 ? <EmptyState message={isFiltered(query) ? tableCopy[locale].noMatch : copy.empty} />

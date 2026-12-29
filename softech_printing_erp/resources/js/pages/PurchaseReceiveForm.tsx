@@ -5,6 +5,7 @@ import InventoryLayout, { inventoryCopy, type InventoryLinks, type StockUnit } f
 import { jobButton, jobCopy, type JobShop, type Options } from '../layouts/jobs';
 import { fieldControl, fieldError, ManagementField, shopName, type Names } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
+import { IconLabel } from '../layouts/ui';
 
 type Supplier = { id: number; name: string };
 type Product = Names & { id: number; sku: string; unit: StockUnit };
@@ -39,7 +40,7 @@ function PurchaseLookup<T extends { id: number }>({ type, initial, lookupUrl, di
             <div className="flex gap-2">
                 <input id={id} className={fieldControl + ' min-w-0'} maxLength={160} autoComplete="off"
                     value={search.data.term} onChange={(event) => search.setData('term', event.currentTarget.value)} />
-                <button type="submit" className={jobButton + ' mt-1'} disabled={search.processing}>{copy.search}</button>
+                <button type="submit" className={jobButton + ' mt-1'} disabled={search.processing}><IconLabel icon="search">{copy.search}</IconLabel></button>
             </div>
         </form>
         {failed && <p role="alert" className="text-red-800">{copy.searchFailed}</p>}
@@ -47,9 +48,9 @@ function PurchaseLookup<T extends { id: number }>({ type, initial, lookupUrl, di
             <ul className="max-h-48 divide-y divide-slate-200 overflow-y-auto">
                 {results.entries.map((entry) => <li key={entry.id} className="flex items-center justify-between gap-2 py-1">
                     <p className="min-w-0 wrap-anywhere">{label(entry)}</p>
-                    <button type="button" className={jobButton + ' shrink-0'} disabled={disabled(entry)} onClick={() => choose(entry)}>
+                    <button type="button" className={jobButton + ' shrink-0'} disabled={disabled(entry)} onClick={() => choose(entry)}><IconLabel icon={type === 'supplier' ? 'check' : 'plus'}>
                         {type === 'supplier' ? copy.select : copy.addLine}
-                    </button>
+                    </IconLabel></button>
                 </li>)}
             </ul>
         )}
@@ -88,10 +89,10 @@ export default function PurchaseReceiveForm({ shop, nav, branchId, today, receiv
     }
 
     return (
-        <InventoryLayout shop={shop} nav={nav} tab="purchases" title={copy.receive} error={errors.inventory ?? errors.branch_id ?? errors.receiving_key}>
+        <InventoryLayout shop={shop} nav={nav} tab="purchases" back={nav.purchases} title={copy.receive} error={errors.inventory ?? errors.branch_id ?? errors.receiving_key}>
             <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-800">
                 {copy.notInAccounts}
-                {shopMenu?.urls.expenses && <> <Link href={shopMenu.urls.expenses} className={textLink}>{copy.recordPayment}</Link></>}
+                {shopMenu?.urls.expenses && <> <Link href={shopMenu.urls.expenses} className={textLink}><IconLabel icon="cash">{copy.recordPayment}</IconLabel></Link></>}
             </p>
             <div className="grid gap-3 md:grid-cols-2">
                 <PurchaseLookup type="supplier" initial={suppliers} lookupUrl={lookupUrl}
@@ -123,7 +124,7 @@ export default function PurchaseReceiveForm({ shop, nav, branchId, today, receiv
                             return <li key={product.id} className="space-y-2 py-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="wrap-anywhere font-medium">{shopName(product, locale)} · {copy.units[product.unit]}</p>
-                                    <button type="button" className={jobButton} disabled={form.processing} onClick={() => remove(product.id)}>{copy.remove}</button>
+                                    <button type="button" className={jobButton} disabled={form.processing} onClick={() => remove(product.id)}><IconLabel icon="trash">{copy.remove}</IconLabel></button>
                                 </div>
                                 {errors[`items.${index}.product_id`] && <p role="alert" className="text-red-800">{errors[`items.${index}.product_id`]}</p>}
                                 {errors[`items.${index}.unit`] && <p role="alert" className="text-red-800">{errors[`items.${index}.unit`]}</p>}
@@ -141,9 +142,9 @@ export default function PurchaseReceiveForm({ shop, nav, branchId, today, receiv
                         })}
                     </ul>
                 </section>}
-                <button type="submit" className={primaryButton} disabled={form.processing || !supplier || selected.length === 0}>
+                <button type="submit" className={primaryButton} disabled={form.processing || !supplier || selected.length === 0}><IconLabel icon="check">
                     {form.processing ? copy.saving : copy.receive}
-                </button>
+                </IconLabel></button>
             </form>
         </InventoryLayout>
     );

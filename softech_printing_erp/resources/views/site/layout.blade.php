@@ -3,14 +3,14 @@
     $returnTo = parse_url($meta['alternates'][$other], PHP_URL_PATH);
     $home = route('site.home', $locale);
     $links = [
-        ['label' => __('site.nav.tools'), 'href' => $home.'#tools'],
-        ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale)],
-        ['label' => __('site.nav.help'), 'href' => route('site.help', $locale)],
+        ['label' => __('site.nav.tools'), 'href' => $home.'#tools', 'icon' => 'grid'],
+        ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale), 'icon' => 'tag'],
+        ['label' => __('site.nav.help'), 'href' => route('site.help', $locale), 'icon' => 'help'],
     ];
-    $navLink = 'inline-flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-white/10';
-    $menuLink = 'flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-blue-50';
+    $navLink = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-medium hover:bg-white/10';
+    $menuLink = 'flex min-h-11 items-center gap-2 rounded-lg px-3 font-medium hover:bg-blue-50';
     $headerButton = 'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-control border border-white/50 px-3 font-medium hover:bg-white/10';
-    $footerLink = 'inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline';
+    $footerLink = 'inline-flex min-h-11 min-w-11 items-center gap-2 hover:text-white hover:underline';
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale }}">
@@ -51,7 +51,7 @@
             </a>
             <nav aria-label="{{ __('site.nav.label') }}" class="hidden items-center gap-1 lg:flex">
                 @foreach ($links as $link)
-                    <a href="{{ $link['href'] }}" class="{{ $navLink }}">{{ $link['label'] }}</a>
+                    <a href="{{ $link['href'] }}" class="{{ $navLink }}"><x-site.icon :name="$link['icon']" />{{ $link['label'] }}</a>
                 @endforeach
             </nav>
             <div class="flex items-center gap-2">
@@ -60,14 +60,14 @@
                     @method('PUT')
                     <input type="hidden" name="locale" value="{{ $other }}">
                     <input type="hidden" name="return_to" value="{{ $returnTo }}">
-                    <button type="submit" lang="{{ $other }}" class="{{ $headerButton }}">{{ $other === 'en' ? 'English' : 'বাংলা' }}</button>
+                    <button type="submit" lang="{{ $other }}" class="{{ $headerButton }}"><x-site.icon name="globe" />{{ $other === 'en' ? 'English' : 'বাংলা' }}</button>
                 </form>
                 <div class="hidden items-center gap-2 lg:flex">
                     @auth
-                        <x-site.button :href="route('dashboard')" variant="accent">{{ __('site.nav.dashboard') }}</x-site.button>
+                        <x-site.button :href="route('dashboard')" variant="accent" icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
                     @else
-                        <a href="{{ route('login') }}" class="{{ $navLink }}">{{ __('site.nav.login') }}</a>
-                        <x-site.button :href="route('register')" variant="accent">{{ __('site.nav.register') }}</x-site.button>
+                        <a href="{{ route('login') }}" class="{{ $navLink }}"><x-site.icon name="login" />{{ __('site.nav.login') }}</a>
+                        <x-site.button :href="route('register')" variant="accent" icon="userPlus">{{ __('site.nav.register') }}</x-site.button>
                     @endauth
                 </div>
                 <details class="group relative lg:hidden">
@@ -78,14 +78,14 @@
                     </summary>
                     <div class="on-paper absolute top-full right-0 mt-2 w-64 rounded-card border border-line bg-white p-2 text-ink shadow-lift">
                         @foreach ($links as $link)
-                            <a href="{{ $link['href'] }}" class="{{ $menuLink }}">{{ $link['label'] }}</a>
+                            <a href="{{ $link['href'] }}" class="{{ $menuLink }}"><x-site.icon :name="$link['icon']" />{{ $link['label'] }}</a>
                         @endforeach
                         <div class="mt-2 grid gap-2 border-t-2 border-dashed border-line pt-3">
                             @auth
-                                <x-site.button :href="route('dashboard')" variant="accent">{{ __('site.nav.dashboard') }}</x-site.button>
+                                <x-site.button :href="route('dashboard')" variant="accent" icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
                             @else
-                                <x-site.button :href="route('register')" variant="accent">{{ __('site.nav.register') }}</x-site.button>
-                                <x-site.button :href="route('login')" variant="secondary">{{ __('site.nav.login') }}</x-site.button>
+                                <x-site.button :href="route('register')" variant="accent" icon="userPlus">{{ __('site.nav.register') }}</x-site.button>
+                                <x-site.button :href="route('login')" variant="secondary" icon="login">{{ __('site.nav.login') }}</x-site.button>
                             @endauth
                         </div>
                     </div>
@@ -108,20 +108,20 @@
                 <p class="font-bold text-white">{{ __('site.nav.tools') }}</p>
                 <ul class="mt-2 grid grid-cols-2 gap-x-4">
                     @foreach (\App\PublicSite::tools() as $tool)
-                        <li><a href="{{ route($tool['route']) }}" class="{{ $footerLink }}">{{ __('site.tools.'.$tool['key'].'.name') }}</a></li>
+                        <li><a href="{{ route($tool['route']) }}" class="{{ $footerLink }}"><x-site.icon :name="$tool['icon']" class="size-4 shrink-0" />{{ __('site.tools.'.$tool['key'].'.name') }}</a></li>
                     @endforeach
                 </ul>
             </nav>
             <nav aria-label="{{ __('site.footer.links') }}" class="md:col-span-3">
                 <p class="font-bold text-white">{{ __('site.footer.links') }}</p>
                 <ul class="mt-2">
-                    <li><a href="{{ route('site.pricing', $locale) }}" class="{{ $footerLink }}">{{ __('site.nav.pricing') }}</a></li>
-                    <li><a href="{{ route('site.help', $locale) }}" class="{{ $footerLink }}">{{ __('site.nav.help') }}</a></li>
+                    <li><a href="{{ route('site.pricing', $locale) }}" class="{{ $footerLink }}"><x-site.icon name="tag" class="size-4 shrink-0" />{{ __('site.nav.pricing') }}</a></li>
+                    <li><a href="{{ route('site.help', $locale) }}" class="{{ $footerLink }}"><x-site.icon name="help" class="size-4 shrink-0" />{{ __('site.nav.help') }}</a></li>
                     @foreach (\App\SitePages::footer($locale) as $footerPage)
-                        <li><a href="{{ route('site.page', [$locale, $footerPage['slug']]) }}" class="{{ $footerLink }}">{{ $footerPage['title'] }}</a></li>
+                        <li><a href="{{ route('site.page', [$locale, $footerPage['slug']]) }}" class="{{ $footerLink }}"><x-site.icon name="file" class="size-4 shrink-0" />{{ $footerPage['title'] }}</a></li>
                     @endforeach
                     @guest
-                        <li><a href="{{ route('login') }}" class="{{ $footerLink }}">{{ __('site.nav.login') }}</a></li>
+                        <li><a href="{{ route('login') }}" class="{{ $footerLink }}"><x-site.icon name="login" class="size-4 shrink-0" />{{ __('site.nav.login') }}</a></li>
                     @endguest
                 </ul>
             </nav>

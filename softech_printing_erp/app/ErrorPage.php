@@ -21,7 +21,7 @@ class ErrorPage
      * What to show, one block per language. When the request never reached the web middleware (an unknown address, a
      * site in maintenance) nobody has chosen a language yet, so both are shown, Bangla first.
      *
-     * @return list<array{locale: string, code: string, title: string, text: string, actions: list<array{label: string, href: string, primary: bool}>}>
+     * @return list<array{locale: string, code: string, title: string, text: string, actions: list<array{label: string, href: string, icon: string, primary: bool}>}>
      */
     public static function blocks(int $status, Request $request): array
     {
@@ -31,7 +31,7 @@ class ErrorPage
     }
 
     /**
-     * @return array{locale: string, code: string, title: string, text: string, actions: list<array{label: string, href: string, primary: bool}>}
+     * @return array{locale: string, code: string, title: string, text: string, actions: list<array{label: string, href: string, icon: string, primary: bool}>}
      */
     public static function block(int $status, string $locale, Request $request): array
     {
@@ -44,21 +44,21 @@ class ErrorPage
         }
 
         $actions = $signedIn
-            ? [['label' => trans('errors.dashboard', [], $locale), 'href' => route('dashboard'), 'primary' => true]]
+            ? [['label' => trans('errors.dashboard', [], $locale), 'href' => route('dashboard'), 'icon' => 'grid', 'primary' => true]]
             : [
-                ['label' => trans('errors.home', [], $locale), 'href' => route('home'), 'primary' => true],
-                ['label' => trans('errors.login', [], $locale), 'href' => route('login'), 'primary' => false],
+                ['label' => trans('errors.home', [], $locale), 'href' => route('home'), 'icon' => 'home', 'primary' => true],
+                ['label' => trans('errors.login', [], $locale), 'href' => route('login'), 'icon' => 'login', 'primary' => false],
             ];
 
         if ($expired !== null && $expired['owner']) {
             $actions[0]['primary'] = false;
-            array_unshift($actions, ['label' => trans('errors.renew', [], $locale), 'href' => route('subscription.billing.show', $expired['slug']), 'primary' => true]);
+            array_unshift($actions, ['label' => trans('errors.renew', [], $locale), 'href' => route('subscription.billing.show', $expired['slug']), 'icon' => 'wallet', 'primary' => true]);
         }
 
         $back = in_array($status, self::RETRYABLE, true) ? self::previousPage($request) : null;
 
         if ($back !== null) {
-            array_unshift($actions, ['label' => trans('errors.back', [], $locale), 'href' => $back, 'primary' => false]);
+            array_unshift($actions, ['label' => trans('errors.back', [], $locale), 'href' => $back, 'icon' => 'back', 'primary' => false]);
         }
 
         return [

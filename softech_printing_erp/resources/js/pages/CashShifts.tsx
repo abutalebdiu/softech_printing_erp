@@ -1,12 +1,14 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { type Column } from '../layouts/DataTable';
 import { expenseCopy, expenseDate } from '../layouts/expenses';
 import { jobButton, jobDate, taka, type JobShop } from '../layouts/jobs';
+import { LinkButton } from '../layouts/page';
 import Pagination, { type Page } from '../layouts/Pagination';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Locale = 'bn' | 'en';
 type Totals = { opening: string; received: string; spent: string; expected: string };
@@ -70,17 +72,16 @@ export default function CashShifts({ shop, date, today, branchId, submission, ac
     ];
 
     return (
-        <SalesInvoiceLayout shop={shop} title={copy.title} error={errors.shift ?? errors.branch_id ?? errors.date ?? errors.idempotency_key ?? errors.expected}>
-            <nav className="flex flex-wrap gap-x-4" aria-label={copy.title}>
-                <Link href={cashbookUrl} className={textLink}>{dates.cashbook}</Link>
-                {otherActiveUrl && <Link href={otherActiveUrl} className={textLink}>{copy.otherActive}</Link>}
-            </nav>
+        <SalesInvoiceLayout shop={shop} title={copy.title} error={errors.shift ?? errors.branch_id ?? errors.date ?? errors.idempotency_key ?? errors.expected} actions={<>
+            <LinkButton href={cashbookUrl} icon="book">{dates.cashbook}</LinkButton>
+            {otherActiveUrl && <LinkButton href={otherActiveUrl} icon="clock">{copy.otherActive}</LinkButton>}
+        </>}>
             <form onSubmit={selectDate} className="mb-4 flex flex-wrap items-end gap-3">
                 <ManagementField id="date" label={dates.date}>
                     <input id="date" required type="date" max={today} className={fieldControl} value={form.data.date}
                         onChange={(event) => form.setData('date', event.currentTarget.value)} />
                 </ManagementField>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{dates.showDay}</button>
+                <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="calendar">{dates.showDay}</IconLabel></button>
             </form>
             <div className="space-y-4">
                 {openUrl && submission && <AmountForm key={date} locale={locale} url={openUrl} branchId={branchId} date={date} submission={submission} />}
@@ -149,10 +150,10 @@ function AmountForm({ locale, url, branchId, date, submission, expected }: {
             </ManagementField>
         )}
         <div className="flex flex-wrap gap-2">
-            <button type="submit" className={primaryButton} disabled={form.processing}>
+            <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon={reviewing ? 'check' : 'eye'}>
                 {form.processing ? copy.saving : reviewing ? (closing ? copy.confirmClose : copy.confirmOpen) : copy.review}
-            </button>
-            {reviewing && <button type="button" className={jobButton} disabled={form.processing} onClick={() => setReviewing(false)}>{copy.edit}</button>}
+            </IconLabel></button>
+            {reviewing && <button type="button" className={jobButton} disabled={form.processing} onClick={() => setReviewing(false)}><IconLabel icon="pen">{copy.edit}</IconLabel></button>}
         </div>
     </form>;
 }
@@ -170,8 +171,8 @@ function FinalizeForm({ url, locale }: { url: string; locale: Locale }) {
     return confirming ? <form onSubmit={submit} className="space-y-3">
         <p>{copy.afterClose}</p>
         <div className="flex flex-wrap gap-2">
-            <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.confirmDay}</button>
-            <button type="button" className={jobButton} onClick={() => setConfirming(false)} disabled={form.processing}>{copy.edit}</button>
+            <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{form.processing ? copy.saving : copy.confirmDay}</IconLabel></button>
+            <button type="button" className={jobButton} onClick={() => setConfirming(false)} disabled={form.processing}><IconLabel icon="pen">{copy.edit}</IconLabel></button>
         </div>
-    </form> : <button type="button" className={jobButton} onClick={() => setConfirming(true)}>{copy.finalize}</button>;
+    </form> : <button type="button" className={jobButton} onClick={() => setConfirming(true)}><IconLabel icon="lock">{copy.finalize}</IconLabel></button>;
 }

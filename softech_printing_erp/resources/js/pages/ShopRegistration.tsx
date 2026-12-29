@@ -2,6 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import { shopStatusCopy, shopStatusStyle, type ShopStatus } from '../layouts/shopStatus';
+import { IconLabel } from '../layouts/ui';
 
 type BusinessType = 'studio' | 'computer_shop' | 'photocopy_shop' | 'printing_press';
 
@@ -79,7 +80,7 @@ export default function ShopRegistration(props: PageProps) {
                 {branch && <p className="mt-4 font-medium text-slate-800">{branch}</p>}
                 {shop.status === 'pending' && <p className="mt-2 text-slate-700">{labels.next}</p>}
                 {(shop.status === 'suspended' || shop.status === 'archived') && <p className="mt-2 text-slate-700">{labels.blocked}</p>}
-                <Link href={links.dashboard} className={`${primaryButton} mt-6 inline-flex items-center`}>{labels.back}</Link>
+                <Link href={links.dashboard} className={`${primaryButton} mt-6 inline-flex items-center`}><IconLabel icon="back">{labels.back}</IconLabel></Link>
             </AccountLayout>
         );
     }
@@ -115,7 +116,7 @@ export default function ShopRegistration(props: PageProps) {
                     </select>
                     {form.errors.business_type && <p id="business-type-error" role="alert" className="mt-1 text-sm text-red-700">{form.errors.business_type}</p>}
                 </div>
-                <button type="submit" disabled={form.processing} className={`${primaryButton} w-full`}>{labels.submit}</button>
+                <button type="submit" disabled={form.processing} className={`${primaryButton} w-full`}><IconLabel icon="send">{labels.submit}</IconLabel></button>
             </form>
             {props.pendingShops.length > 0 && (
                 <section className="mt-6 border-t border-slate-200 pt-4">
@@ -123,7 +124,7 @@ export default function ShopRegistration(props: PageProps) {
                     <ul>
                         {props.pendingShops.map((shop) => (
                             <li key={shop.url}>
-                                <Link href={shop.url} className="inline-flex min-h-11 items-center text-blue-800 hover:underline">{shopName(shop)}</Link>
+                                <Link href={shop.url} className="inline-flex min-h-11 items-center text-blue-800 hover:underline"><IconLabel icon="store">{shopName(shop)}</IconLabel></Link>
                             </li>
                         ))}
                     </ul>

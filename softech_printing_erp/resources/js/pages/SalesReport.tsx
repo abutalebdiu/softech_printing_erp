@@ -45,8 +45,8 @@ export default function SalesReport({ shop, from, to, today, reportUrl, totals, 
                     <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="search">{copy.show}</IconLabel></button>
                 </form>
                 <p className="flex flex-wrap gap-x-4 gap-y-1 print:hidden">
-                    <Link href={range(today)} className={textLink}>{copy.today}</Link>
-                    <Link href={range(monthStart)} className={textLink}>{copy.thisMonth}</Link>
+                    <Link href={range(today)} className={textLink}><IconLabel icon="calendar">{copy.today}</IconLabel></Link>
+                    <Link href={range(monthStart)} className={textLink}><IconLabel icon="calendar">{copy.thisMonth}</IconLabel></Link>
                 </p>
                 <p className="text-sm font-semibold text-slate-800">
                     <time dateTime={from}>{expenseDate(from, locale)}</time>
@@ -122,7 +122,7 @@ export default function SalesReport({ shop, from, to, today, reportUrl, totals, 
                 <div className="flex flex-wrap gap-4 print:hidden">
                     <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
                     {excelUrl && <a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.excel}</IconLabel></a>}
-                    {shopMenu?.urls.duesReport && <Link href={shopMenu.urls.duesReport} className={textLink}>{copy.dues}</Link>}
+                    {shopMenu?.urls.duesReport && <Link href={shopMenu.urls.duesReport} className={textLink}><IconLabel icon="wallet">{copy.dues}</IconLabel></Link>}
                 </div>
             </div>
         </SalesInvoiceLayout>

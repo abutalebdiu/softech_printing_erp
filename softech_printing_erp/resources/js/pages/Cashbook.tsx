@@ -1,10 +1,11 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { type Column } from '../layouts/DataTable';
 import { expenseCopy } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { FileLink, LinkButton } from '../layouts/page';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { fieldControl, ManagementField } from '../layouts/ShopManagementLayout';
 import { IconLabel } from '../layouts/ui';
@@ -40,20 +41,19 @@ export default function Cashbook({ shop, date, today, indexUrl, expensesUrl, shi
     ];
 
     return (
-        <SalesInvoiceLayout shop={shop} title={copy.cashbook} error={errors.date}>
-            <nav aria-label={copy.cashbook} className="flex flex-wrap gap-x-4">
-                {expensesUrl && <Link href={expensesUrl} className={textLink}>{copy.title}</Link>}
-                <Link href={shiftsUrl} className={textLink}>{locale === 'bn' ? 'ক্যাশ শিফট' : 'Cash shifts'}</Link>
-                {excelUrl && <a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.excel}</IconLabel></a>}
-            </nav>
+        <SalesInvoiceLayout shop={shop} title={copy.cashbook} error={errors.date} plain actions={<>
+            {expensesUrl && <LinkButton href={expensesUrl} icon="wallet">{copy.title}</LinkButton>}
+            <LinkButton href={shiftsUrl} icon="clock">{locale === 'bn' ? 'ক্যাশ শিফট' : 'Cash shifts'}</LinkButton>
+            {excelUrl && <FileLink href={excelUrl}>{copy.excel}</FileLink>}
+        </>}>
             <form onSubmit={submit} className="mb-4 flex flex-wrap items-end gap-3">
                 <ManagementField id="date" label={copy.date}>
                     <input id="date" required type="date" max={today} className={fieldControl} value={form.data.date}
                         onChange={(event) => form.setData('date', event.currentTarget.value)} />
                 </ManagementField>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{copy.showDay}</button>
+                <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="calendar">{copy.showDay}</IconLabel></button>
             </form>
-            <dl className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-3">
+            <dl className="mb-4 grid grid-cols-2 gap-3 rounded-card border border-line bg-white p-4">
                 {Object.entries(totals).map(([key, value]) => <div key={key}>
                     <dt className="text-sm text-slate-700">{copy[key as keyof Props['totals']]}</dt>
                     <dd className="wrap-anywhere font-semibold"><bdi>{taka(value, locale)}</bdi></dd>

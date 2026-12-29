@@ -12,12 +12,18 @@ import { labelsFor } from '../cv/words';
 import { textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import { askConfirm } from '../layouts/confirm';
+import { PanelTabs } from '../layouts/page';
 import { IconLabel } from '../layouts/ui';
 import PageTitle from '../layouts/PageTitle';
 import { downloadPhoto } from '../photo/exports';
 
 type Locale = 'bn' | 'en';
 type ListKey = 'experience' | 'education';
+type Part = 'start' | ReturnType<typeof sectionsOf>[number] | 'check' | 'versions';
+const partIcons = {
+    start: 'file', person: 'idCard', summary: 'list', experience: 'clipboard', education: 'book', skills: 'target', languages: 'globe',
+    extras: 'tag', letter: 'send', check: 'search', versions: 'save',
+} as const;
 
 const control = 'block min-h-11 w-full rounded-lg border border-field bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
@@ -101,11 +107,11 @@ function EntryList({ list, rows, copy, numbers, title, titleLabel, placeLabel, d
                         <Field id={`${list}-${index}-to`} label={copy.to} value={row.to} max={40} onChange={(value) => set(index, 'to', value)} />
                     </div>
                     <Area id={`${list}-${index}-details`} label={detailsLabel} value={row.details} rows={3} onChange={(value) => set(index, 'details', value)} />
-                    <button type="button" className={secondaryButton} onClick={() => onChange(rows.filter((unused, at) => at !== index))}>{copy.removeEntry} {numbers.format(index + 1)}</button>
+                    <button type="button" className={secondaryButton} onClick={() => onChange(rows.filter((unused, at) => at !== index))}><IconLabel icon="trash">{copy.removeEntry} {numbers.format(index + 1)}</IconLabel></button>
                 </fieldset>
             ))}
             <div className="space-y-1.5">
-                <button type="button" className={secondaryButton} disabled={rows.length >= LIMITS.entries} onClick={() => onChange([...rows, emptyEntry()])}>{copy.addEntry}</button>
+                <button type="button" className={secondaryButton} disabled={rows.length >= LIMITS.entries} onClick={() => onChange([...rows, emptyEntry()])}><IconLabel icon="plus">{copy.addEntry}</IconLabel></button>
                 {rows.length >= LIMITS.entries && <p className="text-sm text-slate-600">{copy.entryLimit}</p>}
             </div>
         </Card>
@@ -126,6 +132,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
     const [advert, setAdvert] = useState('');
     const [position, setPosition] = useState('');
     const [fullSize, setFullSize] = useState(false);
+    const [part, setPart] = useState<Part>('start');
     const [status, setStatus] = useState<{ text: string; problem: boolean }>({ text: '', problem: false });
     const [wordResult, setWordResult] = useState<'wordSaved' | 'wordFailed' | null>(null);
     useDraftConfirmation(changed, copy.leave);
@@ -222,16 +229,35 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
     const letterKind = isLetter(doc.kind);
     const checks = !(doc.kind === 'biodata' || doc.kind === 'marriage');
 
+    const titles: Record<Part, string> = {
+        start: copy.kindTitle, person: copy.personTitle, summary: summaryTitle, experience: copy.experienceTitle, education: copy.educationTitle,
+        skills: copy.skillsTitle, languages: copy.languagesTitle, extras: copy.extrasTitle, letter: copy.letterTitle, check: copy.checkTab, versions: copy.versionsTitle,
+    };
+    const parts: Part[] = ['start', ...sections, ...(checks ? ['check' as const] : []), 'versions'];
+    // Another kind of document has other parts, so one that is gone gives way to the first.
+    const shown = parts.includes(part) ? part : 'start';
+    const next = parts[parts.indexOf(shown) + 1];
+    const tabPanel = (id: Part) => ({ id: 'panel-cv-' + id, role: 'tabpanel', 'aria-labelledby': 'tab-cv-' + id, hidden: shown !== id });
+    const openPart = (id: Part) => {
+        setPart(id);
+        document.getElementById('cv-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
     return (
-        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-7xl" className="space-y-5 print:max-w-none print:space-y-0 print:p-0">
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-7xl" fill className="space-y-5 print:max-w-none print:space-y-0 print:p-0">
             <div className="print:hidden">
                 <PageTitle>{copy.title}</PageTitle>
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 max-w-3xl text-slate-700">{copy.privacy}</p>
-                <a href="#preview-title" className={textLink + ' lg:hidden'}>{copy.jumpPreview}</a>
+                <a href="#preview-title" className={textLink + ' lg:hidden'}><IconLabel icon="eye">{copy.jumpPreview}</IconLabel></a>
+            </div>
+            <div id="cv-form" className="scroll-mt-20 print:hidden">
+                <PanelTabs label={copy.title} current={`cv-${shown}`} onChange={(id) => setPart(id.slice(3) as Part)}
+                    tabs={parts.map((id) => ({ id: `cv-${id}` as const, label: titles[id], icon: partIcons[id] }))} />
             </div>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 print:block">
-                <div id="cv-form" className="min-w-0 scroll-mt-4 space-y-5 lg:col-span-5 print:hidden">
+                <div className="min-w-0 space-y-5 lg:col-span-5 2xl:col-span-6 print:hidden">
+                    <div {...tabPanel('start')}>
                     <Card id="start-title" title={copy.kindTitle}>
                         <Choice<Kind> name="cv-kind" legend={copy.kindTitle} quiet value={doc.kind}
                             options={KINDS.map((kind) => ({ value: kind, label: copy.kinds[kind].name, hint: copy.kinds[kind].hint }))}
@@ -245,8 +271,10 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                                 onChange={(layout) => edit((current) => ({ ...current, layout }))} />
                         )}
                     </Card>
+                    </div>
 
                     {sections.map((section) => {
+                        const card = () => {
                         switch (section) {
                             case 'person':
                                 return (
@@ -267,7 +295,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                                                         <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={choosePhoto} />
                                                         {doc.person.photo ? copy.photoChange : copy.photoChoose}
                                                     </label>
-                                                    {doc.person.photo && <button type="button" className={secondaryButton} onClick={() => edit((current) => ({ ...current, person: { ...current.person, photo: null } }))}>{copy.photoRemove}</button>}
+                                                    {doc.person.photo && <button type="button" className={secondaryButton} onClick={() => edit((current) => ({ ...current, person: { ...current.person, photo: null } }))}><IconLabel icon="trash">{copy.photoRemove}</IconLabel></button>}
                                                 </div>
                                                 <p className="text-sm text-slate-600">{copy.photoHelp}</p>
                                             </div>
@@ -313,14 +341,14 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                                                 <Field id={`extra-${index}-value`} label={copy.extraValue} value={extra.value}
                                                     onChange={(value) => edit((current) => ({ ...current, extras: current.extras.map((row, at) => (at === index ? { ...row, value } : row)) }))} />
                                                 </div>
-                                                <button type="button" className={secondaryButton} onClick={() => edit((current) => ({ ...current, extras: current.extras.filter((unused, at) => at !== index) }))}>
+                                                <button type="button" className={secondaryButton} onClick={() => edit((current) => ({ ...current, extras: current.extras.filter((unused, at) => at !== index) }))}><IconLabel icon="trash">
                                                     {copy.removeExtra} ({numbers.format(index + 1)})
-                                                </button>
+                                                </IconLabel></button>
                                             </div>
                                         ))}
                                         <div className="space-y-1.5">
                                             <button type="button" className={secondaryButton} disabled={doc.extras.length >= LIMITS.extras}
-                                                onClick={() => edit((current) => ({ ...current, extras: [...current.extras, { label: '', value: '' }] }))}>{copy.addExtra}</button>
+                                                onClick={() => edit((current) => ({ ...current, extras: [...current.extras, { label: '', value: '' }] }))}><IconLabel icon="plus">{copy.addExtra}</IconLabel></button>
                                             {doc.extras.length >= LIMITS.extras && <p className="text-sm text-slate-600">{copy.extraLimit}</p>}
                                         </div>
                                     </Card>
@@ -330,7 +358,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                                     <Card key={section} id="letter-title" title={copy.letterTitle}>
                                         <div className="space-y-1.5">
                                             <Field id="letter-date" label={copy.letterDate} value={doc.letter.date} max={40} onChange={(value) => letter('date', value)} />
-                                            <button type="button" className={secondaryButton} onClick={today}>{copy.today}</button>
+                                            <button type="button" className={secondaryButton} onClick={today}><IconLabel icon="calendar">{copy.today}</IconLabel></button>
                                         </div>
                                         <Field id="letter-recipient" label={copy.recipient} value={doc.letter.recipient} onChange={(value) => letter('recipient', value)} />
                                         <Field id="letter-organization" label={copy.organization} value={doc.letter.organization} onChange={(value) => letter('organization', value)} />
@@ -338,7 +366,7 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                                         <Field id="letter-subject" label={copy.subject} value={doc.letter.subject} onChange={(value) => letter('subject', value)} />
                                         <div className="space-y-2 rounded-xl bg-slate-50 p-3">
                                             <Field id="letter-position" label={copy.position} value={position} onChange={setPosition} />
-                                            <button type="button" className={secondaryButton} onClick={insertSample}>{copy.sample}</button>
+                                            <button type="button" className={secondaryButton} onClick={insertSample}><IconLabel icon="file">{copy.sample}</IconLabel></button>
                                             <p className="text-sm text-slate-600">{copy.sampleNote}</p>
                                         </div>
                                         <Area id="letter-body" label={copy.body} value={doc.letter.body} rows={10} onChange={(value) => letter('body', value)} />
@@ -346,9 +374,13 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                                     </Card>
                                 );
                         }
+                        };
+
+                        return <div key={section} {...tabPanel(section)}>{card()}</div>;
                     })}
 
                     {checks && (
+                        <div {...tabPanel('check')}>
                         <Card id="check-title" title={copy.checkTitle}>
                             <p className="text-slate-700">{copy.checkIntro}</p>
                             <Area id="check-advert" label={copy.checkLabel} value={advert} rows={5} max={8000} onChange={setAdvert} />
@@ -368,13 +400,15 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                             </div>
                             <p className="text-sm text-slate-600">{copy.checkNote}</p>
                         </Card>
+                        </div>
                     )}
 
+                    <div {...tabPanel('versions')}>
                     <Card id="versions-title" title={copy.versionsTitle}>
                         <p className="text-slate-700">{copy.versionsIntro}</p>
                         <div className="flex flex-wrap gap-3">
-                            <button type="button" className={secondaryButton} onClick={() => { setVersions((current) => addVersion(current, doc, Date.now())); say(copy.versionSaved); }}>{copy.saveVersion}</button>
-                            <button type="button" className={secondaryButton} onClick={saveFile}>{copy.saveFile}</button>
+                            <button type="button" className={secondaryButton} onClick={() => { setVersions((current) => addVersion(current, doc, Date.now())); say(copy.versionSaved); }}><IconLabel icon="save">{copy.saveVersion}</IconLabel></button>
+                            <button type="button" className={secondaryButton} onClick={saveFile}><IconLabel icon="download">{copy.saveFile}</IconLabel></button>
                             <label className={fileButton}>
                                 <input type="file" accept=".json,application/json" className="sr-only" onChange={openFile} />
                                 {copy.openFile}
@@ -387,26 +421,28 @@ export default function CvBuilder({ shop }: { shop: { name_bn: string; name_en: 
                                     <li key={version.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
                                         <span className="font-medium text-slate-900">{copy.version} {numbers.format(version.id)}: {copy.kinds[version.doc.kind].name}, {timeText(locale, version.savedAt)}</span>
                                         <span className="flex gap-2">
-                                            <button type="button" className={secondaryButton} onClick={() => void askConfirm(copy.restoreConfirm).then((yes) => { if (yes) { setDoc(structuredClone(version.doc)); setChanged(true); } })}>{copy.restore}</button>
-                                            <button type="button" className={secondaryButton} onClick={() => setVersions((current) => current.filter((item) => item.id !== version.id))}>{copy.removeVersion}</button>
+                                            <button type="button" className={secondaryButton} onClick={() => void askConfirm(copy.restoreConfirm).then((yes) => { if (yes) { setDoc(structuredClone(version.doc)); setChanged(true); } })}><IconLabel icon="restore">{copy.restore}</IconLabel></button>
+                                            <button type="button" className={secondaryButton} onClick={() => setVersions((current) => current.filter((item) => item.id !== version.id))}><IconLabel icon="trash">{copy.removeVersion}</IconLabel></button>
                                         </span>
                                     </li>
                                 ))}
                             </ul>
                         )}
-                        <button type="button" className={secondaryButton} onClick={clearAll}>{copy.clearAll}</button>
-                        <p role="status" className={'min-h-6 text-sm font-medium ' + (status.problem ? 'text-red-800' : 'text-green-800')}>{status.text}</p>
+                        <button type="button" className={secondaryButton} onClick={clearAll}><IconLabel icon="trash">{copy.clearAll}</IconLabel></button>
                     </Card>
+                    </div>
+                    <p role="status" className={'min-h-6 text-sm font-medium ' + (status.problem ? 'text-red-800' : 'text-green-800')}>{status.text}</p>
+                    {next && <button type="button" className={secondaryButton + ' w-full'} onClick={() => openPart(next)}><IconLabel icon="forward">{copy.nextPart}: {titles[next]}</IconLabel></button>}
                 </div>
 
-                <section aria-labelledby="preview-title" className="min-w-0 space-y-3 lg:col-span-7 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto print:static print:max-h-none print:overflow-visible">
+                <section aria-labelledby="preview-title" className="min-w-0 space-y-3 lg:col-span-7 2xl:col-span-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto print:static print:max-h-none print:overflow-visible">
                     <div className="space-y-2 print:hidden">
                         <h2 id="preview-title" className="text-xl font-semibold text-slate-950">{copy.previewTitle}</h2>
                         <div className="flex flex-wrap items-center gap-3">
                             <button type="button" className={primaryButton} onClick={() => window.print()}><IconLabel icon="printer">{copy.print}</IconLabel></button>
                             <button type="button" className={secondaryButton} onClick={saveWord}><IconLabel icon="download">{copy.word}</IconLabel></button>
-                            <button type="button" className={secondaryButton} aria-pressed={fullSize} onClick={() => setFullSize((current) => !current)}>{fullSize ? copy.zoomFit : copy.zoomFull}</button>
-                            <a href="#cv-form" className={textLink + ' lg:hidden'}>{copy.jumpForm}</a>
+                            <button type="button" className={secondaryButton} aria-pressed={fullSize} onClick={() => setFullSize((current) => !current)}><IconLabel icon="zoom">{fullSize ? copy.zoomFit : copy.zoomFull}</IconLabel></button>
+                            <a href="#cv-form" className={textLink + ' lg:hidden'}><IconLabel icon="pen">{copy.jumpForm}</IconLabel></a>
                         </div>
                         <p className="text-sm text-slate-700">{copy.printHelp}</p>
                         <p className="text-sm text-slate-600">{copy.wordHelp}</p>

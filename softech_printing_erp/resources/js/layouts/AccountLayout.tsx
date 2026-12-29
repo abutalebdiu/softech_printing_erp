@@ -1,7 +1,8 @@
 import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { LanguageSwitch, type SharedProps } from './chrome';
-import PageTitle from './PageTitle';
+import { BackLink } from './page';
+import PageTitle, { PageHeader } from './PageTitle';
 import PublicHeader from './PublicHeader';
 import ShopLayout from './ShopLayout';
 
@@ -12,7 +13,12 @@ export { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type Sha
  * person never has to go back to the first page to reach another one. Outside a shop (sign in, register, verify) it is
  * the website's navy header with the language button, and the page on a slip below it.
  */
-export default function AccountLayout({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
+export default function AccountLayout({ title, children, wide = false, plain = false, back, backLabel, actions }: {
+    title: string; children: ReactNode; wide?: boolean;
+    /** A list brings its own tables and cards, so inside a shop it is not put on a card of its own. */
+    plain?: boolean;
+    back?: string; backLabel?: string; actions?: ReactNode;
+}) {
     const { locale, links, shopMenu } = usePage<SharedProps>().props;
 
     if (shopMenu) {
@@ -20,8 +26,11 @@ export default function AccountLayout({ title, children, wide = false }: { title
             <ShopLayout title={title} showTitle={false}>
                 {/* On screen the title sits above the card. On paper both stay in one box, as printed pages always have. */}
                 <div className={(wide ? 'print:p-4 sm:print:p-6' : 'max-w-4xl print:max-w-2xl print:p-6 sm:print:p-8') + ' print:rounded-2xl print:border print:border-slate-200 print:bg-white print:shadow-sm'}>
-                    <PageTitle className="mb-4 print:mb-5">{title}</PageTitle>
-                    <section className="rounded-card border border-line bg-white p-4 sm:p-6 print:rounded-none print:border-0 print:bg-transparent print:p-0 sm:print:p-0">{children}</section>
+                    {back !== undefined && <BackLink href={back} label={backLabel} />}
+                    <div className="mb-4 print:mb-5">
+                        {actions === undefined ? <PageTitle>{title}</PageTitle> : <PageHeader title={title} actions={actions} />}
+                    </div>
+                    <section className={plain ? 'min-w-0 space-y-4' : 'rounded-card border border-line bg-white p-4 sm:p-6 print:rounded-none print:border-0 print:bg-transparent print:p-0 sm:print:p-0'}>{children}</section>
                 </div>
             </ShopLayout>
         );

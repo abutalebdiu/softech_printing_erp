@@ -1,7 +1,7 @@
 /** What the listed pages look like: a picture of each, and one page larger in a dialog. */
 import { useEffect, useRef, useState } from 'react';
 import { canvasBlob } from '../photo/canvas';
-import { Dialog } from '../layouts/ui';
+import { Dialog, IconLabel } from '../layouts/ui';
 import { pdfCopy } from './copy';
 import { drawEntry } from './output';
 import type { PageEntry } from './pages';
@@ -119,7 +119,7 @@ export function PageViewer({ entry, boxes, place, locale, onClose }: {
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-3">
                 <h2 id="pdf-viewer-title" className="min-w-0 font-semibold text-slate-900">{title} · <bdi className="wrap-anywhere font-normal">{entry.name}</bdi></h2>
                 <button ref={close} type="button" onClick={onClose}
-                    className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700">{copy.close}</button>
+                    className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700"><IconLabel icon="close">{copy.close}</IconLabel></button>
             </div>
             <div className="bg-slate-100 p-3">
                 {state === 'loading' && <p role="status" className="p-6 text-center text-sm text-slate-700">{copy.loadingPage}</p>}

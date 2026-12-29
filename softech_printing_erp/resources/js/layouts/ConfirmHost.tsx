@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { answerQuestion, askConfirm, currentQuestion, subscribeQuestions } from './confirm';
-import { Button, Dialog } from './ui';
+import { Button, Dialog, IconLabel } from './ui';
 
 const words = {
     bn: { title: 'নিশ্চিত করুন', yes: 'হ্যাঁ, নিশ্চিত করুন', no: 'না, ফিরে যান' },
@@ -27,8 +27,8 @@ export default function ConfirmHost() {
             <h2 id="confirm-title" className="mb-2 text-sm font-semibold text-muted">{copy.title}</h2>
             <p id="confirm-message" className="whitespace-pre-line wrap-anywhere text-lg font-medium">{question.message}</p>
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Button ref={safe} variant="secondary" onClick={() => answerQuestion(false)}>{copy.no}</Button>
-                <Button ref={ok} variant={question.danger ? 'danger' : 'primary'} onClick={() => answerQuestion(true)}>{copy.yes}</Button>
+                <Button ref={safe} variant="secondary" onClick={() => answerQuestion(false)}><IconLabel icon="close">{copy.no}</IconLabel></Button>
+                <Button ref={ok} variant={question.danger ? 'danger' : 'primary'} onClick={() => answerQuestion(true)}><IconLabel icon="check">{copy.yes}</IconLabel></Button>
             </div>
         </Dialog>
     );

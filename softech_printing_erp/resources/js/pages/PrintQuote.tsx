@@ -13,7 +13,7 @@ export default function PrintQuote({ shop, letterhead, quote, nav }: Props) {
     const summary = jobSummary(quote.snapshot.input, locale);
 
     return (
-        <PrintCostLayout shop={shop} title={copy.quote} nav={nav} current="quotes">
+        <PrintCostLayout shop={shop} title={copy.quote} nav={nav} current="quotes" back={nav.quotes}>
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
                 <p className="font-semibold"><bdi>{quote.number}</bdi></p>
                 <p className="text-sm text-slate-700">{jobDate(quote.created, locale)}{quote.author && ` · ${copy.by}: ${quote.author}`}</p>
@@ -23,7 +23,7 @@ export default function PrintQuote({ shop, letterhead, quote, nav }: Props) {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-4">
                 <button type="button" onClick={() => window.print()} className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
-                {quote.jobUrl && <Link href={quote.jobUrl} className={textLink}>{copy.useForJob}</Link>}
+                {quote.jobUrl && <Link href={quote.jobUrl} className={textLink}><IconLabel icon="clipboard">{copy.useForJob}</IconLabel></Link>}
             </div>
             <PrintDocument>
                 <LetterHead shop={shop} letterhead={letterhead} title={copy.quote} locale={locale} />

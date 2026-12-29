@@ -1,6 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { textLink, type SharedProps } from './AccountLayout';
+import { type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
 import ShopManagementLayout, { BranchLine } from './ShopManagementLayout';
 
@@ -34,14 +34,13 @@ export const printerCopy = {
     },
 };
 
-export function PrinterLayout({ shop, title, backUrl, error, children }: {
-    shop: JobShop; title: string; backUrl?: string; error?: string; children: ReactNode;
+export function PrinterLayout({ shop, title, backUrl, error, children, ...frame }: {
+    shop: JobShop; title: string; backUrl?: string; error?: string; children: ReactNode; plain?: boolean; actions?: ReactNode;
 }) {
     const { locale } = usePage<SharedProps>().props;
     return (
-        <ShopManagementLayout title={title} shop={shop} error={error} wide>
+        <ShopManagementLayout title={title} shop={shop} error={error} wide back={backUrl} backLabel={printerCopy[locale].back} {...frame}>
             <BranchLine shop={shop} />
-            {backUrl && <Link href={backUrl} className={textLink}>{printerCopy[locale].back}</Link>}
             {children}
         </ShopManagementLayout>
     );

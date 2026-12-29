@@ -8,7 +8,7 @@ import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
 import ServiceLookup from '../layouts/ServiceLookup';
 import { fieldControl, fieldError, ManagementField, shopName } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
-import { Notice } from '../layouts/ui';
+import { Notice, IconLabel } from '../layouts/ui';
 import { lineTotal, poisha, wholeCount } from '../transfer/billMath';
 
 /** A line of the bill: a service from the shop's list, or one typed here (no `service`) with its own name and price. */
@@ -83,9 +83,9 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
     }
 
     return <SalesInvoiceLayout shop={shop} title={copy.counterSale} error={errors.invoice ?? errors.branch_id ?? errors.submission ?? errors.items}>
-        <Link className={textLink} href={invoicesUrl}>{copy.invoices}</Link>
+        <Link className={textLink} href={invoicesUrl}><IconLabel icon="receipt">{copy.invoices}</IconLabel></Link>
         {!hasList && <Notice tone="neutral" spaced>
-            {words.noList} {firstServiceUrl && <Link href={firstServiceUrl} className={textLink}>{words.addList}</Link>}
+            {words.noList} {firstServiceUrl && <Link href={firstServiceUrl} className={textLink}><IconLabel icon="list">{words.addList}</IconLabel></Link>}
         </Notice>}
         <div className="grid gap-3 md:grid-cols-2">
             {hasList && <ServiceLookup type="service" url={lookupUrl} initial={catalog} select={add}
@@ -100,7 +100,7 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
         <form onSubmit={submit} className="mt-4 space-y-3 rounded-xl border border-slate-200 p-3">
             <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{customer?.name ?? jobs.walkIn}</span>
-                {customer && <button className={textLink} type="button" disabled={form.processing} onClick={() => chooseCustomer(null)}>{jobs.remove}</button>}
+                {customer && <button className={textLink} type="button" disabled={form.processing} onClick={() => chooseCustomer(null)}><IconLabel icon="trash">{jobs.remove}</IconLabel></button>}
             </div>
             {errors.customer_id && <p role="alert" className="text-red-800">{errors.customer_id}</p>}
             {lines.length > 0 && <ul className="divide-y divide-slate-200">
@@ -117,7 +117,7 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
                             readOnly={form.processing} {...fieldError(quantityId, error('quantity'))}
                             onChange={(event) => change(line.key, { quantity: event.currentTarget.value })} />
                     );
-                    const removeButton = <button type="button" className={jobButton + ' shrink-0'} disabled={form.processing} onClick={() => remove(line.key)}>{jobs.remove}</button>;
+                    const removeButton = <button type="button" className={jobButton + ' shrink-0'} disabled={form.processing} onClick={() => remove(line.key)}><IconLabel icon="trash">{jobs.remove}</IconLabel></button>;
 
                     return <li key={line.key} className="space-y-2 py-2">
                         {service ? <>
@@ -158,15 +158,15 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
                     </li>;
                 })}
             </ul>}
-            <button type="button" className={jobButton + ' w-full'} disabled={form.processing || full} onClick={addTyped}>+ {words.typeIn}</button>
+            <button type="button" className={jobButton + ' w-full'} disabled={form.processing || full} onClick={addTyped}><IconLabel icon="plus">{words.typeIn}</IconLabel></button>
             {full && <p className="text-sm text-slate-700">{jobs.itemLimit}</p>}
             {lines.length > 0 && !usable && <p className="text-sm text-slate-700">{words.incomplete}</p>}
             {lines.length > 0 && total !== null && <p className="flex flex-wrap justify-between gap-2 font-semibold">
                 <span>{jobs.amount}</span><bdi>{taka(decimal(total), locale)}</bdi>
             </p>}
-            <button type="submit" className={primaryButton} disabled={form.processing || !usable}>
+            <button type="submit" className={primaryButton} disabled={form.processing || !usable}><IconLabel icon="check">
                 {form.processing ? copy.issuing : copy.issue}
-            </button>
+            </IconLabel></button>
         </form>
     </SalesInvoiceLayout>;
 }

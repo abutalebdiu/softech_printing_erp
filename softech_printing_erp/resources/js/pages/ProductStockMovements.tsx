@@ -8,6 +8,7 @@ import type { JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { fieldControl, fieldError, ManagementField, shopName, type Names } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
+import { IconLabel } from '../layouts/ui';
 
 type StockAction = 'issue' | 'count';
 type StockState = { onHand: string; revision: string };
@@ -39,7 +40,7 @@ export default function ProductStockMovements({ shop, nav, branchId, product, st
     ];
 
     return (
-        <InventoryLayout shop={shop} nav={nav} tab="stock" title={copy.movements} error={errors.inventory ?? errors.branch_id ?? errors.revision ?? errors.submission ?? errors.unit ?? errors.action}>
+        <InventoryLayout shop={shop} nav={nav} tab="stock" back={nav.stock} title={copy.movements} error={errors.inventory ?? errors.branch_id ?? errors.revision ?? errors.submission ?? errors.unit ?? errors.action}>
             <h2 className="wrap-anywhere font-semibold">{name} · {product.sku}</h2>
             <p className="mb-4">{copy.onHand} · <bdi className="font-semibold">{inventoryQuantity(stock.onHand, locale)}</bdi> {copy.units[product.unit]}</p>
             <StockForm key={`${branchId}:${product.sku}:${product.unit}:${stock.revision}`} stock={stock} branchId={branchId} unit={product.unit}
@@ -91,8 +92,8 @@ function StockForm({ locale, stock, branchId, unit, submission, postUrl }: {
                     {...fieldError('stock-reason', form.errors.reason)} onChange={(event) => form.setData('reason', event.currentTarget.value)} />
             </ManagementField>
         </fieldset>
-        <button type="submit" className={primaryButton} disabled={form.processing}>
+        <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">
             {form.processing ? copy.saving : counting ? copy.count : copy.issue}
-        </button>
+        </IconLabel></button>
     </form>;
 }

@@ -1,6 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { textLink, type SharedProps } from './AccountLayout';
+import { type SharedProps } from './AccountLayout';
 import { askConfirm } from './confirm';
 import ShopManagementLayout, { type Names, BranchLine } from './ShopManagementLayout';
 import { StatusBadge, type BadgeTone } from './ui';
@@ -142,15 +142,14 @@ export function jobDate(value: string, locale: 'bn' | 'en') {
     }).format(new Date(value));
 }
 
-export function JobLayout({ shop, title, backUrl, children, error }: {
-    shop: JobShop; title: string; backUrl: string; children: ReactNode; error?: string;
+export function JobLayout({ shop, title, backUrl, children, error, ...frame }: {
+    shop: JobShop; title: string; backUrl: string; children: ReactNode; error?: string; plain?: boolean; backLabel?: string; actions?: ReactNode;
 }) {
     const { locale, links } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];
     return (
-        <ShopManagementLayout title={title} shop={shop} wide error={error}>
+        <ShopManagementLayout title={title} shop={shop} wide error={error} back={backUrl === links.dashboard ? undefined : backUrl} backLabel={copy.jobs} {...frame}>
             <BranchLine shop={shop} />
-            {backUrl !== links.dashboard && <Link href={backUrl} className={textLink}>{copy.jobs}</Link>}
             {children}
         </ShopManagementLayout>
     );

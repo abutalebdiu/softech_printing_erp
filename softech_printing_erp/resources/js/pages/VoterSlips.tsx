@@ -2,6 +2,7 @@ import { router, useHttp } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from 'react';
 import DataTable, { type Column } from '../layouts/DataTable';
 import { Button, Card, chipLink, EmptyState, Field, fieldControl, IconLabel, Notice } from '../layouts/ui';
+import Icon from '../shop/Icon';
 import { downloadPhoto } from '../photo/exports';
 import {
     candidateDefaults, DESIGN_IDS, placeOf, previewVoter, ROLES, toDrawing,
@@ -35,6 +36,8 @@ type Request = {
 };
 
 const card = 'flex min-h-20 w-full flex-col items-start rounded-card border-2 border-line bg-white p-4 text-left hover:border-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 aria-pressed:border-blue-700 aria-pressed:bg-blue-50';
+/** The picture of each of the four steps, in their order. */
+const stepIcons = ['users', 'list', 'image', 'printer'] as const;
 
 export default function VoterSlips({ gate, today, election, lists, centres, candidates, runs, printer, preset, limits, urls }: Props) {
     const { locale, copy, number, moment } = useVoter();
@@ -194,8 +197,8 @@ export default function VoterSlips({ gate, today, election, lists, centres, cand
     return (
         <VoterPage title={words.title} gate={gate}>
             <div className="flex flex-wrap gap-2" role="group" aria-label={words.title}>
-                {gate.allowed && <button type="button" className={chipLink} aria-current={tab === 'new' ? 'true' : undefined} onClick={() => setTab('new')}>{words.tabNew}</button>}
-                <button type="button" className={chipLink} aria-current={tab === 'old' ? 'true' : undefined} onClick={() => setTab('old')}>{words.tabOld} ({number(runs.length)})</button>
+                {gate.allowed && <button type="button" className={chipLink} aria-current={tab === 'new' ? 'true' : undefined} onClick={() => setTab('new')}><IconLabel icon="plus">{words.tabNew}</IconLabel></button>}
+                <button type="button" className={chipLink} aria-current={tab === 'old' ? 'true' : undefined} onClick={() => setTab('old')}><IconLabel icon="clock">{words.tabOld} ({number(runs.length)})</IconLabel></button>
             </div>
 
             {tab === 'old' && (runs.length === 0 ? <EmptyState message={words.noRuns} /> : <DataTable caption={words.tabOld} columns={columns} rows={runs} rowKey={(row) => row.id} />)}
@@ -211,7 +214,8 @@ export default function VoterSlips({ gate, today, election, lists, centres, cand
                                 <li key={label}>
                                     <button type="button" disabled={at !== step && !open} aria-current={at === step ? 'step' : undefined} onClick={() => go(at)}
                                         className={'flex min-h-11 items-center gap-2 rounded-full border-2 px-4 font-semibold disabled:opacity-60 ' + (at === step ? 'border-blue-700 bg-blue-700 text-white' : 'border-line bg-white text-blue-800')}>
-                                        <span aria-hidden="true">{at < step ? '✓' : number(at)}</span>{label}
+                                        <Icon name={at < step ? 'check' : stepIcons[index]} className="size-5 shrink-0" />
+                                        <span aria-hidden="true">{number(at)}</span>{label}
                                     </button>
                                 </li>
                             );
@@ -227,13 +231,13 @@ export default function VoterSlips({ gate, today, election, lists, centres, cand
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         {candidates.map((entry) => (
                                             <button key={entry.id} type="button" className={card} aria-pressed={candidateId === entry.id} onClick={() => { setCandidateId(entry.id); forget(); }}>
-                                                <span className="font-bold text-ink wrap-anywhere">{entry.name}</span>
+                                                <span className="flex items-center gap-2 font-bold text-ink wrap-anywhere"><Icon name={candidateId === entry.id ? 'check' : 'users'} className="size-5 shrink-0 text-blue-700" />{entry.name}</span>
                                                 <span className="text-sm text-muted">{[roleName(entry), placeOf(entry, locale)].filter(Boolean).join(' · ')}</span>
                                                 {entry.symbol_name && <span className="text-sm font-semibold text-blue-900">{copy.candidates.symbol}: {entry.symbol_name}</span>}
                                             </button>
                                         ))}
                                         <button type="button" className={card} aria-pressed={candidateId === null} onClick={() => { setCandidateId(null); forget(); }}>
-                                            <span className="font-bold text-ink">{words.noCandidate}</span>
+                                            <span className="flex items-center gap-2 font-bold text-ink"><Icon name={candidateId === null ? 'check' : 'file'} className="size-5 shrink-0 text-blue-700" />{words.noCandidate}</span>
                                             <span className="text-sm text-muted">{words.plain}</span>
                                             <span className="text-sm text-muted">{words.plainHint}</span>
                                         </button>
@@ -258,7 +262,7 @@ export default function VoterSlips({ gate, today, election, lists, centres, cand
                                                 <legend className="mb-2 font-bold text-ink">{words.design}</legend>
                                                 <div className="flex flex-wrap gap-2">
                                                     {DESIGN_IDS.map((id) => (
-                                                        <button key={id} type="button" className={chipLink} aria-current={design === id ? 'true' : undefined} onClick={() => { setDesign(id); forget(); }}>{words.designs[id]}</button>
+                                                        <button key={id} type="button" className={chipLink} aria-current={design === id ? 'true' : undefined} onClick={() => { setDesign(id); forget(); }}><IconLabel icon={design === id ? 'check' : 'image'}>{words.designs[id]}</IconLabel></button>
                                                     ))}
                                                 </div>
                                             </fieldset>
@@ -267,7 +271,7 @@ export default function VoterSlips({ gate, today, election, lists, centres, cand
                                             <legend className="mb-2 font-bold text-ink">{words.size}</legend>
                                             <div className="flex flex-wrap gap-2">
                                                 {PER_SHEET_CHOICES.map((option) => (
-                                                    <button key={option} type="button" className={chipLink} aria-current={size === option ? 'true' : undefined} onClick={() => { setSize(option); forget(); }}>{words.sizes[option]}</button>
+                                                    <button key={option} type="button" className={chipLink} aria-current={size === option ? 'true' : undefined} onClick={() => { setSize(option); forget(); }}><IconLabel icon={size === option ? 'check' : 'grid'}>{words.sizes[option]}</IconLabel></button>
                                                 ))}
                                             </div>
                                             {size === 14 && <Notice tone="neutral" className="mt-2">{words.note14}</Notice>}
@@ -291,9 +295,9 @@ export default function VoterSlips({ gate, today, election, lists, centres, cand
                                             <legend className="mb-2 font-bold text-ink">{words.language}</legend>
                                             <div className="flex gap-2">
                                                 {(['bn', 'en'] as const).map((option) => (
-                                                    <button key={option} type="button" lang={option} className={chipLink} aria-current={language === option ? 'true' : undefined} onClick={() => { setLanguage(option); forget(); }}>
+                                                    <button key={option} type="button" lang={option} className={chipLink} aria-current={language === option ? 'true' : undefined} onClick={() => { setLanguage(option); forget(); }}><IconLabel icon="globe">
                                                         {option === 'bn' ? 'বাংলা' : 'English'}
-                                                    </button>
+                                                    </IconLabel></button>
                                                 ))}
                                             </div>
                                         </fieldset>

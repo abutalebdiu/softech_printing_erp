@@ -2,7 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { textLink, type SharedProps } from '../layouts/AccountLayout';
 import { askConfirm } from '../layouts/confirm';
-import { Button, buttonClass, Card, Notice, StatusBadge } from '../layouts/ui';
+import { Button, buttonClass, Card, Notice, StatusBadge, IconLabel } from '../layouts/ui';
 import { orderCopy } from './orderCopy';
 
 export type Agent = {
@@ -52,16 +52,16 @@ export default function AgentCard({ agents, onBusy }: { agents: Agents; onBusy: 
 
     return (
         <Card title={copy.agentsTitle} actions={agents.list.length > 0
-            && <Button variant={paused ? 'accent' : 'secondary'} disabled={saving} onClick={() => post(agents.pauseUrl, { paused: !paused })}>
+            && <Button variant={paused ? 'accent' : 'secondary'} disabled={saving} onClick={() => post(agents.pauseUrl, { paused: !paused })}><IconLabel icon={paused ? 'play' : 'pause'}>
                 {paused ? copy.resumeAll : copy.stopAll}
-            </Button>}>
+            </IconLabel></Button>}>
             <div className="space-y-3" data-agents>
                 {paused && <Notice tone="error">{copy.stopped}</Notice>}
                 {agents.list.length === 0 && <p className="text-muted">{copy.agentsIntro}</p>}
                 {(agents.downloadUrl || agents.guideUrl) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     {agents.downloadUrl && <a href={agents.downloadUrl} download="PrintAgent.exe"
-                        className={'inline-flex items-center justify-center text-center ' + buttonClass('secondary')}>{copy.agentDownload}</a>}
-                    {agents.guideUrl && <a href={agents.guideUrl} target="_blank" rel="noopener" className={textLink}>{copy.agentGuide}</a>}
+                        className={'inline-flex items-center justify-center text-center ' + buttonClass('secondary')}><IconLabel icon="download">{copy.agentDownload}</IconLabel></a>}
+                    {agents.guideUrl && <a href={agents.guideUrl} target="_blank" rel="noopener" className={textLink}><IconLabel icon="help">{copy.agentGuide}</IconLabel></a>}
                 </div>}
                 {agents.list.length > 0 && <ul className="space-y-2">
                     {agents.list.map((agent) => (
@@ -78,8 +78,8 @@ export default function AgentCard({ agents, onBusy }: { agents: Agents; onBusy: 
                                 </p>}
                             </div>
                             {agents.canManage && <div className="flex flex-wrap gap-2">
-                                <Button variant="secondary" disabled={saving} onClick={() => agent.connected ? ask(copy.newCodeAsk, agent.codeUrl) : post(agent.codeUrl)}>{copy.newCode}</Button>
-                                <Button variant="secondary" disabled={saving} onClick={() => ask(copy.removeAsk, agent.revokeUrl)}>{copy.remove}</Button>
+                                <Button variant="secondary" disabled={saving} onClick={() => agent.connected ? ask(copy.newCodeAsk, agent.codeUrl) : post(agent.codeUrl)}><IconLabel icon="rotate">{copy.newCode}</IconLabel></Button>
+                                <Button variant="secondary" disabled={saving} onClick={() => ask(copy.removeAsk, agent.revokeUrl)}><IconLabel icon="trash">{copy.remove}</IconLabel></Button>
                             </div>}
                         </li>
                     ))}
@@ -98,7 +98,7 @@ export default function AgentCard({ agents, onBusy }: { agents: Agents; onBusy: 
                         <div className="flex flex-wrap gap-2">
                             <input id="agent-name" type="text" required maxLength={60} value={name} onChange={(event) => setName(event.currentTarget.value)}
                                 className="min-h-11 rounded-control border border-field bg-white px-3" />
-                            <Button type="submit" variant={agents.list.length === 0 ? 'primary' : 'secondary'} disabled={saving}>{copy.agentAdd}</Button>
+                            <Button type="submit" variant={agents.list.length === 0 ? 'primary' : 'secondary'} disabled={saving}><IconLabel icon="plus">{copy.agentAdd}</IconLabel></Button>
                         </div>
                     </form>}
             </div>

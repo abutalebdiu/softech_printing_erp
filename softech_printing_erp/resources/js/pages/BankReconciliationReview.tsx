@@ -6,6 +6,7 @@ import { expenseDate } from '../layouts/expenses';
 import { jobDate, taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type Props = { shop: JobShop; transfer: BankTransfer; today: string; backUrl: string; confirmUrl: string | null };
 
@@ -20,8 +21,7 @@ export default function BankReconciliationReview({ shop, transfer, today, backUr
     }
 
     return (
-        <SalesInvoiceLayout shop={shop} title={confirmUrl ? copy.review : copy.details} error={confirmUrl ? undefined : errors.statement_date}>
-            <Link href={backUrl} className={textLink}>{copy.back}</Link>
+        <SalesInvoiceLayout shop={shop} title={confirmUrl ? copy.review : copy.details} error={confirmUrl ? undefined : errors.statement_date} back={backUrl} backLabel={copy.back}>
             <section className="space-y-2 rounded-xl border border-slate-200 p-3">
                 <h2 className="font-semibold">{copy.recorded}</h2>
                 <p className="flex flex-wrap justify-between gap-2">
@@ -54,7 +54,7 @@ export default function BankReconciliationReview({ shop, transfer, today, backUr
                         <input id="statement_date" type="date" required min="1000-01-01" max={today} className={fieldControl} value={form.data.statement_date}
                             {...fieldError('statement_date', form.errors.statement_date)} onChange={(event) => form.setData('statement_date', event.currentTarget.value)} />
                     </ManagementField>
-                    <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.confirm}</button>
+                    <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{form.processing ? copy.saving : copy.confirm}</IconLabel></button>
                 </form>
             )}
         </SalesInvoiceLayout>

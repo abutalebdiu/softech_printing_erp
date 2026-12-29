@@ -22,9 +22,9 @@
             </ol>
             <div class="mt-8">
                 @auth
-                    <x-site.button :href="route('dashboard')" variant="accent">{{ __('site.nav.dashboard') }}</x-site.button>
+                    <x-site.button :href="route('dashboard')" variant="accent" icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
                 @else
-                    <x-site.button :href="route('register')" variant="accent">{{ __('site.nav.register') }}</x-site.button>
+                    <x-site.button :href="route('register')" variant="accent" icon="userPlus">{{ __('site.nav.register') }}</x-site.button>
                 @endauth
             </div>
         </div>

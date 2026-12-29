@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { SharedProps } from '../layouts/AccountLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopLayout from '../layouts/ShopLayout';
-import { buttonClass, Card } from '../layouts/ui';
+import { buttonClass, Card, IconLabel } from '../layouts/ui';
 import { billCopy } from '../transfer/billCopy';
 import BillPanel, { MoneyBadge, type Bill, type MoneyState } from '../transfer/BillPanel';
 
@@ -43,7 +43,7 @@ export default function PrintBills({ orders, bill }: Props) {
                                     </span>
                                     <span className="flex flex-wrap items-center gap-2">
                                         {row.money && <MoneyBadge money={row.money} />}
-                                        <Link href={row.openUrl} preserveScroll preserveState className={'inline-flex items-center ' + buttonClass('secondary')}>{copy.takeMoney}</Link>
+                                        <Link href={row.openUrl} preserveScroll preserveState className={'inline-flex items-center ' + buttonClass('secondary')}><IconLabel icon="cash">{copy.takeMoney}</IconLabel></Link>
                                     </span>
                                 </li>
                             ))}

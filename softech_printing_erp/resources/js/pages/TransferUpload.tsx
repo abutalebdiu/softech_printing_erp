@@ -4,7 +4,7 @@ import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import FilePicker from '../layouts/FilePicker';
 import { transferCopy } from '../layouts/TransferCopy';
 import TransferLayout, { transferButton, type TransferShop } from '../layouts/TransferLayout';
-import { Notice } from '../layouts/ui';
+import { Notice, IconLabel } from '../layouts/ui';
 import { ColourChoice, Copies } from '../transfer/PrintChoice';
 
 type Props = { shop: TransferShop | null; action: string | null; remaining: number; maxMiB: number; maxTotalMiB: number; received: boolean; available: boolean; counter: boolean; counterName: string | null; orders: boolean; colour: boolean; ticket: { number: number; files: number; at: string } | null };
@@ -83,7 +83,7 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, maxTot
                 <p className="text-7xl font-bold tabular-nums" data-token>{new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { minimumIntegerDigits: 3, useGrouping: false }).format(ticket.number)}</p>
                 <p className="text-slate-600">{counterName && <><bdi>{counterName}</bdi> · </>}{numbers.format(ticket.files)} {copy.tokenFiles} · {new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-BD', { timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(ticket.at))}</p>
                 <p className="font-semibold">{copy.tellToken}<br /><span className="font-normal text-slate-600">{copy.keepToken}</span></p>
-                <button type="button" className={transferButton} onClick={() => setAgain(true)}>{copy.sendMore}</button>
+                <button type="button" className={transferButton} onClick={() => setAgain(true)}><IconLabel icon="plus">{copy.sendMore}</IconLabel></button>
             </section>}
             {showTicket ? null : !action ? <Notice tone="neutral">{counter ? copy.counterUnavailable : copy.unavailable}</Notice>
                 : !remaining ? <Notice tone="neutral">{counter ? copy.counterFull : copy.full}</Notice>
@@ -137,9 +137,9 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, maxTot
                     {errors.length > 0 && <ul role="alert" className="list-disc space-y-1 ps-5 text-sm text-red-800">
                         {errors.map((error, index) => <li key={index}>{error}</li>)}
                     </ul>}
-                    <button type="submit" disabled={form.processing || overLimit || sizeProblem !== null} className={primaryButton}>
+                    <button type="submit" disabled={form.processing || overLimit || sizeProblem !== null} className={primaryButton}><IconLabel icon="send">
                         {form.processing ? copy.sending : copy.send}
-                    </button>
+                    </IconLabel></button>
                 </form>}
         </TransferLayout>
     );

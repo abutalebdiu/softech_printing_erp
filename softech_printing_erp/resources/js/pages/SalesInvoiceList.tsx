@@ -4,9 +4,10 @@ import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/D
 import { expenseDate } from '../layouts/expenses';
 import { jobCopy, jobStatusTone, taka, type JobShop, type JobStatus } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { FileLink, IconAction, LinkButton, RowActions, Tabs } from '../layouts/page';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
 import { dhakaDay, isFiltered, tableCopy, type ListQuery } from '../layouts/table';
-import { EmptyState, IconLabel, StatusBadge } from '../layouts/ui';
+import { EmptyState, StatusBadge } from '../layouts/ui';
 
 type Row = { id: number; number: string; customer: string | null; status?: JobStatus; total: string | null; due: string | null; issuedAt: string | null; url: string; void?: boolean };
 type Props = { shop: JobShop; records: Page<Row>; query: ListQuery; isJobs: boolean; onlyDue: boolean; indexUrl: string; jobsUrl: string | null; dueUrl: string; counterUrl: string | null; exportUrl: string | null; excelUrl: string | null };
@@ -28,7 +29,6 @@ export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const words = listCopy[locale];
-    const tab = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
     const customer = (row: Row) => row.customer ?? jobCopy[locale].walkIn;
 
     const invoiceColumns: Column<Row>[] = [
@@ -59,24 +59,26 @@ export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue
         { id: 'total', header: words.total, end: true, cell: (row) => row.total !== null && <bdi className="whitespace-nowrap font-semibold">{taka(row.total, locale)}</bdi> },
         {
             id: 'action', header: words.action, end: true,
-            cell: (row) => <Link href={row.url} className={textLink} aria-label={`${copy.preview} ${row.number}`}>{copy.preview}</Link>,
+            cell: (row) => <RowActions><IconAction icon="eye" label={`${copy.preview} ${row.number}`} href={row.url} /></RowActions>,
         },
     ];
+    invoiceColumns.push({
+        id: 'action', header: words.action, end: true,
+        cell: (row) => <RowActions><IconAction icon="eye" label={`${copy.open} ${row.number}`} href={row.url} /></RowActions>,
+    });
     const choices: SortChoice[] = isJobs ? [] : [
         { sort: 'issued', dir: 'desc', label: words.newest }, { sort: 'issued', dir: 'asc', label: words.oldest },
         { sort: 'total', dir: 'desc', label: words.biggest }, { sort: 'total', dir: 'asc', label: words.smallest },
     ];
 
     return (
-        <SalesInvoiceLayout shop={shop} title={isJobs ? copy.jobs : onlyDue ? copy.dueInvoices : copy.invoices} error={errors.invoice}>
-            <nav aria-label={copy.invoices} className="flex flex-wrap gap-x-4">
-                <Link href={indexUrl} className={tab} aria-current={isJobs || onlyDue ? undefined : 'page'}>{copy.invoices}</Link>
-                <Link href={dueUrl} className={tab} aria-current={onlyDue ? 'page' : undefined}>{copy.dueInvoices}</Link>
-                {jobsUrl && <Link href={jobsUrl} className={tab} aria-current={isJobs ? 'page' : undefined}>{copy.jobs}</Link>}
-                {counterUrl && <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>}
-                {exportUrl && <a href={exportUrl} className={textLink} download><IconLabel icon="download">{copy.exportCsv}</IconLabel></a>}
-                {excelUrl && <a href={excelUrl} className={textLink} download><IconLabel icon="download">{copy.exportExcel}</IconLabel></a>}
-            </nav>
+        <SalesInvoiceLayout shop={shop} title={isJobs ? copy.jobs : onlyDue ? copy.dueInvoices : copy.invoices} error={errors.invoice} plain
+            actions={counterUrl && <LinkButton href={counterUrl} icon="plus" variant="accent">{copy.newCounterSale}</LinkButton>}>
+            <Tabs label={copy.invoices} tabs={[
+                { href: indexUrl, label: copy.invoices, icon: 'receipt', current: !isJobs && !onlyDue },
+                { href: dueUrl, label: copy.dueInvoices, icon: 'wallet', current: onlyDue },
+                jobsUrl ? { href: jobsUrl, label: copy.jobs, icon: 'clipboard', current: isJobs } : null,
+            ]} />
             <ListTools label={isJobs ? words.searchJob : words.searchInvoice} hint={isJobs ? words.hintJob : words.hintInvoice} query={query}
                 total={records.total ?? records.data.length} choices={choices} dates={!isJobs} />
             {records.data.length === 0
@@ -84,6 +86,11 @@ export default function SalesInvoiceList({ shop, records, query, isJobs, onlyDue
                 : <DataTable caption={isJobs ? copy.jobs : copy.invoices} columns={isJobs ? jobColumns : invoiceColumns} rows={records.data}
                     rowKey={(row) => row.id} query={isJobs ? undefined : query} />}
             <Pagination page={records} locale={locale} />
+            {/* Taking the list away is the rarer task, so it waits below the list and leaves the top of a phone to the work. */}
+            {(exportUrl || excelUrl) && <div className="mt-4 flex flex-wrap justify-end gap-2">
+                {exportUrl && <FileLink href={exportUrl}>{copy.exportCsv}</FileLink>}
+                {excelUrl && <FileLink href={excelUrl}>{copy.exportExcel}</FileLink>}
+            </div>}
         </SalesInvoiceLayout>
     );
 }

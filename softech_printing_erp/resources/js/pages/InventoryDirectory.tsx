@@ -5,6 +5,7 @@ import { expenseDate } from '../layouts/expenses';
 import InventoryLayout, { inventoryCopy, inventoryQuantity, type InventoryLinks, type InventoryTab, type StockUnit } from '../layouts/inventory';
 import { taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, LinkButton, RowActions } from '../layouts/page';
 import { shopName, type Names } from '../layouts/ShopManagementLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState, StatusBadge } from '../layouts/ui';
@@ -17,7 +18,7 @@ type Props = { shop: JobShop; tab: InventoryTab; nav: InventoryLinks; records: P
 const listCopy = {
     bn: {
         searchStock: 'পণ্য খুঁজুন', hintStock: 'পণ্যের কোড বা নাম', searchSuppliers: 'সরবরাহকারী খুঁজুন', hintSuppliers: 'নাম বা ফোন নম্বর',
-        searchPurchases: 'ক্রয় খুঁজুন', hintPurchases: 'ক্রয় নম্বর বা সরবরাহকারীর নাম',
+        action: 'কাজ', open: 'দেখুন', searchPurchases: 'ক্রয় খুঁজুন', hintPurchases: 'ক্রয় নম্বর বা সরবরাহকারীর নাম',
         product: 'পণ্য', code: 'কোড', status: 'অবস্থা', stock: 'স্টক', supplier: 'সরবরাহকারী', phone: 'ফোন', number: 'ক্রয় নম্বর', date: 'তারিখ', total: 'মোট',
         byCode: 'কোড অনুযায়ী (ক→খ)', byCodeBack: 'কোড অনুযায়ী (উল্টো)', fewest: 'কম স্টক আগে', most: 'বেশি স্টক আগে',
         nameUp: 'নাম অনুযায়ী (ক→খ)', nameDown: 'নাম অনুযায়ী (উল্টো)',
@@ -25,7 +26,7 @@ const listCopy = {
     },
     en: {
         searchStock: 'Find a product', hintStock: 'Product code or name', searchSuppliers: 'Find a supplier', hintSuppliers: 'Name or phone number',
-        searchPurchases: 'Find a purchase', hintPurchases: 'Receipt number or supplier name',
+        action: 'Action', open: 'View', searchPurchases: 'Find a purchase', hintPurchases: 'Receipt number or supplier name',
         product: 'Product', code: 'Code', status: 'Status', stock: 'Stock', supplier: 'Supplier', phone: 'Phone', number: 'Receipt number', date: 'Date', total: 'Total',
         byCode: 'Code, A to Z', byCodeBack: 'Code, Z to A', fewest: 'Lowest stock first', most: 'Highest stock first',
         nameUp: 'Name, A to Z', nameDown: 'Name, Z to A',
@@ -45,10 +46,7 @@ export default function InventoryDirectory({ shop, tab, nav, records, query, cre
     const stockColumns: Column<StockRow>[] = [
         { id: 'sku', header: words.code, sortKey: 'sku', startsIn: 'asc', cell: (row) => <bdi className="whitespace-nowrap">{row.sku}</bdi> },
         {
-            id: 'name', header: words.product, cell: (row) => <span className="inline-flex flex-col">
-                <Link href={row.url} className={textLink}>{shopName(row, locale)}</Link>
-                <Link href={row.movementsUrl} className={textLink} aria-label={`${copy.movements} · ${shopName(row, locale)}`}>{copy.movements}</Link>
-            </span>,
+            id: 'name', header: words.product, cell: (row) => <Link href={row.url} className={textLink}>{shopName(row, locale)}</Link>,
         },
         {
             id: 'status', header: words.status, cell: (row) => <span className="inline-flex flex-wrap gap-1">
@@ -60,11 +58,19 @@ export default function InventoryDirectory({ shop, tab, nav, records, query, cre
             id: 'stock', header: words.stock, sortKey: 'onhand', startsIn: 'asc', end: true,
             cell: (row) => <span className="whitespace-nowrap font-semibold"><bdi>{inventoryQuantity(row.onHand, locale)}</bdi> {copy.units[row.unit]}</span>,
         },
+        {
+            id: 'action', header: words.action, end: true,
+            cell: (row) => <RowActions>
+                <IconAction icon="pen" label={`${copy.editProduct} · ${shopName(row, locale)}`} href={row.url} />
+                <IconAction icon="list" label={`${copy.movements} · ${shopName(row, locale)}`} href={row.movementsUrl} />
+            </RowActions>,
+        },
     ];
     const supplierColumns: Column<SupplierRow>[] = [
         { id: 'name', header: words.supplier, sortKey: 'name', startsIn: 'asc', cell: (row) => <Link href={row.url} className={textLink}>{row.name}</Link> },
         { id: 'phone', header: words.phone, cell: (row) => row.phone && <bdi className="whitespace-nowrap">{row.phone}</bdi> },
         { id: 'status', header: words.status, cell: (row) => row.archived && <StatusBadge tone="neutral" className="whitespace-nowrap">{copy.archived}</StatusBadge> },
+        { id: 'action', header: words.action, end: true, cell: (row) => <RowActions><IconAction icon="pen" label={`${copy.editSupplier} · ${row.name}`} href={row.url} /></RowActions> },
     ];
     const receiptColumns: Column<ReceiptRow>[] = [
         { id: 'number', header: words.number, cell: (row) => <Link href={row.url} className={textLink + ' whitespace-nowrap'}><bdi>{row.number}</bdi></Link> },
@@ -74,6 +80,7 @@ export default function InventoryDirectory({ shop, tab, nav, records, query, cre
             cell: (row) => <time className="whitespace-nowrap" dateTime={row.date}>{expenseDate(row.date, locale)}</time>,
         },
         { id: 'total', header: words.total, sortKey: 'total', startsIn: 'desc', end: true, cell: (row) => <bdi className="whitespace-nowrap font-semibold">{taka(row.total, locale)}</bdi> },
+        { id: 'action', header: words.action, end: true, cell: (row) => <RowActions><IconAction icon="eye" label={`${words.open} ${row.number}`} href={row.url} /></RowActions> },
     ];
     const choices: Record<InventoryTab, SortChoice[]> = {
         stock: [
@@ -88,8 +95,7 @@ export default function InventoryDirectory({ shop, tab, nav, records, query, cre
     };
 
     return (
-        <InventoryLayout shop={shop} title={copy[tab]} tab={tab} nav={nav}>
-            <Link href={createUrl} className={textLink}>{add[tab]}</Link>
+        <InventoryLayout shop={shop} title={copy[tab]} tab={tab} nav={nav} plain actions={<LinkButton href={createUrl} icon="plus" variant="accent">{add[tab]}</LinkButton>}>
             <ListTools label={search[tab][0]} hint={search[tab][1]} query={query} total={records.total ?? rows.length} choices={choices[tab]} />
             {rows.length === 0 ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : empty[tab]} /> : <>
                 {tab === 'stock' && <DataTable caption={copy.stock} columns={stockColumns} rows={rows as StockRow[]} rowKey={(row) => row.id} query={query} />}

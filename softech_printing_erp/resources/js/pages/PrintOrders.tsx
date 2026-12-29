@@ -4,7 +4,7 @@ import type { SharedProps } from '../layouts/AccountLayout';
 import { textLink } from '../layouts/chrome';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopLayout from '../layouts/ShopLayout';
-import { Button, buttonClass, Card, chipLink, Notice, StatusBadge } from '../layouts/ui';
+import { Button, buttonClass, Card, chipLink, Notice, StatusBadge, IconLabel } from '../layouts/ui';
 import AgentCard, { type Agents } from '../transfer/AgentCard';
 import OrderWork, { stateTone, type Order, type OrderState } from '../transfer/OrderWork';
 import { billCopy } from '../transfer/billCopy';
@@ -99,11 +99,11 @@ export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, orde
                     <div className="space-y-3">
                         <nav aria-label={copy.list} className="flex flex-wrap gap-2">
                             {tabs.map((item) => <Link key={item.key} href={item.url} className={chipLink} preserveScroll preserveState
-                                aria-current={tab === item.key ? 'true' : undefined}>{copy.tabs[item.key]} ({numbers.format(item.count)})</Link>)}
+                                aria-current={tab === item.key ? 'true' : undefined}><IconLabel icon={({ open: 'list', new: 'plus', ready: 'check', due: 'cash', done: 'archive' } as const)[item.key]}>{copy.tabs[item.key]} ({numbers.format(item.count)})</IconLabel></Link>)}
                         </nav>
                         {orders.data.length === 0 ? <div className="space-y-2">
                             <p>{tab === 'due' ? billCopy[locale].none : copy.none}</p>
-                            {tab === 'open' && <p className="text-muted">{copy.start} <a href={studioUrl} className={textLink}>{copy.studio}</a></p>}
+                            {tab === 'open' && <p className="text-muted">{copy.start} <a href={studioUrl} className={textLink}><IconLabel icon="qr">{copy.studio}</IconLabel></a></p>}
                         </div> : <ul className="space-y-2">
                             {orders.data.map((row) => {
                                 const over = row.state === 'done' || row.state === 'unclaimed';
@@ -127,10 +127,10 @@ export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, orde
                                         <StatusBadge tone={stateTone[row.state]}>{copy.states[row.state]}</StatusBadge>
                                         {row.held > 0 && !over && <StatusBadge tone="warning">{copy.heldBadge}</StatusBadge>}
                                         {money && <MoneyBadge money={money} />}
-                                        {row.state === 'ready' && <Button variant={owing ? 'secondary' : 'accent'} onClick={() => void handOver(row)}>{copy.handOver}</Button>}
-                                        <Link href={row.openUrl} preserveState preserveScroll className={'inline-flex items-center ' + buttonClass(row.state === 'new' || row.state === 'printing' ? 'primary' : 'secondary')}>
+                                        {row.state === 'ready' && <Button variant={owing ? 'secondary' : 'accent'} onClick={() => void handOver(row)}><IconLabel icon="check">{copy.handOver}</IconLabel></Button>}
+                                        <Link href={row.openUrl} preserveState preserveScroll className={'inline-flex items-center ' + buttonClass(row.state === 'new' || row.state === 'printing' ? 'primary' : 'secondary')}><IconLabel icon={row.state === 'new' || row.state === 'printing' ? 'eye' : owing ? 'cash' : 'eye'}>
                                             {row.state === 'new' || row.state === 'printing' ? copy.open : owing ? billCopy[locale].takeMoney : copy.view}
-                                        </Link>
+                                        </IconLabel></Link>
                                     </span>
                                 </li>;
                             })}

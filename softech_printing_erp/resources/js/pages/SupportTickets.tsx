@@ -1,7 +1,8 @@
-import { Link, usePage } from '@inertiajs/react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { usePage } from '@inertiajs/react';
+import { type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, LinkButton, RowActions } from '../layouts/page';
 import ShopManagementLayout, { type Names } from '../layouts/ShopManagementLayout';
 import { platformDate } from '../layouts/shopStatus';
 import { tableCopy, type ListQuery } from '../layouts/table';
@@ -31,7 +32,7 @@ export default function SupportTickets({ shop, tickets, query, createUrl }: { sh
         },
         { id: 'latest', header: copy.lastMessage, sortKey: 'latest', startsIn: 'desc', cell: (ticket) => platformDate(ticket.last_message_at, locale) },
         { id: 'state', header: words.state, cell: (ticket) => <StatusBadge tone={tone[ticket.state]} className="whitespace-nowrap">{stateLabel(copy, ticket.state)}</StatusBadge> },
-        { id: 'action', header: words.action, end: true, cell: (ticket) => <Link href={ticket.url} className={textLink} aria-label={ticket.subject}>{copy.reply}</Link> },
+        { id: 'action', header: words.action, end: true, cell: (ticket) => <RowActions><IconAction icon="send" label={`${copy.reply}: ${ticket.subject}`} href={ticket.url} /></RowActions> },
     ];
     const choices: SortChoice[] = [
         { sort: 'latest', dir: 'desc', label: words.newest }, { sort: 'latest', dir: 'asc', label: words.oldest },
@@ -39,9 +40,8 @@ export default function SupportTickets({ shop, tickets, query, createUrl }: { sh
     ];
 
     return (
-        <ShopManagementLayout title={copy.title} shop={shop} wide>
+        <ShopManagementLayout title={copy.title} shop={shop} wide plain actions={<LinkButton href={createUrl} icon="plus" variant="accent">{copy.newRequest}</LinkButton>}>
             <p className="mb-4 text-slate-700">{copy.intro}</p>
-            <Link href={createUrl} className={'mb-4 inline-flex items-center ' + primaryButton}>{copy.newRequest}</Link>
             <ListTools label={words.search} hint={words.hint} query={query} total={tickets.total ?? tickets.data.length} choices={choices} />
             {tickets.data.length === 0
                 ? <p className="rounded-lg border border-slate-200 p-4 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : copy.none}</p>

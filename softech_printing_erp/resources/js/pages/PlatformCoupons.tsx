@@ -1,9 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { usePage } from '@inertiajs/react';
+import { type SharedProps } from '../layouts/AccountLayout';
 import { billingAmount } from '../layouts/BillingDetails';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import PlatformLayout from '../layouts/PlatformLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, LinkButton, RowActions } from '../layouts/page';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState, Notice, StatusBadge, type BadgeTone } from '../layouts/ui';
 
@@ -52,7 +53,7 @@ export default function PlatformCoupons({ coupons, query, createUrl, remaining }
             </>,
         },
         { id: 'state', header: words.state, cell: (coupon) => <StatusBadge tone={tones[coupon.state]} className="whitespace-nowrap">{labels[coupon.state]}</StatusBadge> },
-        { id: 'action', header: words.action, end: true, cell: (coupon) => <Link href={coupon.editUrl} className={textLink} aria-label={labels.edit + ' ' + coupon.code}>{labels.edit}</Link> },
+        { id: 'action', header: words.action, end: true, cell: (coupon) => <RowActions><IconAction icon="pen" label={labels.edit + ' ' + coupon.code} href={coupon.editUrl} /></RowActions> },
     ];
     const choices: SortChoice[] = [
         { sort: 'added', dir: 'desc', label: words.latest }, { sort: 'added', dir: 'asc', label: words.first },
@@ -60,13 +61,10 @@ export default function PlatformCoupons({ coupons, query, createUrl, remaining }
     ];
 
     return (
-        <PlatformLayout title={labels.title}>
+        <PlatformLayout title={labels.title} actions={remaining > 0 ? <LinkButton href={createUrl} icon="plus" variant="accent">{labels.add}</LinkButton> : undefined}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             <p className="mb-4 max-w-3xl text-slate-700">{labels.intro}</p>
-            <div className="mb-4 flex flex-wrap items-center gap-4">
-                {remaining > 0 && <Link href={createUrl} className={'inline-flex items-center ' + primaryButton}>{labels.add}</Link>}
-                <span className="text-sm text-slate-700">{labels.remaining} · {number.format(remaining)}</span>
-            </div>
+            <p className="mb-4 text-sm text-slate-700">{labels.remaining} · {number.format(remaining)}</p>
             <ListTools label={words.search} hint={words.hint} query={query} total={coupons.total ?? coupons.data.length} choices={choices} />
             {coupons.data.length === 0
                 ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : labels.none} />

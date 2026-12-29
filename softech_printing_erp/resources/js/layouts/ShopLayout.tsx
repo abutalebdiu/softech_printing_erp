@@ -3,15 +3,23 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { shopCopy } from '../shop/copy';
 import Icon from '../shop/Icon';
-import { activeItem, barItems, resolveMenu, searchMenu, type LinkKey, type ResolvedSection } from '../shop/menu';
+import { activeItem, barItems, itemIcons, resolveMenu, searchMenu, type LinkKey, type ResolvedSection } from '../shop/menu';
 import { LanguageSwitch, type SharedProps } from './chrome';
-import PageTitle from './PageTitle';
+import { BackLink } from './page';
+import PageTitle, { PageHeader } from './PageTitle';
 import { BrandMark } from './PublicHeader';
 
 type Props = {
     title: string;
     /** False when the page draws its own heading (a card with a heading inside it, or a tool page). */
     showTitle?: boolean;
+    /** The content takes all the width beside the menu, with no cap on a very wide screen. */
+    fill?: boolean;
+    /** Where an inner page was opened from: shown as a button above the heading. */
+    back?: string;
+    backLabel?: string;
+    /** The page's main actions, beside the heading. */
+    actions?: ReactNode;
     children: ReactNode;
 };
 
@@ -38,7 +46,7 @@ function storedRail(): boolean {
  * one section is open at a time. Below 1024 px a bar at the bottom holds the everyday tasks, and its menu button
  * opens the whole menu over the page. Nothing but the page content is printed.
  */
-export default function ShopLayout({ title, showTitle = true, children }: Props) {
+export default function ShopLayout({ title, showTitle = true, fill = false, back, backLabel, actions, children }: Props) {
     const { props: { locale, links, shopMenu }, url } = usePage<SharedProps>();
     const copy = shopCopy[locale];
     const urls = shopMenu?.urls ?? {};
@@ -161,9 +169,12 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                                 {finding && <ul>
                                     {found.map((item) => (
                                         <li key={item.id}>
-                                            <Link href={item.href} onBefore={leaving(item.id)} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' flex-col justify-center py-1'}>
-                                                {copy.items[item.id]}
-                                                <span className={'text-sm font-normal ' + (item.id === current ? 'text-blue-100' : 'text-muted')}>{copy.sections[item.section]}</span>
+                                            <Link href={item.href} onBefore={leaving(item.id)} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' items-center gap-3 py-1'}>
+                                                <Icon name={itemIcons[item.id]} className={'size-5 shrink-0 ' + (item.id === current ? 'text-accent' : 'text-blue-700')} />
+                                                <span className="min-w-0">
+                                                    <span className="block">{copy.items[item.id]}</span>
+                                                    <span className={'block text-sm font-normal ' + (item.id === current ? 'text-blue-100' : 'text-muted')}>{copy.sections[item.section]}</span>
+                                                </span>
                                             </Link>
                                         </li>
                                     ))}
@@ -195,8 +206,9 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                                             <ul id={panel} hidden={!open} className="mb-1 ml-5 border-l-2 border-line pl-2">
                                                 {section.items.map((item) => (
                                                     <li key={item.id}>
-                                                        <Link href={item.href} onBefore={leaving(item.id)} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' items-center'}>
-                                                            {copy.items[item.id]}
+                                                        <Link href={item.href} onBefore={leaving(item.id)} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' items-center gap-2.5'}>
+                                                            <Icon name={itemIcons[item.id]} className={'size-4 shrink-0 ' + (item.id === current ? 'text-accent' : 'text-blue-700')} />
+                                                            <span className="min-w-0">{copy.items[item.id]}</span>
                                                         </Link>
                                                     </li>
                                                 ))}
@@ -239,7 +251,7 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                                     {(['shopSettings', 'subscription', 'support', 'newShop'] as const).map((key) => {
                                         const href = urls[key];
 
-                                        return href ? <li key={key}><Link href={href} onBefore={leaving(key)} className={menuRow + ' items-center hover:bg-blue-50'}>{copy.items[key]}</Link></li> : null;
+                                        return href ? <li key={key}><Link href={href} onBefore={leaving(key)} className={menuRow + ' items-center gap-2 hover:bg-blue-50'}><Icon name={itemIcons[key]} className="size-5 shrink-0 text-blue-700" />{copy.items[key]}</Link></li> : null;
                                     })}
                                     <li className="sm:hidden">
                                         <a href={links.help} target="_blank" rel="noopener" className={menuRow + ' items-center gap-2 hover:bg-blue-50'}>
@@ -256,8 +268,11 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                             </div>
                         </div>
                     </header>
-                    <main id="main" className="mx-auto w-full max-w-[90rem] min-w-0 px-3 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-28 lg:pb-8 print:max-w-none print:p-0">
-                        {showTitle && <PageTitle className="mb-5">{title}</PageTitle>}
+                    <main id="main" className={'mx-auto w-full min-w-0 px-3 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-28 lg:pb-8 print:max-w-none print:p-0' + (fill ? '' : ' max-w-[90rem]')}>
+                        {back !== undefined && <BackLink href={back} label={backLabel} />}
+                        {showTitle && (actions === undefined
+                            ? <PageTitle className="mb-5">{title}</PageTitle>
+                            : <div className="mb-5"><PageHeader title={title} actions={actions} /></div>)}
                         {children}
                     </main>
                 </div>

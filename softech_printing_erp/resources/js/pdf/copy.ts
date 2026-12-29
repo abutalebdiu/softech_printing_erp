@@ -1,5 +1,6 @@
 export const pdfCopy = {
     bn: {
+        arrange: 'সাজান ও জোড়া দিন', tabFinishing: 'ফিনিশিং', tabPictures: 'ছবি', tabOffice: 'Word বা Excel',
         title: 'PDF টুলস', home: 'প্রচ্ছদে ফিরুন',
         privacy: 'ফাইল ও সম্পাদনা এই ব্রাউজারেই থাকে।',
         add: 'PDF বা ছবি যোগ করুন',
@@ -73,6 +74,7 @@ export const pdfCopy = {
         textTooLong: 'পার্থক্যের অংশ অনেক বড়, তাই শব্দ ধরে মিলানো হয়নি।', moreChanges: 'আরও পার্থক্য',
     },
     en: {
+        arrange: 'Arrange and merge', tabFinishing: 'Finishing', tabPictures: 'Pictures', tabOffice: 'Word or Excel',
         title: 'PDF tools', home: 'Back to home',
         privacy: 'Your files and edits stay in this browser.',
         add: 'Add PDFs or images',

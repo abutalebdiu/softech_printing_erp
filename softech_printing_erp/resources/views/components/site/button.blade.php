@@ -1,4 +1,4 @@
-@props(['href', 'variant' => 'primary', 'big' => false])
+@props(['href', 'variant' => 'primary', 'big' => false, 'icon' => null])
 @php
     // The same looks as buttonClass() in resources/js/layouts/ui.tsx. Marigold is for the one main action of a screen.
     $styles = [
@@ -8,4 +8,4 @@
         'outline-light' => 'border-2 border-white/50 text-white hover:bg-white/10',
     ];
 @endphp
-<a href="{{ $href }}" {{ $attributes->class(['inline-flex items-center justify-center gap-2 rounded-control px-5 text-center font-bold', $big ? 'min-h-14 py-3 text-lg' : 'min-h-11 py-2.5', $styles[$variant]]) }}>{{ $slot }}</a>
+<a href="{{ $href }}" {{ $attributes->class(['inline-flex items-center justify-center gap-2 rounded-control px-5 text-center font-bold', $big ? 'min-h-14 py-3 text-lg' : 'min-h-11 py-2.5', $styles[$variant]]) }}>@if ($icon)<x-site.icon :name="$icon" />@endif{{ $slot }}</a>

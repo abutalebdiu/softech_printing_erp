@@ -1,6 +1,7 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import AccountLayout, { textLink, type SharedProps } from './AccountLayout';
+import AccountLayout, { type SharedProps } from './AccountLayout';
+import { Tabs } from './page';
 import { Field, fieldControl, Notice } from './ui';
 
 /* The forms of the shop pages import these from here; they are the shared Field and its look. */
@@ -66,11 +67,14 @@ export function focusError(errors: Record<string, string>) {
     document.getElementById(Object.keys(errors)[0])?.focus();
 }
 
-export default function ShopManagementLayout({ title, shop, wide, children, error }: { title: string; shop: Names; wide?: boolean; children: ReactNode; error?: string }) {
+/** What a page may ask its frame to draw around it. */
+export type FrameProps = { plain?: boolean; back?: string; backLabel?: string; actions?: ReactNode };
+
+export default function ShopManagementLayout({ title, shop, wide, children, error, ...frame }: { title: string; shop: Names; wide?: boolean; children: ReactNode; error?: string } & FrameProps) {
     const { locale, status, shopMenu } = usePage<SharedProps>().props;
     const name = shopName(shop, locale);
     return (
-        <AccountLayout title={title} wide={wide}>
+        <AccountLayout title={title} wide={wide} {...frame}>
             {/* The header already names the selected shop; the page repeats a name only for another shop. */}
             {/* The header is not printed, so paper still needs the name the screen leaves to the header. */}
             <p className={'mb-4 text-sm font-medium text-slate-700' + (namedInHeader(shopMenu?.heading?.[locale], name) ? ' hidden print:block' : '')}>{name}</p>
@@ -94,13 +98,12 @@ export function BranchLine({ shop }: { shop: Names & { branch_bn: string; branch
 export function ManagementNav({ branchUrl, staffUrl, settingsUrl, current }: { branchUrl: string; staffUrl: string | null; settingsUrl: string | null; current: 'branches' | 'staff' }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = managementCopy[locale];
-    const item = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
 
     return (
-        <nav className="flex flex-wrap gap-x-4" aria-label={copy.settings}>
-            <Link href={branchUrl} className={item} aria-current={current === 'branches' ? 'page' : undefined}>{copy.branches}</Link>
-            {staffUrl && <Link href={staffUrl} className={item} aria-current={current === 'staff' ? 'page' : undefined}>{copy.staff}</Link>}
-            {settingsUrl && <Link href={settingsUrl} className={item}>{copy.shopDetails}</Link>}
-        </nav>
+        <Tabs label={copy.settings} tabs={[
+            { href: branchUrl, label: copy.branches, icon: 'store', current: current === 'branches' },
+            staffUrl ? { href: staffUrl, label: copy.staff, icon: 'users', current: current === 'staff' } : null,
+            settingsUrl ? { href: settingsUrl, label: copy.shopDetails, icon: 'sliders', current: false } : null,
+        ]} />
     );
 }

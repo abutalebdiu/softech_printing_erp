@@ -10,7 +10,7 @@ import { shopCopy } from '../shop/copy';
 import Icon, { type IconName } from '../shop/Icon';
 import { quickTasks, type MenuUrls } from '../shop/menu';
 import { colorClasses, formatTime, settingsCopy, type ShopColor } from '../shop/settingsCopy';
-import { Button, buttonClass, EmptyState, Field, Notice, Select, StatusBadge } from '../layouts/ui';
+import { Button, buttonClass, EmptyState, Field, Notice, Select, StatusBadge, IconLabel } from '../layouts/ui';
 
 type Branch = {
     id: number;
@@ -85,7 +85,7 @@ export default function Workspace(props: Props) {
                     {branches.map((branch) => <option key={branch.id} value={branch.id}>{branchName(branch)}</option>)}
                 </Select>
             </Field>
-            <Button type="submit" disabled={form.processing || !form.data.branch_id}>{copy.selectBranch}</Button>
+            <Button type="submit" disabled={form.processing || !form.data.branch_id}><IconLabel icon="check">{copy.selectBranch}</IconLabel></Button>
         </form>
     );
 
@@ -111,14 +111,14 @@ export default function Workspace(props: Props) {
             {supportUrl && (props.supportAnswered ?? 0) > 0 && (
                 <Notice tone="neutral" spaced>
                     {settingsCopy[locale].supportAnswered.replace('{count}', numbers.format(props.supportAnswered ?? 0))}{' '}
-                    <Link href={supportUrl} className="font-semibold text-blue-800 underline">{settingsCopy[locale].supportOpen}</Link>
+                    <Link href={supportUrl} className="font-semibold text-blue-800 underline"><IconLabel icon="help">{settingsCopy[locale].supportOpen}</IconLabel></Link>
                 </Notice>
             )}
             {blockedShops.map((shop) => (
                 <p key={shop.slug} role="alert" className="mb-4 rounded-card border-2 border-warning bg-warning-tint p-4 text-warning">
                     <span className="font-bold">{shopName(shop, locale)} · {shop.status === 'access_stopped' ? copy.accessStopped : shopStatusCopy[locale][shop.status]}</span><br />
                     {shop.status === 'access_stopped' ? copy.accessStoppedHelp : shop.status === 'pending' ? copy.pendingShop : copy.blocked}
-                    {shop.url && <> <Link href={shop.url} className={textLink}>{copy.seeRegistration}</Link></>}
+                    {shop.url && <> <Link href={shop.url} className={textLink}><IconLabel icon="eye">{copy.seeRegistration}</IconLabel></Link></>}
                 </p>
             ))}
             {planNotice && (
@@ -128,16 +128,16 @@ export default function Workspace(props: Props) {
                     {planNotice.startsAt && <p>{copy.planNext.replace(':date', day(planNotice.startsAt))}</p>}
                     {!planNotice.renewUrl && <p>{copy.askOwnerToRenew}</p>}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        {planNotice.renewUrl && <Link href={planNotice.renewUrl} className={buttonClass('accent') + ' inline-flex items-center'}>{planNotice.endedAt ? copy.renewPlan : copy.choosePlan}</Link>}
-                        {urls.invoices && <Link href={urls.invoices} className={textLink}>{copy.items.invoices}</Link>}
-                        {urls.duesReport && <Link href={urls.duesReport} className={textLink}>{copy.items.duesReport}</Link>}
+                        {planNotice.renewUrl && <Link href={planNotice.renewUrl} className={buttonClass('accent') + ' inline-flex items-center'}><IconLabel icon="wallet">{planNotice.endedAt ? copy.renewPlan : copy.choosePlan}</IconLabel></Link>}
+                        {urls.invoices && <Link href={urls.invoices} className={textLink}><IconLabel icon="receipt">{copy.items.invoices}</IconLabel></Link>}
+                        {urls.duesReport && <Link href={urls.duesReport} className={textLink}><IconLabel icon="chart">{copy.items.duesReport}</IconLabel></Link>}
                     </div>
                 </section>
             )}
             {firstServiceUrl && (
                 <section className="mb-5 space-y-2 rounded-card border border-blue-300 bg-blue-50 p-4">
                     <p>{copy.firstServiceHelp}</p>
-                    <Link href={firstServiceUrl} className={buttonClass('primary') + ' inline-flex items-center'}>{copy.firstService}</Link>
+                    <Link href={firstServiceUrl} className={buttonClass('primary') + ' inline-flex items-center'}><IconLabel icon="plus">{copy.firstService}</IconLabel></Link>
                 </section>
             )}
             {invitations.length > 0 && (
@@ -151,8 +151,8 @@ export default function Workspace(props: Props) {
                                 <p className="break-words">{name} · {branch}</p>
                                 <p className="text-sm text-muted">{management.role}: {invitation.role ? management[invitation.role] : management.unknown}</p>
                                 <div className="flex flex-wrap gap-x-4">
-                                    <Link href={invitation.acceptUrl} method="post" as="button" className={textLink} aria-label={management.accept + ' ' + name}>{management.accept}</Link>
-                                    <Link href={invitation.declineUrl} method="post" as="button" className={textLink} aria-label={management.decline + ' ' + name}>{management.decline}</Link>
+                                    <Link href={invitation.acceptUrl} method="post" as="button" className={textLink} aria-label={management.accept + ' ' + name}><IconLabel icon="check">{management.accept}</IconLabel></Link>
+                                    <Link href={invitation.declineUrl} method="post" as="button" className={textLink} aria-label={management.decline + ' ' + name}><IconLabel icon="close">{management.decline}</IconLabel></Link>
                                 </div>
                             </li>;
                         })}
@@ -160,7 +160,7 @@ export default function Workspace(props: Props) {
                 </section>
             )}
             {branches.length === 0 && blockedShops.length === 0 && invitations.length === 0 && (
-                <EmptyState message={copy.noBranch} action={urls.newShop && <Link href={urls.newShop} className={buttonClass('accent') + ' inline-flex items-center'}>{copy.registerShop}</Link>} />
+                <EmptyState message={copy.noBranch} action={urls.newShop && <Link href={urls.newShop} className={buttonClass('accent') + ' inline-flex items-center'}><IconLabel icon="plus">{copy.registerShop}</IconLabel></Link>} />
             )}
             {branches.length > 0 && !currentBranch && (
                 <section className="max-w-lg rounded-card border border-line bg-white p-5">
@@ -184,9 +184,9 @@ export default function Workspace(props: Props) {
                                             : shopText.closedToday}
                                     </p>
                                 )}
-                                {overview.phone && <p>{shopText.call} · <a href={'tel:' + overview.phone.replace(/[^+0-9]/g, '')} className="inline-flex min-h-11 items-center font-semibold underline">{overview.phone}</a></p>}
+                                {overview.phone && <p>{shopText.call} · <a href={'tel:' + overview.phone.replace(/[^+0-9]/g, '')} className="inline-flex min-h-11 items-center font-semibold underline"><IconLabel icon="phone">{overview.phone}</IconLabel></a></p>}
                             </div>
-                            {shopSettingsUrl && <Link href={shopSettingsUrl} className={textLink + ' basis-full sm:basis-auto'}>{shopText.editShop}</Link>}
+                            {shopSettingsUrl && <Link href={shopSettingsUrl} className={textLink + ' basis-full sm:basis-auto'}><IconLabel icon="pen">{shopText.editShop}</IconLabel></Link>}
                         </section>
                     )}
                     {tiles.length > 0 && (
@@ -229,10 +229,10 @@ export default function Workspace(props: Props) {
                         <section aria-labelledby="recent-heading">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
                                 <h2 id="recent-heading" className="text-xl font-bold">{copy.recent}</h2>
-                                <Link href={jobsUrl} className={textLink}>{copy.allJobs}</Link>
+                                <Link href={jobsUrl} className={textLink}><IconLabel icon="list">{copy.allJobs}</IconLabel></Link>
                             </div>
                             {recentJobs.length === 0 ? (
-                                <EmptyState message={copy.recentEmpty} action={newJobUrl && <Link href={newJobUrl} className={buttonClass('primary') + ' inline-flex items-center'}>{copy.startJob}</Link>} />
+                                <EmptyState message={copy.recentEmpty} action={newJobUrl && <Link href={newJobUrl} className={buttonClass('primary') + ' inline-flex items-center'}><IconLabel icon="plus">{copy.startJob}</IconLabel></Link>} />
                             ) : (
                                 <ul className="space-y-2">
                                     {recentJobs.map((job) => (
@@ -250,7 +250,7 @@ export default function Workspace(props: Props) {
                                                     {job.priority === 'urgent' && <p className="font-bold text-danger">{copy.urgent}</p>}
                                                 </div>
                                                 <StageTrack status={job.status} locale={locale} className="w-full md:w-60" />
-                                                <Link href={job.url} className={buttonClass('secondary') + ' inline-flex min-w-20 items-center justify-center'} aria-label={copy.openJob + ' ' + job.number}>{copy.openJob}</Link>
+                                                <Link href={job.url} className={buttonClass('secondary') + ' inline-flex min-w-20 items-center justify-center'} aria-label={copy.openJob + ' ' + job.number}><IconLabel icon="eye">{copy.openJob}</IconLabel></Link>
                                             </div>
                                         </li>
                                     ))}
@@ -260,7 +260,7 @@ export default function Workspace(props: Props) {
                     )}
                     {branches.length > 1 && (
                         <details className="rounded-card border border-line bg-white p-4">
-                            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-blue-800">{copy.changeBranch}</summary>
+                            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-blue-800"><IconLabel icon="store">{copy.changeBranch}</IconLabel></summary>
                             <div className="mt-3 max-w-lg">{branchForm}</div>
                         </details>
                     )}

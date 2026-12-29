@@ -31,6 +31,19 @@ export const shopMenu: MenuSection[] = [
     { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformCustomers', 'platformVoterSlips', 'platformSupport', 'platformPlans', 'platformCoupons', 'platformPages', 'platformBilling'] },
 ];
 
+/** The picture beside each page in the menu. */
+export const itemIcons: Record<LinkKey, IconName> = {
+    today: 'home', photoStudio: 'camera', photoResize: 'image', signatureResize: 'pen', idCopy: 'idCard', scanner: 'scan', pdfTools: 'file',
+    codes: 'qr', banglaTools: 'globe', cvBuilder: 'cv', templates: 'clipboard', newJob: 'plus', jobs: 'board', fileTransfer: 'upload',
+    printOrders: 'printer', printCost: 'calculator', printQuotes: 'file', printers: 'printer', printPrices: 'tag', voterLists: 'list',
+    voterCentres: 'pin', voterCandidates: 'users', voterSlip: 'printer', voterBackup: 'save', customers: 'users', printDues: 'cash',
+    counter: 'receipt', invoices: 'file', expenses: 'wallet', cashbook: 'book', cashShifts: 'clock', bankReconciliation: 'bank',
+    inventory: 'box', salesReport: 'chart', duesReport: 'clock', incomeExpense: 'chart', management: 'users', shopSettings: 'sliders',
+    catalog: 'tag', subscription: 'calendar', support: 'help', newShop: 'store', platformHome: 'chart', platformShops: 'store',
+    platformCustomers: 'users', platformVoterSlips: 'ballot', platformSupport: 'help', platformPlans: 'calendar', platformCoupons: 'tag',
+    platformPages: 'file', platformBilling: 'cash',
+};
+
 /**
  * Other words people use for a page, so the menu search finds it by what they call it. Bangla and English words sit
  * together, because a shopkeeper types whichever comes first to mind.

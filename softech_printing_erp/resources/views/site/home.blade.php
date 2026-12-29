@@ -18,11 +18,11 @@
                 <p class="mt-4 max-w-xl text-lg text-blue-100">{{ __('site.home.lead') }}</p>
                 <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
                     @auth
-                        <x-site.button :href="route('dashboard')" variant="accent" big>{{ __('site.nav.dashboard') }}</x-site.button>
+                        <x-site.button :href="route('dashboard')" variant="accent" big icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
                     @else
-                        <x-site.button :href="route('register')" variant="accent" big>{{ __('site.home.cta_start') }}</x-site.button>
+                        <x-site.button :href="route('register')" variant="accent" big icon="userPlus">{{ __('site.home.cta_start') }}</x-site.button>
                     @endauth
-                    <a href="#tools" class="inline-flex min-h-11 items-center font-bold underline underline-offset-4">{{ __('site.home.see_tools') }}</a>
+                    <a href="#tools" class="inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"><x-site.icon name="grid" />{{ __('site.home.see_tools') }}</a>
                 </div>
                 <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-blue-50">
                     @foreach (trans('site.home.trust') as $point)
@@ -55,7 +55,7 @@
                 </ul>
                 <p class="px-5 pb-3 text-muted" data-tool-none hidden>{{ __('site.home.search_none') }}</p>
                 <p class="sr-only" role="status" data-tool-status data-found="{{ __('site.home.search_found') }}" data-none="{{ __('site.home.search_none') }}" data-digits="{{ $locale }}"></p>
-                <a href="#tools" class="flex min-h-12 items-center justify-center border-t-2 border-dashed border-line px-5 font-bold text-blue-700 underline underline-offset-4">{{ __('site.home.all_tools', ['count' => $digits(count($tools))]) }}</a>
+                <a href="#tools" class="flex min-h-12 items-center justify-center gap-2 border-t-2 border-dashed border-line px-5 font-bold text-blue-700 underline underline-offset-4"><x-site.icon name="grid" />{{ __('site.home.all_tools', ['count' => $digits(count($tools))]) }}</a>
             </div>
         </div>
     </section>
@@ -91,7 +91,7 @@
         <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
             <h2 id="shop-title" class="text-3xl font-bold text-ink sm:text-4xl">{{ __('site.home.shop_title') }}</h2>
             <p class="mt-2 text-lg text-muted">{{ __('site.home.shop_lead') }}</p>
-            <a href="#facilities" class="mt-2 inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4">{{ __('site.facilities.jump') }}</a>
+            <a href="#facilities" class="mt-2 inline-flex min-h-11 items-center gap-2 font-bold text-blue-700 underline underline-offset-4"><x-site.icon name="arrow" />{{ __('site.facilities.jump') }}</a>
             <ol class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
                 @foreach (trans('site.home.steps') as $i => $step)
                     <li class="group relative pt-12 lg:px-5 lg:first:pl-0">
@@ -136,11 +136,11 @@
             <x-site.facilities :groups="$facilities" class="mt-8" />
             <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
                 @auth
-                    <x-site.button :href="route('dashboard')" variant="accent" big>{{ __('site.nav.dashboard') }}</x-site.button>
+                    <x-site.button :href="route('dashboard')" variant="accent" big icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
                 @else
-                    <x-site.button :href="route('register')" variant="accent" big>{{ __('site.home.cta_start') }}</x-site.button>
+                    <x-site.button :href="route('register')" variant="accent" big icon="userPlus">{{ __('site.home.cta_start') }}</x-site.button>
                 @endauth
-                <a href="{{ route('site.pricing', $locale) }}" class="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4">{{ __('site.facilities.compare') }}</a>
+                <a href="{{ route('site.pricing', $locale) }}" class="inline-flex min-h-11 items-center gap-2 font-bold text-blue-700 underline underline-offset-4"><x-site.icon name="tag" />{{ __('site.facilities.compare') }}</a>
             </div>
         </div>
     </section>
@@ -151,7 +151,7 @@
                 <div>
                     <h2 id="plans-title" class="text-3xl font-bold text-ink sm:text-4xl">{{ __('site.home.plans_title') }}</h2>
                     <p class="mt-2 text-lg text-muted">{{ __('site.home.plans_lead') }}</p>
-                    <a href="{{ route('site.pricing', $locale) }}" class="mt-2 inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4">{{ __('site.home.plans_all') }}</a>
+                    <a href="{{ route('site.pricing', $locale) }}" class="mt-2 inline-flex min-h-11 items-center gap-2 font-bold text-blue-700 underline underline-offset-4"><x-site.icon name="tag" />{{ __('site.home.plans_all') }}</a>
                 </div>
                 <ul class="grid gap-5 {{ count($plans) === 1 ? 'w-full max-w-md lg:justify-self-end' : 'mt-8 md:grid-cols-2 lg:grid-cols-3' }}">
                     @foreach ($plans as $plan)
@@ -167,7 +167,7 @@
             <div>
                 <h2 id="faq-title" class="text-3xl font-bold text-ink sm:text-4xl">{{ __('site.home.faq_title') }}</h2>
                 <p class="mt-2 text-lg text-muted">{{ __('site.home.faq_lead') }}</p>
-                <a href="{{ route('site.help', $locale) }}" class="mt-2 inline-flex min-h-11 min-w-11 items-center font-bold text-blue-700 underline underline-offset-4">{{ __('site.nav.help') }}</a>
+                <a href="{{ route('site.help', $locale) }}" class="mt-2 inline-flex min-h-11 min-w-11 items-center gap-2 font-bold text-blue-700 underline underline-offset-4"><x-site.icon name="help" />{{ __('site.nav.help') }}</a>
             </div>
             @include('site.faq-list', ['faq' => $faq])
         </div>
@@ -181,10 +181,10 @@
             </div>
             <div class="flex flex-wrap gap-3">
                 @auth
-                    <x-site.button :href="route('dashboard')" variant="accent" big>{{ __('site.nav.dashboard') }}</x-site.button>
+                    <x-site.button :href="route('dashboard')" variant="accent" big icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
                 @else
-                    <x-site.button :href="route('register')" variant="accent" big>{{ __('site.home.cta_start') }}</x-site.button>
-                    <x-site.button :href="route('login')" variant="outline-light" big>{{ __('site.nav.login') }}</x-site.button>
+                    <x-site.button :href="route('register')" variant="accent" big icon="userPlus">{{ __('site.home.cta_start') }}</x-site.button>
+                    <x-site.button :href="route('login')" variant="outline-light" big icon="login">{{ __('site.nav.login') }}</x-site.button>
                 @endauth
             </div>
         </div>

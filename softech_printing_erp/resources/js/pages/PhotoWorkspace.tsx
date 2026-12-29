@@ -3,6 +3,7 @@ import { useEffect, useReducer, useRef, useState, type PointerEvent } from 'reac
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import ToolSteps from '../layouts/ToolSteps';
+import { PanelTabs, type PanelTab } from '../layouts/page';
 import type { BackgroundResult } from '../photo/background';
 import { canvasBlob, renderPhoto, type Adjustments } from '../photo/canvas';
 import { photoCopy } from '../photo/copy';
@@ -13,6 +14,7 @@ import { cropFrame, layoutSheet, millimetres, papers, photoSizes, pixels } from 
 import SheetPreview from '../photo/SheetPreview';
 import { usePhotoSource } from '../photo/source';
 import PageTitle from '../layouts/PageTitle';
+import { IconLabel } from '../layouts/ui';
 
 type Options = Adjustments & {
     size: keyof typeof photoSizes | 'custom'; width: string; height: string; dpi: number; quality: number;
@@ -22,6 +24,7 @@ type History = { previous: Options[]; current: Options; next: Options[] };
 type Action = { edit: Partial<Options> } | 'reset' | 'undo' | 'redo' | 'replace';
 type WorkMode = 'png' | 'jpg' | 'pdf' | 'print';
 type Pan = Pick<Options, 'panX' | 'panY'>;
+type Panel = 'size' | 'adjust' | 'background' | 'sheet';
 type Drag = { id: number; x: number; y: number; scaleX: number; scaleY: number; original: Pan; latest: Pan };
 
 const defaults: Options = {
@@ -89,6 +92,7 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     const title = printSheets ? copy.studio : copy.title;
     const [history, dispatch] = useReducer(photoHistory, { previous: [], current: defaults, next: [] });
     const [guides, setGuides] = useState(true);
+    const [panel, setPanel] = useState<Panel>('size');
     const [dragPan, setDragPan] = useState<Pan | null>(null);
     const [thumbnail, setThumbnail] = useState('');
     const [background, setBackground] = useState<BackgroundResult | null>(null);
@@ -264,13 +268,24 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
     ] as const;
     const dimensions = (w: number, h: number, unit: string) => number.format(w) + ' × ' + number.format(h) + ' ' + unit;
 
+    const sheetShown = printSheets && !!source && !camera;
+    // The sheet tab goes away with the photo, so the page falls back to the first one.
+    const shown: Panel = panel === 'sheet' && !sheetShown ? 'size' : panel;
+    const panels: PanelTab<Panel>[] = [
+        { id: 'size', label: copy.size, icon: 'idCard' },
+        { id: 'adjust', label: copy.adjusting, icon: 'sliders' },
+        { id: 'background', label: copy.background, icon: 'image' },
+        ...(sheetShown ? [{ id: 'sheet', label: copy.sheet, icon: 'printer' } satisfies PanelTab<Panel>] : []),
+    ];
+    const tabPanel = (id: Panel) => ({ id: 'panel-' + id, role: 'tabpanel', 'aria-labelledby': 'tab-' + id, hidden: shown !== id });
+
     return (
-        <ToolFrame title={title} homeLabel={copy.home} width="max-w-6xl">
+        <ToolFrame title={title} homeLabel={copy.home} width="max-w-6xl" fill>
             <PageTitle>{title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
             <ToolSteps chosen={!!source} />
-            <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+            <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_30rem]">
                 <section aria-label={copy.preview} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="grid min-h-64 place-items-center bg-slate-900 p-5 sm:min-h-96">
                         {camera ? <video ref={video} aria-label={copy.cameraPreview} autoPlay muted playsInline className="max-h-[420px] w-full rounded-lg object-contain"
@@ -294,19 +309,19 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                                 if (file) void decode(file);
                             }} />
                         <div className="flex flex-wrap gap-2">
-                            <button type="button" disabled={working} className={primaryButton} onClick={() => fileInput.current?.click()}>{source ? copy.replace : copy.choose}</button>
-                            <button type="button" disabled={working || loading} className={secondaryButton} onClick={() => void openCamera()}>{camera ? copy.closeCamera : copy.camera}</button>
-                            {camera && <button type="button" disabled={!cameraReady || working} onClick={takePhoto} className={secondaryButton}>{copy.capture}</button>}
+                            <button type="button" disabled={working} className={primaryButton} onClick={() => fileInput.current?.click()}><IconLabel icon="upload">{source ? copy.replace : copy.choose}</IconLabel></button>
+                            <button type="button" disabled={working || loading} className={secondaryButton} onClick={() => void openCamera()}><IconLabel icon={camera ? 'close' : 'camera'}>{camera ? copy.closeCamera : copy.camera}</IconLabel></button>
+                            {camera && <button type="button" disabled={!cameraReady || working} onClick={takePhoto} className={secondaryButton}><IconLabel icon="camera">{copy.capture}</IconLabel></button>}
                         </div>
                         {source && !camera && <div className="space-y-2">
                             {!framing && <>
                                 <button id="photo-passport" type="button" disabled={removing || working || loading || !validSize}
-                                    className={primaryButton + ' min-h-12 w-full text-lg'} onClick={() => void prepare(true)}>{copy.makePassport}</button>
+                                    className={primaryButton + ' min-h-12 w-full text-lg'} onClick={() => void prepare(true)}><IconLabel icon="wand">{copy.makePassport}</IconLabel></button>
                                 <p className="text-sm text-slate-700">{copy.makePassportHint}</p>
                             </>}
                             {!(framing && settings.size === childPrint.size && settings.background === childPrint.background) &&
                                 <button id="photo-child" type="button" disabled={removing || working || loading}
-                                    className={secondaryButton + ' w-full'} onClick={() => void prepare(true, childPrint)}>{copy.makeChild}</button>}
+                                    className={secondaryButton + ' w-full'} onClick={() => void prepare(true, childPrint)}><IconLabel icon="wand">{copy.makeChild}</IconLabel></button>}
                             {removing && <p role="status" className="text-sm font-medium text-blue-800">{copy.removing}</p>}
                             {removeProblem && <p id="photo-remove-problem" role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy[removeProblem]}</p>}
                             {framing && <div id="photo-ready" role="status" className={'space-y-2 rounded-lg border p-3 ' + (framing.problems.length ? 'border-amber-300 bg-amber-50' : 'border-emerald-300 bg-emerald-50')}>
@@ -316,9 +331,9 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                                 <p className="text-sm text-slate-800">{copy.passportAdjust}</p>
                                 <div className="flex flex-wrap gap-2">
                                     {printSheets && <button id="photo-go-sheet" type="button" className={primaryButton}
-                                        onClick={() => document.getElementById('photo-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{copy.goSheet}</button>}
+                                        onClick={() => { setPanel('sheet'); document.getElementById('tab-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }}><IconLabel icon="printer">{copy.goSheet}</IconLabel></button>}
                                     <button id="photo-ready-download" type="button" disabled={!validSize || working}
-                                        className={printSheets ? secondaryButton : primaryButton} onClick={() => void output('jpg')}>{copy.readyDownload}</button>
+                                        className={printSheets ? secondaryButton : primaryButton} onClick={() => void output('jpg')}><IconLabel icon="download">{copy.readyDownload}</IconLabel></button>
                                 </div>
                             </div>}
                         </div>}
@@ -330,20 +345,22 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                             {received.length === 0 ? <p className="text-sm text-slate-700">{copy.receivedEmpty}</p> : <ul className="space-y-2">
                                 {received.map((item) => <li key={item.id} data-received={item.id} className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="min-w-0 break-all text-sm font-medium">{item.name}</span>
-                                    <button type="button" disabled={working || fetching !== null} className={secondaryButton} onClick={() => void useReceived(item)}>{copy.receivedUse}</button>
+                                    <button type="button" disabled={working || fetching !== null} className={secondaryButton} onClick={() => void useReceived(item)}><IconLabel icon="check">{copy.receivedUse}</IconLabel></button>
                                 </li>)}
                             </ul>}
                             {receivedError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{copy.receivedError}</p>}
                             <div className="flex flex-wrap gap-2">
-                                <button type="button" className={secondaryButton} onClick={() => router.reload({ only: ['received'] })}>{copy.receivedRefresh}</button>
-                                {transferUrl && <Link href={transferUrl} className={secondaryButton}>{copy.receivedOpen}</Link>}
+                                <button type="button" className={secondaryButton} onClick={() => router.reload({ only: ['received'] })}><IconLabel icon="rotate">{copy.receivedRefresh}</IconLabel></button>
+                                {transferUrl && <Link href={transferUrl} className={secondaryButton}><IconLabel icon="qr">{copy.receivedOpen}</IconLabel></Link>}
                             </div>
                         </div>}
                     </div>
                 </section>
                 <div className="min-w-0 space-y-5">
                     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-adjust">
-                        <h2 className="text-lg font-semibold" id="photo-adjust">{copy.adjusting}</h2>
+                        <h2 className="sr-only" id="photo-adjust">{copy.adjusting}</h2>
+                        <PanelTabs label={copy.adjusting} tabs={panels} current={shown} onChange={setPanel} />
+                        <div {...tabPanel('size')} className="space-y-4">
                         <label className="block font-medium" htmlFor="photo-size">{copy.size}</label>
                         <select id="photo-size" className={formControl} value={settings.size} onChange={(event) => edit({ size: event.target.value as Options['size'] })}>
                             <optgroup label={copy.sizeGroupCountry}>
@@ -371,12 +388,30 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                             {!validSize && <p id="photo-size-error" role="alert" className="col-span-2 text-sm text-red-700">{copy.invalidSize}</p>}
                         </div>}
                         {validSize && <p id="photo-pixels" className="text-sm font-medium text-slate-700">{dimensions(target.width, target.height, copy.pixel)} · {number.format(settings.dpi)} DPI</p>}
+                        <details className="border-t border-slate-200 pt-1">
+                            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue-900"><IconLabel icon="sliders">{copy.advanced}</IconLabel></summary>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="block text-sm font-medium">{copy.resolution}
+                                    <select id="photo-dpi" value={settings.dpi} className={formControl + ' mt-1'} onChange={(event) => edit({ dpi: Number(event.target.value) })}>
+                                        {[150, 300, 600].map((dpi) => <option key={dpi} value={dpi}>{number.format(dpi)}</option>)}
+                                    </select>
+                                </label>
+                                <label className="block text-sm font-medium">{copy.quality}
+                                    <select className={formControl + ' mt-1'} value={settings.quality} onChange={(event) => edit({ quality: Number(event.target.value) })}>
+                                        {[80, 92, 100].map((quality) => <option key={quality} value={quality}>{number.format(quality)}%</option>)}
+                                    </select>
+                                </label>
+                            </div>
+                        </details>
+                        </div>
+                        <div {...tabPanel('adjust')} className="space-y-4">
+                        {!source && <p className="text-slate-700">{copy.empty}</p>}
                         {source && <>
                             <div className="flex flex-wrap gap-2">
-                                <button type="button" className={secondaryButton} onClick={() => edit({ rotation: (settings.rotation + 90) % 360, panX: 0, panY: 0 })}>{copy.rotate}</button>
-                                <button type="button" className={secondaryButton} disabled={history.previous.length === 0} onClick={() => dispatch('undo')}>{copy.undo}</button>
-                                <button type="button" className={secondaryButton} disabled={history.next.length === 0} onClick={() => dispatch('redo')}>{copy.redo}</button>
-                                <button type="button" className={secondaryButton} onClick={() => dispatch('reset')}>{copy.reset}</button>
+                                <button type="button" className={secondaryButton} onClick={() => edit({ rotation: (settings.rotation + 90) % 360, panX: 0, panY: 0 })}><IconLabel icon="rotate">{copy.rotate}</IconLabel></button>
+                                <button type="button" className={secondaryButton} disabled={history.previous.length === 0} onClick={() => dispatch('undo')}><IconLabel icon="undo">{copy.undo}</IconLabel></button>
+                                <button type="button" className={secondaryButton} disabled={history.next.length === 0} onClick={() => dispatch('redo')}><IconLabel icon="redo">{copy.redo}</IconLabel></button>
+                                <button type="button" className={secondaryButton} onClick={() => dispatch('reset')}><IconLabel icon="restore">{copy.reset}</IconLabel></button>
                             </div>
                             <div className="grid gap-x-5 sm:grid-cols-2">
                                 {adjustments.map(({ id, name, min, max }) => <label className="block text-sm font-medium" key={id}>
@@ -389,16 +424,17 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                                 <input type="checkbox" checked={guides} className="size-5 accent-blue-700" onChange={(event) => setGuides(event.target.checked)} />{copy.guide}
                             </label>
                         </>}
-                        <div className="space-y-3 border-t border-slate-200 pt-3">
+                        </div>
+                        <div {...tabPanel('background')} className="space-y-3">
                             <label className="block font-medium" htmlFor="photo-background">{copy.background}</label>
                             <select id="photo-background" className={formControl} value={settings.background} onChange={(event) => edit({ background: event.target.value })}>
                                 <option value="#ffffff">{copy.white}</option><option value="#e0f2fe">{copy.blue}</option><option value="#e5e7eb">{copy.gray}</option>
                             </select>
                             {source && <div className="space-y-2">
                                 <button id="photo-remove-background" type="button" disabled={removing || working || loading} className={secondaryButton + ' w-full'}
-                                    onClick={() => removed ? edit({ removeBackground: false, autoFrame: false }) : void prepare(false)}>
+                                    onClick={() => removed ? edit({ removeBackground: false, autoFrame: false }) : void prepare(false)}><IconLabel icon={removed ? 'restore' : 'wand'}>
                                     {removed ? copy.restoreBackground : copy.removeBackground}
-                                </button>
+                                </IconLabel></button>
                                 {removed ? <p id="photo-remove-check" className="text-sm font-medium text-amber-800">{copy.removeCheck}</p>
                                     : <p className="text-sm text-slate-700">{copy.removeHint}</p>}
                             </div>}
@@ -420,58 +456,44 @@ export default function PhotoWorkspace({ shop, printSheets, transferUrl, receive
                                 </div>}
                             </>}
                         </div>
-                        <details className="border-t border-slate-200 pt-1">
-                            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue-900">{copy.advanced}</summary>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <label className="block text-sm font-medium">{copy.resolution}
-                                    <select id="photo-dpi" value={settings.dpi} className={formControl + ' mt-1'} onChange={(event) => edit({ dpi: Number(event.target.value) })}>
-                                        {[150, 300, 600].map((dpi) => <option key={dpi} value={dpi}>{number.format(dpi)}</option>)}
+                        {sheetShown && <div {...tabPanel('sheet')} className="space-y-3">
+                            <div className="space-y-3">
+                                <h2 className="sr-only" id="photo-sheet">{copy.sheet}</h2>
+                                <label className="block font-medium">{copy.paper}
+                                    <select id="sheet-paper" value={settings.paper} className={formControl + ' mt-1'} onChange={(event) => edit({ paper: event.target.value as Options['paper'] })}>
+                                        <option value="a4">A4 · {dimensions(210, 297, copy.mm)}</option>
+                                        <option value="4r">4R · {dimensions(4, 6, copy.in)}</option>
+                                        <option value="3r">3R · {dimensions(3.5, 5, copy.in)}</option>
                                     </select>
                                 </label>
-                                <label className="block text-sm font-medium">{copy.quality}
-                                    <select className={formControl + ' mt-1'} value={settings.quality} onChange={(event) => edit({ quality: Number(event.target.value) })}>
-                                        {[80, 92, 100].map((quality) => <option key={quality} value={quality}>{number.format(quality)}%</option>)}
-                                    </select>
+                                {sheet.capacity > 0 ? <label className="block font-medium">{copy.copies} · {number.format(sheet.positions.length)} / {number.format(sheet.capacity)}
+                                    <input id="sheet-copies" type="range" min={1} max={sheet.capacity} value={sheet.positions.length}
+                                        className="block min-h-11 w-full accent-blue-700" onChange={(event) => edit({ copies: Number(event.target.value) })} />
+                                </label> : <p role="status" className="text-sm text-slate-700">{copy.noFit}</p>}
+                                <label className="flex min-h-11 items-center gap-2 font-medium">
+                                    <input id="sheet-marks" type="checkbox" className="size-5 accent-blue-700" checked={settings.marks} onChange={(event) => edit({ marks: event.target.checked })} />{copy.marks}
                                 </label>
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="button" disabled={!validSize || !sheet.capacity || working || loading || removing} onClick={() => void output('pdf')} className={primaryButton}><IconLabel icon="download">{copy.pdf}</IconLabel></button>
+                                    <button type="button" disabled={!validSize || !sheet.capacity || working || loading || removing} onClick={() => void output('print')} className={secondaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
+                                </div>
+                                <p className="text-sm text-slate-700">{copy.printHint}</p>
                             </div>
-                        </details>
+                            {thumbnail && <SheetPreview sheet={sheet} thumbnail={thumbnail} marks={settings.marks} label={copy.sheet} />}
+                        </div>}
                     </section>
                     {source && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="photo-download">
                         <h2 className="text-lg font-semibold" id="photo-download">{copy.download}</h2>
                         <div className="flex flex-wrap gap-2">
-                            <button type="button" disabled={!validSize || working || loading || removing} onClick={() => void output('jpg')} className={primaryButton}>JPG</button>
-                            <button type="button" disabled={!validSize || working || loading || removing} onClick={() => void output('png')} className={secondaryButton}>PNG</button>
+                            <button type="button" disabled={!validSize || working || loading || removing} onClick={() => void output('jpg')} className={primaryButton}><IconLabel icon="download">JPG</IconLabel></button>
+                            <button type="button" disabled={!validSize || working || loading || removing} onClick={() => void output('png')} className={secondaryButton}><IconLabel icon="download">PNG</IconLabel></button>
                         </div>
+                        {!validSize && shown !== 'size' && <p role="alert" className="text-sm text-red-800">{copy.invalidSize}</p>}
                         {working && <p role="status" className="text-sm text-blue-800">{copy.preparing}</p>}
                         {notice && <p role={notice === 'exportError' ? 'alert' : 'status'} className={notice === 'exportError' ? 'text-red-800' : 'text-emerald-800'}>{copy[notice]}</p>}
                     </section>}
                 </div>
             </div>
-            {printSheets && source && !camera && <section className="mt-5 grid gap-5 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="photo-sheet">
-                <div className="space-y-3">
-                    <h2 className="text-lg font-semibold" id="photo-sheet">{copy.sheet}</h2>
-                    <label className="block font-medium">{copy.paper}
-                        <select id="sheet-paper" value={settings.paper} className={formControl + ' mt-1'} onChange={(event) => edit({ paper: event.target.value as Options['paper'] })}>
-                            <option value="a4">A4 · {dimensions(210, 297, copy.mm)}</option>
-                            <option value="4r">4R · {dimensions(4, 6, copy.in)}</option>
-                            <option value="3r">3R · {dimensions(3.5, 5, copy.in)}</option>
-                        </select>
-                    </label>
-                    {sheet.capacity > 0 ? <label className="block font-medium">{copy.copies} · {number.format(sheet.positions.length)} / {number.format(sheet.capacity)}
-                        <input id="sheet-copies" type="range" min={1} max={sheet.capacity} value={sheet.positions.length}
-                            className="block min-h-11 w-full accent-blue-700" onChange={(event) => edit({ copies: Number(event.target.value) })} />
-                    </label> : <p role="status" className="text-sm text-slate-700">{copy.noFit}</p>}
-                    <label className="flex min-h-11 items-center gap-2 font-medium">
-                        <input id="sheet-marks" type="checkbox" className="size-5 accent-blue-700" checked={settings.marks} onChange={(event) => edit({ marks: event.target.checked })} />{copy.marks}
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                        <button type="button" disabled={!validSize || !sheet.capacity || working || loading || removing} onClick={() => void output('pdf')} className={primaryButton}>{copy.pdf}</button>
-                        <button type="button" disabled={!validSize || !sheet.capacity || working || loading || removing} onClick={() => void output('print')} className={secondaryButton}>{copy.print}</button>
-                    </div>
-                    <p className="text-sm text-slate-700">{copy.printHint}</p>
-                </div>
-                {thumbnail && <SheetPreview sheet={sheet} thumbnail={thumbnail} marks={settings.marks} label={copy.sheet} />}
-            </section>}
         </ToolFrame>
     );
 }

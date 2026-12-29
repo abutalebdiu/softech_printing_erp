@@ -3,13 +3,14 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import ToolSteps from '../layouts/ToolSteps';
+import { PanelTabs } from '../layouts/page';
 import { downloadPhoto } from '../photo/exports';
 import type { Point } from '../photo/geometry';
 import { LocalImageError, type LocalImageErrorCode } from '../photo/localImage';
 import { signatureCopy } from '../signature/copy';
 import { cropBetween, encodeSignature, fullCrop, inkCrop, integerIn, loadSignature, pointOn, releaseSignature, renderSignature,
     signatureSizes, type Crop, type OutputSettings, type SignatureFormat } from '../signature/raster';
-import { Notice } from '../layouts/ui';
+import { Notice, IconLabel } from '../layouts/ui';
 import { resizeCopy } from '../resize/copy';
 import { formPresets, presetGroups, presetsFor, type FormPresetId } from '../resize/presets';
 import PageTitle from '../layouts/PageTitle';
@@ -41,6 +42,7 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
     const form = resizeCopy[locale];
     const [options, setOptions] = useState<Options>(defaults);
     const [formPreset, setFormPreset] = useState<FormPresetId | ''>('');
+    const [panel, setPanel] = useState<'size' | 'file'>('size');
     const [source, setSource] = useState<HTMLCanvasElement | null>(null);
     const [crop, setCrop] = useState(fullCrop);
     const [draft, setDraft] = useState<Crop | null>(null);
@@ -215,12 +217,13 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
     }
 
     return (
-        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl" fill>
             <PageTitle>{copy.title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
             <ToolSteps chosen={!!source} />
-            <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <div className="@container mt-5">
+            <div className={'grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_28rem] ' + (source ? '@min-[84rem]:grid-cols-[minmax(0,1fr)_28rem_24rem]' : '')}>
                 <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="signature-source">
                     <h2 id="signature-source" className="text-lg font-semibold">{copy.source}</h2>
                     <div className="flex flex-wrap gap-2">
@@ -230,8 +233,8 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                                 event.currentTarget.value = '';
                                 if (file) void selectFile(file);
                             }} />
-                        <button type="button" onClick={() => fileRef.current?.click()} className={primaryButton}>{source ? copy.replace : copy.choose}</button>
-                        {(source || loading) && <button type="button" onClick={clear} className={secondaryButton}>{copy.clear}</button>}
+                        <button type="button" onClick={() => fileRef.current?.click()} className={primaryButton}><IconLabel icon="upload">{source ? copy.replace : copy.choose}</IconLabel></button>
+                        {(source || loading) && <button type="button" onClick={clear} className={secondaryButton}><IconLabel icon="trash">{copy.clear}</IconLabel></button>}
                     </div>
                     {loading && <p role="status" className="font-medium text-blue-800">{copy.opening}</p>}
                     {error && <Notice tone="error">{copy[error]}</Notice>}
@@ -257,11 +260,11 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                             </div>
                             <p className="text-sm text-slate-700">{copy.cropHint}</p>
                             <div className="flex flex-wrap gap-2">
-                                <button type="button" onClick={trim} className={secondaryButton}>{copy.trim}</button>
-                                <button type="button" onClick={() => setCropArea(fullCrop)} className={secondaryButton}>{copy.reset}</button>
+                                <button type="button" onClick={trim} className={secondaryButton}><IconLabel icon="crop">{copy.trim}</IconLabel></button>
+                                <button type="button" onClick={() => setCropArea(fullCrop)} className={secondaryButton}><IconLabel icon="restore">{copy.reset}</IconLabel></button>
                             </div>
                             <details className="border-t border-slate-200">
-                                <summary className="min-h-11 cursor-pointer py-3 font-semibold text-blue-900">{copy.manual}</summary>
+                                <summary className="min-h-11 cursor-pointer py-3 font-semibold text-blue-900"><IconLabel icon="sliders">{copy.manual}</IconLabel></summary>
                                 <form onSubmit={manualCrop} className="space-y-3">
                                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                         {cropFields.map((field) => <label key={field} className="block text-sm font-medium">
@@ -270,15 +273,18 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                                                 onChange={(event) => setManual({ ...manual, [field]: event.target.value })} />
                                         </label>)}
                                     </div>
-                                    <button type="submit" className={secondaryButton}>{copy.apply}</button>
+                                    <button type="submit" className={secondaryButton}><IconLabel icon="check">{copy.apply}</IconLabel></button>
                                 </form>
                             </details>
                         </>
                     )}
                 </section>
-                <div className="min-w-0 space-y-5">
+                <div className="min-w-0 space-y-5 @min-[84rem]:contents">
                     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="signature-settings">
                         <h2 className="text-lg font-semibold" id="signature-settings">{copy.settings}</h2>
+                        <PanelTabs label={copy.settings} current={panel} onChange={setPanel}
+                            tabs={[{ id: 'size', label: copy.sizeTab, icon: 'sliders' }, { id: 'file', label: copy.fileTab, icon: 'image' }]} />
+                        <div id="panel-size" role="tabpanel" aria-labelledby="tab-size" hidden={panel !== 'size'} className="space-y-3">
                         <label className="block font-medium">{copy.formPreset}
                             <select id="signature-form-preset" className={control} value={formPreset} onChange={(event) => chooseForm(event.target.value)}>
                                 <option value="">{copy.noForm}</option>
@@ -309,6 +315,8 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                             </label>)}
                             {!validDimensions && <p id="signature-dimension-error" role="alert" className="col-span-2 text-sm text-red-800">{copy.dimensionError}</p>}
                         </div>}
+                        </div>
+                        <div id="panel-file" role="tabpanel" aria-labelledby="tab-file" hidden={panel !== 'file'} className="space-y-3">
                         <div className="grid gap-3 sm:grid-cols-2">
                             <label className="block font-medium">{copy.format}
                                 <select id="signature-format" className={control} value={options.format}
@@ -334,19 +342,22 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                                 checked={options.transparent} onChange={(event) => setOptions({ ...options, transparent: event.target.checked })} />{copy.transparent}
                         </label>}
                         <details className="border-t border-slate-200">
-                            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-blue-900">{copy.advanced}</summary>
+                            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-blue-900"><IconLabel icon="sliders">{copy.advanced}</IconLabel></summary>
                             <label className="block font-medium" htmlFor="signature-dpi">{copy.dpi}</label>
                             <select id="signature-dpi" className={control} value={options.dpi} onChange={(event) => setOptions({ ...options, dpi: Number(event.target.value) })}>
                                 {[72, 96, 150, 300, 600].map((dpi) => <option value={dpi} key={dpi}>{numbers.format(dpi)}</option>)}
                             </select>
                         </details>
+                        </div>
                     </section>
                     {source && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="signature-output">
                         <h2 className="text-lg font-semibold" id="signature-output">{copy.output}</h2>
+                        {!validDimensions && panel !== 'size' && <p role="alert" className="text-sm text-red-800">{copy.dimensionError}</p>}
+                        {!validLimit && panel !== 'file' && <p role="alert" className="text-sm text-red-800">{copy.sizeError}</p>}
                         {job && !ready && !failed && <p role="status" className="text-sm text-blue-800">{copy.preparing}</p>}
                         {failed && <div className="space-y-2">
                             <p role="alert" className="text-sm text-red-800">{copy.exportError}</p>
-                            <button type="button" className={secondaryButton} onClick={() => setOptions({ ...options })}>{copy.retry}</button>
+                            <button type="button" className={secondaryButton} onClick={() => setOptions({ ...options })}><IconLabel icon="rotate">{copy.retry}</IconLabel></button>
                         </div>}
                         {ready && (
                             <>
@@ -370,9 +381,10 @@ export default function SignatureResize({ shop }: { shop: { name_bn: string; nam
                             const { settings } = ready.job;
                             const extension = settings.format === 'image/png' ? 'png' : 'jpg';
                             downloadPhoto(ready.blob, 'signature-' + settings.width + 'x' + settings.height + '.' + extension);
-                        }}>{copy.download}</button>
+                        }}><IconLabel icon="download">{copy.download}</IconLabel></button>
                     </section>}
                 </div>
+            </div>
             </div>
         </ToolFrame>
     );

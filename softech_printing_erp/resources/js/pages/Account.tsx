@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import PlaceSelect from '../layouts/PlaceSelect';
 import type { District } from '../layouts/places';
-import { buttonClass, Field, fieldControl, Notice } from '../layouts/ui';
+import { buttonClass, Field, fieldControl, Notice, IconLabel } from '../layouts/ui';
 
 const copy = {
     bn: {
@@ -67,8 +67,8 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
                 <p className="mt-3">{labels.sentTo} <bdi className="wrap-anywhere font-bold">{verifyEmail}</bdi></p>
                 {status === 'verification-sent' && <Notice tone="success" className="mt-3">{labels.sent}</Notice>}
                 <div className="mt-5 flex flex-wrap items-center gap-4">
-                    <Link href={links.resend} method="post" as="button" className={mainButton}>{labels.resend}</Link>
-                    <Link href={links.logout} method="post" as="button" className={linkClass}>{labels.logout}</Link>
+                    <Link href={links.resend} method="post" as="button" className={mainButton + ' inline-flex items-center justify-center'}><IconLabel icon="send">{labels.resend}</IconLabel></Link>
+                    <Link href={links.logout} method="post" as="button" className={linkClass}><IconLabel icon="logout">{labels.logout}</IconLabel></Link>
                 </div>
                 <ChangeEmail url={changeEmailUrl} labels={labels} />
             </AccountLayout>
@@ -85,7 +85,7 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
             {mode === 'forgot' && status === 'reset-link-sent' && <Notice tone="success" spaced>{labels.linkSent}</Notice>}
             {mode === 'reset' && form.errors.email && (
                 <Notice tone="error" spaced>
-                    {form.errors.email} <Link href={links.forgot} className="inline-flex min-h-11 items-center font-bold underline">{labels.askNew}</Link>
+                    {form.errors.email} <Link href={links.forgot} className="inline-flex min-h-11 items-center font-bold underline"><IconLabel icon="send">{labels.askNew}</IconLabel></Link>
                 </Notice>
             )}
             <form onSubmit={submit} className="space-y-4">
@@ -122,13 +122,13 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
                         <input id="password_confirmation" name="password_confirmation" type="password" autoComplete="new-password" required value={form.data.password_confirmation} onChange={(event) => form.setData('password_confirmation', event.target.value)} className={inputClass} />
                     </Field>
                 )}
-                <button type="submit" className={`${mainButton} w-full`} disabled={form.processing}>{submitLabel}</button>
+                <button type="submit" className={`${mainButton} w-full`} disabled={form.processing}><IconLabel icon={registration ? 'userPlus' : mode === 'login' ? 'login' : mode === 'forgot' ? 'send' : 'lock'}>{submitLabel}</IconLabel></button>
             </form>
             <div className="mt-4 flex flex-wrap gap-x-6">
-                {mode === 'login' && <Link href={links.forgot} className={linkClass}>{labels.forgot}</Link>}
-                <Link href={registration ? links.login : mode === 'login' ? links.register : links.login} className={linkClass}>
+                {mode === 'login' && <Link href={links.forgot} className={linkClass}><IconLabel icon="help">{labels.forgot}</IconLabel></Link>}
+                <Link href={registration ? links.login : mode === 'login' ? links.register : links.login} className={linkClass}><IconLabel icon={registration || mode === 'forgot' || mode === 'reset' ? 'login' : 'userPlus'}>
                     {registration || mode === 'forgot' || mode === 'reset' ? labels.login : labels.register}
-                </Link>
+                </IconLabel></Link>
             </div>
         </AccountLayout>
     );
@@ -145,7 +145,7 @@ function ChangeEmail({ url, labels }: { url: string; labels: (typeof copy)['bn']
 
     return (
         <details className="mt-6 rounded-control border-2 border-dashed border-line px-3 py-1">
-            <summary className="min-h-11 cursor-pointer py-2 font-bold text-blue-700">{labels.wrongEmail}</summary>
+            <summary className="min-h-11 cursor-pointer py-2 font-bold text-blue-700"><IconLabel icon="pen">{labels.wrongEmail}</IconLabel></summary>
             <form onSubmit={submit} className="mt-2 space-y-4 pb-3">
                 <Field id="new-email" label={labels.newEmail} error={form.errors.email}>
                     <input id="new-email" type="email" autoComplete="email" required maxLength={191} value={form.data.email} className={inputClass}
@@ -155,7 +155,7 @@ function ChangeEmail({ url, labels }: { url: string; labels: (typeof copy)['bn']
                     <input id="current-password" type="password" autoComplete="current-password" required maxLength={72} value={form.data.password} className={inputClass}
                         onChange={(event) => form.setData('password', event.target.value)} aria-invalid={!!form.errors.password} aria-describedby={form.errors.password ? 'current-password-error' : undefined} />
                 </Field>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{labels.changeEmail}</button>
+                <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{labels.changeEmail}</IconLabel></button>
             </form>
         </details>
     );

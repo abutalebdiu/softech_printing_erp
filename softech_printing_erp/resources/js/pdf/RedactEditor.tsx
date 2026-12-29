@@ -4,6 +4,7 @@ import { drawEntry } from './output';
 import type { PageEntry } from './pages';
 import { createReader, releaseCanvas, type PdfReader } from './reader';
 import { boxBetween, isBox, movedBox, resizedBox, turnedBox, type Box } from './redact';
+import { IconLabel } from '../layouts/ui';
 
 const button = 'min-h-11 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 const moves: Record<string, [number, number]> = { ArrowLeft: [-0.01, 0], ArrowRight: [0.01, 0], ArrowUp: [0, -0.01], ArrowDown: [0, 0.01] };
@@ -128,10 +129,10 @@ export default function RedactEditor({ entry, boxes, place, locale, disabled, on
             </div>
             <div className="flex flex-wrap gap-2">
                 <button ref={adder} type="button" className={button} disabled={disabled || state !== 'ready'}
-                    onClick={() => onChange([...boxes, turnedBox({ x: 0.3, y: 0.45, width: 0.4, height: 0.05 }, back)])}>{copy.addBox}</button>
+                    onClick={() => onChange([...boxes, turnedBox({ x: 0.3, y: 0.45, width: 0.4, height: 0.05 }, back)])}><IconLabel icon="plus">{copy.addBox}</IconLabel></button>
                 {boxes.map((_, index) => <button key={index} type="button" className={button} disabled={disabled}
-                    onClick={() => remove(index)}>{copy.removeBox} {numbers.format(index + 1)}</button>)}
-                <button type="button" className={button} onClick={onClose}>{copy.done}</button>
+                    onClick={() => remove(index)}><IconLabel icon="trash">{copy.removeBox} {numbers.format(index + 1)}</IconLabel></button>)}
+                <button type="button" className={button} onClick={onClose}><IconLabel icon="check">{copy.done}</IconLabel></button>
             </div>
         </div>
     );

@@ -1,10 +1,11 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import { billingAmount } from '../layouts/BillingDetails';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { ManagementField, fieldControl, fieldError, focusError } from '../layouts/ShopManagementLayout';
 import { Notice } from '../layouts/ui';
+import { FormFooter } from '../layouts/page';
 
 type Coupon = {
     code: string; type: 'percent' | 'fixed'; value: string; max_uses: number | null; starts_on: string; ends_on: string; active: boolean; pending: number; paid: number;
@@ -46,7 +47,7 @@ export default function PlatformCouponForm({ coupon, today, saveUrl, indexUrl }:
     }
 
     return (
-        <PlatformLayout title={coupon ? labels.edit : labels.add}>
+        <PlatformLayout title={coupon ? labels.edit : labels.add} back={indexUrl} backLabel={labels.back}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             <form onSubmit={save} className="form-columns max-w-4xl space-y-4 rounded-card border border-line bg-white p-4 sm:p-6" noValidate>
                 {coupon ? (
@@ -98,9 +99,8 @@ export default function PlatformCouponForm({ coupon, today, saveUrl, indexUrl }:
                     <input type="checkbox" id="active" name="active" className="size-5" checked={form.data.active} onChange={(event) => form.setData('active', event.target.checked)} />
                     {labels.active}
                 </label>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? labels.saving : labels.save}</button>
+                <FormFooter cancel={indexUrl} saving={form.processing} />
             </form>
-            <div className="mt-4"><Link href={indexUrl} className={textLink}>{labels.back}</Link></div>
         </PlatformLayout>
     );
 }

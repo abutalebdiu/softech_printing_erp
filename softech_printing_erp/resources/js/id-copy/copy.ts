@@ -1,5 +1,6 @@
 export const idCopy = {
     bn: {
+        stampTab: 'কাজের নাম ও তারিখ',
         title: 'এনআইডি ও আইডি কপি', home: 'প্রথম পাতা', front: 'সামনে', back: 'পেছনে',
         privacy: 'ছবি এই ব্রাউজারেই থাকে। কাজ শেষে ছবি মুছুন।', choose: 'ছবি বাছুন', replace: 'ছবি বদলান',
         empty: 'JPG, PNG বা WebP ছবি দিন। এক পাশ দিয়েও শুরু করতে পারেন।',
@@ -34,6 +35,7 @@ export const idCopy = {
         leave: 'এই পাতা ছাড়লে খোলা ছবিগুলো সরিয়ে দেওয়া হবে। বের হবেন?',
     },
     en: {
+        stampTab: 'Purpose and date',
         title: 'NID and ID copy', home: 'Home', front: 'Front', back: 'Back',
         privacy: 'Images stay in this browser. Clear them after finishing.', choose: 'Choose image', replace: 'Replace image',
         empty: 'Choose a JPG, PNG, or WebP image. You can start with one side.',

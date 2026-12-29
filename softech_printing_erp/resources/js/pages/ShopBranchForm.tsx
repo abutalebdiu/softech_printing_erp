@@ -1,6 +1,7 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { FormFooter } from '../layouts/page';
 import ShopManagementLayout, { ManagementField, fieldControl, fieldError, focusError, managementCopy, type Names } from '../layouts/ShopManagementLayout';
 
 type Branch = Names & { code: string; address: string | null; phone: string | null };
@@ -22,7 +23,7 @@ export default function ShopBranchForm({ shop, branch, saveUrl, indexUrl }: { sh
     }
 
     return (
-        <ShopManagementLayout title={branch ? copy.branchEdit : copy.branchAdd} shop={shop}>
+        <ShopManagementLayout title={branch ? copy.branchEdit : copy.branchAdd} shop={shop} back={indexUrl}>
             <form onSubmit={save} className="form-columns space-y-4">
                 {branch ? <p className="text-sm text-slate-700">{copy.code} · {branch.code}</p> : (
                     <ManagementField id="code" label={copy.code} error={form.errors.code}>
@@ -39,9 +40,8 @@ export default function ShopBranchForm({ shop, branch, saveUrl, indexUrl }: { sh
                     <textarea id="address" name="address" className={fieldControl + ' py-2'} rows={3} maxLength={1000} value={form.data.address}
                         {...fieldError('address', form.errors.address)} onChange={(event) => form.setData('address', event.target.value)} />
                 </ManagementField>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.save}</button>
+                <FormFooter cancel={indexUrl} saving={form.processing} />
             </form>
-            <Link href={indexUrl} className={textLink + ' mt-3'}>{copy.cancel}</Link>
         </ShopManagementLayout>
     );
 }

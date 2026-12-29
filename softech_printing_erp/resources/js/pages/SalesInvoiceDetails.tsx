@@ -1,11 +1,12 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import InvoicePaymentPanel, { type Payment, type Transaction } from '../layouts/InvoicePaymentPanel';
 import { PrintableBill, PrintableReceipt, printCopy, type Letterhead } from '../layouts/InvoicePrint';
 import { jobButton, jobCopy, jobDate, taka, type JobShop } from '../layouts/jobs';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
-import { StatusBadge } from '../layouts/ui';
+import { Button, StatusBadge, IconLabel } from '../layouts/ui';
+import { LinkButton } from '../layouts/page';
 import WhatsAppSend from '../layouts/WhatsAppSend';
 
 type Item = { name_bn: string; name_en: string | null; unit: string | null; quantity: string; price: string; total: string };
@@ -48,13 +49,12 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
     }
 
     return (
-        <SalesInvoiceLayout shop={shop} title={number ?? copy.preview} error={errors.invoice}>
-            <div className="flex flex-wrap gap-x-4">
-                <Link href={backUrl} className={textLink}>{number ? copy.invoices : copy.jobs}</Link>
-                {counterUrl && <Link href={counterUrl} className={textLink}>{copy.newCounterSale}</Link>}
-                {letterhead && number && <button type="button" className={textLink} onClick={() => window.print()}>{printing.printBill}</button>}
+        <SalesInvoiceLayout shop={shop} title={number ?? copy.preview} error={errors.invoice} back={backUrl} backLabel={number ? copy.invoices : copy.jobs}>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+                {letterhead && number && <Button variant="secondary" onClick={() => window.print()}><IconLabel icon="printer">{printing.printBill}</IconLabel></Button>}
                 {whatsappUrl && <WhatsAppSend url={whatsappUrl} locale={locale} />}
-                {voidUrl && <Link href={voidUrl} className={textLink}>{copy.voidInvoice}</Link>}
+                {counterUrl && <LinkButton href={counterUrl} icon="plus">{copy.newCounterSale}</LinkButton>}
+                {voidUrl && <LinkButton href={voidUrl} icon="ban">{copy.voidInvoice}</LinkButton>}
             </div>
             {voided && (
                 <div className="my-3 space-y-1 rounded-xl border border-red-300 bg-red-50 p-3">
@@ -94,11 +94,11 @@ export default function SalesInvoiceDetails({ shop, number, jobNumber, customer,
                     <h2 className="font-semibold">{copy.confirmTitle}</h2>
                     <p>{copy.confirmed} {copy.noPayment}</p>
                     <div className="flex flex-wrap gap-2">
-                        <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.issuing : copy.confirm}</button>
-                        <button type="button" className={jobButton} disabled={form.processing} onClick={() => setConfirming(false)}>{copy.cancel}</button>
+                        <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{form.processing ? copy.issuing : copy.confirm}</IconLabel></button>
+                        <button type="button" className={jobButton} disabled={form.processing} onClick={() => setConfirming(false)}><IconLabel icon="close">{copy.cancel}</IconLabel></button>
                     </div>
                 </form>
-            ) : <button type="button" className={primaryButton} onClick={() => setConfirming(true)}>{copy.issue}</button>)}
+            ) : <button type="button" className={primaryButton} onClick={() => setConfirming(true)}><IconLabel icon="receipt">{copy.issue}</IconLabel></button>)}
             {payment && (!voided || payment.history.data.length > 0)
                 && <InvoicePaymentPanel payment={payment} locale={locale} onPrint={letterhead && number ? setReceipt : undefined} />}
             {letterhead && number && payment && (receipt

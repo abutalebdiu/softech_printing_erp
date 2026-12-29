@@ -1,8 +1,9 @@
-import { Link, usePage } from '@inertiajs/react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { usePage } from '@inertiajs/react';
+import { type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import PlatformLayout from '../layouts/PlatformLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, LinkButton, RowActions } from '../layouts/page';
 import { platformDate } from '../layouts/shopStatus';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { EmptyState, Notice, StatusBadge } from '../layouts/ui';
@@ -42,10 +43,10 @@ export default function PlatformPages({ pages, query, createUrl, remaining }: { 
         { id: 'state', header: words.state, cell: (page) => <StatusBadge tone={page.state === 'published' ? 'success' : 'muted'} className="whitespace-nowrap">{page.state === 'published' ? labels.published : labels.draft}</StatusBadge> },
         {
             id: 'action', header: words.action, end: true,
-            cell: (page) => <span className="inline-flex flex-wrap justify-end gap-x-4">
-                <Link href={page.editUrl} className={textLink} aria-label={labels.edit + ' ' + page.slug}>{labels.edit}</Link>
-                {page.viewUrl && <a href={page.viewUrl} className={textLink}>{labels.view}</a>}
-            </span>,
+            cell: (page) => <RowActions>
+                <IconAction icon="pen" label={labels.edit + ' ' + page.slug} href={page.editUrl} />
+                {page.viewUrl && <IconAction icon="external" label={labels.view + ' ' + page.slug} href={page.viewUrl} newTab />}
+            </RowActions>,
         },
     ];
     const choices: SortChoice[] = [
@@ -54,13 +55,10 @@ export default function PlatformPages({ pages, query, createUrl, remaining }: { 
     ];
 
     return (
-        <PlatformLayout title={labels.title}>
+        <PlatformLayout title={labels.title} actions={remaining > 0 ? <LinkButton href={createUrl} icon="plus" variant="accent">{labels.add}</LinkButton> : undefined}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             <p className="mb-4 text-slate-700">{labels.intro}</p>
-            <div className="mb-4 flex flex-wrap items-center gap-4">
-                {remaining > 0 && <Link href={createUrl} className={'inline-flex items-center ' + primaryButton}>{labels.add}</Link>}
-                <span className="text-sm text-slate-700">{labels.remaining} · {number.format(remaining)}</span>
-            </div>
+            <p className="mb-4 text-sm text-slate-700">{labels.remaining} · {number.format(remaining)}</p>
             <ListTools label={words.search} hint={words.hint} query={query} total={pages.total ?? pages.data.length} choices={choices} />
             {pages.data.length === 0
                 ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : labels.none} />

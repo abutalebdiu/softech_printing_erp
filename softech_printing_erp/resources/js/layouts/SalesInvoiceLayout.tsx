@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
-import ShopManagementLayout, { BranchLine } from './ShopManagementLayout';
+import ShopManagementLayout, { BranchLine, type FrameProps } from './ShopManagementLayout';
 
 export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'bank';
 
@@ -36,12 +36,12 @@ export const salesCopy = {
     },
 };
 
-export default function SalesInvoiceLayout({ shop, title, children, error }: {
+export default function SalesInvoiceLayout({ shop, title, children, error, ...frame }: {
     shop: JobShop; title: string; children: ReactNode; error?: string;
-}) {
+} & FrameProps) {
     const { locale } = usePage<SharedProps>().props;
     return (
-        <ShopManagementLayout title={title} shop={shop} wide error={error}>
+        <ShopManagementLayout title={title} shop={shop} wide error={error} {...frame}>
             <BranchLine shop={shop} />
             {children}
         </ShopManagementLayout>

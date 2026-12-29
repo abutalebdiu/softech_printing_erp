@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SharedProps } from '../layouts/AccountLayout';
 import { transferButton } from '../layouts/TransferLayout';
 import { askConfirm } from '../layouts/confirm';
-import { Button, Card, Notice, StatusBadge } from '../layouts/ui';
+import { Button, Card, Notice, StatusBadge, IconLabel } from '../layouts/ui';
 import BillPanel, { type Bill } from './BillPanel';
 import { openPdfPreview, PreviewError, type PdfPreviewFile, type PreviewFailure } from './drawPdf';
 import { orderCopy, type OrderCopy } from './orderCopy';
@@ -67,9 +67,9 @@ function Preview({ job, document: opened, pages, gray }: { job: Job | undefined;
                             : <><div ref={sheet} />{!pdf && <p role="status" className="p-3">{copy.reading}</p>}</>}
                 </div>
                 {job.kind === 'pdf' && pdf && list.length > 1 && <div className="flex items-center justify-between gap-2">
-                    <Button variant="secondary" disabled={at === 0} onClick={() => setIndex(at - 1)}>{copy.previous}</Button>
+                    <Button variant="secondary" disabled={at === 0} onClick={() => setIndex(at - 1)}><IconLabel icon="back">{copy.previous}</IconLabel></Button>
                     <span className="font-semibold tabular-nums">{numbers.format(page)} / {numbers.format(pdf.pages)}</span>
-                    <Button variant="secondary" disabled={at === list.length - 1} onClick={() => setIndex(at + 1)}>{copy.next}</Button>
+                    <Button variant="secondary" disabled={at === list.length - 1} onClick={() => setIndex(at + 1)}><IconLabel icon="forward">{copy.next}</IconLabel></Button>
                 </div>}
             </div>}
         </Card>
@@ -264,13 +264,13 @@ export default function OrderWork({ order, tab, pcReady, onBusy, canSetPrices }:
             <div className="min-w-0 space-y-4">
             <Card title={<>{copy.token} {token} · <bdi>{order.name}</bdi></>} actions={<StatusBadge tone={stateTone[order.state]}>{copy.states[order.state]}</StatusBadge>}>
                 <div className="space-y-3">
-                    <p className="text-muted"><bdi>{order.counter}</bdi>{order.mobile && <> · <a href={`tel:${order.mobile}`} dir="ltr" className="inline-flex min-h-11 items-center font-semibold text-blue-800 underline">{order.mobile}</a></>}</p>
+                    <p className="text-muted"><bdi>{order.counter}</bdi>{order.mobile && <> · <a href={`tel:${order.mobile}`} dir="ltr" className="inline-flex min-h-11 items-center font-semibold text-blue-800 underline"><IconLabel icon="phone">{order.mobile}</IconLabel></a></>}</p>
                     {(withPc || retryable) && <div className="space-y-2 rounded-card border-2 border-blue-700 bg-blue-50 p-3" data-auto>
                         <p className="font-bold">{coming ? copy.withPc : copy.heldNote}</p>
                         {coming && !pcReady && <p className="font-semibold text-red-800">{copy.noPc}</p>}
                         <div className="flex flex-wrap gap-2">
-                            {retryable && <Button disabled={saving} onClick={() => post(order.retryUrl, {})}>{tooLong ? copy.allowPrint : copy.sendAgain}</Button>}
-                            {withPc && <Button variant="secondary" disabled={saving || pcBusy} onClick={() => post(order.takeUrl, {})}>{copy.selfPrint}</Button>}
+                            {retryable && <Button disabled={saving} onClick={() => post(order.retryUrl, {})}><IconLabel icon={tooLong ? 'check' : 'send'}>{tooLong ? copy.allowPrint : copy.sendAgain}</IconLabel></Button>}
+                            {withPc && <Button variant="secondary" disabled={saving || pcBusy} onClick={() => post(order.takeUrl, {})}><IconLabel icon="printer">{copy.selfPrint}</IconLabel></Button>}
                         </div>
                         {retryable && doubtful && <p className="text-sm">{copy.lookFirst}</p>}
                     </div>}
@@ -292,7 +292,7 @@ export default function OrderWork({ order, tab, pcReady, onBusy, canSetPrices }:
                                         <input type="checkbox" className="size-6" checked={setting.include} aria-label={`${copy.include}: ${job.name}`}
                                             onChange={(event) => change(job.id, { include: event.currentTarget.checked })} />
                                     </label>}
-                                    <button type="button" className="min-h-11 min-w-0 wrap-anywhere text-start font-bold" aria-pressed={shown === job.id} onClick={() => setShown(job.id)}><bdi>{job.name}</bdi></button>
+                                    <button type="button" className="min-h-11 min-w-0 wrap-anywhere text-start font-bold" aria-pressed={shown === job.id} onClick={() => setShown(job.id)}><IconLabel icon="file"><bdi>{job.name}</bdi></IconLabel></button>
                                     <span className="text-muted">{pages === null ? (failed ? '' : copy.reading) : `${numbers.format(pages)} ${copy.pages}`}</span>
                                     {job.printed && <StatusBadge tone="success">{copy.printed}</StatusBadge>}
                                     {job.problem && <StatusBadge tone="warning">{copy.heldBadge}: {copy.problems[job.problem]}</StatusBadge>}
@@ -303,7 +303,7 @@ export default function OrderWork({ order, tab, pcReady, onBusy, canSetPrices }:
                                 {failed && <div className="flex flex-wrap items-center gap-2">
                                     <p role="alert" className="text-danger">{failed === 'password' ? copy.password : copy.unreadable}</p>
                                     {!job.printed && !withPc && !closed && <Button variant="secondary" disabled={saving}
-                                        onClick={() => post(order.printedUrl, { sides, paper, jobs: [{ id: job.id, colour: setting.colour, copies: setting.copies, range: null, pages: null }] })}>{copy.outside}</Button>}
+                                        onClick={() => post(order.printedUrl, { sides, paper, jobs: [{ id: job.id, colour: setting.colour, copies: setting.copies, range: null, pages: null }] })}><IconLabel icon="external">{copy.outside}</IconLabel></Button>}
                                 </div>}
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                     {/* The PC prints what is kept with the order, so there is nothing here to change. */}
@@ -318,7 +318,7 @@ export default function OrderWork({ order, tab, pcReady, onBusy, canSetPrices }:
                                             className="min-h-11 w-32 rounded-control border border-field bg-white px-3 aria-invalid:border-danger"
                                             onChange={(event) => change(job.id, { range: event.currentTarget.value })} />
                                     </label>}
-                                    <a href={job.downloadUrl!} className={transferButton}>{copy.download}</a>
+                                    <a href={job.downloadUrl!} className={transferButton}><IconLabel icon="download">{copy.download}</IconLabel></a>
                                 </div>
                             </div>
                         );
@@ -334,18 +334,18 @@ export default function OrderWork({ order, tab, pcReady, onBusy, canSetPrices }:
                                 </select>
                             </label>
                             <div className="inline-flex" role="group" aria-label={copy.sidesGroup}>
-                                <button type="button" className={segment} aria-pressed={sides === 1} onClick={() => { setSides(1); setPending(null); }}>{copy.oneSide}</button>
-                                <button type="button" className={segment} aria-pressed={sides === 2} onClick={() => { setSides(2); setPending(null); }}>{copy.twoSides}</button>
+                                <button type="button" className={segment} aria-pressed={sides === 1} onClick={() => { setSides(1); setPending(null); }}><IconLabel icon="file">{copy.oneSide}</IconLabel></button>
+                                <button type="button" className={segment} aria-pressed={sides === 2} onClick={() => { setSides(2); setPending(null); }}><IconLabel icon="copy">{copy.twoSides}</IconLabel></button>
                             </div>
                         </div>
                         {badRange ? <Notice tone="error">{copy.rangeWrong}</Notice>
                             : <p role="status" data-sum>{fill(copy.sum, { black: numbers.format(total(black)), colour: numbers.format(total(colour)), sheets: numbers.format(sheets) })}</p>}
                         <div className="flex flex-wrap gap-2">
-                            {black.length > 0 && <Button disabled={badRange || reading || preparing !== null} onClick={() => void print(black, false)}>{fill(copy.printBlack, { pages: numbers.format(total(black)) })}</Button>}
-                            {colour.length > 0 && <Button disabled={badRange || reading || preparing !== null} onClick={() => void print(colour, true)}>{fill(copy.printColour, { pages: numbers.format(total(colour)) })}</Button>}
+                            {black.length > 0 && <Button disabled={badRange || reading || preparing !== null} onClick={() => void print(black, false)}><IconLabel icon="printer">{fill(copy.printBlack, { pages: numbers.format(total(black)) })}</IconLabel></Button>}
+                            {colour.length > 0 && <Button disabled={badRange || reading || preparing !== null} onClick={() => void print(colour, true)}><IconLabel icon="printer">{fill(copy.printColour, { pages: numbers.format(total(colour)) })}</IconLabel></Button>}
                         </div>
                         {preparing && <p role="status">{fill(copy.preparing, { done: numbers.format(preparing.done), total: numbers.format(preparing.total) })}</p>}
-                        {unconfirmed.length > 0 && <Button variant="secondary" disabled={saving || badRange || reading || preparing !== null} onClick={() => void alreadyPrinted()}>{copy.didPrint}</Button>}
+                        {unconfirmed.length > 0 && <Button variant="secondary" disabled={saving || badRange || reading || preparing !== null} onClick={() => void alreadyPrinted()}><IconLabel icon="check">{copy.didPrint}</IconLabel></Button>}
                         <p className="text-sm text-muted">{copy.printerHint}</p>
                     </div>}
 
@@ -353,13 +353,13 @@ export default function OrderWork({ order, tab, pcReady, onBusy, canSetPrices }:
                     {pending && <div role="alertdialog" aria-labelledby="print-question" className="space-y-3 rounded-card border-2 border-warning bg-warning-tint p-3">
                         <p id="print-question" className="font-bold">{fill(copy.ask, { token, kind: pending.colour ? copy.colour : copy.black, pages: numbers.format(pending.pages) })}</p>
                         <div className="flex flex-wrap gap-2">
-                            <Button disabled={saving} onClick={() => recordPrinted(pending.ids, () => setPending(null))}>{copy.yes}</Button>
-                            <Button variant="secondary" onClick={() => setPending(null)}>{copy.no}</Button>
+                            <Button disabled={saving} onClick={() => recordPrinted(pending.ids, () => setPending(null))}><IconLabel icon="check">{copy.yes}</IconLabel></Button>
+                            <Button variant="secondary" onClick={() => setPending(null)}><IconLabel icon="close">{copy.no}</IconLabel></Button>
                         </div>
                     </div>}
                     {(order.state === 'printing' || order.state === 'ready') && !pcBusy && <div className="border-t-2 border-dashed border-line pt-3">
                         {/* While money is still to be taken, taking it is the main thing to do. */}
-                        <Button variant={unpaid ? 'secondary' : 'accent'} disabled={saving} onClick={() => void handOver()}>{copy.handOver}</Button>
+                        <Button variant={unpaid ? 'secondary' : 'accent'} disabled={saving} onClick={() => void handOver()}><IconLabel icon="check">{copy.handOver}</IconLabel></Button>
                     </div>}
                 </div>
             </Card>

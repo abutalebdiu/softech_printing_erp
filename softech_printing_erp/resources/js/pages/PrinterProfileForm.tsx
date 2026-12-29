@@ -1,9 +1,10 @@
 import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import { type SharedProps } from '../layouts/AccountLayout';
 import type { JobShop } from '../layouts/jobs';
 import { PrinterLayout, printerCopy, type ColorMode, type PrinterKind, type PrinterProfile } from '../layouts/printers';
-import { fieldControl, fieldError, focusError, ManagementField, managementCopy } from '../layouts/ShopManagementLayout';
+import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
+import { FormFooter } from '../layouts/page';
 
 type Props = {
     shop: JobShop; branchId: number; profile: PrinterProfile | null; paperSizes: Record<PrinterKind, string[]>;
@@ -81,9 +82,7 @@ export default function PrinterProfileForm({ shop, branchId, profile, paperSizes
                         {data.kind !== 'thermal' && <option value="color">{copy.colors.color}</option>}
                     </select>
                 </ManagementField>
-                <button type="submit" className={primaryButton} disabled={form.processing}>
-                    {form.processing ? managementCopy[locale].saving : managementCopy[locale].save}
-                </button>
+                <FormFooter cancel={indexUrl} saving={form.processing} />
             </form>
         </PrinterLayout>
     );

@@ -5,6 +5,7 @@ import type { IdLabels } from './copy';
 import { cardCorners, clampFraction, normalisedPoint, validCorners, type Quad, type Side } from './layout';
 import type { Mask } from './raster';
 import type { CardSideState } from './source';
+import { IconLabel } from '../layouts/ui';
 
 export const idButton = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 export const idInput = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900';
@@ -154,8 +155,8 @@ export default function CardEditor({ side, card, preview, labels, editingMask, s
                             void card.load(file, landscape);
                         }
                     }} />
-                <button type="button" className={primaryButton} onClick={() => input.current?.click()}>{card.image ? labels.replace : labels.choose}</button>
-                {(card.image || card.loading) && <button type="button" className={idButton} onClick={() => { resetInteraction(); card.clear(); }}>{labels.remove}</button>}
+                <button type="button" className={primaryButton} onClick={() => input.current?.click()}><IconLabel icon={card.image ? 'rotate' : 'upload'}>{card.image ? labels.replace : labels.choose}</IconLabel></button>
+                {(card.image || card.loading) && <button type="button" className={idButton} onClick={() => { resetInteraction(); card.clear(); }}><IconLabel icon="trash">{labels.remove}</IconLabel></button>}
             </div>
             {card.loading && <p role="status" className="text-sm font-medium text-blue-800">{labels.loading}</p>}
             {card.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{labels[card.error]}</p>}
@@ -203,11 +204,11 @@ export default function CardEditor({ side, card, preview, labels, editingMask, s
                         </section>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <button type="button" disabled={locked} className={idButton} onClick={() => { setNotice(null); card.detect(landscape); }}>{labels.detectAgain}</button>
-                        <button type="button" disabled={locked} className={idButton} onClick={() => applyCorners(cardCorners)}>{labels.resetCorners}</button>
-                        <button type="button" disabled={locked} className={idButton} onClick={() => card.edit({ rotation: (card.edits.rotation + 1) % 4 })}>{labels.rotate}</button>
+                        <button type="button" disabled={locked} className={idButton} onClick={() => { setNotice(null); card.detect(landscape); }}><IconLabel icon="scan">{labels.detectAgain}</IconLabel></button>
+                        <button type="button" disabled={locked} className={idButton} onClick={() => applyCorners(cardCorners)}><IconLabel icon="restore">{labels.resetCorners}</IconLabel></button>
+                        <button type="button" disabled={locked} className={idButton} onClick={() => card.edit({ rotation: (card.edits.rotation + 1) % 4 })}><IconLabel icon="rotate">{labels.rotate}</IconLabel></button>
                         <button type="button" disabled={!preview || card.edits.masks.length >= 20} className={idButton}
-                            aria-expanded={editingMask} onClick={() => { setNotice(null); setEditingMask(!editingMask); }}>{labels.mask}</button>
+                            aria-expanded={editingMask} onClick={() => { setNotice(null); setEditingMask(!editingMask); }}><IconLabel icon="eyeOff">{labels.mask}</IconLabel></button>
                     </div>
                     {notice && <p role="alert" className="text-sm font-medium text-red-800">{labels[notice]}</p>}
                     {editingMask && <form onSubmit={addMeasuredMask} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -220,8 +221,8 @@ export default function CardEditor({ side, card, preview, labels, editingMask, s
                             </label>)}
                         </div>
                         <div className="flex flex-wrap gap-2">
-                            <button type="submit" className={primaryButton}>{labels.addMask}</button>
-                            <button type="button" className={idButton} onClick={resetInteraction}>{labels.cancel}</button>
+                            <button type="submit" className={primaryButton}><IconLabel icon="plus">{labels.addMask}</IconLabel></button>
+                            <button type="button" className={idButton} onClick={resetInteraction}><IconLabel icon="close">{labels.cancel}</IconLabel></button>
                         </div>
                     </form>}
                     {card.edits.masks.length > 0 && <ol className="flex flex-wrap gap-2">
@@ -229,7 +230,7 @@ export default function CardEditor({ side, card, preview, labels, editingMask, s
                             <button type="button" className={idButton + ' text-sm'} onClick={() => {
                                 card.edit({ masks: card.edits.masks.filter((item) => item !== mask) });
                                 setNotice(null);
-                            }}>{labels.removeMask} {index + 1}</button>
+                            }}><IconLabel icon="trash">{labels.removeMask} {index + 1}</IconLabel></button>
                         </li>)}
                     </ol>}
                 </>

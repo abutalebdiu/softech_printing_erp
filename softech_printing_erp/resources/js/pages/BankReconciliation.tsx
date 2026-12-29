@@ -1,10 +1,11 @@
-import { Link, usePage } from '@inertiajs/react';
-import { textLink, type SharedProps } from '../layouts/AccountLayout';
+import { usePage } from '@inertiajs/react';
+import { type SharedProps } from '../layouts/AccountLayout';
 import { bankReconciliationCopy, type BankTransfer } from '../layouts/bankReconciliation';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import { expenseDate } from '../layouts/expenses';
 import { jobDate, taka, type JobShop } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, RowActions, Tabs } from '../layouts/page';
 import SalesInvoiceLayout from '../layouts/SalesInvoiceLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
 
@@ -25,7 +26,6 @@ export default function BankReconciliation({ shop, matched, pendingUrl, matchedU
     const { locale } = usePage<SharedProps>().props;
     const copy = bankReconciliationCopy[locale];
     const words = listCopy[locale];
-    const filterLink = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
 
     const columns: Column<BankTransfer>[] = [
         {
@@ -38,7 +38,7 @@ export default function BankReconciliation({ shop, matched, pendingUrl, matchedU
         { id: 'amount', header: words.amount, sortKey: 'amount', startsIn: 'desc', end: true, cell: (row) => <bdi className="whitespace-nowrap font-semibold">{taka(row.amount, locale)}</bdi> },
         {
             id: 'action', header: words.action, end: true,
-            cell: (row) => <Link href={row.reviewUrl} className={textLink} aria-label={`${matched ? copy.details : copy.review} ${row.number}`}>{matched ? copy.details : copy.review}</Link>,
+            cell: (row) => <RowActions><IconAction icon={matched ? 'eye' : 'check'} label={`${matched ? copy.details : copy.review} ${row.number}`} href={row.reviewUrl} /></RowActions>,
         },
     ];
     const choices: SortChoice[] = [
@@ -48,11 +48,11 @@ export default function BankReconciliation({ shop, matched, pendingUrl, matchedU
     ];
 
     return (
-        <SalesInvoiceLayout shop={shop} title={copy.title}>
-            <nav className="flex flex-wrap gap-x-4" aria-label={copy.title}>
-                <Link href={pendingUrl} className={filterLink} aria-current={matched ? undefined : 'page'}>{copy.pending}</Link>
-                <Link href={matchedUrl} className={filterLink} aria-current={matched ? 'page' : undefined}>{copy.matched}</Link>
-            </nav>
+        <SalesInvoiceLayout shop={shop} title={copy.title} plain>
+            <Tabs label={copy.title} tabs={[
+                { href: pendingUrl, label: copy.pending, icon: 'clock', current: !matched },
+                { href: matchedUrl, label: copy.matched, icon: 'check', current: matched },
+            ]} />
             <ListTools label={words.search} hint={words.hint} query={query} total={records.total ?? records.data.length} choices={choices} />
             {records.data.length === 0
                 ? <p>{query.q !== '' ? tableCopy[locale].noMatch : matched ? copy.noMatched : copy.noPending}</p>

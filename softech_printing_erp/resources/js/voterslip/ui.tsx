@@ -1,11 +1,11 @@
-import { Link, router, useHttp, usePage } from '@inertiajs/react';
+import { Link, useHttp, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SharedProps } from '../layouts/chrome';
-import { askConfirm } from '../layouts/confirm';
+import { FileLink } from '../layouts/page';
 import { PageHeader } from '../layouts/PageTitle';
 import ShopLayout from '../layouts/ShopLayout';
-import { Button, buttonClass, Dialog, IconLabel, Notice, type ButtonVariant } from '../layouts/ui';
-import Icon, { type IconName } from '../shop/Icon';
+import { Button, buttonClass, Dialog, IconLabel, Notice } from '../layouts/ui';
+import Icon from '../shop/Icon';
 import { designFor, type Candidate, type CandidatePictures } from './candidate';
 import { drawCandidateSlip, loadPictures } from './candidateDraw';
 import { voterCopy } from './copy';
@@ -58,49 +58,7 @@ export function VoterPage({ title, subtitle, back, actions, gate, children }: {
     );
 }
 
-/** A link that looks like a button and carries an icon. */
-export function LinkButton({ href, icon, variant = 'secondary', children }: { href: string; icon: IconName; variant?: ButtonVariant; children: ReactNode }) {
-    return <Link href={href} className={'inline-flex items-center justify-center gap-2 ' + buttonClass(variant)}><Icon name={icon} />{children}</Link>;
-}
-
-/** A file the server hands over. It is an ordinary link, so the browser saves it and the page stays. */
-export function FileLink({ href, icon = 'download', variant = 'secondary', children }: { href: string; icon?: IconName; variant?: ButtonVariant; children: ReactNode }) {
-    return <a href={href} download className={'inline-flex items-center justify-center gap-2 ' + buttonClass(variant)}><Icon name={icon} />{children}</a>;
-}
-
-const iconBox = 'inline-flex size-11 shrink-0 items-center justify-center rounded-control border border-line bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ';
-
-/** One action of a table row: an icon whose name is read out and shown on hover. */
-export function IconAction({ icon, label, href, onClick, danger = false }: { icon: IconName; label: string; href?: string; onClick?: () => void; danger?: boolean }) {
-    const className = iconBox + (danger ? 'text-danger hover:border-danger' : 'text-blue-800 hover:border-blue-700');
-
-    return href === undefined
-        ? <button type="button" title={label} aria-label={label} className={className} onClick={onClick}><Icon name={icon} /></button>
-        : <Link href={href} title={label} aria-label={label} className={className}><Icon name={icon} /></Link>;
-}
-
-export function RowActions({ children }: { children: ReactNode }) {
-    return <span className="inline-flex flex-wrap justify-end gap-1.5">{children}</span>;
-}
-
-/** Asks first, then deletes. */
-export async function deleteRecord(url: string, message: string): Promise<void> {
-    if (await askConfirm(message, { danger: true })) router.delete(url, { preserveScroll: true });
-}
-
-/** Names beside their values. A row with no value is left out. `narrow` is for a column beside the main one. */
-export function Facts({ rows, narrow = false }: { rows: [string, ReactNode][]; narrow?: boolean }) {
-    return (
-        <dl className={'grid gap-x-6 ' + (narrow ? 'grid-cols-[max-content_minmax(0,1fr)] gap-y-2' : 'gap-y-1 sm:grid-cols-[12rem_1fr] sm:gap-y-2')}>
-            {rows.filter(([, value]) => value !== '' && value !== null && value !== undefined).map(([label, value]) => (
-                <div key={label} className="contents">
-                    <dt className="font-medium text-muted">{label}</dt>
-                    <dd className={'min-w-0 break-words text-ink' + (narrow ? '' : ' max-sm:mb-2')}>{value}</dd>
-                </div>
-            ))}
-        </dl>
-    );
-}
+export { deleteRecord, Facts, FileLink, FormFooter, IconAction, LinkButton, RowActions } from '../layouts/page';
 
 /** What can be downloaded of one list: the file it was read from, and its voters as a table. */
 export function DownloadDialog({ list, onClose }: { list: ListRow; onClose: () => void }) {
@@ -116,18 +74,6 @@ export function DownloadDialog({ list, onClose }: { list: ListRow; onClose: () =
                 <Button variant="secondary" onClick={onClose}><IconLabel icon="close">{copy.common.close}</IconLabel></Button>
             </div>
         </Dialog>
-    );
-}
-
-/** Cancel and save, kept in view at the foot of a long form. */
-export function FormFooter({ cancel, saving, disabled = false, label }: { cancel: string; saving: boolean; disabled?: boolean; label?: string }) {
-    const { copy } = useVoter();
-
-    return (
-        <div className="sticky bottom-16 z-20 flex flex-wrap justify-end gap-2 rounded-card border border-line bg-white p-3 shadow-lift lg:bottom-3">
-            <LinkButton href={cancel} icon="close">{copy.common.cancel}</LinkButton>
-            <Button type="submit" variant="accent" disabled={saving || disabled}><IconLabel icon="check">{saving ? copy.common.saving : label ?? copy.common.save}</IconLabel></Button>
-        </div>
     );
 }
 

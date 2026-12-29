@@ -7,7 +7,7 @@ import {
     DocumentSheet, sheetScreenCss, templateCopy, TemplateShell,
     type Category, type FieldType, type Locale, type PageSize, type TemplateField, type TemplateLayout, type TemplateType,
 } from '../layouts/templates';
-import { Notice } from '../layouts/ui';
+import { Notice, IconLabel } from '../layouts/ui';
 
 type Existing = {
     id: number; revision: number; category_id: number; type: TemplateType; title_bn: string; title_en: string | null; locale: Locale;
@@ -140,13 +140,13 @@ export default function TemplateForm({ shop, categories, template, types, maxFie
                                     <label className="flex min-h-11 items-center gap-2">
                                         <input type="checkbox" checked={field.required} onChange={(event) => setField(index, { required: event.currentTarget.checked })} />{copy.fieldRequired}
                                     </label>
-                                    <button type="button" className={jobButton} onClick={() => form.setData('fields', data.fields.filter((_, position) => position !== index))}>{copy.removeField}</button>
+                                    <button type="button" className={jobButton} onClick={() => form.setData('fields', data.fields.filter((_, position) => position !== index))}><IconLabel icon="trash">{copy.removeField}</IconLabel></button>
                                 </div>
                             </li>
                         ))}
                     </ul>
                     {data.fields.length < maxFields && <button type="button" className={jobButton}
-                        onClick={() => form.setData('fields', [...data.fields, { key: nextKey(data.fields), label: '', type: 'text', required: true }])}>{copy.addField}</button>}
+                        onClick={() => form.setData('fields', [...data.fields, { key: nextKey(data.fields), label: '', type: 'text', required: true }])}><IconLabel icon="plus">{copy.addField}</IconLabel></button>}
                 </fieldset>
 
                 <fieldset className="space-y-4">
@@ -177,14 +177,14 @@ export default function TemplateForm({ shop, categories, template, types, maxFie
                     <p id="body-help" className="text-sm text-slate-700">{copy.bodyHelp}</p>
                     {data.fields.some((field) => field.key && field.label) && <ul className="flex flex-wrap gap-2" aria-label={copy.insert}>
                         {data.fields.filter((field) => field.key).map((field) => (
-                            <li key={field.key}><button type="button" className={jobButton} onClick={() => insert(field.key)}>{copy.insert}: {field.label || field.key}</button></li>
+                            <li key={field.key}><button type="button" className={jobButton} onClick={() => insert(field.key)}><IconLabel icon="plus">{copy.insert}: {field.label || field.key}</IconLabel></button></li>
                         ))}
                     </ul>}
                 </fieldset>
 
                 <div className="flex flex-wrap gap-3">
-                    <button type="submit" className={jobButton} disabled={form.processing}>{form.processing ? copy.saving : copy.saveDraft}</button>
-                    <button type="button" className={primaryButton} disabled={form.processing} onClick={() => submit(true)}>{copy.publish}</button>
+                    <button type="submit" className={jobButton} disabled={form.processing}><IconLabel icon="save">{form.processing ? copy.saving : copy.saveDraft}</IconLabel></button>
+                    <button type="button" className={primaryButton} disabled={form.processing} onClick={() => submit(true)}><IconLabel icon="upload">{copy.publish}</IconLabel></button>
                 </div>
             </form>
 

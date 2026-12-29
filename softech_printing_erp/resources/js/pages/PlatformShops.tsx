@@ -1,13 +1,14 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, LinkButton, RowActions } from '../layouts/page';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { platformDate, shopEventCopy, shopStatusCopy, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
 import { askConfirm } from '../layouts/confirm';
-import { chipLink, EmptyState, StatusBadge, type BadgeTone } from '../layouts/ui';
+import { chipLink, EmptyState, StatusBadge, type BadgeTone, IconLabel } from '../layouts/ui';
 
 type Shop = { name_bn: string; name_en: string | null; business_type: string };
 type Queue = Page<Shop & { url: string; created_at: string }>;
@@ -90,7 +91,7 @@ function ShopList({ shops, filters, query, statuses, title, shopName }: {
         { id: 'name', header: words.name, sortKey: 'name', startsIn: 'asc', cell: (shop) => <span className="wrap-anywhere font-semibold text-slate-950">{shopName(shop)}</span> },
         { id: 'type', header: labels.type, cell: (shop) => businessTypes[shop.business_type] ?? labels.other },
         { id: 'registered', header: words.registered, sortKey: 'registered', startsIn: 'asc', cell: (shop) => platformDate(shop.created_at, locale) },
-        { id: 'action', header: words.action, end: true, cell: (shop) => <Link href={shop.url} className={textLink} aria-label={`${labels.review} ${shopName(shop)}`}>{labels.review}</Link> },
+        { id: 'action', header: words.action, end: true, cell: (shop) => <RowActions><IconAction icon="eye" label={`${labels.review} ${shopName(shop)}`} href={shop.url} /></RowActions> },
     ];
     const choices: SortChoice[] = [
         { sort: 'registered', dir: 'asc', label: words.first }, { sort: 'registered', dir: 'desc', label: words.last },
@@ -101,9 +102,9 @@ function ShopList({ shops, filters, query, statuses, title, shopName }: {
         <PlatformLayout title={title}>
             <nav aria-label={labels.filter} className="mb-4 flex flex-wrap gap-2">
                 {statuses.map((status) => (
-                    <Link key={status} href={links.platformShops} data={{ status }} aria-current={status === filters.status ? 'page' : undefined} className={chipLink}>
+                    <Link key={status} href={links.platformShops} data={{ status }} aria-current={status === filters.status ? 'page' : undefined} className={chipLink}><IconLabel icon={({ pending: 'clock', active: 'check', suspended: 'pause', archived: 'archive' } as const)[status]}>
                         {shopStatusCopy[locale][status]}
-                    </Link>
+                    </IconLabel></Link>
                 ))}
             </nav>
             <ListTools label={labels.search} hint={words.hint} query={query} total={shops.total ?? shops.data.length} choices={choices} />
@@ -134,7 +135,8 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
     }
 
     return (
-        <PlatformLayout title={title}>
+        <PlatformLayout title={title} back={links.platformShops + '?status=' + shop.status} backLabel={labels.back}
+            actions={shop.status === 'active' ? <LinkButton href={shop.voterSlipUrl} icon="ballot">{labels.voterSlip}</LinkButton> : undefined}>
             {/* On a wide screen the shop and what can be done with it stand beside what has happened to it. */}
             <div className="grid items-start gap-5 xl:grid-cols-2">
             <section className="rounded-card border border-line bg-white p-4 sm:p-6">
@@ -152,7 +154,7 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
                             {labels.confirmed}
                         </label>
                         {verification.errors.reviewed && <p role="alert" className="text-sm text-red-700">{verification.errors.reviewed}</p>}
-                        <button type="submit" disabled={verification.processing || !verification.data.reviewed} className={`${primaryButton} mt-3`}>{labels.submit}</button>
+                        <button type="submit" disabled={verification.processing || !verification.data.reviewed} className={`${primaryButton} mt-3`}><IconLabel icon="check">{labels.submit}</IconLabel></button>
                     </form>
                 )}
                 {shop.insider && <p className="mt-6 border-t border-slate-200 pt-4 text-slate-700">{labels.insider}</p>}
@@ -168,9 +170,9 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
                         <div className="mt-3 flex flex-wrap gap-3">
                             {shop.actions.map((action) => (
                                 <button key={action.name} type="button" onClick={() => change(action)} disabled={lifecycle.processing || lifecycle.data.reason.trim().length < 5}
-                                    className={action.name === 'reactivate' ? primaryButton : 'min-h-11 rounded-lg border border-red-700 px-4 font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60'}>
+                                    className={action.name === 'reactivate' ? primaryButton : 'min-h-11 rounded-lg border border-red-700 px-4 font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60'}><IconLabel icon={({ suspend: 'pause', reactivate: 'play', archive: 'archive' } as const)[action.name]}>
                                     {labels.actions[action.name]}
-                                </button>
+                                </IconLabel></button>
                             ))}
                         </div>
                     </form>
@@ -191,8 +193,6 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
                 </section>
             )}
             </div>
-            {shop.status === 'active' && <div className="mt-3"><Link href={shop.voterSlipUrl} className={textLink}>{labels.voterSlip}</Link></div>}
-            <Link href={links.platformShops} data={{ status: shop.status }} className={`${textLink} mt-3`}>{labels.back}</Link>
         </PlatformLayout>
     );
 }

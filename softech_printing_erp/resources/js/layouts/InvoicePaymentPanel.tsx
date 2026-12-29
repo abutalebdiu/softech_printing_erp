@@ -6,7 +6,7 @@ import Pagination, { type Page } from './Pagination';
 import { printCopy } from './InvoicePrint';
 import { paymentMethods, salesCopy, type PaymentMethod } from './SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField } from './ShopManagementLayout';
-import { Notice } from './ui';
+import { Notice, IconLabel } from './ui';
 import { decimalText } from './lineTotal';
 import { poisha } from '../transfer/billMath';
 
@@ -61,8 +61,8 @@ export default function InvoicePaymentPanel({ payment, locale, onPrint }: { paym
                             </div>
                             <div className="flex flex-col items-start gap-1">
                                 <bdi className="font-semibold">{taka(entry.direction === 'refund' ? '-' + entry.amount : entry.amount, locale)}</bdi>
-                                {onPrint && <button type="button" className={textLink} onClick={() => onPrint(entry)}>{printCopy[locale].printReceipt}</button>}
-                                {entry.refundUrl && <Link href={entry.refundUrl} className={textLink}>{copy.refund}</Link>}
+                                {onPrint && <button type="button" className={textLink} onClick={() => onPrint(entry)}><IconLabel icon="printer">{printCopy[locale].printReceipt}</IconLabel></button>}
+                                {entry.refundUrl && <Link href={entry.refundUrl} className={textLink}><IconLabel icon="restore">{copy.refund}</IconLabel></Link>}
                             </div>
                         </li>)}
                     </ul>
@@ -115,7 +115,7 @@ function ReceivePaymentForm({ locale, due, url, submission }: { locale: Locale; 
                         <input id="amount" required inputMode="decimal" maxLength={19} className={fieldControl} value={form.data.amount}
                             {...fieldError('amount', amountError)} onChange={(event) => form.setData('amount', event.currentTarget.value)} />
                     </ManagementField>
-                    <button type="button" className={jobButton} onClick={() => form.setData('amount', due)}>{copy.full}</button>
+                    <button type="button" className={jobButton} onClick={() => form.setData('amount', due)}><IconLabel icon="cash">{copy.full}</IconLabel></button>
                     <ManagementField id="method" label={copy.method} error={methodError}>
                         <select id="method" className={fieldControl} value={form.data.method} {...fieldError('method', methodError)}
                             onChange={(event) => form.setData({ ...form.data, method: event.currentTarget.value as PaymentMethod, reference: '' })}>
@@ -129,8 +129,8 @@ function ReceivePaymentForm({ locale, due, url, submission }: { locale: Locale; 
                 </>
             )}
             <div className="flex flex-wrap gap-2">
-                <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : reviewing ? copy.confirm : copy.review}</button>
-                {reviewing && <button type="button" className={jobButton} disabled={form.processing} onClick={() => setReviewing(false)}>{copy.edit}</button>}
+                <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon={reviewing ? 'check' : 'eye'}>{form.processing ? copy.saving : reviewing ? copy.confirm : copy.review}</IconLabel></button>
+                {reviewing && <button type="button" className={jobButton} disabled={form.processing} onClick={() => setReviewing(false)}><IconLabel icon="pen">{copy.edit}</IconLabel></button>}
             </div>
         </form>
     );

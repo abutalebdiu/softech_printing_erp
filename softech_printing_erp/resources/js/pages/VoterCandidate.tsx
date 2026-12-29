@@ -43,7 +43,7 @@ export default function VoterCandidate({ gate, candidate, picturesUrl, editUrl, 
                     <div className="space-y-3">
                         <div className="flex flex-wrap gap-2" role="group" aria-label={words.previewFor}>
                             {DESIGN_IDS.map((id) => (
-                                <button key={id} type="button" className={chipLink} aria-current={design === id ? 'true' : undefined} onClick={() => setDesign(id)}>{copy.make.designs[id]}</button>
+                                <button key={id} type="button" className={chipLink} aria-current={design === id ? 'true' : undefined} onClick={() => setDesign(id)}><IconLabel icon={design === id ? 'check' : 'image'}>{copy.make.designs[id]}</IconLabel></button>
                             ))}
                         </div>
                         {drawing === null ? <p role="status" className="text-muted">{words.loading}</p>

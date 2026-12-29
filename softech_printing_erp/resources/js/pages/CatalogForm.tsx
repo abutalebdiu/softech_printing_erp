@@ -1,8 +1,9 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import CatalogLayout, { catalogCopy, control, localizedName, type Entity, type Entry, type Names } from '../layouts/CatalogLayout';
-import { Notice } from '../layouts/ui';
+import { Notice, IconLabel } from '../layouts/ui';
+import { FormFooter } from '../layouts/page';
 
 type Category = Names & { id: number; active: boolean };
 type Props = {
@@ -62,12 +63,12 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
     }
 
     return (
-        <CatalogLayout title={title} shop={localizedName(shop, locale)}>
+        <CatalogLayout title={title} shop={localizedName(shop, locale)} back={indexUrl}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {!isCategory && categories.length === 0 ? (
                 <>
                     <p className="text-slate-700">{labels.noCategory}</p>
-                    <Link href={categoryCreateUrl} className={textLink}>{labels.categoryCreate}</Link>
+                    <Link href={categoryCreateUrl} className={textLink}><IconLabel icon="plus">{labels.categoryCreate}</IconLabel></Link>
                 </>
             ) : (
                 <form onSubmit={submit} className="form-columns space-y-4">
@@ -117,10 +118,9 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
                         {labels.active}
                     </label>
                     {form.errors.active && <p id="active-error" className="text-sm text-red-700" role="alert">{form.errors.active}</p>}
-                    <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? labels.saving : labels.save}</button>
+                    <FormFooter cancel={indexUrl} saving={form.processing} />
                 </form>
             )}
-            <Link href={indexUrl} className={textLink + ' mt-3'}>{labels.cancel}</Link>
         </CatalogLayout>
     );
 }

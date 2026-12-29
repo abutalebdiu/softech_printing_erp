@@ -5,6 +5,8 @@ import { askConfirm } from '../layouts/confirm';
 import { customerCopy } from '../layouts/customerCopy';
 import Pagination, { type Page } from '../layouts/Pagination';
 import ShopManagementLayout, { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
+import { LinkButton } from '../layouts/page';
 
 type Profile = { id: number; name: string; phone: string | null; email: string | null; address: string | null;
     archived: boolean; revision: string; archiveUrl: string; restoreUrl: string; consentUrl: string; jobsUrl: string; createJobUrl: string | null };
@@ -61,12 +63,11 @@ function ProfileEditor({ shop, indexUrl, actionUrl, profile, latest, history }: 
     }
 
     return (
-        <ShopManagementLayout title={profile ? copy.profile : copy.create} shop={shop} wide error={form.errors.revision}>
-            <div className="flex flex-wrap gap-x-4">
-                <Link href={indexUrl} className={textLink}>{copy.list}</Link>
-                {profile && <Link href={profile.jobsUrl} className={textLink}>{locale === 'bn' ? 'এই গ্রাহকের কাজ' : 'Customer jobs'}</Link>}
-                {profile?.createJobUrl && <Link href={profile.createJobUrl} className={textLink}>{locale === 'bn' ? 'নতুন কাজ' : 'New job'}</Link>}
-            </div>
+        <ShopManagementLayout title={profile ? copy.profile : copy.create} shop={shop} wide error={form.errors.revision} back={indexUrl} backLabel={copy.list}
+            actions={profile ? <>
+                {profile.createJobUrl && <LinkButton href={profile.createJobUrl} icon="plus" variant="accent">{locale === 'bn' ? 'নতুন কাজ' : 'New job'}</LinkButton>}
+                <LinkButton href={profile.jobsUrl} icon="clipboard">{locale === 'bn' ? 'এই গ্রাহকের কাজ' : 'Customer jobs'}</LinkButton>
+            </> : undefined}>
             {archived && <p className="my-2 rounded-lg bg-slate-100 px-3 py-2 text-slate-800">{copy.archivedProfile}</p>}
             <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <form onSubmit={save} className="form-columns min-w-0 space-y-4">
@@ -79,8 +80,8 @@ function ProfileEditor({ shop, indexUrl, actionUrl, profile, latest, history }: 
                             onChange={(event) => form.setData('phone', event.currentTarget.value)} {...fieldError('phone', form.errors.phone)} />
                     </ManagementField>
                     {duplicate && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-                        <Link href={duplicate} className={textLink}>{copy.viewProfile}</Link>
-                        <button type="button" className={secondaryButton} disabled={form.processing} onClick={() => store(true)}>{copy.saveAnyway}</button>
+                        <Link href={duplicate} className={textLink}><IconLabel icon="eye">{copy.viewProfile}</IconLabel></Link>
+                        <button type="button" className={secondaryButton} disabled={form.processing} onClick={() => store(true)}><IconLabel icon="check">{copy.saveAnyway}</IconLabel></button>
                     </div>}
                     <ManagementField id="email" label={copy.email} error={form.errors.email}>
                         <input id="email" className={fieldControl} type="email" maxLength={191} readOnly={readOnly} value={form.data.email}
@@ -92,12 +93,12 @@ function ProfileEditor({ shop, indexUrl, actionUrl, profile, latest, history }: 
                             {...fieldError('address', form.errors.address)} />
                     </ManagementField>
                     <div className="flex flex-wrap gap-2">
-                        {!archived && <button className={primaryButton} type="submit" disabled={form.processing || changingArchive}>
+                        {!archived && <button className={primaryButton} type="submit" disabled={form.processing || changingArchive}><IconLabel icon="check">
                             {form.processing ? copy.saving : copy.save}
-                        </button>}
-                        {profile && <button className={secondaryButton} type="button" disabled={form.processing || changingArchive} onClick={archive}>
+                        </IconLabel></button>}
+                        {profile && <button className={secondaryButton} type="button" disabled={form.processing || changingArchive} onClick={archive}><IconLabel icon={archived ? 'restore' : 'archive'}>
                             {archived ? copy.restore : copy.archive}
-                        </button>}
+                        </IconLabel></button>}
                     </div>
                 </form>
                 {profile && history && <ConsentPanel profile={profile} latest={latest} history={history} />}
@@ -130,8 +131,8 @@ function ConsentPanel({ profile, latest, history }: { profile: Profile; latest: 
             <p className="font-semibold">{latest ? copy[latest.decision ? 'agreed' : 'declined'] : copy.noConsent}</p>
             <div className="flex flex-wrap gap-2">
                 {!profile.archived && <button type="button" className={secondaryButton} disabled={pending || latest?.decision === true}
-                    onClick={() => record(true)}>{copy.grant}</button>}
-                <button type="button" className={secondaryButton} disabled={pending || latest?.decision === false} onClick={() => record(false)}>{copy.withdraw}</button>
+                    onClick={() => record(true)}><IconLabel icon="check">{copy.grant}</IconLabel></button>}
+                <button type="button" className={secondaryButton} disabled={pending || latest?.decision === false} onClick={() => record(false)}><IconLabel icon="ban">{copy.withdraw}</IconLabel></button>
             </div>
             {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
             {history.data.length > 0 && <div>

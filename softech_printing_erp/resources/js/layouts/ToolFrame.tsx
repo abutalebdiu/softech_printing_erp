@@ -4,30 +4,30 @@ import Icon from '../shop/Icon';
 import { LanguageSwitch, textLink, type SharedProps, type SiteChrome, type SiteLink } from './chrome';
 import PublicHeader, { BrandMark } from './PublicHeader';
 import ShopLayout from './ShopLayout';
-import { buttonClass } from './ui';
+import { buttonClass, IconLabel } from './ui';
 
-const navLink = 'inline-flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-white/10';
-const menuLink = 'flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-blue-50';
-const accountButton = 'inline-flex items-center justify-center text-center ' + buttonClass('accent');
-const secondButton = 'inline-flex items-center justify-center text-center ' + buttonClass('secondary');
-const footerLink = 'inline-flex min-h-11 min-w-11 items-center hover:text-white hover:underline';
+const navLink = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-medium hover:bg-white/10';
+const menuLink = 'flex min-h-11 items-center gap-2 rounded-lg px-3 font-medium hover:bg-blue-50';
+const accountButton = 'inline-flex items-center justify-center gap-2 text-center ' + buttonClass('accent');
+const secondButton = 'inline-flex items-center justify-center gap-2 text-center ' + buttonClass('secondary');
+const footerLink = 'inline-flex min-h-11 min-w-11 items-center gap-2 hover:text-white hover:underline';
 
 /** The same header as the website. The last account link (register, or the workspace) is the one marigold button. */
 function ToolHeader({ site, homeLabel }: { site: SiteChrome; homeLabel: string }) {
-    const links = [{ label: homeLabel, href: site.home }, ...site.nav];
+    const links: SiteLink[] = [{ label: homeLabel, href: site.home, icon: 'home' }, ...site.nav];
     const main = site.account[site.account.length - 1];
     const others = site.account.slice(0, -1);
 
     return (
         <PublicHeader brand={site.brand} home={site.home}>
             <nav aria-label={site.navLabel} className="hidden items-center gap-1 lg:flex">
-                {links.map((link) => <a key={link.href} href={link.href} className={navLink}>{link.label}</a>)}
+                {links.map((link) => <a key={link.href} href={link.href} className={navLink}><Icon name={link.icon} className="size-5 shrink-0" />{link.label}</a>)}
             </nav>
             <div className="flex items-center gap-2">
                 <LanguageSwitch onDark />
                 <div className="hidden items-center gap-2 lg:flex">
-                    {others.map((link) => <a key={link.href} href={link.href} className={navLink}>{link.label}</a>)}
-                    <a href={main.href} className={accountButton}>{main.label}</a>
+                    {others.map((link) => <a key={link.href} href={link.href} className={navLink}><Icon name={link.icon} className="size-5 shrink-0" />{link.label}</a>)}
+                    <a href={main.href} className={accountButton}><Icon name={main.icon} className="size-5 shrink-0" />{main.label}</a>
                 </div>
                 <details className="group relative lg:hidden">
                     <summary className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-control border border-white/50 px-3 font-medium hover:bg-white/10 [&::-webkit-details-marker]:hidden">
@@ -36,10 +36,10 @@ function ToolHeader({ site, homeLabel }: { site: SiteChrome; homeLabel: string }
                         {site.menu}
                     </summary>
                     <nav aria-label={site.navLabel} className="on-paper absolute top-full right-0 z-30 mt-2 w-64 rounded-card border border-line bg-white p-2 text-ink shadow-lift">
-                        {links.map((link) => <a key={link.href} href={link.href} className={menuLink}>{link.label}</a>)}
+                        {links.map((link) => <a key={link.href} href={link.href} className={menuLink}><Icon name={link.icon} className="size-5 shrink-0" />{link.label}</a>)}
                         <div className="mt-2 grid gap-2 border-t-2 border-dashed border-line pt-3">
-                            <a href={main.href} className={accountButton}>{main.label}</a>
-                            {others.map((link) => <a key={link.href} href={link.href} className={secondButton}>{link.label}</a>)}
+                            <a href={main.href} className={accountButton}><Icon name={main.icon} className="size-5 shrink-0" />{main.label}</a>
+                            {others.map((link) => <a key={link.href} href={link.href} className={secondButton}><Icon name={link.icon} className="size-5 shrink-0" />{link.label}</a>)}
                         </div>
                     </nav>
                 </details>
@@ -52,7 +52,7 @@ function FooterList({ label, links, className = '' }: { label: string; links: Si
     return (
         <nav aria-label={label}>
             <p className="font-bold text-white">{label}</p>
-            <ul className={'mt-2 ' + className}>{links.map((link) => <li key={link.href}><a href={link.href} className={footerLink}>{link.label}</a></li>)}</ul>
+            <ul className={'mt-2 ' + className}>{links.map((link) => <li key={link.href}><a href={link.href} className={footerLink}><Icon name={link.icon} className="size-4 shrink-0" />{link.label}</a></li>)}</ul>
         </nav>
     );
 }
@@ -81,12 +81,14 @@ function PublicFooter({ site }: { site: SiteChrome }) {
  * header and footer (the links come from the server, already translated, so they match the Blade pages exactly).
  * The page keeps its own heading and content in both.
  */
-export default function ToolFrame({ title, homeLabel, width = 'max-w-5xl', className = '', children }: {
+export default function ToolFrame({ title, homeLabel, width = 'max-w-5xl', fill = false, className = '', children }: {
     title: string;
     /** The public header link, for example "Home". */
     homeLabel: string;
     /** The widest the content grows, as a Tailwind max-width class. */
     width?: string;
+    /** Inside the shop the tool takes the whole width beside the menu. The public page keeps `width`. */
+    fill?: boolean;
     /** Spacing and print rules for the content. */
     className?: string;
     children: ReactNode;
@@ -94,7 +96,7 @@ export default function ToolFrame({ title, homeLabel, width = 'max-w-5xl', class
     const { links, shopMenu, site } = usePage<SharedProps>().props;
 
     if (shopMenu) {
-        return <ShopLayout title={title} showTitle={false}><div className={'mx-auto w-full ' + width + ' ' + className}>{children}</div></ShopLayout>;
+        return <ShopLayout title={title} showTitle={false} fill={fill}><div className={'mx-auto w-full ' + (fill ? '' : width) + ' ' + className}>{children}</div></ShopLayout>;
     }
 
     return (
@@ -104,7 +106,7 @@ export default function ToolFrame({ title, homeLabel, width = 'max-w-5xl', class
             {site ? <ToolHeader site={site} homeLabel={homeLabel} /> : (
                 <header className="border-b border-slate-200 bg-white print:hidden">
                     <nav className={'mx-auto flex min-h-17 items-center justify-between gap-4 px-4 sm:px-6 ' + width}>
-                        <a href={links.home} className={textLink}>{homeLabel}</a>
+                        <a href={links.home} className={textLink}><IconLabel icon="home">{homeLabel}</IconLabel></a>
                         <LanguageSwitch />
                     </nav>
                 </header>

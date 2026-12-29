@@ -1,8 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { textLink, type SharedProps } from './AccountLayout';
+import { type SharedProps } from './AccountLayout';
 import type { JobShop } from './jobs';
 import SalesInvoiceLayout from './SalesInvoiceLayout';
+import type { FrameProps } from './ShopManagementLayout';
+import { Tabs } from './page';
 
 export type InventoryTab = 'stock' | 'suppliers' | 'purchases';
 export type InventoryLinks = Record<InventoryTab, string>;
@@ -60,19 +62,18 @@ export function inventoryQuantity(value: string, locale: 'bn' | 'en') {
     return (negative ? '−' : '') + (places ? `${integer}.${digits}` : integer);
 }
 
-export default function InventoryLayout({ shop, title, tab, nav, error, children }: {
+export default function InventoryLayout({ shop, title, tab, nav, error, children, ...frame }: {
     shop: JobShop; title: string; tab: InventoryTab; nav: InventoryLinks; error?: string; children: ReactNode;
-}) {
+} & FrameProps) {
     const { locale } = usePage<SharedProps>().props;
     const copy = inventoryCopy[locale];
     const links: InventoryTab[] = ['stock', 'suppliers', 'purchases'];
 
     return (
-        <SalesInvoiceLayout shop={shop} title={title} error={error}>
-            <nav className="mb-2 flex flex-wrap gap-x-4" aria-label={copy.stock}>
-                {links.map((key) => <Link key={key} href={nav[key]} className={textLink + ' aria-[current=page]:underline'}
-                    aria-current={tab === key ? 'page' : undefined}>{copy[key]}</Link>)}
-            </nav>
+        <SalesInvoiceLayout shop={shop} title={title} error={error} {...frame}>
+            <Tabs label={copy.stock} tabs={links.map((key) => ({
+                href: nav[key], label: copy[key], icon: ({ stock: 'box', suppliers: 'truck', purchases: 'receipt' } as const)[key], current: tab === key,
+            }))} />
             {children}
         </SalesInvoiceLayout>
     );

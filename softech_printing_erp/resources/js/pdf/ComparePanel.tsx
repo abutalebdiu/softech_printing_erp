@@ -5,6 +5,7 @@ import { pageDiffers, pageWords, pixelDifference, textDiffers, wordDifference, t
 import { pdfCopy } from './copy';
 import { pdfLimits } from './pages';
 import { createReader, releaseCanvas, type PdfReader } from './reader';
+import { IconLabel } from '../layouts/ui';
 
 const button = 'min-h-11 rounded-lg border border-slate-300 px-3 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50 aria-pressed:border-blue-700 aria-pressed:bg-blue-50';
 
@@ -237,9 +238,9 @@ export default function ComparePanel({ locale }: { locale: 'bn' | 'en' }) {
                 </div>)}
             </div>
             <div className="flex flex-wrap gap-2">
-                <button id="pdf-compare-run" type="button" className={button} disabled={busy || !files.first || !files.second} onClick={() => void compare()}>{copy.compareRun}</button>
+                <button id="pdf-compare-run" type="button" className={button} disabled={busy || !files.first || !files.second} onClick={() => void compare()}><IconLabel icon="search">{copy.compareRun}</IconLabel></button>
                 {(files.first || files.second) && <button type="button" className={button}
-                    onClick={() => { clear(); setFiles({ first: null, second: null }); }}>{copy.compareClear}</button>}
+                    onClick={() => { clear(); setFiles({ first: null, second: null }); }}><IconLabel icon="close">{copy.compareClear}</IconLabel></button>}
             </div>
             <p role="status" className="text-sm text-slate-700">
                 {progress ? copy.comparing + (progress.pages ? ' ' + numbers.format(progress.page) + ' / ' + numbers.format(progress.pages) : '')
@@ -260,8 +261,8 @@ export default function ComparePanel({ locale }: { locale: 'bn' | 'en' }) {
             {page && <div id="pdf-compare-page" className="space-y-3 border-t border-slate-200 pt-3">
                 <h3 className="font-semibold text-slate-900">{copy.sheet} {numbers.format(page.number)} · {summary(page)}</h3>
                 {!page.only && <div role="group" aria-label={copy.view} className="flex flex-wrap items-center gap-2">
-                    <button type="button" className={button} aria-pressed={view === 'marked'} onClick={() => setView('marked')}>{copy.marked}</button>
-                    <button type="button" className={button} aria-pressed={view === 'sides'} onClick={() => setView('sides')}>{copy.sideBySide}</button>
+                    <button type="button" className={button} aria-pressed={view === 'marked'} onClick={() => setView('marked')}><IconLabel icon="eye">{copy.marked}</IconLabel></button>
+                    <button type="button" className={button} aria-pressed={view === 'sides'} onClick={() => setView('sides')}><IconLabel icon="board">{copy.sideBySide}</IconLabel></button>
                     <span className="text-sm text-slate-700">{copy.changedArea}: {share.format(page.changedShare)}</span>
                 </div>}
                 {!pictures && <p className="text-sm text-slate-700">{copy.loadingPage}</p>}

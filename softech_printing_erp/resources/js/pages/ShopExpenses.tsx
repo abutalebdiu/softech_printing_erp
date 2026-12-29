@@ -1,5 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
-import { textLink, type SharedProps } from '../layouts/AccountLayout';
+import { usePage } from '@inertiajs/react';
+import type { SharedProps } from '../layouts/AccountLayout';
+import { IconAction, LinkButton, RowActions } from '../layouts/page';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import { expenseCopy, expenseDate, expenseMethods, type ExpenseMethod } from '../layouts/expenses';
 import { taka, type JobShop } from '../layouts/jobs';
@@ -49,7 +50,7 @@ export default function ShopExpenses({ shop, records, query, createUrl, cashbook
         {
             id: 'action', header: words.action, end: true,
             cell: (row) => row.reverseUrl === null ? <StatusBadge tone="muted" className="whitespace-nowrap">{words.cancelled}</StatusBadge>
-                : <Link href={row.reverseUrl} className={textLink + ' whitespace-nowrap'} aria-label={`${words.cancel} ${row.number}`}>{words.cancel}</Link>,
+                : <RowActions><IconAction icon="ban" danger label={`${words.cancel} ${row.number}`} href={row.reverseUrl} /></RowActions>,
         },
     ];
     const choices: SortChoice[] = [
@@ -58,11 +59,10 @@ export default function ShopExpenses({ shop, records, query, createUrl, cashbook
     ];
 
     return (
-        <SalesInvoiceLayout shop={shop} title={copy.title}>
-            <nav className="flex flex-wrap gap-x-4" aria-label={copy.title}>
-                <Link href={createUrl} className={textLink}>{copy.add}</Link>
-                <Link href={cashbookUrl} className={textLink}>{copy.cashbook}</Link>
-            </nav>
+        <SalesInvoiceLayout shop={shop} title={copy.title} plain actions={<>
+            <LinkButton href={createUrl} icon="plus" variant="accent">{copy.add}</LinkButton>
+            <LinkButton href={cashbookUrl} icon="book">{copy.cashbook}</LinkButton>
+        </>}>
             <ListTools label={words.search} hint={words.hint} query={query} total={records.total ?? records.data.length} choices={choices} />
             {records.data.length === 0
                 ? <EmptyState message={query.q !== '' ? tableCopy[locale].noMatch : copy.empty} />

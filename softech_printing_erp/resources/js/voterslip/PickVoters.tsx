@@ -90,7 +90,7 @@ export default function PickVoters({ choice, onChange, lists, centres, searchUrl
                 <legend className="mb-2 text-lg font-bold text-ink">{words.who}</legend>
                 <div className="flex flex-wrap gap-2">
                     {([['all', words.everyone], ['range', words.range], ['some', words.picked]] as [Who, string][]).map(([who, label]) => (
-                        <button key={who} type="button" className={chipLink} aria-current={choice.who === who ? 'true' : undefined} onClick={() => onChange({ who })}>{label}</button>
+                        <button key={who} type="button" className={chipLink} aria-current={choice.who === who ? 'true' : undefined} onClick={() => onChange({ who })}><IconLabel icon={({ all: 'users', range: 'list', some: 'check' } as const)[who]}>{label}</IconLabel></button>
                     ))}
                 </div>
                 {choice.who === 'range' && (
@@ -154,7 +154,7 @@ export default function PickVoters({ choice, onChange, lists, centres, searchUrl
                 <legend className="mb-2 text-lg font-bold text-ink">{words.sort}</legend>
                 <div className="flex flex-wrap gap-2">
                     {(['serial', 'address', 'name'] as const).map((sort) => (
-                        <button key={sort} type="button" className={chipLink} aria-current={choice.sort === sort ? 'true' : undefined} onClick={() => onChange({ sort })}>{words.sorts[sort]}</button>
+                        <button key={sort} type="button" className={chipLink} aria-current={choice.sort === sort ? 'true' : undefined} onClick={() => onChange({ sort })}><IconLabel icon="sort">{words.sorts[sort]}</IconLabel></button>
                     ))}
                 </div>
             </fieldset>

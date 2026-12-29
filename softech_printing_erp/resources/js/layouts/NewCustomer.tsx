@@ -2,15 +2,15 @@ import { useHttp, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { textLink, type SharedProps } from './AccountLayout';
 import { jobButton, type CustomerChoice } from './jobs';
-import { fieldControl } from './ui';
+import { fieldControl, IconLabel } from './ui';
 
 const copy = {
     bn: {
-        open: '+ নতুন গ্রাহক', name: 'নাম', phone: 'মোবাইল (ঐচ্ছিক)', save: 'যোগ করুন', cancel: 'বাদ দিন', saving: 'সেভ হচ্ছে…',
+        open: 'নতুন গ্রাহক', name: 'নাম', phone: 'মোবাইল (ঐচ্ছিক)', save: 'যোগ করুন', cancel: 'বাদ দিন', saving: 'সেভ হচ্ছে…',
         failed: 'যোগ করা যায়নি। আবার চেষ্টা করুন।', exists: 'এই নম্বরে ":name" আছেন।', choose: 'তাঁকেই বাছুন', anyway: 'তবুও নতুন যোগ করুন',
     },
     en: {
-        open: '+ New customer', name: 'Name', phone: 'Mobile (optional)', save: 'Add', cancel: 'Cancel', saving: 'Saving…',
+        open: 'New customer', name: 'Name', phone: 'Mobile (optional)', save: 'Add', cancel: 'Cancel', saving: 'Saving…',
         failed: 'Could not add. Please try again.', exists: '":name" already has this number.', choose: 'Choose them', anyway: 'Add a new one anyway',
     },
 };
@@ -57,7 +57,7 @@ export default function NewCustomer({ url, select }: { url: string; select: (cus
         if (!form.processing) void save(false);
     }
 
-    if (!open) return <button type="button" className={textLink} onClick={() => setOpen(true)}>{words.open}</button>;
+    if (!open) return <button type="button" className={textLink} onClick={() => setOpen(true)}><IconLabel icon="userPlus">{words.open}</IconLabel></button>;
 
     return <form onSubmit={submit} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3" data-new-customer>
         <label className="block text-sm">{words.name}
@@ -73,14 +73,14 @@ export default function NewCustomer({ url, select }: { url: string; select: (cus
         {existing && <div role="status" className="space-y-2 text-sm">
             <p className="font-semibold">{words.exists.replace(':name', existing.name)}</p>
             <div className="flex flex-wrap gap-2">
-                {existing.customer && <button type="button" className={jobButton} onClick={() => done(existing.customer!)}>{words.choose}</button>}
-                <button type="button" className={jobButton} disabled={form.processing} onClick={() => void save(true)}>{words.anyway}</button>
+                {existing.customer && <button type="button" className={jobButton} onClick={() => done(existing.customer!)}><IconLabel icon="check">{words.choose}</IconLabel></button>}
+                <button type="button" className={jobButton} disabled={form.processing} onClick={() => void save(true)}><IconLabel icon="check">{words.anyway}</IconLabel></button>
             </div>
         </div>}
         {failed && <p role="alert" className="text-sm text-red-800">{words.failed}</p>}
         <div className="flex flex-wrap gap-2">
-            <button type="submit" className={jobButton} disabled={form.processing}>{form.processing ? words.saving : words.save}</button>
-            <button type="button" className={textLink} onClick={close}>{words.cancel}</button>
+            <button type="submit" className={jobButton} disabled={form.processing}><IconLabel icon="check">{form.processing ? words.saving : words.save}</IconLabel></button>
+            <button type="button" className={textLink} onClick={close}><IconLabel icon="close">{words.cancel}</IconLabel></button>
         </div>
     </form>;
 }

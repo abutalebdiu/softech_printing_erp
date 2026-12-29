@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useRef, type ChangeEventHandler, type Ref } from 'react';
 import type { SharedProps } from './chrome';
+import { IconLabel } from './ui';
 
 const pickerCopy = {
     bn: { one: 'ফাইল বাছুন', many: 'ফাইল বাছুন', none: 'কোনো ফাইল বাছা হয়নি', count: ':count টি ফাইল বাছা হয়েছে' },
@@ -37,7 +38,7 @@ export default function FilePicker({ id, names, multiple = false, accept, requir
                 aria-describedby={describedBy} aria-invalid={invalid} onChange={onChange} />
             <span aria-hidden="true" onClick={() => !disabled && own.current?.click()}
                 className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-blue-50 px-4 font-semibold text-blue-800 hover:bg-blue-100 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-700 peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
-                {multiple ? copy.many : copy.one}
+                <IconLabel icon="upload">{multiple ? copy.many : copy.one}</IconLabel>
             </span>
             {status !== null && <span role="status" className="min-w-0 text-sm text-slate-700 wrap-anywhere">{status}</span>}
         </div>

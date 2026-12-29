@@ -1,10 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
-import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import { router, usePage } from '@inertiajs/react';
+import { type SharedProps } from '../layouts/AccountLayout';
 import CatalogLayout, { catalogCopy, localizedName, type Entity, type Entry, type Names } from '../layouts/CatalogLayout';
-import { ConfirmPost } from '../layouts/ConfirmHost';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import { taka } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { confirmPost, IconAction, LinkButton, RowActions, Tabs } from '../layouts/page';
 import { listHref, tableCopy, type ListQuery } from '../layouts/table';
 import { Notice, StatusBadge } from '../layouts/ui';
 
@@ -39,7 +39,6 @@ export default function CatalogIndex({ entity, shop, entries, query, state, cate
     const labels = catalogCopy[locale];
     const words = listCopy[locale];
     const isCategory = entity === 'categories';
-    const current = textLink + ' aria-[current=page]:underline aria-[current=page]:underline-offset-4';
 
     const columns: Column<CatalogRow>[] = [
         {
@@ -64,13 +63,14 @@ export default function CatalogIndex({ entity, shop, entries, query, state, cate
             cell: (entry) => {
                 const name = localizedName(entry, locale);
 
-                return entry.archived
-                    ? <Link method="post" as="button" href={entry.restoreUrl} preserveScroll className={textLink} aria-label={labels.restore + ' ' + name}>{labels.restore}</Link>
-                    : <span className="inline-flex flex-wrap justify-end gap-x-4">
-                        <Link href={entry.editUrl} className={textLink} aria-label={labels.edit + ' ' + name}>{labels.edit}</Link>
-                        <ConfirmPost href={entry.archiveUrl} preserveScroll className={textLink}
-                            label={labels.archive + ' ' + name} message={name + '\n' + labels.archiveTitle}>{labels.archive}</ConfirmPost>
-                    </span>;
+                return <RowActions>
+                    {entry.archived
+                        ? <IconAction icon="restore" label={labels.restore + ' ' + name} onClick={() => router.post(entry.restoreUrl, {}, { preserveScroll: true })} />
+                        : <>
+                            <IconAction icon="pen" label={labels.edit + ' ' + name} href={entry.editUrl} />
+                            <IconAction icon="archive" danger label={labels.archive + ' ' + name} onClick={() => void confirmPost(entry.archiveUrl, name + '\n' + labels.archiveTitle)} />
+                        </>}
+                </RowActions>;
             },
         },
     ];
@@ -81,20 +81,18 @@ export default function CatalogIndex({ entity, shop, entries, query, state, cate
     ];
 
     return (
-        <CatalogLayout title={labels[entity]} shop={localizedName(shop, locale)} wide>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-                <nav className="flex gap-4" aria-label={labels.navigation}>
-                    <Link href={categoryUrl} className={current} aria-current={isCategory ? 'page' : undefined}>{labels.categories}</Link>
-                    <Link href={serviceUrl} className={current} aria-current={isCategory ? undefined : 'page'}>{labels.services}</Link>
-                </nav>
-                <Link href={createUrl} className={'inline-flex items-center ' + primaryButton}>{isCategory ? labels.categoryCreate : labels.serviceCreate}</Link>
-            </div>
+        <CatalogLayout title={labels[entity]} shop={localizedName(shop, locale)} wide plain
+            actions={<LinkButton href={createUrl} icon="plus" variant="accent">{isCategory ? labels.categoryCreate : labels.serviceCreate}</LinkButton>}>
+            <Tabs label={labels.navigation} tabs={[
+                { href: categoryUrl, label: labels.categories, icon: 'list', current: isCategory },
+                { href: serviceUrl, label: labels.services, icon: 'tag', current: !isCategory },
+            ]} />
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {errors.entry && <Notice tone="error" spaced>{errors.entry}</Notice>}
-            <nav className="flex flex-wrap gap-x-4 border-b border-slate-200" aria-label={labels.state}>
-                {states.map((key) => <Link key={key} href={listHref(url, { state: key === 'current' ? null : key })} className={current}
-                    aria-current={key === state ? 'page' : undefined}>{labels[key]}</Link>)}
-            </nav>
+            <Tabs label={labels.state} tabs={states.map((key) => ({
+                href: listHref(url, { state: key === 'current' ? null : key }), label: labels[key], current: key === state,
+                icon: ({ current: 'list', active: 'check', inactive: 'pause', archived: 'archive' } as const)[key],
+            }))} />
             <ListTools label={labels.searchLabel} hint={words.hint} query={query} total={entries.total ?? entries.data.length} choices={choices} />
             {entries.data.length === 0
                 ? <p className="rounded-lg border border-slate-200 p-4 text-slate-700">{query.q !== '' ? tableCopy[locale].noMatch : labels.empty}</p>

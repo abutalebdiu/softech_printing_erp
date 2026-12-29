@@ -6,6 +6,7 @@ import { readPageText, type OcrLanguage, type OcrStage } from './ocr';
 import type { ScanPage } from './pages';
 import { disposeScan, renderScan } from './raster';
 import { scanButton, scanInput } from './ScanPreview';
+import { IconLabel } from '../layouts/ui';
 
 type Outcome = 'ocrDone' | 'ocrPoor' | 'ocrEmpty' | 'ocrFailed';
 type Run = { cancelled: boolean; stop?: () => void };
@@ -107,8 +108,8 @@ export default function OcrPanel({ page, pageName, reading, copy, number, disabl
                     </select>
                 </label>
                 {job === null
-                    ? <button type="button" className={scanButton} disabled={disabled} aria-describedby="scan-ocr-hint" onClick={() => void start()}>{copy.ocrRead}</button>
-                    : <button type="button" className={scanButton} onClick={reading.cancel}>{copy.ocrCancel}</button>}
+                    ? <button type="button" className={scanButton} disabled={disabled} aria-describedby="scan-ocr-hint" onClick={() => void start()}><IconLabel icon="scan">{copy.ocrRead}</IconLabel></button>
+                    : <button type="button" className={scanButton} onClick={reading.cancel}><IconLabel icon="close">{copy.ocrCancel}</IconLabel></button>}
             </div>
             {job && <div className="space-y-1 text-sm font-medium text-blue-800">
                 <p role="status">{pageName(job.pageId)} · {job.stage === 'reading' ? copy.ocrReading : copy.ocrPreparing}</p>

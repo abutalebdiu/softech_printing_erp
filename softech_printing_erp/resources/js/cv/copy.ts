@@ -1,5 +1,6 @@
 export const cvCopy = {
     bn: {
+        checkTab: 'বিজ্ঞপ্তি মিলান', nextPart: 'পরের অংশ',
         title: 'সিভি ও বায়োডাটা', home: 'প্রচ্ছদে ফিরুন',
         privacy: 'আপনার লেখা, ছবি ও রাখা সংস্করণ এই ব্রাউজারেই থাকে, কিছু সার্ভারে যায় না। এই পাতা ছাড়লে বা বন্ধ করলে সব মুছে যায়; রাখতে চাইলে ফাইলে সংরক্ষণ করুন।',
         leave: 'এই পাতা ছাড়লে লেখা মুছে যাবে। ফাইলে সংরক্ষণ না করে থাকলে আর ফেরত পাবেন না। বের হবেন?',
@@ -43,6 +44,7 @@ export const cvCopy = {
         jumpPreview: 'পূর্বদর্শন ও PDF-এ যান', jumpForm: 'ফর্মে ফিরুন', zoomFull: 'পূর্ণ মাপে দেখুন', zoomFit: 'পর্দার মাপে দেখুন',
     },
     en: {
+        checkTab: 'Match an advert', nextPart: 'Next part',
         title: 'CV and biodata', home: 'Back to home',
         privacy: 'Your text, photo and kept versions stay in this browser. Nothing is sent to a server. Leaving or closing this page clears them all; save a file to keep your work.',
         leave: 'Leaving this page clears your text. If you have not saved a file you cannot get it back. Leave now?',

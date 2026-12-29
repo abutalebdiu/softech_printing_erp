@@ -13,7 +13,7 @@ export default function PurchaseReceipt({ shop, nav, number, supplier, reference
     const copy = inventoryCopy[locale];
 
     return (
-        <InventoryLayout shop={shop} nav={nav} tab="purchases" title={number}>
+        <InventoryLayout shop={shop} nav={nav} tab="purchases" back={nav.purchases} title={number}>
             <p className="break-words font-semibold">{supplier} · <time dateTime={date}>{expenseDate(date, locale)}</time></p>
             {reference && <p className="break-words"><bdi>{reference}</bdi></p>}
             <section className="my-4 rounded-xl border border-slate-200 p-3">

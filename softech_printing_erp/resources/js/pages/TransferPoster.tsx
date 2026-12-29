@@ -66,7 +66,7 @@ export default function TransferPoster({ url, localOnly, studioUrl, ...sheet }: 
             {localOnly && <Notice tone="error">{copy.counterLocal}</Notice>}
             <div className="flex flex-wrap gap-2">
                 <Button disabled={image === null} onClick={() => window.print()}><IconLabel icon="printer">{copy.printPoster}</IconLabel></Button>
-                <Link href={studioUrl} className={transferButton}>{copy.back}</Link>
+                <Link href={studioUrl} className={transferButton}><IconLabel icon="back">{copy.back}</IconLabel></Link>
             </div>
             <div className="rounded-card border border-line bg-white p-4 sm:p-8">
                 <Sheet image={image} {...sheet} />

@@ -108,7 +108,7 @@ final class PublicSite
     public static function chrome(string $locale, bool $signedIn): array
     {
         $home = route('site.home', $locale);
-        $pages = array_map(fn (array $page): array => ['label' => $page['title'], 'href' => route('site.page', [$locale, $page['slug']])], SitePages::footer($locale));
+        $pages = array_map(fn (array $page): array => ['label' => $page['title'], 'href' => route('site.page', [$locale, $page['slug']]), 'icon' => 'file'], SitePages::footer($locale));
 
         return [
             'brand' => __('site.brand'),
@@ -117,19 +117,19 @@ final class PublicSite
             'skip' => __('site.nav.skip'),
             'menu' => __('site.nav.menu'),
             'nav' => [
-                ['label' => __('site.nav.tools'), 'href' => $home.'#tools'],
-                ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale)],
-                ['label' => __('site.nav.help'), 'href' => route('site.help', $locale)],
+                ['label' => __('site.nav.tools'), 'href' => $home.'#tools', 'icon' => 'grid'],
+                ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale), 'icon' => 'tag'],
+                ['label' => __('site.nav.help'), 'href' => route('site.help', $locale), 'icon' => 'help'],
             ],
             'account' => $signedIn
-                ? [['label' => __('site.nav.dashboard'), 'href' => route('dashboard')]]
-                : [['label' => __('site.nav.login'), 'href' => route('login')], ['label' => __('site.nav.register'), 'href' => route('register')]],
+                ? [['label' => __('site.nav.dashboard'), 'href' => route('dashboard'), 'icon' => 'grid']]
+                : [['label' => __('site.nav.login'), 'href' => route('login'), 'icon' => 'login'], ['label' => __('site.nav.register'), 'href' => route('register'), 'icon' => 'userPlus']],
             'toolsLabel' => __('site.nav.tools'),
-            'tools' => array_map(fn (array $tool): array => ['label' => (string) __('site.tools.'.$tool['key'].'.name'), 'href' => route($tool['route'])], self::tools()),
+            'tools' => array_map(fn (array $tool): array => ['label' => (string) __('site.tools.'.$tool['key'].'.name'), 'href' => route($tool['route']), 'icon' => $tool['icon']], self::tools()),
             'linksLabel' => __('site.footer.links'),
             'links' => [
-                ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale)],
-                ['label' => __('site.nav.help'), 'href' => route('site.help', $locale)],
+                ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale), 'icon' => 'tag'],
+                ['label' => __('site.nav.help'), 'href' => route('site.help', $locale), 'icon' => 'help'],
                 ...$pages,
             ],
             'tagline' => __('site.footer.tagline'),

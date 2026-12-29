@@ -5,6 +5,7 @@ import { LIMIT_KB, LONGEST_SIDES, QUALITY, SHRINK_ROUNDS, fitToLimit, outputName
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import ToolSteps from '../layouts/ToolSteps';
+import { PanelTabs } from '../layouts/page';
 import { IconLabel, Notice } from '../layouts/ui';
 import { canvasBlob } from '../photo/canvas';
 import { downloadPhoto } from '../photo/exports';
@@ -183,11 +184,11 @@ export default function ImageCompress() {
     const kb = (bytes: number) => `${numbers.format(bytes / 1000)} KB`;
 
     return (
-        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl" fill>
             <PageTitle>{copy.title}</PageTitle>
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
             <ToolSteps chosen={items.length > 0} />
-            <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_28rem]">
                 <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="compress-files">
                     <h2 id="compress-files" className="text-lg font-semibold">{copy.files}</h2>
                     <div className="flex flex-wrap gap-2">
@@ -197,13 +198,13 @@ export default function ImageCompress() {
                                 event.currentTarget.value = '';
                                 if (files.length) void addFiles(files);
                             }} />
-                        <button type="button" onClick={() => fileRef.current?.click()} className={primaryButton}>{items.length ? copy.addMore : copy.choose}</button>
-                        {(items.length > 0 || loading) && <button type="button" onClick={clearAll} className={secondaryButton}>{copy.clearAll}</button>}
+                        <button type="button" onClick={() => fileRef.current?.click()} className={primaryButton}><IconLabel icon={items.length ? 'plus' : 'upload'}>{items.length ? copy.addMore : copy.choose}</IconLabel></button>
+                        {(items.length > 0 || loading) && <button type="button" onClick={clearAll} className={secondaryButton}><IconLabel icon="trash">{copy.clearAll}</IconLabel></button>}
                     </div>
                     {loading && <p role="status" className="font-medium text-blue-800">{copy.opening}</p>}
                     {error && <Notice tone="error">{copy[error]}</Notice>}
                     {items.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-700">{copy.empty}</p> : (
-                        <ul className="space-y-3">
+                        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,30rem),1fr))] items-start gap-3">
                             {items.map((item) => {
                                 const result = results[item.id];
                                 const current = result?.key === key ? result : null;
@@ -238,8 +239,8 @@ export default function ImageCompress() {
                                         </div>
                                         <div className="mt-3 flex flex-wrap gap-2">
                                             <button type="button" className={primaryButton} disabled={!current?.fits}
-                                                onClick={() => current && downloadPhoto(current.blob, outputName(item.file.name, current.width, current.height))}>{copy.download}</button>
-                                            <button type="button" className={secondaryButton} onClick={() => removeItem(item.id)}>{copy.remove}</button>
+                                                onClick={() => current && downloadPhoto(current.blob, outputName(item.file.name, current.width, current.height))}><IconLabel icon="download">{copy.download}</IconLabel></button>
+                                            <button type="button" className={secondaryButton} onClick={() => removeItem(item.id)}><IconLabel icon="trash">{copy.remove}</IconLabel></button>
                                         </div>
                                     </li>
                                 );
@@ -255,33 +256,26 @@ export default function ImageCompress() {
                 </section>
                 <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="compress-settings">
                     <h2 id="compress-settings" className="text-lg font-semibold">{copy.settings}</h2>
-                    <fieldset>
-                        <legend className="font-medium">{copy.mode}</legend>
-                        <div className="flex flex-wrap gap-x-6">
-                            {(['quality', 'size'] as const).map((option) => (
-                                <label key={option} className="flex min-h-11 items-center gap-3">
-                                    <input type="radio" name="compress-mode" className="size-5" checked={mode === option} onChange={() => setMode(option)} />
-                                    {option === 'quality' ? copy.modeQuality : copy.modeSize}
-                                </label>
-                            ))}
-                        </div>
-                    </fieldset>
-                    {mode === 'quality' ? (
-                        <div>
-                            <label htmlFor="compress-quality" className="block font-medium">{copy.quality}: {numbers.format(quality)}</label>
-                            <input id="compress-quality" type="range" min={QUALITY.min} max={QUALITY.max} step={1} value={quality} className="mt-1 block h-11 w-full accent-blue-700"
-                                aria-describedby="compress-quality-hint" onChange={(event) => setQuality(Number(event.currentTarget.value))} />
-                            <p id="compress-quality-hint" className="text-sm text-slate-700">{copy.qualityHint}</p>
-                        </div>
-                    ) : (
-                        <div>
-                            <label htmlFor="compress-limit" className="block font-medium">{copy.limit}</label>
-                            <input id="compress-limit" inputMode="numeric" maxLength={6} className={control} value={limitText} aria-invalid={limitKB === null}
-                                aria-describedby={limitKB === null ? 'compress-limit-error' : 'compress-limit-hint'} onChange={(event) => setLimitText(event.currentTarget.value)} />
-                            {limitKB === null ? <p id="compress-limit-error" role="alert" className="mt-1 text-sm font-medium text-red-800">{copy.limitError}</p>
-                                : <p id="compress-limit-hint" className="mt-1 text-sm text-slate-700">{copy.limitHint}</p>}
-                        </div>
-                    )}
+                    <PanelTabs label={copy.mode} current={mode} panel="compress-method" onChange={setMode}
+                        tabs={[{ id: 'quality', label: copy.modeQuality, icon: 'image' }, { id: 'size', label: copy.modeSize, icon: 'file' }]} />
+                    <div id="compress-method" role="tabpanel" aria-labelledby={'tab-' + mode}>
+                        {mode === 'quality' ? (
+                            <div>
+                                <label htmlFor="compress-quality" className="block font-medium">{copy.quality}: {numbers.format(quality)}</label>
+                                <input id="compress-quality" type="range" min={QUALITY.min} max={QUALITY.max} step={1} value={quality} className="mt-1 block h-11 w-full accent-blue-700"
+                                    aria-describedby="compress-quality-hint" onChange={(event) => setQuality(Number(event.currentTarget.value))} />
+                                <p id="compress-quality-hint" className="text-sm text-slate-700">{copy.qualityHint}</p>
+                            </div>
+                        ) : (
+                            <div>
+                                <label htmlFor="compress-limit" className="block font-medium">{copy.limit}</label>
+                                <input id="compress-limit" inputMode="numeric" maxLength={6} className={control} value={limitText} aria-invalid={limitKB === null}
+                                    aria-describedby={limitKB === null ? 'compress-limit-error' : 'compress-limit-hint'} onChange={(event) => setLimitText(event.currentTarget.value)} />
+                                {limitKB === null ? <p id="compress-limit-error" role="alert" className="mt-1 text-sm font-medium text-red-800">{copy.limitError}</p>
+                                    : <p id="compress-limit-hint" className="mt-1 text-sm text-slate-700">{copy.limitHint}</p>}
+                            </div>
+                        )}
+                    </div>
                     <div>
                         <label htmlFor="compress-longest" className="block font-medium">{copy.longest}</label>
                         <select id="compress-longest" className={control} value={longestText} onChange={(event) => setLongestText(event.currentTarget.value)}>

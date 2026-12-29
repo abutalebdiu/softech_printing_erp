@@ -1,9 +1,11 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
+import { useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { ManagementField, fieldControl, fieldError, focusError } from '../layouts/ShopManagementLayout';
-import { Notice } from '../layouts/ui';
+import { Notice, buttonClass } from '../layouts/ui';
+import { FormFooter } from '../layouts/page';
+import Icon from '../shop/Icon';
 
 type Page = {
     slug: string; title_bn: string; title_en: string | null; body_bn: string; body_en: string | null; description_bn: string | null; description_en: string | null;
@@ -60,7 +62,8 @@ export default function PlatformPageForm({ page, saveUrl, indexUrl, addressBase,
     );
 
     return (
-        <PlatformLayout title={page ? labels.edit : labels.add}>
+        <PlatformLayout title={page ? labels.edit : labels.add} back={indexUrl} backLabel={labels.back}
+            actions={page?.viewUrl ? <a href={page.viewUrl} className={'inline-flex items-center gap-2 ' + buttonClass('secondary')}><Icon name="external" />{labels.view}</a> : undefined}>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             <form onSubmit={save} className="form-columns max-w-4xl space-y-4 rounded-card border border-line bg-white p-4 sm:p-6" noValidate>
                 {page ? (
@@ -85,12 +88,8 @@ export default function PlatformPageForm({ page, saveUrl, indexUrl, addressBase,
                     </label>
                     <p className="text-sm text-slate-600">{labels.draftHint}</p>
                 </div>
-                <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? labels.saving : labels.save}</button>
+                <FormFooter cancel={indexUrl} saving={form.processing} />
             </form>
-            <div className="mt-4 flex flex-wrap gap-x-4">
-                <Link href={indexUrl} className={textLink}>{labels.back}</Link>
-                {page?.viewUrl && <a href={page.viewUrl} className={textLink}>{labels.view}</a>}
-            </div>
         </PlatformLayout>
     );
 }

@@ -5,7 +5,7 @@ import { countText } from '../layouts/digits';
 import type { JobShop } from '../layouts/jobs';
 import { Breakdown, PrintCostLayout, printCostCopy, type JobInput, type Nav, type Result, type Rules } from '../layouts/printCost';
 import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManagementLayout';
-import { Notice } from '../layouts/ui';
+import { Notice, IconLabel } from '../layouts/ui';
 
 type Form = { size: string; gsm: string; color: string; duplex: boolean; lamination: string; binding: string; pages: string; copies: string; urgent: boolean };
 type Props = {
@@ -42,7 +42,7 @@ export default function PrintCost({ shop, rates, input, result, problems, limits
         return (
             <PrintCostLayout shop={shop} title={copy.title} nav={nav} current="calculator">
                 <Notice tone="neutral">{copy.noRates}</Notice>
-                <p className="mt-3">{nav.rates ? <Link href={nav.rates} className={textLink}>{copy.setPrices}</Link> : copy.askManager}</p>
+                <p className="mt-3">{nav.rates ? <Link href={nav.rates} className={textLink}><IconLabel icon="tag">{copy.setPrices}</IconLabel></Link> : copy.askManager}</p>
             </PrintCostLayout>
         );
     }
@@ -137,7 +137,7 @@ export default function PrintCost({ shop, rates, input, result, problems, limits
                     <label className="flex min-h-11 items-center gap-3 font-medium">
                         <input type="checkbox" className="size-5" checked={form.urgent} onChange={(event) => change({ urgent: event.currentTarget.checked })} />{copy.urgent}
                     </label>
-                    <button type="submit" className={primaryButton}>{copy.calculate}</button>
+                    <button type="submit" className={primaryButton}><IconLabel icon="calculator">{copy.calculate}</IconLabel></button>
                 </form>
 
                 <section aria-live="polite" aria-labelledby="result-title" className="space-y-4">
@@ -152,7 +152,7 @@ export default function PrintCost({ shop, rates, input, result, problems, limits
                                         <input id="note" maxLength={120} autoComplete="off" className={fieldControl} value={note} onChange={(event) => setNote(event.currentTarget.value)} />
                                     </ManagementField>
                                     <p className="text-sm text-slate-600">{copy.noteHint}</p>
-                                    <button type="button" className={primaryButton} disabled={busy} onClick={save}>{busy ? copy.saving : copy.saveQuote}</button>
+                                    <button type="button" className={primaryButton} disabled={busy} onClick={save}><IconLabel icon="save">{busy ? copy.saving : copy.saveQuote}</IconLabel></button>
                                     <p className="text-sm text-slate-600">{copy.saveHint}</p>
                                 </div>
                             )}

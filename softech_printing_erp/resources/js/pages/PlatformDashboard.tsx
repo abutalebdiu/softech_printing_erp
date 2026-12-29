@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { textLink, type SharedProps } from '../layouts/AccountLayout';
 import { taka } from '../layouts/jobs';
 import PlatformLayout from '../layouts/PlatformLayout';
-import { buttonClass, StatusBadge } from '../layouts/ui';
+import { buttonClass, StatusBadge, IconLabel } from '../layouts/ui';
 import { platformDate, shopEventCopy, shopStatusCopy, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
 
 type Props = {
@@ -84,7 +84,7 @@ export default function PlatformDashboard({ shops, support, events, subscription
                                 </span>
                                 {task.count === 0 ? <StatusBadge tone="success">{labels.done}</StatusBadge>
                                     : task.action && <Link href={task.action.href} data={task.action.data}
-                                        className={'inline-flex items-center justify-center ' + buttonClass(task.key === first ? 'accent' : 'secondary')}>{task.action.label}</Link>}
+                                        className={'inline-flex items-center justify-center ' + buttonClass(task.key === first ? 'accent' : 'secondary')}><IconLabel icon="forward">{task.action.label}</IconLabel></Link>}
                             </li>
                         ))}
                     </ul>

@@ -1,10 +1,11 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
+import type { IconName } from '../shop/Icon';
 import type { MenuUrls } from '../shop/menu';
 import { askConfirm } from './confirm';
-import { buttonClass } from './ui';
+import { buttonClass, IconLabel } from './ui';
 
-export type SiteLink = { label: string; href: string };
+export type SiteLink = { label: string; href: string; icon: IconName };
 
 /** The header and footer links of the public site, sent already translated for the free tool pages only. */
 export type SiteChrome = {
@@ -85,8 +86,8 @@ export function LanguageSwitch({ action, onDark = false }: { action?: string; /*
 
     return (
         <button type="button" onClick={changeLanguage} lang={locale === 'bn' ? 'en' : 'bn'}
-            className={'min-h-11 border font-medium ' + (onDark ? 'min-w-11 cursor-pointer rounded-control border-white/50 px-3 hover:bg-white/10' : 'rounded-lg border-slate-300 px-4 hover:bg-slate-50')}>
+            className={'min-h-11 border font-medium ' + (onDark ? 'min-w-11 cursor-pointer rounded-control border-white/50 px-3 hover:bg-white/10' : 'rounded-lg border-slate-300 px-4 hover:bg-slate-50')}><IconLabel icon="globe">
             {locale === 'bn' ? 'English' : 'বাংলা'}
-        </button>
+        </IconLabel></button>
     );
 }

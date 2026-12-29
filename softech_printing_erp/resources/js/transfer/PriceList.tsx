@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { Fragment, useState, type FormEvent } from 'react';
 import type { SharedProps } from '../layouts/AccountLayout';
-import { Button, fieldControl, Notice } from '../layouts/ui';
+import { Button, fieldControl, Notice, IconLabel } from '../layouts/ui';
 import { billCopy } from './billCopy';
 
 export type Prices = { values: Record<string, string>; kinds: string[]; saveUrl: string };
@@ -31,7 +31,7 @@ export default function PriceList({ prices }: { prices: Prices }) {
 
     return (
         <details className="rounded-card border border-line bg-white" data-prices>
-            <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 font-bold sm:px-5">{copy.prices}</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 font-bold sm:px-5"><IconLabel icon="tag">{copy.prices}</IconLabel></summary>
             <form className="space-y-3 border-t-2 border-dashed border-line p-4 sm:p-5" onSubmit={submit}>
                 <p className="text-muted">{copy.pricesHint}</p>
                 <div className="grid max-w-md grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
@@ -57,7 +57,7 @@ export default function PriceList({ prices }: { prices: Prices }) {
                 </div>
                 {problem && <Notice tone="error">{problem}</Notice>}
                 {saved && <Notice tone="success">{copy.saved}</Notice>}
-                <Button type="submit" disabled={saving}>{copy.save}</Button>
+                <Button type="submit" disabled={saving}><IconLabel icon="check">{copy.save}</IconLabel></Button>
             </form>
         </details>
     );

@@ -39,7 +39,7 @@ export default function IncomeExpenseReport({ shop, from, to, today, reportUrl, 
                         <input id="to" type="date" required min="1000-01-01" max={today} className={fieldControl} value={form.data.to}
                             {...fieldError('to', errors.to)} onChange={(event) => form.setData('to', event.currentTarget.value)} />
                     </ManagementField>
-                    <button type="submit" className={primaryButton} disabled={form.processing}>{copy.show}</button>
+                    <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="search">{copy.show}</IconLabel></button>
                 </form>
                 <p className="text-sm text-slate-700">
                     <time dateTime={from}>{expenseDate(from, locale)}</time>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { primaryButton, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
 import ToolSteps from '../layouts/ToolSteps';
+import { PanelTabs } from '../layouts/page';
 import { docx } from '../pdf/office';
 import { canvasBlob } from '../photo/canvas';
 import { downloadPhoto, imageDocumentPdf } from '../photo/exports';
@@ -14,7 +15,7 @@ import { pageLimit, useScanPages } from '../scanner/pages';
 import { disposeScan, renderScan } from '../scanner/raster';
 import ScanPreview, { scanButton, scanInput } from '../scanner/ScanPreview';
 import { scanParagraphs } from '../scanner/word';
-import { Notice } from '../layouts/ui';
+import { Notice, IconLabel } from '../layouts/ui';
 import { askConfirm } from '../layouts/confirm';
 import PageTitle from '../layouts/PageTitle';
 
@@ -27,6 +28,7 @@ export default function DocumentScanner({ shop, ocrBase }: { shop: { name_bn: st
     const reading = useTextReading(ocrBase, scans.pages, scans.setText);
     const [copied, setCopied] = useState<{ text: string; ok: boolean } | null>(null);
     const [working, setWorking] = useState(false);
+    const [panel, setPanel] = useState<'files' | 'text'>('files');
     const [notice, setNotice] = useState<'saved' | 'exportError' | null>(null);
     const input = useRef<HTMLInputElement>(null);
     const exportRequest = useRef(0);
@@ -126,7 +128,7 @@ export default function DocumentScanner({ shop, ocrBase }: { shop: { name_bn: st
     }
 
     return (
-        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl">
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl" fill>
             <PageTitle>{copy.title}</PageTitle>
             {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
             <p className="mt-2 text-slate-700">{copy.privacy}</p>
@@ -142,17 +144,17 @@ export default function DocumentScanner({ shop, ocrBase }: { shop: { name_bn: st
                         }
                     }} />
                 <div className="flex flex-wrap gap-2">
-                    <button type="button" className={primaryButton} disabled={disabled || pages.length >= pageLimit} onClick={() => input.current?.click()}>{copy.add}</button>
+                    <button type="button" className={primaryButton} disabled={disabled || pages.length >= pageLimit} onClick={() => input.current?.click()}><IconLabel icon="upload">{copy.add}</IconLabel></button>
                     <button type="button" className={scanButton} disabled={working || (!camera.open && (camera.starting || pages.length >= pageLimit))}
-                        onClick={() => camera.open ? camera.stop() : void camera.start()}>{camera.open ? copy.closeCamera : copy.openCamera}</button>
-                    {(pages.length > 0 || loading) && <button type="button" className={scanButton} onClick={clear}>{copy.clear}</button>}
+                        onClick={() => camera.open ? camera.stop() : void camera.start()}><IconLabel icon={camera.open ? 'close' : 'camera'}>{camera.open ? copy.closeCamera : copy.openCamera}</IconLabel></button>
+                    {(pages.length > 0 || loading) && <button type="button" className={scanButton} onClick={clear}><IconLabel icon="trash">{copy.clear}</IconLabel></button>}
                 </div>
                 {camera.open && <div className="space-y-3">
                     <div className="grid place-items-center rounded-xl bg-slate-900 p-3">
                         <video ref={camera.video} aria-label={copy.camera} autoPlay playsInline muted
                             onLoadedData={() => camera.setReady(true)} className="max-h-88 max-w-full rounded-lg" />
                     </div>
-                    <button type="button" className={primaryButton} disabled={disabled || !camera.ready || pages.length >= pageLimit} onClick={capture}>{copy.capture}</button>
+                    <button type="button" className={primaryButton} disabled={disabled || !camera.ready || pages.length >= pageLimit} onClick={capture}><IconLabel icon="camera">{copy.capture}</IconLabel></button>
                 </div>}
                 {!pages.length && !loading && !camera.open && <p className="text-slate-700">{copy.empty}</p>}
                 {pages.length >= pageLimit && !scans.error && <p className="text-sm text-slate-700">{copy.pageLimit}</p>}
@@ -160,28 +162,31 @@ export default function DocumentScanner({ shop, ocrBase }: { shop: { name_bn: st
                 {scans.error && <Notice tone="error">{copy[scans.error]}</Notice>}
                 {camera.failed && <Notice tone="error">{copy.cameraError}</Notice>}
             </section>
-            {page && <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(10.5rem,0.6fr)_minmax(0,2.15fr)]">
+            {page && <div className="mt-5 grid items-start gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
                 <aside className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="scan-pages-title">
                     <h2 id="scan-pages-title" className="text-lg font-semibold">{copy.pages} · {numbers.format(pages.length)}</h2>
                     <ol className="space-y-3">
                         {pages.map((item, index) => <li className="space-y-2 rounded-xl border border-slate-200 p-2" key={item.id}>
                             <button type="button" aria-current={page.id === item.id ? 'true' : undefined} onClick={() => scans.select(item.id)}
-                                className="min-h-11 w-full rounded-lg px-3 text-left font-semibold text-slate-900 hover:bg-slate-50 aria-current:bg-blue-50 aria-current:text-blue-950">
+                                className="min-h-11 w-full rounded-lg px-3 text-left font-semibold text-slate-900 hover:bg-slate-50 aria-current:bg-blue-50 aria-current:text-blue-950"><IconLabel icon="file">
                                 {pageLabel(index)}
-                            </button>
+                            </IconLabel></button>
                             <div className="flex flex-wrap gap-2">
                                 {index > 0 && <button type="button" className={scanButton + ' text-sm'} disabled={disabled}
-                                    aria-label={copy.up + ' · ' + pageLabel(index)} onClick={() => scans.reorder(item.id, -1)}>{copy.up}</button>}
+                                    aria-label={copy.up + ' · ' + pageLabel(index)} onClick={() => scans.reorder(item.id, -1)}><IconLabel icon="up">{copy.up}</IconLabel></button>}
                                 {index + 1 < pages.length && <button type="button" className={scanButton + ' text-sm'} disabled={disabled}
-                                    aria-label={copy.down + ' · ' + pageLabel(index)} onClick={() => scans.reorder(item.id, 1)}>{copy.down}</button>}
+                                    aria-label={copy.down + ' · ' + pageLabel(index)} onClick={() => scans.reorder(item.id, 1)}><IconLabel icon="down">{copy.down}</IconLabel></button>}
                             </div>
                         </li>)}
                     </ol>
                 </aside>
-                <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]">
+                <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_30rem]">
                     <ScanPreview key={page.id} page={page} edit={(edits) => scans.edit(page.id, edits)} copy={copy}
                         number={numbers} disabled={disabled} checkBlank={() => scans.checkBlank(page.id)} />
-                    <div className="min-w-0 space-y-5">
+                    <div className="min-w-0 space-y-3">
+                        <PanelTabs label={copy.output} current={panel} onChange={setPanel}
+                            tabs={[{ id: 'files', label: copy.output, icon: 'download' }, { id: 'text', label: copy.text, icon: 'file' }]} />
+                        <div id="panel-text" role="tabpanel" aria-labelledby="tab-text" hidden={panel !== 'text'}>
                         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                             <label htmlFor="scan-text" className="block text-lg font-semibold">{copy.text}</label>
                             <p id="scan-text-hint" className="text-sm text-slate-700">{copy.textHint}</p>
@@ -190,23 +195,26 @@ export default function DocumentScanner({ shop, ocrBase }: { shop: { name_bn: st
                             <textarea id="scan-text" readOnly={reading.job?.pageId === page.id} value={page.text} onChange={(event) => scans.setText(page.id, event.target.value)}
                                 aria-describedby="scan-text-hint" rows={9} placeholder={copy.textPlaceholder} className={scanInput + ' py-3'} />
                             <div className="flex flex-wrap items-center gap-2">
-                                <button type="button" className={scanButton} disabled={!page.text.trim()} onClick={() => void copyText(page.text)}>{copy.copy}</button>
-                                <button type="button" className={scanButton} disabled={disabled} onClick={() => void askConfirm(copy.removeAsk, { danger: true }).then((yes) => yes && scans.remove(page.id))}>{copy.remove}</button>
+                                <button type="button" className={scanButton} disabled={!page.text.trim()} onClick={() => void copyText(page.text)}><IconLabel icon="copy">{copy.copy}</IconLabel></button>
+                                <button type="button" className={scanButton} disabled={disabled} onClick={() => void askConfirm(copy.removeAsk, { danger: true }).then((yes) => yes && scans.remove(page.id))}><IconLabel icon="trash">{copy.remove}</IconLabel></button>
                                 <span role="status" className={'text-sm font-medium ' + (copied?.ok === false ? 'text-red-800' : 'text-emerald-800')}>
                                     {copied?.text === page.text ? (copied.ok ? copy.copied : copy.copyFailed) : ''}
                                 </span>
                             </div>
                         </section>
+                        </div>
+                        <div id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden={panel !== 'files'}>
                         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="scan-output">
-                            <h2 id="scan-output" className="text-lg font-semibold">{copy.output}</h2>
+                            <h2 id="scan-output" className="sr-only">{copy.output}</h2>
                             <div className="flex flex-wrap gap-2">
-                                <button type="button" className={primaryButton} disabled={disabled} onClick={() => void pdf()}>{copy.pdf}</button>
-                                <button type="button" className={scanButton} disabled={!hasText} onClick={textFile}>{copy.txt}</button>
-                                <button type="button" className={scanButton} disabled={!hasText} onClick={wordFile}>{copy.word}</button>
+                                <button type="button" className={primaryButton} disabled={disabled} onClick={() => void pdf()}><IconLabel icon="download">{copy.pdf}</IconLabel></button>
+                                <button type="button" className={scanButton} disabled={!hasText} onClick={textFile}><IconLabel icon="download">{copy.txt}</IconLabel></button>
+                                <button type="button" className={scanButton} disabled={!hasText} onClick={wordFile}><IconLabel icon="download">{copy.word}</IconLabel></button>
                             </div>
                             {working && <p role="status" className="text-sm font-medium text-blue-800">{copy.exporting}</p>}
                             {notice && <p role={notice === 'exportError' ? 'alert' : 'status'} className={notice === 'exportError' ? 'text-red-800' : 'text-emerald-800'}>{copy[notice]}</p>}
                         </section>
+                        </div>
                     </div>
                 </div>
             </div>}

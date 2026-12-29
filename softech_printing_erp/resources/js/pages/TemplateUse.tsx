@@ -7,6 +7,7 @@ import {
     DocumentSheet, printSheet, sheetScreenCss, templateCopy, TemplateShell, templateName,
     type Locale, type TemplateField, type TemplateLayout, type TemplateType,
 } from '../layouts/templates';
+import { IconLabel } from '../layouts/ui';
 
 type Props = {
     shop: JobShop; indexUrl: string; fields: TemplateField[]; layout: TemplateLayout;
@@ -40,8 +41,8 @@ export default function TemplateUse({ shop, indexUrl, fields, layout, template }
                         </ManagementField>
                     ))}
                     <div className="flex flex-wrap gap-3">
-                        <button type="submit" className={primaryButton}>{copy.print}</button>
-                        <button type="button" className={jobButton} onClick={() => setValues({})}>{copy.clear}</button>
+                        <button type="submit" className={primaryButton}><IconLabel icon="printer">{copy.print}</IconLabel></button>
+                        <button type="button" className={jobButton} onClick={() => setValues({})}><IconLabel icon="close">{copy.clear}</IconLabel></button>
                     </div>
                     <p className="text-sm text-slate-700">{copy.printHint}</p>
                     {layout.page === 'card' && <p className="text-sm text-slate-700">{copy.cardNote}</p>}

@@ -7,13 +7,16 @@ import { amountToWords, numberToWords } from '../bangla/numberWords';
 import { CONSONANTS, MARKS, VOWELS, transliterate } from '../bangla/phonetic';
 import { useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import ToolFrame from '../layouts/ToolFrame';
+import { PanelTabs } from '../layouts/page';
 import PageTitle from '../layouts/PageTitle';
+import { IconLabel } from '../layouts/ui';
 
 type Locale = 'bn' | 'en';
 
 const control = 'block min-h-11 w-full rounded-lg border border-field bg-white px-3 py-2 text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700';
 const secondaryButton = 'min-h-11 rounded-lg border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50';
 const card = 'space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5';
+const sides = 'grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6';
 
 function CopyButton({ text, locale }: { text: string; locale: Locale }) {
     const copy = banglaCopy[locale];
@@ -32,7 +35,7 @@ function CopyButton({ text, locale }: { text: string; locale: Locale }) {
 
     return (
         <>
-            <button type="button" className={secondaryButton} onClick={write}>{copy.copy}</button>
+            <button type="button" className={secondaryButton} onClick={write}><IconLabel icon="copy">{copy.copy}</IconLabel></button>
             <span role="status" className={'text-sm ' + (state === 'failed' ? 'font-medium text-red-800' : 'text-green-800')}>
                 {state === 'done' ? copy.copied : state === 'failed' ? copy.copyFailed : ''}
             </span>
@@ -59,10 +62,10 @@ function NumberWords({ locale }: { locale: Locale }) {
 
     return (
         <section aria-labelledby="number-title" className={card}>
-            <div>
-                <h2 id="number-title" className="text-xl font-semibold text-slate-950">{copy.numberTitle}</h2>
-                <p className="mt-1 text-slate-700">{copy.numberIntro}</p>
-            </div>
+            <h2 id="number-title" className="sr-only">{copy.numberTitle}</h2>
+            <p className="text-slate-700">{copy.numberIntro}</p>
+            <div className={sides}>
+            <div className="space-y-4">
             <div className="space-y-1.5">
                 <label htmlFor="number-input" className="block font-semibold text-slate-900">{copy.numberLabel}</label>
                 <input id="number-input" type="text" inputMode="decimal" autoComplete="off" dir="ltr" value={text} placeholder={copy.numberPlaceholder} maxLength={40}
@@ -74,6 +77,7 @@ function NumberWords({ locale }: { locale: Locale }) {
                 <input type="checkbox" className="size-5" checked={amount} onChange={(event) => setAmount(event.currentTarget.checked)} />
                 {copy.asAmount}
             </label>
+            </div>
             <div aria-live="polite" className="space-y-4">
                 {result?.ok ? (
                     <>
@@ -81,6 +85,7 @@ function NumberWords({ locale }: { locale: Locale }) {
                         <Result label={copy.inEnglish} text={result.words.en} locale={locale} lang="en" />
                     </>
                 ) : !error && <p className="text-slate-600">{copy.numberEmpty}</p>}
+            </div>
             </div>
         </section>
     );
@@ -128,10 +133,8 @@ function Dates({ locale }: { locale: Locale }) {
 
     return (
         <section aria-labelledby="date-title" className={card}>
-            <div>
-                <h2 id="date-title" className="text-xl font-semibold text-slate-950">{copy.dateTitle}</h2>
-                <p className="mt-1 text-slate-700">{copy.dateIntro}</p>
-            </div>
+            <h2 id="date-title" className="sr-only">{copy.dateTitle}</h2>
+            <p className="text-slate-700">{copy.dateIntro}</p>
             <fieldset>
                 <legend className="font-semibold text-slate-900">{copy.dateMode}</legend>
                 <div className="flex flex-wrap gap-x-6">
@@ -143,6 +146,8 @@ function Dates({ locale }: { locale: Locale }) {
                     ))}
                 </div>
             </fieldset>
+            <div className={sides}>
+            <div className="space-y-2">
             {mode === 'toBangla' ? (
                 <div className="space-y-1.5">
                     <label htmlFor="date-gregorian" className="block font-semibold text-slate-900">{copy.gregorianDate}</label>
@@ -170,9 +175,11 @@ function Dates({ locale }: { locale: Locale }) {
                 </div>
             )}
             {dateError && <p id="date-error" role="alert" className="text-sm font-medium text-red-800">{dateError}</p>}
+            </div>
             <div aria-live="polite">
                 {mode === 'toBangla' && banglaText && <Result label={copy.banglaDateResult} text={banglaText} locale={locale} lang={locale} />}
                 {mode === 'toGregorian' && gregorianText && <Result label={copy.gregorianDateResult} text={gregorianText} locale={locale} lang={locale} />}
+            </div>
             </div>
             <p className="text-sm text-slate-600">{copy.dateNote}</p>
         </section>
@@ -203,29 +210,31 @@ function Phonetic({ locale, text, setText }: { locale: Locale; text: string; set
 
     return (
         <section aria-labelledby="phonetic-title" className={card}>
-            <div>
-                <h2 id="phonetic-title" className="text-xl font-semibold text-slate-950">{copy.phoneticTitle}</h2>
-                <p className="mt-1 text-slate-700">{copy.phoneticIntro}</p>
-            </div>
+            <h2 id="phonetic-title" className="sr-only">{copy.phoneticTitle}</h2>
+            <p className="text-slate-700">{copy.phoneticIntro}</p>
+            <div className={sides}>
+            <div className="space-y-4">
             <div className="space-y-1.5">
                 <label htmlFor="phonetic-input" className="block font-semibold text-slate-900">{copy.phoneticLabel}</label>
-                <textarea id="phonetic-input" rows={5} dir="ltr" spellCheck={false} autoCapitalize="off" autoCorrect="off" value={text} placeholder="ami bhalO achi" className={control}
+                <textarea id="phonetic-input" rows={5} dir="ltr" spellCheck={false} autoCapitalize="off" autoCorrect="off" value={text} placeholder="ami bhalO achi" className={control + ' lg:min-h-72'}
                     onChange={(event) => setText(event.currentTarget.value)} />
             </div>
             <label className="flex min-h-11 items-center gap-3 font-medium text-slate-900">
                 <input type="checkbox" className="size-5" checked={digits} onChange={(event) => setDigits(event.currentTarget.checked)} />
                 {copy.banglaDigits}
             </label>
+            </div>
             <div aria-live="polite" className="space-y-2">
                 <p className="font-semibold text-slate-900">{copy.phoneticOutput}</p>
-                <p lang="bn" className="min-h-24 whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-lg text-slate-950">{output || <span className="text-base text-slate-600">{copy.phoneticEmpty}</span>}</p>
+                <p lang="bn" className="min-h-24 whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-lg text-slate-950 lg:min-h-72">{output || <span className="text-base text-slate-600">{copy.phoneticEmpty}</span>}</p>
                 <div className="flex flex-wrap items-center gap-3">
                     <CopyButton text={output} locale={locale} />
-                    <button type="button" className={secondaryButton} disabled={!text} onClick={() => setText('')}>{copy.clear}</button>
+                    <button type="button" className={secondaryButton} disabled={!text} onClick={() => setText('')}><IconLabel icon="trash">{copy.clear}</IconLabel></button>
                 </div>
             </div>
+            </div>
             <details className="rounded-xl border border-slate-200 p-3">
-                <summary className="min-h-11 cursor-pointer py-2 font-semibold text-slate-900">{copy.rulesTitle}</summary>
+                <summary className="min-h-11 cursor-pointer py-2 font-semibold text-slate-900"><IconLabel icon="info">{copy.rulesTitle}</IconLabel></summary>
                 <div className="space-y-4 pt-2">
                     <RuleList title={copy.consonants} items={rows(CONSONANTS)} />
                     <RuleList title={copy.vowels} items={rows(VOWELS)} />
@@ -249,10 +258,8 @@ function Bijoy({ locale, text, setText }: { locale: Locale; text: string; setTex
 
     return (
         <section aria-labelledby="bijoy-title" className={card}>
-            <div>
-                <h2 id="bijoy-title" className="text-xl font-semibold text-slate-950">{copy.bijoyTitle}</h2>
-                <p className="mt-1 text-slate-700">{copy.bijoyIntro}</p>
-            </div>
+            <h2 id="bijoy-title" className="sr-only">{copy.bijoyTitle}</h2>
+            <p className="text-slate-700">{copy.bijoyIntro}</p>
             <fieldset>
                 <legend className="font-semibold text-slate-900">{copy.dateMode}</legend>
                 <div className="flex flex-wrap gap-x-6">
@@ -264,20 +271,22 @@ function Bijoy({ locale, text, setText }: { locale: Locale; text: string; setTex
                     ))}
                 </div>
             </fieldset>
+            <div className={sides}>
             <div className="space-y-1.5">
                 <label htmlFor="bijoy-input" className="block font-semibold text-slate-900">{toOld ? copy.unicodeInput : copy.bijoyInput}</label>
                 <textarea id="bijoy-input" rows={5} spellCheck={false} autoCapitalize="off" autoCorrect="off" value={text}
-                    className={control + (toOld ? '' : bijoyFont)} onChange={(event) => setText(event.currentTarget.value)} />
+                    className={control + ' lg:min-h-72' + (toOld ? '' : bijoyFont)} onChange={(event) => setText(event.currentTarget.value)} />
             </div>
             <div aria-live="polite" className="space-y-2">
                 <p className="font-semibold text-slate-900">{toOld ? copy.bijoyOutput : copy.unicodeOutput}</p>
-                <p id="bijoy-output" className={'min-h-24 whitespace-pre-wrap wrap-anywhere rounded-lg bg-slate-50 p-3 text-lg text-slate-950' + (toOld ? bijoyFont : '')}>
+                <p id="bijoy-output" className={'min-h-24 whitespace-pre-wrap wrap-anywhere rounded-lg bg-slate-50 p-3 text-lg text-slate-950 lg:min-h-72' + (toOld ? bijoyFont : '')}>
                     {output || <span className="font-sans text-base text-slate-600">{copy.bijoyEmpty}</span>}
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
                     <CopyButton text={output} locale={locale} />
-                    <button type="button" className={secondaryButton} disabled={!text} onClick={() => setText('')}>{copy.clear}</button>
+                    <button type="button" className={secondaryButton} disabled={!text} onClick={() => setText('')}><IconLabel icon="trash">{copy.clear}</IconLabel></button>
                 </div>
+            </div>
             </div>
             {toOld && hasOtherScript(text) && <p id="bijoy-other" role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">{copy.bijoyOther}</p>}
             <p className="text-sm text-slate-600">{toOld ? copy.bijoyPasteNote : copy.bijoyReadNote}</p>
@@ -290,6 +299,13 @@ export default function BanglaTools({ shop }: { shop: { name_bn: string; name_en
     const copy = banglaCopy[locale];
     const [phoneticText, setPhoneticText] = useState('');
     const [bijoyText, setBijoyText] = useState('');
+    const [tool, setTool] = useState<'bijoy' | 'number' | 'date' | 'phonetic'>('bijoy');
+    const tools = [
+        { id: 'bijoy', label: copy.bijoyTitle, icon: 'rotate', panel: <Bijoy locale={locale} text={bijoyText} setText={setBijoyText} /> },
+        { id: 'number', label: copy.numberTitle, icon: 'calculator', panel: <NumberWords locale={locale} /> },
+        { id: 'date', label: copy.dateTitle, icon: 'calendar', panel: <Dates locale={locale} /> },
+        { id: 'phonetic', label: copy.phoneticTitle, icon: 'pen', panel: <Phonetic locale={locale} text={phoneticText} setText={setPhoneticText} /> },
+    ] as const;
     useDraftConfirmation(phoneticText !== '' || bijoyText !== '', copy.leave);
 
     useEffect(() => {
@@ -303,16 +319,14 @@ export default function BanglaTools({ shop }: { shop: { name_bn: string; name_en
     }, []);
 
     return (
-        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-5xl" className="space-y-5">
+        <ToolFrame title={copy.title} homeLabel={copy.home} width="max-w-6xl" fill className="space-y-4">
             <div>
                 <PageTitle>{copy.title}</PageTitle>
                 {shop && <p className="mt-1 font-medium text-blue-900">{locale === 'bn' ? shop.name_bn : shop.name_en ?? shop.name_bn}</p>}
                 <p className="mt-2 text-slate-700">{copy.privacy}</p>
             </div>
-            <Bijoy locale={locale} text={bijoyText} setText={setBijoyText} />
-            <NumberWords locale={locale} />
-            <Dates locale={locale} />
-            <Phonetic locale={locale} text={phoneticText} setText={setPhoneticText} />
+            <PanelTabs label={copy.title} tabs={[...tools]} current={tool} onChange={setTool} />
+            {tools.map(({ id, panel }) => <div key={id} role="tabpanel" id={'panel-' + id} aria-labelledby={'tab-' + id} hidden={tool !== id}>{panel}</div>)}
         </ToolFrame>
     );
 }

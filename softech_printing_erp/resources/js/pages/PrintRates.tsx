@@ -4,6 +4,7 @@ import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import type { JobShop } from '../layouts/jobs';
 import { PrintCostLayout, printRatesCopy, type Nav, type Rules } from '../layouts/printCost';
 import { fieldControl, fieldError, focusError, ManagementField } from '../layouts/ShopManagementLayout';
+import { IconLabel } from '../layouts/ui';
 
 type SizeDraft = { enabled: boolean; bw: string; color: string; papers: { gsm: string; price: string }[]; matt: string; gloss: string };
 type Draft = {
@@ -97,12 +98,12 @@ export default function PrintRates({ shop, version, rules, saveUrl, nav, limits 
                                                     {input(`sizes.${name}.papers.${index}.gsm`, copy.gsm, paper.gsm, (value) => size(name, { papers: row.papers.map((item, at) => at === index ? { ...item, gsm: value } : item) }), { max: 3 })}
                                                     {input(`sizes.${name}.papers.${index}.price`, copy.paperPrice, paper.price, (value) => size(name, { papers: row.papers.map((item, at) => at === index ? { ...item, price: value } : item) }))}
                                                     <button type="button" className={smallButton} disabled={row.papers.length === 1}
-                                                        onClick={() => size(name, { papers: row.papers.filter((_, at) => at !== index) })}>{copy.remove}</button>
+                                                        onClick={() => size(name, { papers: row.papers.filter((_, at) => at !== index) })}><IconLabel icon="trash">{copy.remove}</IconLabel></button>
                                                 </div>
                                             ))}
                                             <p className="text-sm text-slate-600">{copy.paperHint}</p>
                                             <button type="button" className={smallButton} disabled={row.papers.length >= limits.papers}
-                                                onClick={() => size(name, { papers: [...row.papers, { gsm: '', price: '0.00' }] })}>{copy.addPaper}</button>
+                                                onClick={() => size(name, { papers: [...row.papers, { gsm: '', price: '0.00' }] })}><IconLabel icon="plus">{copy.addPaper}</IconLabel></button>
                                         </div>
                                         <div className="space-y-2">
                                             <p className="font-medium">{copy.lamination}</p>
@@ -133,11 +134,11 @@ export default function PrintRates({ shop, version, rules, saveUrl, nav, limits 
                                     onChange={(event) => form.setData('binding', data.binding.map((item, at) => at === index ? { ...item, name_en: event.currentTarget.value } : item))} />
                             </ManagementField>
                             {input(`binding.${index}.price`, copy.bindingPrice, option.price, (value) => form.setData('binding', data.binding.map((item, at) => at === index ? { ...item, price: value } : item)))}
-                            <button type="button" className={smallButton} onClick={() => form.setData('binding', data.binding.filter((_, at) => at !== index))}>{copy.remove}</button>
+                            <button type="button" className={smallButton} onClick={() => form.setData('binding', data.binding.filter((_, at) => at !== index))}><IconLabel icon="trash">{copy.remove}</IconLabel></button>
                         </div>
                     ))}
                     <button type="button" className={smallButton} disabled={data.binding.length >= limits.binding}
-                        onClick={() => form.setData('binding', [...data.binding, { name_bn: '', name_en: '', price: '' }])}>{copy.addBinding}</button>
+                        onClick={() => form.setData('binding', [...data.binding, { name_bn: '', name_en: '', price: '' }])}><IconLabel icon="plus">{copy.addBinding}</IconLabel></button>
                 </section>
 
                 <section className={card} aria-labelledby="discounts-title">
@@ -147,11 +148,11 @@ export default function PrintRates({ shop, version, rules, saveUrl, nav, limits 
                         <div key={index} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
                             {input(`discounts.${index}.min_sides`, copy.minSides, tier.min_sides, (value) => form.setData('discounts', data.discounts.map((item, at) => at === index ? { ...item, min_sides: value } : item)), { max: 9 })}
                             {input(`discounts.${index}.percent`, copy.percent, tier.percent, (value) => form.setData('discounts', data.discounts.map((item, at) => at === index ? { ...item, percent: value } : item)), { max: 5 })}
-                            <button type="button" className={smallButton} onClick={() => form.setData('discounts', data.discounts.filter((_, at) => at !== index))}>{copy.remove}</button>
+                            <button type="button" className={smallButton} onClick={() => form.setData('discounts', data.discounts.filter((_, at) => at !== index))}><IconLabel icon="trash">{copy.remove}</IconLabel></button>
                         </div>
                     ))}
                     <button type="button" className={smallButton} disabled={data.discounts.length >= limits.tiers}
-                        onClick={() => form.setData('discounts', [...data.discounts, { min_sides: '', percent: '' }])}>{copy.addTier}</button>
+                        onClick={() => form.setData('discounts', [...data.discounts, { min_sides: '', percent: '' }])}><IconLabel icon="plus">{copy.addTier}</IconLabel></button>
                 </section>
 
                 <section className={card} aria-labelledby="charges-title">
@@ -165,7 +166,7 @@ export default function PrintRates({ shop, version, rules, saveUrl, nav, limits 
                     <p className="text-sm text-slate-600">{copy.urgentHint}</p>
                 </section>
 
-                <button type="submit" className={primaryButton} disabled={form.processing}>{form.processing ? copy.saving : copy.save}</button>
+                <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{form.processing ? copy.saving : copy.save}</IconLabel></button>
             </form>
         </PrintCostLayout>
     );

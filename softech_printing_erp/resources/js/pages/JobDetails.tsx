@@ -6,7 +6,7 @@ import { salesCopy } from '../layouts/SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField, type Names } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
 import { inventoryQuantity } from '../layouts/inventory';
-import { StatusBadge } from '../layouts/ui';
+import { StatusBadge, IconLabel } from '../layouts/ui';
 import useQrImage from '../layouts/useQrImage';
 import WhatsAppSend from '../layouts/WhatsAppSend';
 
@@ -36,7 +36,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
                 {job.payment && <p><JobPaymentBadge payment={job.payment} locale={locale} /></p>}
                 {notes && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-slate-700">{notes}</p>}
                 {whatsappUrl && <p><WhatsAppSend url={whatsappUrl} locale={locale} /></p>}
-                {editUrl && <p><Link className={textLink} href={editUrl}>{copy.edit}</Link></p>}
+                {editUrl && <p><Link className={textLink} href={editUrl}><IconLabel icon="pen">{copy.edit}</IconLabel></Link></p>}
             </div>
             <section className="my-4 rounded-xl border border-slate-200 p-3">
                 <h2 className="font-semibold">{copy.selected}</h2>
@@ -53,7 +53,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
                 <p className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-3 font-semibold">
                     <span>{copy.subtotal}</span><bdi className="wrap-anywhere">{taka(subtotal, locale)}</bdi>
                 </p>
-                {invoice && <Link className={primaryButton + ' mt-3'} href={invoice.url}>{invoice.posted ? salesCopy[locale].open : salesCopy[locale].preview}</Link>}
+                {invoice && <Link className={primaryButton + ' mt-3 inline-flex items-center justify-center'} href={invoice.url}><IconLabel icon={invoice.posted ? 'receipt' : 'eye'}>{invoice.posted ? salesCopy[locale].open : salesCopy[locale].preview}</IconLabel></Link>}
             </section>
             {assignment && <AssignmentForm key={'assignment-' + version} assignment={assignment} current={job.assignee}
                 version={version} error={errors.assignment ?? errors.member_id} />}
@@ -136,7 +136,7 @@ function AssignmentForm({ assignment, current, version, error }: {
                 <div className="flex gap-2">
                     <input id="worker-search" className={fieldControl + ' min-w-0'} maxLength={160} autoComplete="off" value={lookup.data.term}
                         onChange={(event) => lookup.setData('term', event.currentTarget.value)} />
-                    <button type="submit" className={jobButton + ' mt-1'} disabled={lookup.processing || form.processing}>{copy.search}</button>
+                    <button type="submit" className={jobButton + ' mt-1'} disabled={lookup.processing || form.processing}><IconLabel icon="search">{copy.search}</IconLabel></button>
                 </div>
             </form>
             {failed && <p role="alert" className="text-sm text-red-800">{copy.lookupFailed}</p>}
@@ -158,7 +158,7 @@ function AssignmentForm({ assignment, current, version, error }: {
                         </option>)}
                     </select>
                 </ManagementField>
-                <button type="submit" className={primaryButton} disabled={form.processing || original === form.data.member_id}>{copy.saveAssignment}</button>
+                <button type="submit" className={primaryButton} disabled={form.processing || original === form.data.member_id}><IconLabel icon="check">{copy.saveAssignment}</IconLabel></button>
             </form>
         </section>
     );
@@ -189,10 +189,10 @@ function CustomerLink({ tracking, error }: { tracking: Tracking; error?: string 
             {!tracking.canShare && !tracking.active && <p className="text-sm text-slate-700">{copy.linkClosed}</p>}
             {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
             <div className="flex flex-wrap gap-2">
-                {tracking.canShare && <button type="button" className={jobButton} disabled={form.processing} onClick={() => void make()}>
+                {tracking.canShare && <button type="button" className={jobButton} disabled={form.processing} onClick={() => void make()}><IconLabel icon={tracking.active ? 'rotate' : 'link'}>
                     {tracking.active ? copy.linkRemake : copy.linkMake}
-                </button>}
-                {tracking.active && <button type="button" className={jobButton} disabled={form.processing} onClick={() => void stop()}>{copy.linkStop}</button>}
+                </IconLabel></button>}
+                {tracking.active && <button type="button" className={jobButton} disabled={form.processing} onClick={() => void stop()}><IconLabel icon="ban">{copy.linkStop}</IconLabel></button>}
             </div>
         </section>
     );
@@ -218,7 +218,7 @@ function NewLink({ url }: { url: string }) {
             <p className="font-semibold">{copy.linkOnce}</p>
             <label htmlFor="customer-link" className="block text-sm">{copy.linkLabel}</label>
             <input id="customer-link" readOnly value={url} dir="ltr" className={fieldControl + ' text-sm'} onFocus={(event) => event.currentTarget.select()} />
-            <button type="button" className={jobButton} onClick={() => void copyLink()}>{copy.linkCopy}</button>
+            <button type="button" className={jobButton} onClick={() => void copyLink()}><IconLabel icon="copy">{copy.linkCopy}</IconLabel></button>
             {notice && <p role="status" className="text-sm">{copy[notice]}</p>}
             {qr && <div className="space-y-1">
                 <img src={qr} alt={copy.linkQr} className="size-40 rounded border border-blue-200 bg-white [image-rendering:pixelated]" />
@@ -255,7 +255,7 @@ function StatusForm({ allowed, version, url, payment }: { allowed: JobStatus[]; 
                 <input id="note" className={fieldControl} maxLength={255} value={form.data.note} readOnly={form.processing} required={form.data.status === 'cancelled'}
                     onChange={(event) => form.setData('note', event.currentTarget.value)} {...fieldError('note', form.errors.note)} />
             </ManagementField>
-            <button type="submit" className={primaryButton} disabled={form.processing || !form.data.status}>{copy.change}</button>
+            <button type="submit" className={primaryButton} disabled={form.processing || !form.data.status}><IconLabel icon="check">{copy.change}</IconLabel></button>
         </form>
     );
 }

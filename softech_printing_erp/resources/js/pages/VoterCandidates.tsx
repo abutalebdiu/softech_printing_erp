@@ -3,7 +3,7 @@ import DataTable, { SearchBox, type Column } from '../layouts/DataTable';
 import { textLink } from '../layouts/chrome';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { listHref, tableCopy } from '../layouts/table';
-import { chipLink, EmptyState } from '../layouts/ui';
+import { chipLink, EmptyState, IconLabel } from '../layouts/ui';
 import { candidateDefaults, placeOf, ROLES, type Role } from '../voterslip/candidate';
 import { deleteRecord, IconAction, LinkButton, RowActions, useVoter, VoterPage, type Gate } from '../voterslip/ui';
 
@@ -48,9 +48,9 @@ export default function VoterCandidates({ gate, candidates, query, createUrl }: 
         <VoterPage title={words.title} gate={gate} actions={gate.allowed && <LinkButton href={createUrl} icon="plus" variant="accent">{words.add}</LinkButton>}>
             <SearchBox key={query.q} label={words.search} hint={words.hint} value={query.q} />
             <nav className="flex flex-wrap gap-2" aria-label={words.role}>
-                <Link href={listHref(url, { role: null })} className={chipLink} aria-current={query.role === '' ? 'true' : undefined}>{words.all}</Link>
+                <Link href={listHref(url, { role: null })} className={chipLink} aria-current={query.role === '' ? 'true' : undefined}><IconLabel icon="list">{words.all}</IconLabel></Link>
                 {ROLES.map((role, index) => (
-                    <Link key={role} href={listHref(url, { role })} className={chipLink} aria-current={query.role === role ? 'true' : undefined}>{roles[index]}</Link>
+                    <Link key={role} href={listHref(url, { role })} className={chipLink} aria-current={query.role === role ? 'true' : undefined}><IconLabel icon="users">{roles[index]}</IconLabel></Link>
                 ))}
             </nav>
             {candidates.data.length === 0

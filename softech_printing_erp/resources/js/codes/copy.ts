@@ -1,5 +1,6 @@
 export const codeCopy = {
     bn: {
+        waiting: 'কোড তৈরি করলে এখানে দেখা যাবে।',
         title: 'QR ও বারকোড', home: 'প্রচ্ছদে ফিরুন',
         privacy: 'লেখা ও তৈরি কোড এই ব্রাউজারেই থাকে।',
         format: 'কোডের ধরন', formats: { qr: 'QR কোড', code128: 'Code 128 বারকোড', ean13: 'EAN-13 বারকোড' },
@@ -15,6 +16,7 @@ export const codeCopy = {
         eanCheckDigit: 'শেষের যাচাই অঙ্কটি মিলছে না। নম্বরটি মিলিয়ে আবার দিন।',
     },
     en: {
+        waiting: 'The code appears here once you generate it.',
         title: 'QR and barcode', home: 'Back to home',
         privacy: 'Your input and generated codes stay in this browser.',
         format: 'Code format', formats: { qr: 'QR code', code128: 'Code 128 barcode', ean13: 'EAN-13 barcode' },

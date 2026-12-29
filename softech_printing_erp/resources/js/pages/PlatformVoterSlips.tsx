@@ -1,11 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
-import { textLink, type SharedProps } from '../layouts/AccountLayout';
+import { type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
+import { IconAction, RowActions } from '../layouts/page';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { shopStatusCopy, type ShopStatus } from '../layouts/shopStatus';
 import { tableCopy, type ListQuery } from '../layouts/table';
-import { chipLink, EmptyState, StatusBadge, type BadgeTone } from '../layouts/ui';
+import { chipLink, EmptyState, StatusBadge, type BadgeTone, IconLabel } from '../layouts/ui';
 
 type State = 'active' | 'scheduled' | 'expired' | 'revoked';
 type Row = { name_bn: string; name_en: string | null; status: ShopStatus; state: State | null; valid_to: string | null; printed: number; url: string };
@@ -55,7 +56,7 @@ export default function PlatformVoterSlips({ shops, view, query }: { shops: Page
         { id: 'state', header: labels.state, cell: (row) => <StatusBadge tone={row.state ? tones[row.state] : 'muted'}>{row.state ? labels.states[row.state] : labels.none}</StatusBadge> },
         { id: 'until', header: labels.until, cell: (row) => row.valid_to ? day(row.valid_to) : '—' },
         { id: 'printed', header: labels.printed, end: true, cell: (row) => number.format(row.printed) },
-        { id: 'action', header: labels.action, end: true, cell: (row) => <Link href={row.url} className={textLink} aria-label={`${action(row)}: ${name(row)}`}>{action(row)}</Link> },
+        { id: 'action', header: labels.action, end: true, cell: (row) => <RowActions><IconAction icon={row.state === null && row.status === 'active' ? 'pen' : 'eye'} label={`${action(row)}: ${name(row)}`} href={row.url} /></RowActions> },
     ];
     const choices: SortChoice[] = [
         { sort: 'name', dir: 'asc', label: labels.nameUp }, { sort: 'name', dir: 'desc', label: labels.nameDown },
@@ -67,9 +68,9 @@ export default function PlatformVoterSlips({ shops, view, query }: { shops: Page
             <p className="mb-4 max-w-2xl text-slate-800">{labels.help}</p>
             <nav aria-label={labels.filter} className="mb-4 flex flex-wrap gap-2">
                 {(['all', 'authorized'] as const).map((choice) => (
-                    <Link key={choice} href={links.platformVoterSlips} data={{ view: choice }} aria-current={choice === view ? 'page' : undefined} className={chipLink}>
+                    <Link key={choice} href={links.platformVoterSlips} data={{ view: choice }} aria-current={choice === view ? 'page' : undefined} className={chipLink}><IconLabel icon={choice === 'all' ? 'store' : 'check'}>
                         {labels.views[choice]}
-                    </Link>
+                    </IconLabel></Link>
                 ))}
             </nav>
             <ListTools label={labels.search} hint={labels.hint} query={query} total={shops.total ?? shops.data.length} choices={choices} />

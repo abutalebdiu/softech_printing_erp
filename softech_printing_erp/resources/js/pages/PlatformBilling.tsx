@@ -6,7 +6,7 @@ import { ListTools } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
-import { chipLink, EmptyState, Notice } from '../layouts/ui';
+import { chipLink, EmptyState, Notice, IconLabel } from '../layouts/ui';
 import { ConfirmPost } from '../layouts/ConfirmHost';
 
 type ReviewPayment = Payment & { name_bn: string; name_en: string | null; shop_code: string; approveUrl: string | null; rejectUrl: string | null };
@@ -47,8 +47,8 @@ function ReviewForm({ payment, locale }: { payment: ReviewPayment; locale: Local
             </label>
             {form.errors.verified && <p id={verifyId + '-error'} className="text-sm text-red-700" role="alert">{form.errors.verified}</p>}
             <div className="flex flex-wrap gap-4">
-                <button type="submit" className={primaryButton} disabled={form.processing}>{labels.approve}</button>
-                <ConfirmPost href={payment.rejectUrl} preserveScroll className={textLink} message={payment.reference + '\n' + labels.rejectPrompt}>{labels.reject}</ConfirmPost>
+                <button type="submit" className={primaryButton} disabled={form.processing}><IconLabel icon="check">{labels.approve}</IconLabel></button>
+                <ConfirmPost href={payment.rejectUrl} preserveScroll className={textLink} message={payment.reference + '\n' + labels.rejectPrompt}><IconLabel icon="close">{labels.reject}</IconLabel></ConfirmPost>
             </div>
         </form>
     );
@@ -64,7 +64,7 @@ export default function PlatformBilling({ state, payments, query, instructions }
         <PlatformLayout title={labels.review}>
             <nav aria-label={labels.history} className="mb-4 flex flex-wrap gap-2">
                 {states.map((key) => <Link key={key} href={links.platformBilling} data={{ state: key }} aria-current={state === key ? 'page' : undefined}
-                    className={chipLink}>{labels[key]}</Link>)}
+                    className={chipLink}><IconLabel icon={({ pending: 'clock', paid: 'check', rejected: 'ban' } as const)[key]}>{labels[key]}</IconLabel></Link>)}
             </nav>
             <div className="mb-4 rounded-card border border-line bg-white p-3">
                 <p>
@@ -72,7 +72,7 @@ export default function PlatformBilling({ state, payments, query, instructions }
                         ? (locale === 'bn' ? 'দোকানগুলো টাকা পাঠানোর নির্দেশনা দেখতে পাচ্ছে।' : 'Shops can see where to send the money.')
                         : (locale === 'bn' ? 'দোকানগুলো এখনো জানে না টাকা কোথায় পাঠাবে। “payment-instructions” নামে পাতাটি প্রকাশ করুন।' : 'Shops cannot see where to send money yet. Publish the page named “payment-instructions”.')}
                 </p>
-                {instructions.url && <Link href={instructions.url} className={textLink}>{locale === 'bn' ? 'নির্দেশনার পাতা' : 'Instructions page'}</Link>}
+                {instructions.url && <Link href={instructions.url} className={textLink}><IconLabel icon="file">{locale === 'bn' ? 'নির্দেশনার পাতা' : 'Instructions page'}</IconLabel></Link>}
             </div>
             {status && <Notice tone="success" spaced>{status}</Notice>}
             {errors.payment && <Notice tone="error" spaced>{errors.payment}</Notice>}
