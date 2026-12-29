@@ -69,7 +69,8 @@ class ShopDefaultsTest extends TestCase
         foreach ($products as $product) {
             $this->assertContains($product->unit, PurchaseInventory::UNITS);
         }
-        $this->assertSame(PrintBills::kinds(), array_keys(PrintBills::prices($shop->id)));
+        // MySQL keeps the keys of a JSON object in its own order.
+        $this->assertEqualsCanonicalizing(PrintBills::kinds(), array_keys(PrintBills::prices($shop->id)));
 
         $card = PrintRateCards::current($shop->id)['rules'];
         // The form sends no binding codes; they are given when the card is saved.
