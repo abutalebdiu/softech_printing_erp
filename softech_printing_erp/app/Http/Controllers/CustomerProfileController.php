@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\CustomerProfiles;
 use App\Http\Requests\SaveCustomerProfileRequest;
 use App\ListQuery;
+use App\ServiceSelection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -92,6 +93,29 @@ class CustomerProfileController extends Controller
             $request->profile(), $customer, $request->validated('revision'), $request->boolean('confirm_duplicate'));
 
         return to_route('customers.edit', $id)->with('status', __('customers.saved'));
+    }
+
+    /**
+     * A name and a phone typed while a job is taken or a bill made, so that nobody has to leave that page. A number
+     * that is already in the list is pointed out first, as it is on the customer form.
+     */
+    public function quick(SaveCustomerProfileRequest $request): JsonResponse
+    {
+        $workspace = $request->attributes->get('customerWorkspace');
+        $profile = $request->profile();
+        if (! $request->boolean('confirm_duplicate')) {
+            $other = CustomerProfiles::samePhone($workspace, $profile['phone']);
+            if ($other !== null) {
+                return response()->json(['existing' => [
+                    'name' => $other->name,
+                    // An archived profile cannot be put on a new job or bill.
+                    'customer' => $other->archived_at === null ? ServiceSelection::customer($other) : null,
+                ]]);
+            }
+        }
+        $id = CustomerProfiles::save($workspace, $request->user()->getKey(), $profile, null, null, true);
+
+        return response()->json(['customer' => ServiceSelection::customer((object) ['id' => $id, ...$profile])], 201);
     }
 
     public function consent(Request $request, int $customer): RedirectResponse

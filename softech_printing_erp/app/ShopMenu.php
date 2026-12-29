@@ -4,22 +4,24 @@ namespace App;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The pages the signed-in person may open in the selected shop, as URLs for the shop menu.
  *
  * Every shop page shows the same menu, so this is worked out once per request and shared with all of them.
  * A URL is sent only for a page the person's role, the shop's plan and the page's own rules allow. The menu
- * only hides what is not allowed; every route still checks access by itself.
+ * only hides what is not allowed; every route still checks access by itself. The platform's own pages carry the
+ * same menu, so there is one menu wherever a person is.
  */
 final class ShopMenu
 {
     private const REQUEST_KEY = 'shop_menu_access';
 
     /**
-     * What the menu may show for this request, or null when the person is not in a shop context at all: not signed
-     * in, not verified, not active, on the platform's own pages, or on a public page (such as the free tools) that
-     * looks the same whether or not someone is signed in.
+     * What the menu may show for this request, or null when there is to be none: not signed in, not verified, not
+     * active, at the platform's two-step check, or on a public page (such as the free tools) that looks the same
+     * whether or not someone is signed in.
      *
      * @return array{heading: array{bn: string, en: string}|null, urls: array<string, string|null>}|null
      */
@@ -27,7 +29,7 @@ final class ShopMenu
     {
         $user = $request->user();
         $signedInPage = in_array('auth', $request->route()?->gatherMiddleware() ?? [], true);
-        if ($user === null || ! $signedInPage || ! $user->hasVerifiedEmail() || $user->status !== 'active' || $request->routeIs('admin.*')) {
+        if ($user === null || ! $signedInPage || ! $user->hasVerifiedEmail() || $user->status !== 'active' || $request->routeIs('admin.two-factor.*')) {
             return null;
         }
 
@@ -41,6 +43,16 @@ final class ShopMenu
             ],
             'urls' => $access['urls'],
         ];
+    }
+
+    /**
+     * Someone who runs the platform and belongs to no shop: there is no shop's first page for them, so the
+     * platform's dashboard is where they start.
+     */
+    public static function platformOnly(User $user): bool
+    {
+        return ($user->canReviewShops() || $user->canManagePlans() || $user->canReviewBilling())
+            && ! DB::table('memberships')->where('user_id', $user->getKey())->exists();
     }
 
     /**
@@ -84,7 +96,7 @@ final class ShopMenu
             'canWorkOnJobs' => $canWorkOnJobs,
             'hasPlan' => $term !== null,
             'urls' => [
-                'today' => route('dashboard'),
+                'today' => $workspace === null && self::platformOnly($user) ? null : route('dashboard'),
                 'photoStudio' => $tool('M03', 'photo.studio'),
                 'photoResize' => $tool('M18', 'photo-resize.studio'),
                 'signatureResize' => $tool('M18', 'signature-resize.studio'),
@@ -126,7 +138,12 @@ final class ShopMenu
                 'newShop' => route('shops.register'),
                 'platformHome' => $user->canReviewShops() || $user->canManagePlans() || $user->canReviewBilling() ? route('admin.home') : null,
                 'platformShops' => $user->canReviewShops() ? route('admin.shops.index') : null,
+                'platformCustomers' => $user->canReviewShops() ? route('admin.customers.index') : null,
+                'platformVoterSlips' => $user->canReviewShops() ? route('admin.voter-slips.index') : null,
+                'platformSupport' => $user->canReviewShops() ? route('admin.support.index') : null,
                 'platformPlans' => $user->canManagePlans() ? route('admin.plans.index') : null,
+                'platformCoupons' => $user->canManagePlans() ? route('admin.coupons.index') : null,
+                'platformPages' => $user->canManagePlans() ? route('admin.pages.index') : null,
                 'platformBilling' => $user->canReviewBilling() ? route('admin.billing.index') : null,
             ],
         ];

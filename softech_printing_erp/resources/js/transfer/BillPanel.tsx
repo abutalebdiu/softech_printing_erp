@@ -165,7 +165,7 @@ function Made({ bill, invoice, where, send, saving }: { bill: Bill; invoice: Inv
 }
 
 /** The bill to be: the printed pages with their prices, anything added, and the money taken for it. */
-function Draft({ bill, where, send, saving }: { bill: Bill; where: Where; send: Send; saving: boolean }) {
+function Draft({ bill, where, send, saving, canSetPrices }: { bill: Bill; where: Where; send: Send; saving: boolean; canSetPrices: boolean }) {
     const { locale, copy, numbers } = useWords();
     // One bill and one receipt however often this is sent, though the page is refreshed meanwhile.
     const [submission] = useState(bill.submission);
@@ -190,6 +190,17 @@ function Draft({ bill, where, send, saving }: { bill: Bill; where: Where; send: 
     const usable = complete && amount !== null && !tooMuch;
     const money = (value: bigint) => taka(decimalText(value), locale);
     const label = (row: Row) => locale === 'bn' ? row.name : row.nameEn ?? row.name;
+    // A printed line with no price of its own: the shop has not set one for that paper and colour.
+    const unpriced = bill.lines.some((line) => line.price === null);
+
+    /** The shop's price list is further down the same page, folded away. */
+    function openPrices() {
+        const list = document.querySelector<HTMLDetailsElement>('details[data-prices]');
+        if (!list) return;
+        list.open = true;
+        list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        list.querySelector('input')?.focus({ preventScroll: true });
+    }
 
     function change(key: string, part: Partial<Row>) {
         setRows((all) => all.map((row) => row.key === key ? { ...row, ...part } : row));
@@ -246,7 +257,7 @@ function Draft({ bill, where, send, saving }: { bill: Bill; where: Where; send: 
                                     <span className="pb-2" aria-hidden="true">×</span>
                                     <label className="block w-24 text-sm text-muted">{copy.price}
                                         <input type="text" inputMode="decimal" maxLength={12} className={fieldControl + ' text-base text-ink'} value={row.price}
-                                            aria-invalid={poisha(row.price) === null} onChange={(event) => change(row.key, { price: event.currentTarget.value })} />
+                                            aria-invalid={row.price !== '' && poisha(row.price) === null} onChange={(event) => change(row.key, { price: event.currentTarget.value })} />
                                     </label>
                                 </div>
                                 <bdi className="ml-auto pb-2 font-bold tabular-nums">{sum === null ? '—' : money(sum)}</bdi>
@@ -255,6 +266,9 @@ function Draft({ bill, where, send, saving }: { bill: Bill; where: Where; send: 
                     );
                 })}
             </ul>
+            {canSetPrices && unpriced && <p className="text-sm text-muted">
+                {copy.priceOnce} <button type="button" className={textLink} onClick={openPrices}>{copy.setPrice}</button>
+            </p>}
             {rows.length < 20 && <Select aria-label={copy.addMore} value="" onChange={(event) => add(event.currentTarget.value)}>
                 <option value="">+ {copy.addMore}</option>
                 <option value="custom">{copy.custom}</option>
@@ -269,7 +283,7 @@ function Draft({ bill, where, send, saving }: { bill: Bill; where: Where; send: 
             {!complete && <p className="text-sm text-danger">{copy.incomplete}</p>}
             <Method method={method} reference={reference} onMethod={setMethod} onReference={setReference} />
             <label className="block font-medium">{copy.received}
-                <input type="text" inputMode="decimal" maxLength={16} className={fieldControl} value={received} aria-invalid={amount === null || tooMuch}
+                <input type="text" inputMode="decimal" maxLength={16} className={fieldControl} value={received} aria-invalid={complete && (amount === null || tooMuch)}
                     onChange={(event) => setTyped(event.currentTarget.value)} />
             </label>
             {complete && (amount === null || tooMuch) && <Notice tone="error">{tooMuch ? copy.tooMuch : copy.badReceived}</Notice>}
@@ -294,8 +308,10 @@ function Draft({ bill, where, send, saving }: { bill: Bill; where: Where; send: 
  * The bill and the money of one print order. `from` says which page it is on, so that the answer comes back to it.
  * Give it a `key` of the order so that another order starts afresh.
  */
-export default function BillPanel({ bill, from, tab = '', closeUrl, reopenUrl, onBusy }: {
+export default function BillPanel({ bill, from, tab = '', closeUrl, reopenUrl, onBusy, canSetPrices = false }: {
     bill: Bill; from: 'orders' | 'bills'; tab?: string; closeUrl?: string; reopenUrl?: string; onBusy?: (busy: boolean) => void;
+    /** The price list is on the page, so a line without a price can point to it. */
+    canSetPrices?: boolean;
 }) {
     const { copy, tokens } = useWords();
     const [saving, setSaving] = useState(false);
@@ -332,7 +348,7 @@ export default function BillPanel({ bill, from, tab = '', closeUrl, reopenUrl, o
                     : bill.printed === 0 ? <p className="text-muted">{copy.printFirst}</p>
                         // Printing more, or a new price, starts the lines afresh.
                         : <Draft key={bill.lines.map((line) => `${line.kind}:${line.quantity}:${line.price}`).join('|')}
-                            bill={bill} where={where} send={send} saving={saving} />}
+                            bill={bill} where={where} send={send} saving={saving} canSetPrices={canSetPrices} />}
                 {!closed && !bill.invoice && bill.state !== 'done' && closeUrl && <Button variant="secondary" disabled={saving} onClick={() => void close()}>{copy.noShow}</Button>}
             </div>
         </Card>

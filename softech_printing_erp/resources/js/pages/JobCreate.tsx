@@ -4,6 +4,7 @@ import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from 
 import { askConfirm } from '../layouts/confirm';
 import { JobLayout, jobButton, jobCopy, taka, type CustomerChoice, type JobShop, type Options, type Priority, type ServiceChoice } from '../layouts/jobs';
 import { decimalText, lineAmount, sumAmounts } from '../layouts/lineTotal';
+import NewCustomer from '../layouts/NewCustomer';
 import Lookup, { NoServiceYet } from '../layouts/ServiceLookup';
 import { fieldControl, fieldError, ManagementField } from '../layouts/ShopManagementLayout';
 
@@ -13,13 +14,13 @@ type Draft = { branch_id: number; submission: string; customer_id: number | null
 /** Given when a job is being corrected rather than created. The price on each line is the one agreed for the job. */
 type Editing = { number: string; url: string; version: number; priority: Priority; notes: string; due_at: string; lines: Line[] };
 type Props = { shop: JobShop; branchId: number; submission: string; customer: CustomerChoice | null; catalog: Options<ServiceChoice>;
-    storeUrl: string; lookupUrl: string; indexUrl: string; firstServiceUrl: string | null; job?: Editing;
+    storeUrl: string; lookupUrl: string; indexUrl: string; addCustomerUrl: string | null; firstServiceUrl: string | null; job?: Editing;
     /** The note a new job begins with when it comes from a received file or a saved quote. */
     start?: { kind: 'file' | 'quote'; notes: string } | null };
 
 const toItems = (lines: Line[]) => lines.map(({ service, quantity }) => ({ service_id: service.id, quantity, quoted_price: service.price }));
 
-export default function JobCreate({ shop, branchId, submission, customer, catalog, storeUrl, lookupUrl, indexUrl, firstServiceUrl, job, start }: Props) {
+export default function JobCreate({ shop, branchId, submission, customer, catalog, storeUrl, lookupUrl, indexUrl, addCustomerUrl, firstServiceUrl, job, start }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];
     const form = useForm<Draft>({ branch_id: branchId, submission, customer_id: customer?.id ?? null,
@@ -66,9 +67,12 @@ export default function JobCreate({ shop, branchId, submission, customer, catalo
             {start && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-800">{start.kind === 'file' ? copy.fromFile : copy.fromQuote}</p>}
             {catalog.entries.length === 0 && <NoServiceYet url={firstServiceUrl} />}
             <div className="grid gap-4 md:grid-cols-2">
-                <Lookup<CustomerChoice> type="customer" url={lookupUrl} select={choose}
-                    disabled={(entry) => form.processing || chosen?.id === entry.id}
-                    row={(entry) => <>{entry.name}{entry.phone && <bdi className="block text-slate-600">{entry.phone}</bdi>}</>} />
+                <div className="space-y-2">
+                    <Lookup<CustomerChoice> type="customer" url={lookupUrl} select={choose}
+                        disabled={(entry) => form.processing || chosen?.id === entry.id}
+                        row={(entry) => <>{entry.name}{entry.phone && <bdi className="block text-slate-600">{entry.phone}</bdi>}</>} />
+                    {addCustomerUrl && <NewCustomer url={addCustomerUrl} select={choose} />}
+                </div>
                 <Lookup type="service" url={lookupUrl} initial={catalog} select={add}
                     disabled={(entry) => form.processing || lines.length >= 20 || lines.some((line) => line.service.id === entry.id)}
                     row={(entry) => <>{serviceName(entry)} <span className="block text-slate-600">{entry.code} · {taka(entry.price, locale)}</span></>} />

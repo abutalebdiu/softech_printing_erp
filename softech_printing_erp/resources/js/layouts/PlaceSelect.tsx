@@ -19,9 +19,11 @@ export default function PlaceSelect({ id, places, value, onChange, locale, place
     const listId = id + '-list';
     const shown = open && !disabled;
 
+    // Words typed without picking a place are not a choice. Set after every draw: the form aids take a message away
+    // as soon as the browser has shown it.
     useEffect(() => {
         input.current?.setCustomValidity(required && !disabled && !chosen ? placeholder : '');
-    }, [required, disabled, chosen, placeholder]);
+    });
 
     useEffect(() => {
         if (shown) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
@@ -55,7 +57,7 @@ export default function PlaceSelect({ id, places, value, onChange, locale, place
         <div className="relative">
             <input ref={input} id={id} type="text" role="combobox" autoComplete="off" disabled={disabled} className={'block ' + fieldControl}
                 aria-expanded={shown} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={shown && matches[active] ? `${listId}-${active}` : undefined}
-                aria-required={required} aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined}
+                required={required} aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined}
                 placeholder={placeholder} value={typed ?? chosen?.[locale] ?? ''}
                 onChange={(event) => { setTyped(event.target.value); setOpen(true); setActive(0); if (value !== '') onChange(''); }}
                 onClick={() => setOpen(true)} onKeyDown={keyDown} onBlur={close} />

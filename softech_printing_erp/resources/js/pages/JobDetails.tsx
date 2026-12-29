@@ -53,7 +53,7 @@ export default function JobDetails({ shop, job, notes, items, subtotal, history,
                 <p className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-3 font-semibold">
                     <span>{copy.subtotal}</span><bdi className="wrap-anywhere">{taka(subtotal, locale)}</bdi>
                 </p>
-                {invoice && <Link className={textLink} href={invoice.url}>{invoice.posted ? salesCopy[locale].open : salesCopy[locale].preview}</Link>}
+                {invoice && <Link className={primaryButton + ' mt-3'} href={invoice.url}>{invoice.posted ? salesCopy[locale].open : salesCopy[locale].preview}</Link>}
             </section>
             {assignment && <AssignmentForm key={'assignment-' + version} assignment={assignment} current={job.assignee}
                 version={version} error={errors.assignment ?? errors.member_id} />}

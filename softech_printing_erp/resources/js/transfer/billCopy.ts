@@ -17,7 +17,7 @@ const bn = {
     noShow: 'গ্রাহক আসেননি', noShowAsk: 'এই অর্ডার বন্ধ করবেন? এর কোনো বিল হবে না।',
     invoiceNo: 'বিল নম্বর', customer: 'গ্রাহক', soFar: 'পাওয়া গেছে', due: 'বাকি', settled: 'পুরো টাকা পাওয়া গেছে।',
     print: 'বিল ছাপুন', view: 'বিল দেখুন',
-    prices: 'প্রিন্টের দাম ঠিক করুন', pricesHint: 'প্রতি পাতার দাম। খালি রাখলে বিল করার সময় লিখে দেওয়া যাবে।',
+    prices: 'বিলে প্রিন্টের দাম (প্রতি পাতা)', priceOnce: 'দাম একবার ঠিক করে রাখলে পরের বিলে নিজে থেকে বসবে।', setPrice: 'দাম ঠিক করে রাখুন', pricesHint: 'প্রতি পাতার দাম। খালি রাখলে বিল করার সময় লিখে দেওয়া যাবে।',
     black: 'সাদাকালো', colour: 'রঙিন', paper: 'কাগজ', save: 'দাম সংরক্ষণ করুন', saved: 'দাম সংরক্ষণ হয়েছে।',
 };
 
@@ -39,7 +39,7 @@ const en: typeof bn = {
     noShow: 'Customer did not come', noShowAsk: 'Close this order? No bill will be made for it.',
     invoiceNo: 'Invoice number', customer: 'Customer', soFar: 'Received', due: 'Due', settled: 'Paid in full.',
     print: 'Print the bill', view: 'View the bill',
-    prices: 'Set print prices', pricesHint: 'Price of one page. A price left empty can be typed when the bill is made.',
+    prices: 'Print prices on bills (per page)', priceOnce: 'Set the price once and later bills fill it in.', setPrice: 'Set the price', pricesHint: 'Price of one page. A price left empty can be typed when the bill is made.',
     black: 'Black and white', colour: 'Colour', paper: 'Paper', save: 'Save prices', saved: 'Prices saved.',
 };
 

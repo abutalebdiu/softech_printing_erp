@@ -14,7 +14,7 @@ export default function ShopStaffForm({ shop, member, roles, branches, saveUrl, 
         email: member?.email ?? '',
         role: member?.role ?? 'operator' as StaffRole,
         scope: member && member.branch_id === null ? 'all' : 'branch',
-        branch_id: selectedBranch?.id.toString() ?? '',
+        branch_id: selectedBranch?.id.toString() ?? (!member && branches.length === 1 ? String(branches[0].id) : ''),
     });
     useDraftConfirmation(form.isDirty && !form.processing, copy.discard);
     const scopeError = form.errors.branch_id ?? form.errors.scope;

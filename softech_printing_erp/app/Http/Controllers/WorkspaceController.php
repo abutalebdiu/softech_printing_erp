@@ -19,8 +19,12 @@ use Inertia\Response;
 
 class WorkspaceController extends Controller
 {
-    public function show(Request $request): Response
+    public function show(Request $request): Response|RedirectResponse
     {
+        if (ShopMenu::platformOnly($request->user())) {
+            return to_route('admin.home');
+        }
+
         $branches = WorkspaceAccess::branches($request->user())->orderBy('tenants.name_bn')->orderBy('branches.code')->get([
             'branches.id',
             'branches.name_bn as branch_bn',

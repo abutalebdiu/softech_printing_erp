@@ -130,17 +130,24 @@ final class CustomerProfiles
      */
     private static function warnOfSamePhone(object $workspace, ?string $phone, ?int $except): void
     {
-        if ($phone === null) {
-            return;
-        }
-        $other = self::query($workspace)->where('phone', $phone)->when($except !== null, fn (Builder $query) => $query->where('id', '!=', $except))
-            ->orderByRaw('archived_at IS NOT NULL')->orderBy('id')->first(['id', 'name']);
+        $other = self::samePhone($workspace, $phone, $except);
         if ($other !== null) {
             throw ValidationException::withMessages([
                 'phone' => __('customers.duplicate_phone', ['name' => $other->name]),
                 'duplicate' => route('customers.edit', $other->id),
             ]);
         }
+    }
+
+    /** Another profile of the shop with this number, one in use before an archived one. */
+    public static function samePhone(object $workspace, ?string $phone, ?int $except = null): ?object
+    {
+        if ($phone === null) {
+            return null;
+        }
+
+        return self::query($workspace)->where('phone', $phone)->when($except !== null, fn (Builder $query) => $query->where('id', '!=', $except))
+            ->orderByRaw('archived_at IS NOT NULL')->orderBy('id')->first(['id', 'name', 'phone', 'archived_at']);
     }
 
     public static function recordConsent(object $workspace, int $actor, int $id, bool $decision, int $previous): void

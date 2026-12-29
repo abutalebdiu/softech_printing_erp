@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Http\Requests\SaveCatalogEntryRequest;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,8 @@ final class CatalogEntries
             $workspace = CatalogAccess::authorizeWrite($request);
             $query = $entity->query($workspace->tenant_id);
             $previous = $id === null ? null : (clone $query)->where('id', $id)->whereNull('archived_at')->firstOrFail();
+            // The shop's row is locked above, so two saves cannot be given the same code.
+            $data['code'] ??= $previous->code ?? self::nextCode($query, $entity);
             if ((clone $query)->where('code', $data['code'])->when($id !== null, fn ($query) => $query->where('id', '!=', $id))->exists()) {
                 throw ValidationException::withMessages(['code' => __('catalog.duplicate_code')]);
             }
@@ -78,6 +81,18 @@ final class CatalogEntries
                 'code' => $entry->code, 'active' => false,
             ]);
         }, 3);
+    }
+
+    /** A short code not yet used in this shop: c1, c2 … for categories and s1, s2 … for services. */
+    private static function nextCode(Builder $query, CatalogEntity $entity): string
+    {
+        $prefix = $entity === CatalogEntity::Category ? 'c' : 's';
+        $number = (clone $query)->count();
+        do {
+            $code = $prefix.++$number;
+        } while ((clone $query)->where('code', $code)->exists());
+
+        return $code;
     }
 
     private static function hasServices(int $tenantId, int $categoryId, bool $activeOnly): bool

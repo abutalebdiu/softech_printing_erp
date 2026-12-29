@@ -16,6 +16,7 @@ use App\PrintQuotes;
 use App\SalesInvoices;
 use App\ServiceJobs;
 use App\ServiceSelection;
+use App\ShopMenu;
 use App\SubscriptionAccess;
 use App\TenantRoles;
 use App\WhatsAppLink;
@@ -137,6 +138,7 @@ class ServiceJobController extends Controller
             'customer' => $customer === null ? null : ServiceSelection::customer($customer),
             'catalog' => ServiceSelection::services($workspace, ''),
             'storeUrl' => route('jobs.store'), 'lookupUrl' => route('jobs.lookup'), 'indexUrl' => route('jobs.index'),
+            'addCustomerUrl' => $this->addCustomerUrl($request),
             'firstServiceUrl' => ServiceSelection::firstServiceUrl($request, $workspace),
             'start' => $this->start($request, $workspace),
         ]);
@@ -195,6 +197,7 @@ class ServiceJobController extends Controller
             'customer' => $customer === null ? null : ServiceSelection::customer($customer),
             'catalog' => ServiceSelection::services($workspace, ''),
             'storeUrl' => route('jobs.update', $job), 'lookupUrl' => route('jobs.lookup'), 'indexUrl' => route('jobs.index'),
+            'addCustomerUrl' => $this->addCustomerUrl($request),
             'firstServiceUrl' => null,
             'job' => [
                 'number' => $record->job_no, 'url' => route('jobs.show', $job), 'version' => (int) $record->version,
@@ -399,6 +402,12 @@ class ServiceJobController extends Controller
             'entries' => $rows->take(25)->map(fn (object $worker): array => ['id' => (int) $worker->id, 'name' => $worker->name])->values(),
             'hasMore' => $rows->count() > 25,
         ];
+    }
+
+    /** Where a customer can be added without leaving the page; null for someone who may not open the customer list. */
+    private function addCustomerUrl(Request $request): ?string
+    {
+        return ShopMenu::access($request, $request->user())['urls']['customers'] === null ? null : route('customers.quick');
     }
 
     private function customer(Request $request, object $workspace): ?object

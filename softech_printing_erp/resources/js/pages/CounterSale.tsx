@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import { jobButton, jobCopy, taka, type CustomerChoice, type JobShop, type Options, type ServiceChoice } from '../layouts/jobs';
 import { decimalText as decimal, lineAmount, sumAmounts } from '../layouts/lineTotal';
+import NewCustomer from '../layouts/NewCustomer';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
 import ServiceLookup from '../layouts/ServiceLookup';
 import { fieldControl, fieldError, ManagementField, shopName } from '../layouts/ShopManagementLayout';
@@ -12,7 +13,7 @@ import { lineTotal, poisha, wholeCount } from '../transfer/billMath';
 
 /** A line of the bill: a service from the shop's list, or one typed here (no `service`) with its own name and price. */
 type Line = { key: string; service: ServiceChoice | null; label: string; quantity: string; price: string };
-type Props = { shop: JobShop; branchId: number; submission: string; catalog: Options<ServiceChoice>; lookupUrl: string; postUrl: string; invoicesUrl: string; firstServiceUrl: string | null };
+type Props = { shop: JobShop; branchId: number; submission: string; catalog: Options<ServiceChoice>; lookupUrl: string; postUrl: string; invoicesUrl: string; addCustomerUrl: string | null; firstServiceUrl: string | null };
 
 const lineCopy = {
     bn: {
@@ -27,7 +28,7 @@ const lineCopy = {
 
 const typedLine = (number: number): Line => ({ key: 'typed-' + number, service: null, label: '', quantity: '1', price: '' });
 
-export default function CounterSale({ shop, branchId, submission, catalog, lookupUrl, postUrl, invoicesUrl, firstServiceUrl }: Props) {
+export default function CounterSale({ shop, branchId, submission, catalog, lookupUrl, postUrl, invoicesUrl, addCustomerUrl, firstServiceUrl }: Props) {
     const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const jobs = jobCopy[locale];
@@ -90,8 +91,11 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
             {hasList && <ServiceLookup type="service" url={lookupUrl} initial={catalog} select={add}
                 disabled={(entry) => form.processing || full || lines.some((line) => line.service?.id === entry.id)}
                 row={(entry) => <>{shopName(entry, locale)}<span className="block text-slate-600">{entry.code} · {taka(entry.price, locale)}</span></>} />}
-            <ServiceLookup<CustomerChoice> type="customer" url={lookupUrl} requireTerm select={chooseCustomer} disabled={(entry) => form.processing || customer?.id === entry.id}
-                row={(entry) => <>{entry.name}{entry.phone && <bdi className="block text-slate-600">{entry.phone}</bdi>}</>} />
+            <div className="space-y-2">
+                <ServiceLookup<CustomerChoice> type="customer" url={lookupUrl} requireTerm select={chooseCustomer} disabled={(entry) => form.processing || customer?.id === entry.id}
+                    row={(entry) => <>{entry.name}{entry.phone && <bdi className="block text-slate-600">{entry.phone}</bdi>}</>} />
+                {addCustomerUrl && <NewCustomer url={addCustomerUrl} select={chooseCustomer} />}
+            </div>
         </div>
         <form onSubmit={submit} className="mt-4 space-y-3 rounded-xl border border-slate-200 p-3">
             <div className="flex flex-wrap items-center gap-2">

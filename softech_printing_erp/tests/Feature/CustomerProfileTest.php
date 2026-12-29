@@ -175,6 +175,46 @@ class CustomerProfileTest extends TestCase
             ->has('customers.data', 25)->where('customers.next_page_url', route('customers.index', ['page' => 2])));
     }
 
+    public function test_a_customer_is_added_from_the_counter_and_a_known_number_is_pointed_out_first(): void
+    {
+        [, $tenant, $branch] = $this->shop('quick-customer');
+        $this->withSession(['workspace_branch' => $branch]);
+        $url = route('customers.quick');
+
+        $this->postJson($url, ['name' => 'রহিম', 'phone' => '০১৭০০ ০০০০০০'])->assertCreated()
+            ->assertJsonPath('customer.name', 'রহিম')->assertHeader('Cache-Control', 'no-store, private');
+        $first = DB::table('customers')->where('tenant_id', $tenant)->first();
+        $this->assertSame('+8801700000000', $first->phone);
+
+        // The same number again is not saved until the person says so.
+        $this->postJson($url, ['name' => 'করিম', 'phone' => '01700000000'])->assertOk()
+            ->assertJsonPath('existing.name', 'রহিম')->assertJsonPath('existing.customer.id', (int) $first->id);
+        $this->assertDatabaseCount('customers', 1);
+        $this->postJson($url, ['name' => 'করিম', 'phone' => '01700000000', 'confirm_duplicate' => true])->assertCreated();
+        $this->assertDatabaseCount('customers', 2);
+
+        // An archived profile is named but cannot be chosen.
+        DB::table('customers')->where('tenant_id', $tenant)->update(['archived_at' => now()]);
+        $this->postJson($url, ['name' => 'সালমা', 'phone' => '01700000000'])->assertOk()->assertJsonPath('existing.customer', null);
+
+        $this->postJson($url, ['name' => '', 'phone' => '12'])->assertUnprocessable()->assertJsonValidationErrors(['name', 'phone']);
+    }
+
+    public function test_only_those_who_may_open_the_customer_list_can_add_from_the_counter(): void
+    {
+        [, $tenant, $branch] = $this->shop('quick-cashier', ['M12', 'M13']);
+        $cashier = User::factory()->create();
+        DB::table('memberships')->insert([
+            'tenant_id' => $tenant, 'branch_id' => $branch, 'user_id' => $cashier->id, 'all_branches' => false, 'status' => 'active',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        TenantRoles::assign($cashier, $tenant, 'cashier');
+
+        $this->actingAs($cashier)->withSession(['workspace_branch' => $branch])->postJson(route('customers.quick'), ['name' => 'রহিম'])->assertForbidden();
+        $this->get(route('invoices.counter'))->assertInertia(fn (AssertableInertia $page) => $page->where('addCustomerUrl', null));
+        $this->assertDatabaseCount('customers', 0);
+    }
+
     /** @return array{User, int, int} */
     private function shop(string $slug, array $modules = ['M12']): array
     {

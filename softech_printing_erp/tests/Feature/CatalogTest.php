@@ -108,6 +108,38 @@ class CatalogTest extends TestCase
         $this->assertDatabaseCount('services', 0);
     }
 
+    public function test_a_code_is_made_when_none_is_written_and_kept_on_an_edit(): void
+    {
+        [, $tenant, $branch] = $this->shop('coded-shop');
+        $this->withSession(['workspace_branch' => $branch]);
+        // One code is already taken by hand, so it is stepped over.
+        $taken = $this->categoryRow($tenant, 'c2');
+        $categories = route('catalog.categories.index', 'coded-shop');
+
+        $this->post($categories, [...$this->category(), 'code' => ''])->assertRedirect($categories);
+        $this->assertDatabaseHas('service_categories', ['tenant_id' => $tenant, 'code' => 'c3']);
+        $this->post(route('catalog.services.index', 'coded-shop'), [...$this->service($taken), 'code' => ''])->assertSessionHasNoErrors();
+        $service = DB::table('services')->where('tenant_id', $tenant)->first();
+        $this->assertSame('s1', $service->code);
+        $this->put(route('catalog.services.update', ['coded-shop', $service->id]), [...$this->service($taken), 'code' => '', 'base_price' => '3.00'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('services', ['id' => $service->id, 'code' => 's1', 'base_price' => '3.00']);
+    }
+
+    public function test_the_first_category_of_a_new_shop_leads_on_to_its_first_service(): void
+    {
+        $this->withoutVite();
+        [, , $branch] = $this->shop('new-shop');
+        $this->withSession(['workspace_branch' => $branch]);
+        $store = route('catalog.categories.store', 'new-shop');
+
+        $this->get(route('catalog.categories.create', ['shop' => 'new-shop', 'first' => 1]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('actionUrl', $store.'?first=1'));
+        $this->post($store.'?first=1', $this->category())
+            ->assertRedirect(route('catalog.services.create', 'new-shop'))
+            ->assertSessionHas('status', 'ক্যাটাগরি সেভ হয়েছে। এবার প্রথম সার্ভিস আর তার দাম লিখুন।');
+    }
+
     public function test_archive_and_restore_keep_history_and_enforce_category_dependencies(): void
     {
         $this->withoutVite();

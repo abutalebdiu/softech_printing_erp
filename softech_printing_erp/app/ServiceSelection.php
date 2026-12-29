@@ -35,7 +35,8 @@ final class ServiceSelection
         }
         $hasCategory = CatalogEntity::Category->query((int) $workspace->tenant_id)->where('active', true)->whereNull('archived_at')->exists();
 
-        return $hasCategory ? CatalogEntity::Service->url('create', $workspace->slug) : CatalogEntity::Category->url('index', $workspace->slug);
+        // The first category's form is told it is the first step, so that the service form follows it.
+        return $hasCategory ? CatalogEntity::Service->url('create', $workspace->slug) : CatalogEntity::Category->url('create', $workspace->slug).'?first=1';
     }
 
     public static function customers(object $workspace, string $term, bool $maskPhones = false): array

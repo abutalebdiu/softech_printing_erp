@@ -10,8 +10,8 @@ import type { shopCopy } from './copy';
 export type LinkKey =
     | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterSlip' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders' | 'printDues'
     | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
-    | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformPlans'
-    | 'platformBilling';
+    | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformCustomers'
+    | 'platformVoterSlips' | 'platformSupport' | 'platformPlans' | 'platformCoupons' | 'platformPages' | 'platformBilling';
 
 export type SectionId = keyof typeof shopCopy.bn.sections;
 
@@ -28,7 +28,7 @@ export const shopMenu: MenuSection[] = [
     { id: 'money', icon: 'wallet', items: ['printDues', 'counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
     { id: 'reports', icon: 'chart', items: ['salesReport', 'duesReport', 'incomeExpense'] },
     { id: 'settings', icon: 'sliders', items: ['management', 'shopSettings', 'catalog', 'subscription', 'support', 'newShop'] },
-    { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformPlans', 'platformBilling'] },
+    { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformCustomers', 'platformVoterSlips', 'platformSupport', 'platformPlans', 'platformCoupons', 'platformPages', 'platformBilling'] },
 ];
 
 /**
@@ -76,7 +76,12 @@ export const menuWords: Record<LinkKey, string> = {
     newShop: 'register shop দোকান নিবন্ধন',
     platformHome: 'platform dashboard প্ল্যাটফর্ম',
     platformShops: 'shop verify দোকান যাচাই',
+    platformCustomers: 'account user registered অ্যাকাউন্ট ব্যবহারকারী গ্রাহক',
+    platformVoterSlips: 'voter slip authorisation ভোটার স্লিপ অনুমোদন',
+    platformSupport: 'support ticket সহায়তা অনুরোধ',
     platformPlans: 'plan প্ল্যান',
+    platformCoupons: 'coupon discount কুপন ছাড়',
+    platformPages: 'website page terms ওয়েবসাইট পাতা শর্তাবলী',
     platformBilling: 'payment review পেমেন্ট যাচাই',
 };
 
@@ -113,6 +118,8 @@ export const quickTasks: { id: LinkKey; icon: IconName }[] = [
 const barOrder: { id: LinkKey; icon: IconName }[] = [
     { id: 'today', icon: 'home' }, { id: 'newJob', icon: 'plus' }, { id: 'jobs', icon: 'clipboard' }, { id: 'counter', icon: 'receipt' },
     { id: 'customers', icon: 'users' }, { id: 'invoices', icon: 'file' }, { id: 'photoStudio', icon: 'camera' }, { id: 'idCopy', icon: 'idCard' },
+    // For an account that only runs the platform and has no shop.
+    { id: 'platformHome', icon: 'chart' }, { id: 'platformShops', icon: 'home' }, { id: 'platformSupport', icon: 'help' }, { id: 'platformBilling', icon: 'wallet' },
 ];
 
 /** The first four of them the person may open. The bar's fifth place is the menu button. */
@@ -159,11 +166,15 @@ export function activeSectionIcon(sections: ResolvedSection[], currentUrl: strin
 /** Finds the menu item that matches the current page. The longest matching path wins. */
 export function activeItem(sections: ResolvedSection[], currentUrl: string): LinkKey | null {
     const current = pathOf(currentUrl);
+    // One shop's voter slip page sits under that shop's address but belongs to the voter slip entry.
+    if (/^\/admin\/shops\/[^/]+\/voter-slips$/.test(current) && sections.some((section) => section.items.some((item) => item.id === 'platformVoterSlips'))) {
+        return 'platformVoterSlips';
+    }
     let best: { id: LinkKey; length: number } | null = null;
     for (const section of sections) {
         for (const item of section.items) {
             const path = pathOf(item.href);
-            const matches = current === path || (item.id !== 'today' && current.startsWith(path + '/'));
+            const matches = current === path || (item.id !== 'today' && item.id !== 'platformHome' && current.startsWith(path + '/'));
             if (matches && (best === null || path.length > best.length)) {
                 best = { id: item.id, length: path.length };
             }

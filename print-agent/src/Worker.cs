@@ -100,6 +100,13 @@ namespace Softech.PrintAgent
                     Say("এই PC থামানো আছে।");
                     return false;
                 }
+                // An order taken with no printer to give it to would only wait at the shop for a person.
+                if (string.IsNullOrEmpty(settings.Mono) && string.IsNullOrEmpty(settings.Colour))
+                {
+                    server.Post<Reply>("ping", null);
+                    Say("প্রিন্টার বাছা নেই। আগে প্রিন্টার বেছে নিন, তারপর অর্ডার আসবে।");
+                    return false;
+                }
                 var reply = server.Post<Reply>("poll", new { printers = Printers(settings) });
                 if (reply.order == null)
                 {
@@ -112,7 +119,7 @@ namespace Softech.PrintAgent
             catch (ServerRefused refused)
             {
                 Say(refused.Status == 401
-                    ? "server এই PC-কে চিনছে না। বাদ দেওয়া হয়ে থাকলে নতুন কোড দিয়ে আবার যুক্ত করুন।"
+                    ? "server এই PC-কে চিনছে না। দোকানের প্যাকেজ চালু আছে কিনা দেখুন। PC বাদ দেওয়া হয়ে থাকলে নতুন কোড দিয়ে আবার যুক্ত করুন।"
                     : "server থেকে সমস্যা এসেছে (" + refused.Status + ")। আবার চেষ্টা হবে।");
             }
             catch (WebException)

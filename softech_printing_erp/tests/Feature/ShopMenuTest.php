@@ -7,6 +7,7 @@ use App\TenantRoles;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class ShopMenuTest extends TestCase
@@ -86,7 +87,7 @@ class ShopMenuTest extends TestCase
             ->where('shopMenu.urls.jobs', null)->where('shopMenu.urls.invoices', null)->where('shopMenu.urls.management', null));
     }
 
-    public function test_guests_unverified_people_and_platform_pages_get_no_shop_menu(): void
+    public function test_guests_unverified_people_and_the_two_step_check_get_no_menu(): void
     {
         $this->get(route('login'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu', null));
 
@@ -98,6 +99,56 @@ class ShopMenuTest extends TestCase
         $this->get(route('admin.two-factor.show'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu', null));
     }
 
+    public function test_platform_pages_carry_the_same_menu_with_every_page_the_person_may_open(): void
+    {
+        [$owner, , $branch] = $this->shop('platform-menu', ['M02']);
+        $secret = (new Google2FA)->generateSecretKey();
+        $owner->forceFill(['platform_shop_reviewer' => true, 'platform_plan_manager' => true, 'platform_billing_reviewer' => true, 'two_factor_secret' => $secret])->save();
+        $this->secondStep($owner, $secret);
+        $this->withSession(['workspace_branch' => $branch]);
+
+        foreach ([route('admin.home'), route('admin.shops.index'), route('admin.plans.index'), route('dashboard')] as $url) {
+            $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('shopMenu.urls.today', route('dashboard'))
+                ->where('shopMenu.urls.platformHome', route('admin.home'))
+                ->where('shopMenu.urls.platformShops', route('admin.shops.index'))
+                ->where('shopMenu.urls.platformCustomers', route('admin.customers.index'))
+                ->where('shopMenu.urls.platformVoterSlips', route('admin.voter-slips.index'))
+                ->where('shopMenu.urls.platformSupport', route('admin.support.index'))
+                ->where('shopMenu.urls.platformPlans', route('admin.plans.index'))
+                ->where('shopMenu.urls.platformCoupons', route('admin.coupons.index'))
+                ->where('shopMenu.urls.platformPages', route('admin.pages.index'))
+                ->where('shopMenu.urls.platformBilling', route('admin.billing.index')));
+        }
+    }
+
+    public function test_the_menu_lists_only_the_platform_pages_the_persons_job_opens(): void
+    {
+        $secret = (new Google2FA)->generateSecretKey();
+        $manager = User::factory()->create(['platform_plan_manager' => true, 'two_factor_secret' => $secret]);
+        $this->secondStep($manager, $secret);
+
+        $this->get(route('admin.plans.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('shopMenu.urls.platformPlans', route('admin.plans.index'))
+            ->where('shopMenu.urls.platformShops', null)
+            ->where('shopMenu.urls.platformSupport', null)
+            ->where('shopMenu.urls.platformBilling', null));
+    }
+
+    public function test_an_account_that_only_runs_the_platform_starts_on_the_platforms_dashboard(): void
+    {
+        $secret = (new Google2FA)->generateSecretKey();
+        $reviewer = User::factory()->create(['platform_shop_reviewer' => true, 'two_factor_secret' => $secret]);
+
+        $this->actingAs($reviewer)->get(route('dashboard'))->assertRedirect(route('admin.home'));
+        $this->secondStep($reviewer, $secret);
+        $this->get(route('admin.home'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('shopMenu.heading', null)
+            ->where('shopMenu.urls.today', null)
+            ->where('shopMenu.urls.newShop', route('shops.register'))
+            ->where('shopMenu.urls.platformShops', route('admin.shops.index')));
+    }
+
     public function test_a_signed_in_owner_on_a_public_free_tool_page_gets_the_public_page_and_no_shop_menu(): void
     {
         [$owner, , $branch] = $this->shop('public-menu', ['M02', 'M03']);
@@ -105,6 +156,13 @@ class ShopMenuTest extends TestCase
 
         $this->get(route('photo.free'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu', null));
         $this->get(route('photo.studio'))->assertInertia(fn (AssertableInertia $page) => $page->where('shopMenu.urls.photoStudio', route('photo.studio')));
+    }
+
+    private function secondStep(User $user, string $secret): void
+    {
+        $this->actingAs($user)->post(route('admin.two-factor.confirm'), ['authenticator_code' => (new Google2FA)->getCurrentOtp($secret)])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->actingAs($user->fresh());
     }
 
     /**

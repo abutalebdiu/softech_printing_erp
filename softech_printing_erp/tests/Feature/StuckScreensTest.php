@@ -73,7 +73,7 @@ class StuckScreensTest extends TestCase
     {
         [$owner, $tenant, $branch] = $this->shop('empty-catalog');
         $cashier = $this->member($tenant, $branch, 'cashier');
-        $category = CatalogEntity::Category->url('index', 'empty-catalog');
+        $category = CatalogEntity::Category->url('create', 'empty-catalog').'?first=1';
         $service = CatalogEntity::Service->url('create', 'empty-catalog');
         $screens = ['dashboard', 'jobs.create', 'invoices.counter'];
         $firstService = function (User $user, ?string $expected) use ($screens): void {

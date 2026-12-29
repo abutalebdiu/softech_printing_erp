@@ -37,7 +37,8 @@ final class CopyCatalog
     {
         $entries = [];
         foreach (self::splitTopLevel($body) as $segment) {
-            $segment = trim($segment);
+            // A comment above a key belongs to the same segment and must not hide the key.
+            $segment = trim((string) preg_replace('#\A(?:\s*(?://[^\n]*|/\*.*?\*/))+#s', '', $segment));
             if (! preg_match('/\A(?:([A-Za-z_$][\w$]*)|\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)")\s*(:|\()/s', $segment, $match)) {
                 continue;
             }

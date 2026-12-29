@@ -2,6 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import CatalogLayout, { catalogCopy, control, localizedName, type Entity, type Entry, type Names } from '../layouts/CatalogLayout';
+import { Notice } from '../layouts/ui';
 
 type Category = Names & { id: number; active: boolean };
 type Props = {
@@ -25,7 +26,7 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
 }
 
 export default function CatalogForm({ entity, shop, entry, categories, categoryCreateUrl, actionUrl, indexUrl }: Props) {
-    const { locale } = usePage<SharedProps>().props;
+    const { locale, status } = usePage<SharedProps>().props;
     const labels = catalogCopy[locale];
     const isCategory = entity === 'categories';
     const title = isCategory ? (entry ? labels.categoryEdit : labels.categoryCreate) : (entry ? labels.serviceEdit : labels.serviceCreate);
@@ -34,7 +35,7 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
         name_bn: entry?.name_bn ?? '',
         name_en: entry?.name_en ?? '',
         sort_order: entry?.sort_order?.toString() ?? '0',
-        category_id: entry?.category_id?.toString() ?? '',
+        category_id: entry?.category_id?.toString() ?? (categories.length === 1 ? String(categories[0].id) : ''),
         unit: entry?.unit ?? 'item',
         base_price: entry?.base_price ?? '',
         is_public: entry?.is_public ?? false,
@@ -46,6 +47,8 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.submit(entry ? 'put' : 'post', actionUrl, {
+            // The first category leads to this same page for the first service, which has to start empty.
+            preserveState: 'errors',
             onError: (errors) => document.getElementById(Object.keys(errors)[0])?.focus(),
         });
     }
@@ -60,6 +63,7 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
 
     return (
         <CatalogLayout title={title} shop={localizedName(shop, locale)}>
+            {status && <Notice tone="success" spaced>{status}</Notice>}
             {!isCategory && categories.length === 0 ? (
                 <>
                     <p className="text-slate-700">{labels.noCategory}</p>
@@ -68,7 +72,7 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
             ) : (
                 <form onSubmit={submit} className="form-columns space-y-4">
                     <Field id="code" label={labels.code} error={form.errors.code}>
-                        <input id="code" name="code" value={form.data.code} required maxLength={32} className={control} {...errorProps('code', 'code-hint')} onChange={(event) => form.setData('code', event.target.value)} />
+                        <input id="code" name="code" value={form.data.code} maxLength={32} className={control} {...errorProps('code', 'code-hint')} onChange={(event) => form.setData('code', event.target.value)} />
                         <p id="code-hint" className="mt-1 text-sm text-slate-600">{labels.codeHint}</p>
                     </Field>
                     <Field id="name_bn" label={labels.nameBn} error={form.errors.name_bn}>

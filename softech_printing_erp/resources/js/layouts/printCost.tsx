@@ -66,7 +66,7 @@ export const printCostCopy = {
 
 export const printRatesCopy = {
     bn: {
-        title: 'প্রিন্টের দাম ঠিক করুন', version: 'বর্তমান সংস্করণ', unset: 'এখনো দাম ঠিক করা হয়নি।',
+        title: 'খরচ হিসাবের দাম ঠিক করুন', version: 'বর্তমান সংস্করণ', unset: 'এখনো দাম ঠিক করা হয়নি।',
         intro: 'দোকানের দাম এখানে একবার ঠিক করুন। হিসাবের পাতা এই দাম দিয়েই চলে। সেভ করলে নতুন সংস্করণ তৈরি হয়; আগে সেভ করা কোটেশন বদলায় না।',
         sizesTitle: 'কাগজের মাপ ও প্রিন্টের দাম', offer: 'এই মাপে কাজ করি', bw: 'সাদাকালো, প্রতি পাতায় (টাকা)', color: 'রঙিন, প্রতি পাতায় (টাকা)',
         sizeHint: 'পাতা মানে এক পিঠ। যে রঙের কাজ করেন না, তার ঘর ফাঁকা রাখুন।',
@@ -80,7 +80,7 @@ export const printRatesCopy = {
         save: 'দাম সেভ করুন', saving: 'সেভ হচ্ছে…',
     },
     en: {
-        title: 'Set print prices', version: 'Current version', unset: 'The prices have not been set yet.',
+        title: 'Set calculator rates', version: 'Current version', unset: 'The prices have not been set yet.',
         intro: 'Set the shop prices here once. The calculator uses them. Saving makes a new version; quotes saved earlier do not change.',
         sizesTitle: 'Paper sizes and print prices', offer: 'We work in this size', bw: 'Black and white, per page (taka)', color: 'Colour, per page (taka)',
         sizeHint: 'A page is one side. Leave a colour empty if you do not offer it.',

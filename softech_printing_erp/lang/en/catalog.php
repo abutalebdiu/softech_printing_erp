@@ -2,6 +2,7 @@
 
 return [
     'saved' => 'Changes saved.',
+    'first_category_saved' => 'The category is saved. Now write the first service and its price.',
     'archived' => 'Moved to the archive.',
     'restored' => 'Restored as inactive. Edit it when you are ready to make it active.',
     'duplicate_code' => 'This code is already used in this shop.',

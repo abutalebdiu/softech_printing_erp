@@ -7,6 +7,8 @@ import { printCopy } from './InvoicePrint';
 import { paymentMethods, salesCopy, type PaymentMethod } from './SalesInvoiceLayout';
 import { fieldControl, fieldError, ManagementField } from './ShopManagementLayout';
 import { Notice } from './ui';
+import { decimalText } from './lineTotal';
+import { poisha } from '../transfer/billMath';
 
 type Transaction = {
     number: string; method: PaymentMethod; reference: string | null; amount: string; paidAt: string;
@@ -84,6 +86,8 @@ function ReceivePaymentForm({ locale, due, url, submission }: { locale: Locale; 
     const amountError = form.errors.amount ?? errors.amount;
     const referenceError = form.errors.reference ?? errors.reference;
     const methodError = form.errors.method ?? errors.method;
+    // Shown back as money in the page's own digits; what cannot be read is shown as typed and refused by the server.
+    const amount = poisha(form.data.amount);
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -101,7 +105,7 @@ function ReceivePaymentForm({ locale, due, url, submission }: { locale: Locale; 
             {generalError && <p role="alert" className="text-red-800">{generalError}</p>}
             {reviewing ? (
                 <dl className="space-y-2">
-                    <div className="flex flex-wrap justify-between gap-2"><dt>{copy.amount}</dt><dd><bdi>{form.data.amount}</bdi></dd></div>
+                    <div className="flex flex-wrap justify-between gap-2"><dt>{copy.amount}</dt><dd><bdi>{amount === null ? form.data.amount : taka(decimalText(amount), locale)}</bdi></dd></div>
                     <div className="flex flex-wrap justify-between gap-2"><dt>{copy.method}</dt><dd>{paymentMethods[locale][form.data.method]}</dd></div>
                     {form.data.method !== 'cash' && <div className="flex flex-wrap justify-between gap-2"><dt>{copy.reference}</dt><dd className="break-words"><bdi>{form.data.reference}</bdi></dd></div>}
                 </dl>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { shopCopy } from '../shop/copy';
 import Icon from '../shop/Icon';
-import { activeItem, barItems, resolveMenu, searchMenu } from '../shop/menu';
+import { activeItem, barItems, resolveMenu, searchMenu, type LinkKey, type ResolvedSection } from '../shop/menu';
 import { LanguageSwitch, type SharedProps } from './chrome';
 import PageTitle from './PageTitle';
 import { BrandMark } from './PublicHeader';
@@ -31,9 +31,10 @@ function storedRail(): boolean {
 }
 
 /**
- * Signed-in shop layout: a menu of at most two levels, a header with the shop's name and the page content. Every shop
- * page uses it, so the menu, the language button and sign out are always in the same place. The menu comes from the
- * server (only the pages this person may open). From 1024 px it stays beside the content and can be made narrow; only
+ * The signed-in layout: a menu of at most two levels, a header with the shop's name and the page content. Every shop
+ * page and every platform page uses it, so there is one menu and the language button and sign out are always in the
+ * same place. On a platform page the header says so instead of naming a shop. The menu comes from the server (only
+ * the pages this person may open). From 1024 px it stays beside the content and can be made narrow; only
  * one section is open at a time. Below 1024 px a bar at the bottom holds the everyday tasks, and its menu button
  * opens the whole menu over the page. Nothing but the page content is printed.
  */
@@ -41,7 +42,8 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
     const { props: { locale, links, shopMenu }, url } = usePage<SharedProps>();
     const copy = shopCopy[locale];
     const urls = shopMenu?.urls ?? {};
-    const menu = resolveMenu(urls);
+    // Someone who has a shop, or runs the platform, finds "register a shop" with the account; a newcomer has it in the menu.
+    const menu = resolveMenu(shopMenu?.heading || urls.platformHome ? { ...urls, newShop: null } : urls);
     const tasks = barItems(urls);
     // "Shop · branch", shown on two lines.
     const heading = shopMenu?.heading?.[locale] ?? null;
@@ -49,6 +51,12 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
     const shopName = heading === null || split < 0 ? heading : heading.slice(0, split);
     const branchName = heading === null || split < 0 ? null : heading.slice(split + 3);
     const current = activeItem(menu, url);
+    const platformPages = menu.find((section) => section.id === 'platform')?.items.map((item) => item.id) ?? [];
+    const onPlatform = current !== null && platformPages.includes(current);
+    // Leaving the platform's pages drops their encrypted history, so the back button cannot show them again unasked.
+    const leaving = (id: LinkKey) => (onPlatform && !platformPages.includes(id) ? () => router.clearHistory() : undefined);
+    // A section with one page is that page: a link with its name, not something to open first.
+    const nameOf = (section: ResolvedSection) => (section.items.length === 1 && section.id !== 'home' ? copy.items[section.items[0].id] : copy.sections[section.id]);
     const [menuOpen, setMenuOpen] = useState(false);
     const [rail, setRail] = useState(storedRail);
     const [openSection, setOpenSection] = useState<string>(() => menu.find((section) => section.items.some((item) => item.id === current))?.id ?? '');
@@ -117,13 +125,13 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                             <ul className="space-y-1">
                                 {menu.map((section) => {
                                     const here = section.items.some((item) => item.id === current);
-                                    const body = <><Icon name={section.icon} className={'size-6 ' + (here ? 'text-accent' : 'text-blue-700')} />{copy.sections[section.id]}</>;
+                                    const body = <><Icon name={section.icon} className={'size-6 ' + (here ? 'text-accent' : 'text-blue-700')} />{nameOf(section)}</>;
                                     const tone = narrowRow + (here ? ' bg-blue-700 text-white' : ' text-ink hover:bg-blue-50');
 
                                     return (
                                         <li key={section.id}>
                                             {section.items.length === 1
-                                                ? <Link href={section.items[0].href} aria-current={here ? 'page' : undefined} className={tone}>{body}</Link>
+                                                ? <Link href={section.items[0].href} onBefore={leaving(section.items[0].id)} aria-current={here ? 'page' : undefined} className={tone}>{body}</Link>
                                                 : <button type="button" className={tone} aria-expanded={false}
                                                     onClick={() => { setNarrow(false); setOpenSection(section.id); }}>{body}</button>}
                                         </li>
@@ -153,7 +161,7 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                                 {finding && <ul>
                                     {found.map((item) => (
                                         <li key={item.id}>
-                                            <Link href={item.href} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' flex-col justify-center py-1'}>
+                                            <Link href={item.href} onBefore={leaving(item.id)} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' flex-col justify-center py-1'}>
                                                 {copy.items[item.id]}
                                                 <span className={'text-sm font-normal ' + (item.id === current ? 'text-blue-100' : 'text-muted')}>{copy.sections[item.section]}</span>
                                             </Link>
@@ -161,14 +169,14 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                                     ))}
                                 </ul>}
                                 {!finding && menu.map((section) => {
-                                    // The first page is one place, so it is a link and not a section to open.
-                                    if (section.id === 'home') {
-                                        const here = current === 'today';
+                                    if (section.items.length === 1) {
+                                        const only = section.items[0];
+                                        const here = current === only.id;
 
                                         return (
-                                            <Link key={section.id} href={section.items[0].href} aria-current={here ? 'page' : undefined} className={itemClass(section.items[0].id) + ' items-center gap-3 font-semibold'}>
+                                            <Link key={section.id} href={only.href} onBefore={leaving(only.id)} aria-current={here ? 'page' : undefined} className={itemClass(only.id) + ' items-center gap-3 font-semibold'}>
                                                 <Icon name={section.icon} className={'size-5 shrink-0 ' + (here ? 'text-accent' : 'text-blue-700')} />
-                                                {copy.sections[section.id]}
+                                                {nameOf(section)}
                                             </Link>
                                         );
                                     }
@@ -187,7 +195,7 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                                             <ul id={panel} hidden={!open} className="mb-1 ml-5 border-l-2 border-line pl-2">
                                                 {section.items.map((item) => (
                                                     <li key={item.id}>
-                                                        <Link href={item.href} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' items-center'}>
+                                                        <Link href={item.href} onBefore={leaving(item.id)} aria-current={item.id === current ? 'page' : undefined} className={itemClass(item.id) + ' items-center'}>
                                                             {copy.items[item.id]}
                                                         </Link>
                                                     </li>
@@ -207,11 +215,14 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                     </nav>
                 </aside>
                 <div className="min-w-0 flex-1" inert={menuOpen}>
-                    <header className="sticky top-0 z-30 border-b border-line bg-white print:hidden">
+                    {/* A navy edge and the words say this is the platform's side and not a shop's. */}
+                    <header className={'sticky top-0 z-30 border-b border-line bg-white print:hidden' + (onPlatform ? ' border-t-4 border-t-ink' : '')}>
                         <div className="flex min-h-16 items-center gap-2 px-3 py-2 sm:px-6">
                             <p className="min-w-0 flex-1 leading-tight wrap-anywhere">
-                                {shopName !== null && <span className="block text-sm font-bold sm:text-base">{shopName}</span>}
-                                {branchName !== null && <span className="block text-sm text-muted">{branchName}</span>}
+                                {onPlatform ? <span className="block text-sm font-bold sm:text-base">{copy.sections.platform}</span> : <>
+                                    {shopName !== null && <span className="block text-sm font-bold sm:text-base">{shopName}</span>}
+                                    {branchName !== null && <span className="block text-sm text-muted">{branchName}</span>}
+                                </>}
                             </p>
                             <a href={links.help} target="_blank" rel="noopener" className={headerButton + ' max-sm:hidden'}>
                                 <Icon name="help" />{copy.help}<span className="sr-only">{copy.newTab}</span>
@@ -225,10 +236,10 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
                             {/* A popover: the browser closes it with Escape or a click elsewhere. */}
                             <div id="shop-account" popover="auto" className="fixed inset-auto top-16 right-3 m-0 w-64 max-w-[calc(100vw-1.5rem)] rounded-card border border-line bg-white p-2 text-ink shadow-lift">
                                 <ul>
-                                    {(['shopSettings', 'subscription', 'support'] as const).map((key) => {
+                                    {(['shopSettings', 'subscription', 'support', 'newShop'] as const).map((key) => {
                                         const href = urls[key];
 
-                                        return href ? <li key={key}><Link href={href} className={menuRow + ' items-center hover:bg-blue-50'}>{copy.items[key]}</Link></li> : null;
+                                        return href ? <li key={key}><Link href={href} onBefore={leaving(key)} className={menuRow + ' items-center hover:bg-blue-50'}>{copy.items[key]}</Link></li> : null;
                                     })}
                                     <li className="sm:hidden">
                                         <a href={links.help} target="_blank" rel="noopener" className={menuRow + ' items-center gap-2 hover:bg-blue-50'}>
@@ -257,10 +268,10 @@ export default function ShopLayout({ title, showTitle = true, children }: Props)
 
                             return (
                                 <li key={task.id} className="min-w-0 flex-1">
-                                    <Link href={task.href} aria-current={here ? 'page' : undefined}
+                                    <Link href={task.href} onBefore={leaving(task.id)} aria-current={here ? 'page' : undefined}
                                         className={'flex min-h-16 flex-col items-center justify-center gap-0.5 border-t-[3px] px-1 text-center text-xs leading-tight font-semibold ' + focus + (here ? ' border-accent bg-blue-50 text-blue-700' : ' border-transparent text-muted')}>
                                         <Icon name={task.icon} className="size-6 shrink-0" />
-                                        {task.id === 'today' ? copy.sections.home : copy.items[task.id]}
+                                        {task.id === 'today' ? copy.sections.home : copy.bar[task.id] ?? copy.items[task.id]}
                                     </Link>
                                 </li>
                             );

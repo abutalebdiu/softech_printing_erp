@@ -1,5 +1,5 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import { shopStatusCopy, shopStatusStyle, type ShopStatus } from '../layouts/shopStatus';
 
@@ -20,7 +20,7 @@ type PageProps =
 const copy = {
     bn: {
         title: 'দোকান নিবন্ধন', name: 'দোকানের বাংলা নাম', nameEn: 'দোকানের ইংরেজি নাম (ঐচ্ছিক)',
-        slug: 'দোকানের লিংকের নাম', slugHelp: 'ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন। যেমন studio-01',
+        slug: 'দোকানের লিংকের নাম', slugHelp: 'ইংরেজি নাম লিখলে নিজে থেকে বসবে। বদলাতে চাইলে ইংরেজি অক্ষর ও সংখ্যা দিন, যেমন studio-01',
         type: 'দোকানের ধরন', chooseType: 'দোকানের ধরন বাছুন', branch: 'প্রথম শাখার বাংলা নাম',
         branchEn: 'শাখার ইংরেজি নাম (ঐচ্ছিক)', submit: 'নিবন্ধন জমা দিন', back: 'কাজের পাতায় ফিরুন',
         recent: 'সাম্প্রতিক অপেক্ষমাণ আবেদন',
@@ -30,7 +30,7 @@ const copy = {
     },
     en: {
         title: 'Shop registration', name: 'Shop name in Bangla', nameEn: 'Shop name in English (optional)',
-        slug: 'Shop link name', slugHelp: 'Use English letters and numbers, for example studio-01.',
+        slug: 'Shop link name', slugHelp: 'Filled in from the English name. To change it, use English letters and numbers, for example studio-01.',
         type: 'Business type', chooseType: 'Choose a business type', branch: 'First branch name in Bangla',
         branchEn: 'Branch name in English (optional)', submit: 'Submit registration', back: 'Back to workspace',
         recent: 'Recent pending registrations',
@@ -40,12 +40,23 @@ const copy = {
     },
 };
 
+/** The link name an English shop name would have: small letters and numbers with single hyphens between. */
+const linkName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 100).replace(/^-+|-+$/g, '');
+
 const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-field bg-white px-3 py-2 focus:outline-2 focus:outline-blue-700 aria-invalid:border-red-600';
 
 export default function ShopRegistration(props: PageProps) {
     const { locale, links } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const form = useForm({ name_bn: '', name_en: '', slug: '', business_type: '', branch_name_bn: 'প্রধান শাখা', branch_name_en: '' });
+
+    // Follows the English name until the person writes a link name of their own.
+    const [ownLink, setOwnLink] = useState(false);
+
+    function change(key: keyof typeof form.data, value: string) {
+        if (key === 'slug') setOwnLink(value !== '');
+        form.setData((data) => ({ ...data, [key]: value, ...(key === 'name_en' && !ownLink ? { slug: linkName(value) } : {}) }));
+    }
 
     function shopName(shop: ShopName) {
         return locale === 'en' ? shop.name_en ?? shop.name_bn : shop.name_bn;
@@ -90,7 +101,7 @@ export default function ShopRegistration(props: PageProps) {
                     return (
                         <div key={field.key}>
                             <label htmlFor={field.key} className="font-medium">{field.label}</label>
-                            <input id={field.key} name={field.key} required={field.required} maxLength={field.maxLength} value={form.data[field.key]} onChange={(event) => form.setData(field.key, event.target.value)} className={inputClass} aria-invalid={!!error} aria-describedby={error ? `${field.key}-error` : help ? `${field.key}-help` : undefined} />
+                            <input id={field.key} name={field.key} required={field.required} maxLength={field.maxLength} value={form.data[field.key]} onChange={(event) => change(field.key, event.target.value)} className={inputClass} aria-invalid={!!error} aria-describedby={error ? `${field.key}-error` : help ? `${field.key}-help` : undefined} />
                             {help && <p id={`${field.key}-help`} className="mt-1 text-sm text-slate-600">{help}</p>}
                             {error && <p id={`${field.key}-error`} role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
                         </div>

@@ -35,7 +35,8 @@ class SaveCatalogEntryRequest extends FormRequest
         $entity = $this->attributes->get('catalogEntity');
 
         return [
-            'code' => ['bail', 'required', 'string', 'max:32', 'regex:/\A[a-z0-9]+(?:[-_][a-z0-9]+)*\z/'],
+            // Left empty, a code is made for the entry (CatalogEntries).
+            'code' => ['bail', 'nullable', 'string', 'max:32', 'regex:/\A[a-z0-9]+(?:[-_][a-z0-9]+)*\z/'],
             ...$entity->rules(),
         ];
     }
@@ -52,7 +53,7 @@ class SaveCatalogEntryRequest extends FormRequest
         $entity = $this->attributes->get('catalogEntity');
         $input = $this->validated();
         $common = [
-            'code' => $input['code'],
+            'code' => $input['code'] ?? null,
             'name_bn' => $input['name_bn'],
             'name_en' => $input['name_en'] ?? null,
             'active' => (bool) $input['active'],

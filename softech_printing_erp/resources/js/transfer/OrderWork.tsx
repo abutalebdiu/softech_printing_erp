@@ -77,7 +77,7 @@ function Preview({ job, document: opened, pages, gray }: { job: Job | undefined;
 }
 
 /** One order opened for printing. Give it a `key` of the order so that another order starts afresh. */
-export default function OrderWork({ order, tab, pcReady, onBusy }: { order: Order; tab: string; pcReady: boolean; onBusy: (busy: boolean) => void }) {
+export default function OrderWork({ order, tab, pcReady, onBusy, canSetPrices }: { order: Order; tab: string; pcReady: boolean; onBusy: (busy: boolean) => void; canSetPrices: boolean }) {
     const { locale } = usePage<SharedProps>().props;
     const copy = orderCopy[locale];
     const localeName = locale === 'bn' ? 'bn-BD' : 'en-BD';
@@ -223,13 +223,12 @@ export default function OrderWork({ order, tab, pcReady, onBusy }: { order: Orde
         });
     }
 
-    function confirmPrinted() {
-        if (!pending) return;
-        const jobs = order.jobs.filter((job) => pending.ids.includes(job.id)).map((job) => ({
+    function recordPrinted(ids: number[], done?: () => void) {
+        const jobs = order.jobs.filter((job) => ids.includes(job.id)).map((job) => ({
             id: job.id, colour: settings[job.id].colour, copies: settings[job.id].copies,
             range: cleanRange(settings[job.id].range) || null, pages: pagesOf(job)?.length ?? null,
         }));
-        post(order.printedUrl, { sides, paper, jobs }, () => setPending(null));
+        post(order.printedUrl, { sides, paper, jobs }, done);
     }
 
     // Where the shop keeps bills, giving the prints before the money has all come in is asked about.
@@ -250,6 +249,15 @@ export default function OrderWork({ order, tab, pcReady, onBusy }: { order: Orde
     const retryable = order.state !== 'done' && !closed && order.jobs.some((job) => job.name !== null && (job.state === 'held' || job.stuck));
     const tooLong = order.jobs.some((job) => job.problem === 'too_many_pages');
     const doubtful = order.jobs.some((job) => job.stuck || job.problem === 'unsure');
+    // The question after printing is only on the screen that printed. After a reload, or for a colleague, the same can
+    // still be said here, so that nothing has to be printed a second time just to close the order.
+    const unconfirmed = !withPc && !closed && order.state === 'printing' && pending === null
+        ? order.jobs.filter((job) => job.name !== null && !job.printed && settings[job.id].include && pagesOf(job) !== null) : [];
+
+    async function alreadyPrinted() {
+        const ids = unconfirmed.map((job) => job.id);
+        if (await askConfirm(fill(copy.didPrintAsk, { token, files: numbers.format(ids.length) }))) recordPrinted(ids);
+    }
 
     return (
         <section ref={top} className="grid scroll-mt-20 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" aria-label={`${copy.token} ${token}`}>
@@ -337,6 +345,7 @@ export default function OrderWork({ order, tab, pcReady, onBusy }: { order: Orde
                             {colour.length > 0 && <Button disabled={badRange || reading || preparing !== null} onClick={() => void print(colour, true)}>{fill(copy.printColour, { pages: numbers.format(total(colour)) })}</Button>}
                         </div>
                         {preparing && <p role="status">{fill(copy.preparing, { done: numbers.format(preparing.done), total: numbers.format(preparing.total) })}</p>}
+                        {unconfirmed.length > 0 && <Button variant="secondary" disabled={saving || badRange || reading || preparing !== null} onClick={() => void alreadyPrinted()}>{copy.didPrint}</Button>}
                         <p className="text-sm text-muted">{copy.printerHint}</p>
                     </div>}
 
@@ -344,7 +353,7 @@ export default function OrderWork({ order, tab, pcReady, onBusy }: { order: Orde
                     {pending && <div role="alertdialog" aria-labelledby="print-question" className="space-y-3 rounded-card border-2 border-warning bg-warning-tint p-3">
                         <p id="print-question" className="font-bold">{fill(copy.ask, { token, kind: pending.colour ? copy.colour : copy.black, pages: numbers.format(pending.pages) })}</p>
                         <div className="flex flex-wrap gap-2">
-                            <Button disabled={saving} onClick={confirmPrinted}>{copy.yes}</Button>
+                            <Button disabled={saving} onClick={() => recordPrinted(pending.ids, () => setPending(null))}>{copy.yes}</Button>
                             <Button variant="secondary" onClick={() => setPending(null)}>{copy.no}</Button>
                         </div>
                     </div>}
@@ -354,7 +363,7 @@ export default function OrderWork({ order, tab, pcReady, onBusy }: { order: Orde
                     </div>}
                 </div>
             </Card>
-            {order.bill && <BillPanel bill={order.bill} from="orders" tab={tab} closeUrl={order.closeUrl} reopenUrl={order.reopenUrl} onBusy={onBusy} />}
+            {order.bill && <BillPanel bill={order.bill} from="orders" tab={tab} closeUrl={order.closeUrl} reopenUrl={order.reopenUrl} onBusy={onBusy} canSetPrices={canSetPrices} />}
             </div>
             <Preview key={shown} job={current} document={documents[shown]} pages={current && current.name !== null ? pagesOf(current) : null}
                 gray={current ? !settings[current.id].colour : false} />

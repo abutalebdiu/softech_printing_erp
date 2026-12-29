@@ -138,7 +138,7 @@ export default function PrintOrders({ studioUrl, tab, tabs, newest, orders, orde
                         <Pagination page={orders} locale={locale} />
                     </div>
                 </Card>
-                {order && <OrderWork key={order.id} order={order} tab={tab} pcReady={pcReady} onBusy={busy} />}
+                {order && <OrderWork key={order.id} order={order} tab={tab} pcReady={pcReady} onBusy={busy} canSetPrices={prices !== null} />}
                 {agents.list.length === 0 && pcs}
                 {prices && <PriceList prices={prices} />}
             </div>

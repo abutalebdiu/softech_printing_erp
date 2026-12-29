@@ -15,6 +15,7 @@ use App\SalesInvoices;
 use App\ServiceJobs;
 use App\ServiceSelection;
 use App\ShopExpenses;
+use App\ShopMenu;
 use App\ShopSettings;
 use App\WhatsAppLink;
 use Illuminate\Database\Query\Builder;
@@ -40,6 +41,8 @@ class SalesInvoiceController extends Controller
             'catalog' => ServiceSelection::services($workspace, ''), 'lookupUrl' => route('invoices.counter.lookup'),
             'postUrl' => route('invoices.counter.post'), 'invoicesUrl' => route('invoices.index'),
             'firstServiceUrl' => ServiceSelection::firstServiceUrl($request, $workspace),
+            // A cashier may take money without being allowed into the customer list.
+            'addCustomerUrl' => ShopMenu::access($request, $request->user())['urls']['customers'] === null ? null : route('customers.quick'),
         ]);
     }
 

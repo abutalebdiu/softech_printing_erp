@@ -168,6 +168,7 @@ Route::middleware('auth')->group(function (): void {
                 Route::get('/new', [CustomerProfileController::class, 'form'])->name('create');
                 Route::post('/', [CustomerProfileController::class, 'save'])->name('store');
                 Route::post('/search', [CustomerProfileController::class, 'search'])->name('search');
+                Route::post('/quick', [CustomerProfileController::class, 'quick'])->name('quick');
                 Route::get('/{customer}', [CustomerProfileController::class, 'form'])->name('edit');
                 Route::put('/{customer}', [CustomerProfileController::class, 'save'])->name('update');
                 Route::post('/{customer}/consent', [CustomerProfileController::class, 'consent'])->name('consent');

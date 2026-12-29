@@ -101,3 +101,24 @@ test('the phone bar holds the first four everyday tasks the person may open', ()
     assert.deepEqual(ids({ today: '/app', idCopy: '/app/tools/id-copy', invoices: '/app/invoices', jobs: null }), ['today', 'invoices', 'idCopy']);
     assert.deepEqual(ids({}), []);
 });
+
+test('the platform pages are one section of the same menu and each marks only itself', () => {
+    const menu = resolveMenu({
+        platformHome: '/admin', platformShops: '/admin/shops', platformVoterSlips: '/admin/voter-slips', platformPlans: '/admin/plans',
+    });
+    assert.deepEqual(menu.map((section) => section.id), ['platform']);
+    assert.equal(activeItem(menu, '/admin'), 'platformHome');
+    assert.equal(activeItem(menu, '/admin/shops/studio'), 'platformShops');
+    assert.equal(activeItem(menu, '/admin/shops/studio/voter-slips'), 'platformVoterSlips');
+    assert.equal(activeItem(menu, '/admin/elsewhere'), null);
+});
+
+test('an account with only platform pages still has tasks in the phone bar', () => {
+    const tasks = barItems({ platformHome: '/admin', platformShops: '/admin/shops', platformSupport: '/admin/support', platformBilling: '/admin/billing', platformPlans: '/admin/plans' });
+    assert.deepEqual(tasks.map((task) => task.id), ['platformHome', 'platformShops', 'platformSupport', 'platformBilling']);
+});
+
+test('every short name of the phone bar is in both languages and belongs to a task of the bar', () => {
+    assert.deepEqual(Object.keys(shopCopy.bn.bar), Object.keys(shopCopy.en.bar));
+    for (const id of Object.keys(shopCopy.bn.bar)) assert.ok((everyItem as string[]).includes(id), id);
+});

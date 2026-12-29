@@ -95,7 +95,9 @@ class CatalogController extends Controller
             'entry' => $record === null ? null : $this->entry($entity, $record),
             'categories' => $categories,
             'categoryCreateUrl' => CatalogEntity::Category->url('create', $workspace->slug),
-            'actionUrl' => $record === null ? $entity->url('store', $workspace->slug) : $entity->url('update', $workspace->slug, $record->id),
+            'actionUrl' => $record === null
+                ? $entity->url('store', $workspace->slug).($request->boolean('first') ? '?first=1' : '')
+                : $entity->url('update', $workspace->slug, $record->id),
             'indexUrl' => $entity->url('index', $workspace->slug),
         ]);
     }
@@ -103,7 +105,15 @@ class CatalogController extends Controller
     public function save(SaveCatalogEntryRequest $request): RedirectResponse
     {
         $entity = $request->attributes->get('catalogEntity');
-        CatalogEntries::save($request, $entity, $request->route('entry') === null ? null : (int) $request->route('entry'));
+        $id = $request->route('entry') === null ? null : (int) $request->route('entry');
+        CatalogEntries::save($request, $entity, $id);
+
+        // A new shop's first category, on the way to its first service: the service form is the next step.
+        $workspace = $request->attributes->get('catalogWorkspace');
+        if ($request->boolean('first') && $id === null && $entity === CatalogEntity::Category
+            && ! CatalogEntity::Service->query($workspace->tenant_id)->exists()) {
+            return redirect(CatalogEntity::Service->url('create', $request->route('shop')))->with('status', __('catalog.first_category_saved'));
+        }
 
         return redirect($entity->url('index', $request->route('shop')))->with('status', __('catalog.saved'));
     }
