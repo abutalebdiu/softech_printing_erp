@@ -1,8 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
-import type { SharedProps } from '../layouts/AccountLayout';
+import { textLink, type SharedProps } from '../layouts/AccountLayout';
 import { askConfirm } from '../layouts/confirm';
-import { Button, Card, Notice, StatusBadge } from '../layouts/ui';
+import { Button, buttonClass, Card, Notice, StatusBadge } from '../layouts/ui';
 import { orderCopy } from './orderCopy';
 
 export type Agent = {
@@ -11,7 +11,7 @@ export type Agent = {
 };
 type Code = { id: number; name: string; code: string; expiresAt: string };
 export type Agents = {
-    canManage: boolean; serverUrl: string; createUrl: string; pauseUrl: string; maxAgents: number; code: Code | null; list: Agent[];
+    canManage: boolean; serverUrl: string; downloadUrl: string | null; guideUrl: string | null; createUrl: string; pauseUrl: string; maxAgents: number; code: Code | null; list: Agent[];
 };
 
 /** The shop PCs that print auto orders: connecting one, whether each is there, and the one button that stops them all. */
@@ -58,6 +58,11 @@ export default function AgentCard({ agents, onBusy }: { agents: Agents; onBusy: 
             <div className="space-y-3" data-agents>
                 {paused && <Notice tone="error">{copy.stopped}</Notice>}
                 {agents.list.length === 0 && <p className="text-muted">{copy.agentsIntro}</p>}
+                {(agents.downloadUrl || agents.guideUrl) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {agents.downloadUrl && <a href={agents.downloadUrl} download="PrintAgent.exe"
+                        className={'inline-flex items-center justify-center text-center ' + buttonClass('secondary')}>{copy.agentDownload}</a>}
+                    {agents.guideUrl && <a href={agents.guideUrl} target="_blank" rel="noopener" className={textLink}>{copy.agentGuide}</a>}
+                </div>}
                 {agents.list.length > 0 && <ul className="space-y-2">
                     {agents.list.map((agent) => (
                         <li key={agent.id} data-agent={agent.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line p-3">

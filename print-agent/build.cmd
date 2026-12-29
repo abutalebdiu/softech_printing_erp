@@ -1,6 +1,7 @@
 @echo off
 rem Builds bin\PrintAgent.exe with the compiler that comes with Windows. Nothing has to be installed.
 rem "build.cmd test" also builds and runs the self-test, which prints only into files.
+rem "build.cmd publish" does both and then puts the build where the web app offers it for download. Commit that file.
 setlocal
 cd /d "%~dp0"
 set "FW=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319"
@@ -14,7 +15,17 @@ if not exist bin mkdir bin
 if errorlevel 1 exit /b 1
 echo Built: %~dp0bin\PrintAgent.exe
 
-if /i not "%~1"=="test" exit /b 0
+set "TESTING="
+if /i "%~1"=="test" set "TESTING=1"
+if /i "%~1"=="publish" set "TESTING=1"
+if not defined TESTING exit /b 0
 "%FW%\csc.exe" /nologo /codepage:65001 /warnaserror+ /target:exe /out:bin\SelfTest.exe %REFS% src\WinRt.cs src\PrintEngine.cs tests\SelfTest.cs
 if errorlevel 1 exit /b 1
 bin\SelfTest.exe bin\selftest
+if errorlevel 1 exit /b 1
+if /i not "%~1"=="publish" exit /b 0
+set "OFFER=..\softech_printing_erp\public\downloads"
+if not exist "%OFFER%" mkdir "%OFFER%"
+copy /y bin\PrintAgent.exe "%OFFER%\PrintAgent.exe" >nul
+if errorlevel 1 exit /b 1
+echo Published for download from the web app.

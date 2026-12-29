@@ -59,6 +59,14 @@ final class PrintAgents
         return $agents->isEmpty() || $agents->contains(fn (object $agent): bool => self::printers($agent)['colour'] !== null);
     }
 
+    /** A file the web app offers from public/downloads, with its time so that a new build is not taken from a cache. */
+    private static function download(string $name): ?string
+    {
+        $path = public_path('downloads/'.$name);
+
+        return is_file($path) ? asset('downloads/'.$name).'?v='.filemtime($path) : null;
+    }
+
     public static function online(?string $lastSeen): bool
     {
         return $lastSeen !== null && CarbonImmutable::parse($lastSeen)->isAfter(now()->subSeconds(self::ONLINE_SECONDS));
@@ -77,6 +85,8 @@ final class PrintAgents
         return [
             'canManage' => TransferCounter::canManage($request->user(), $workspace->tenant_id),
             'serverUrl' => url('/'),
+            'downloadUrl' => self::download('PrintAgent.exe'),
+            'guideUrl' => self::download('print-agent-setup-bn.pdf'),
             'createUrl' => route('orders.agents.store'),
             'pauseUrl' => route('orders.agents.pause'),
             'maxAgents' => self::MAX_AGENTS,

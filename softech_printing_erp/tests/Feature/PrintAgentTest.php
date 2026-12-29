@@ -65,6 +65,20 @@ class PrintAgentTest extends TestCase
             ->where('agents.list.0.mono', 'Mono Laser')->where('agents.list.0.colour', 'Colour Ink'));
     }
 
+    public function test_the_print_order_page_offers_the_agent_and_its_setup_guide(): void
+    {
+        [$owner, , $branch] = $this->shop('agent-download');
+
+        $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->get(route('orders.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('agents.downloadUrl', fn (?string $url): bool => str_contains((string) $url, '/downloads/PrintAgent.exe?v='))
+                ->where('agents.guideUrl', fn (?string $url): bool => str_contains((string) $url, '/downloads/print-agent-setup-bn.pdf?v=')));
+
+        // What is offered has to be in the repository: a Windows program and a PDF.
+        $this->assertSame('MZ', file_get_contents(public_path('downloads/PrintAgent.exe'), length: 2));
+        $this->assertSame('%PDF', file_get_contents(public_path('downloads/print-agent-setup-bn.pdf'), length: 4));
+    }
+
     public function test_an_old_code_connects_nothing_and_a_branch_has_only_so_many_pcs(): void
     {
         [$owner, $tenant, $branch] = $this->shop('agent-old-code');
