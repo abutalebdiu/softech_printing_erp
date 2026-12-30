@@ -4,9 +4,12 @@ namespace App;
 
 use App\Http\Requests\SaveStaffRequest;
 use App\Models\User;
+use App\Notifications\StaffInvitation;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class StaffManagement
@@ -16,20 +19,33 @@ final class StaffManagement
         return DB::table('memberships')->where('memberships.tenant_id', $tenantId);
     }
 
-    public static function save(SaveStaffRequest $request, ?int $id): void
+    /**
+     * Invites a person, or changes what a member may do. A person with no account gets one here: they choose its
+     * password from a link sent to their address, which also verifies the address.
+     *
+     * @return string the language key that tells the owner what happened
+     */
+    public static function save(SaveStaffRequest $request, ?int $id): string
     {
         $data = $request->validated();
         $branchId = $data['scope'] === 'all' ? null : (int) $data['branch_id'];
+        $invited = null;
+        $shop = null;
 
-        DB::transaction(function () use ($request, $id, $data, $branchId): void {
+        DB::transaction(function () use ($request, $id, $data, $branchId, &$invited, &$shop): void {
             $workspace = ShopManagementAccess::authorizeWrite($request, ownerOnly: true);
+            $shop = [$workspace->name_bn, $workspace->name_en];
             $tenantId = $workspace->tenant_id;
             $members = self::members($tenantId);
             if ($id === null) {
-                $staff = User::query()->where('email', $data['email'])->where('status', 'active')->whereNotNull('email_verified_at')->first();
-                if ($staff === null || $staff->is($request->user())) {
+                $staff = User::query()->whereRaw('LOWER(email) = ?', [$data['email']])->first();
+                if ($staff === null) {
+                    $staff = self::newAccount($data['name'] ?? null, $data['email']);
+                } elseif ($staff->is($request->user()) || ! self::canBeInvited($staff, $tenantId)) {
                     throw ValidationException::withMessages(['email' => __('shop_management.staff_unavailable')]);
                 }
+                // Until the address is verified the person still has a password to choose.
+                $invited = $staff->hasVerifiedEmail() ? null : $staff;
                 $membership = (clone $members)->where('user_id', $staff->getKey())->first();
             } else {
                 $membership = (clone $members)->where('id', $id)->whereIn('status', ['active', 'invited', 'suspended'])->firstOrFail();
@@ -69,6 +85,41 @@ final class StaffManagement
                 'status' => $status, 'role' => $data['role'], 'branch_id' => $branchId,
             ]);
         }, 3);
+
+        if ($invited === null) {
+            return $id === null ? 'shop_management.invited' : 'shop_management.saved';
+        }
+        // After the invitation is saved: a mail server that is down must not undo it.
+        $sent = rescue(function () use ($invited, $shop): bool {
+            $invited->notify(new StaffInvitation($shop[0], $shop[1], Password::createToken($invited)));
+
+            return true;
+        }, false);
+
+        return $sent ? 'shop_management.invited_by_mail' : 'shop_management.invite_mail_failed';
+    }
+
+    /** An account the staff member finishes: nobody knows this password, so only the emailed link opens the account. */
+    private static function newAccount(?string $name, string $email): User
+    {
+        if ($name === null) {
+            throw ValidationException::withMessages(['name' => __('shop_management.staff_name_needed')]);
+        }
+        $staff = new User(['name' => $name, 'email' => $email, 'password' => Str::password(32)]);
+        $staff->locale = app()->getLocale();
+        $staff->save();
+
+        return $staff;
+    }
+
+    /** A verified, active account; or one still waiting for its password that this shop has invited before. */
+    private static function canBeInvited(User $staff, int $tenantId): bool
+    {
+        if ($staff->hasVerifiedEmail()) {
+            return $staff->status === 'active';
+        }
+
+        return $staff->status === 'pending' && self::members($tenantId)->where('user_id', $staff->getKey())->exists();
     }
 
     public static function transition(Request $request, int $id, string $action): void

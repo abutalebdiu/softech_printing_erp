@@ -155,7 +155,7 @@ final class SalesReports
                     $join->on('invoice_items.tenant_id', '=', 'invoices.tenant_id')->on('invoice_items.invoice_id', '=', 'invoices.id');
                 })->orderBy('invoice_items.id')
                 ->select(['invoice_items.service_id', 'invoice_items.label_snapshot', 'invoice_items.label_en_snapshot',
-                    'invoice_items.quantity', 'invoice_items.line_total']);
+                    'invoice_items.quantity', 'invoice_items.line_total', 'invoice_items.discount']);
             $voided = $column === 'invoices.voided_at';
             if ($voided) {
                 $lines->where('invoices.state', 'void');
@@ -164,7 +164,7 @@ final class SalesReports
                 $key = $line->service_id === null ? 'label:'.$line->label_snapshot : 'service:'.$line->service_id;
                 $row = $services[$key] ?? ['quantity' => BigDecimal::zero()->toScale(3), 'sales' => BigDecimal::zero()->toScale(2)];
                 $quantity = BigDecimal::of((string) $line->quantity);
-                $amount = BigDecimal::of((string) $line->line_total);
+                $amount = BigDecimal::of((string) $line->line_total)->minus((string) $line->discount);
                 $services[$key] = [
                     // The newest line gives the name, so a renamed service shows its current name.
                     'name_bn' => $line->label_snapshot, 'name_en' => $line->label_en_snapshot,

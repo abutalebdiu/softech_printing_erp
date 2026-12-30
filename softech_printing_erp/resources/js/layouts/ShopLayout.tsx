@@ -8,6 +8,7 @@ import { LanguageSwitch, type SharedProps } from './chrome';
 import { BackLink } from './page';
 import PageTitle, { PageHeader } from './PageTitle';
 import { BrandMark } from './PublicHeader';
+import { WhatsAppMark } from './WhatsApp';
 
 type Props = {
     title: string;
@@ -47,7 +48,7 @@ function storedRail(): boolean {
  * opens the whole menu over the page. Nothing but the page content is printed.
  */
 export default function ShopLayout({ title, showTitle = true, fill = false, back, backLabel, actions, children }: Props) {
-    const { props: { locale, links, shopMenu }, url } = usePage<SharedProps>();
+    const { props: { locale, links, shopMenu, supportWhatsApp }, url } = usePage<SharedProps>();
     const copy = shopCopy[locale];
     const urls = shopMenu?.urls ?? {};
     // Someone who has a shop, or runs the platform, finds "register a shop" with the account; a newcomer has it in the menu.
@@ -61,6 +62,9 @@ export default function ShopLayout({ title, showTitle = true, fill = false, back
     const current = activeItem(menu, url);
     const platformPages = menu.find((section) => section.id === 'platform')?.items.map((item) => item.id) ?? [];
     const onPlatform = current !== null && platformPages.includes(current);
+    // The owner's package: how long it lasts, one press from buying more.
+    const plan = onPlatform ? null : shopMenu?.plan ?? null;
+    const planEnding = plan !== null && (plan.state === 'none' || plan.daysLeft <= 3);
     // Leaving the platform's pages drops their encrypted history, so the back button cannot show them again unasked.
     const leaving = (id: LinkKey) => (onPlatform && !platformPages.includes(id) ? () => router.clearHistory() : undefined);
     // A section with one page is that page: a link with its name, not something to open first.
@@ -236,6 +240,21 @@ export default function ShopLayout({ title, showTitle = true, fill = false, back
                                     {branchName !== null && <span className="block text-sm text-muted">{branchName}</span>}
                                 </>}
                             </p>
+                            {plan && (
+                                <Link href={plan.url} className={'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control border-2 px-3 text-sm font-bold ' + focus + (planEnding ? ' border-accent bg-accent text-on-accent' : ' border-line bg-white text-blue-800 hover:border-blue-700') + (plan.state !== 'none' && plan.daysLeft > 7 ? ' max-sm:hidden' : '')}>
+                                    <Icon name="calendar" className="size-5 shrink-0 max-sm:hidden" />
+                                    {plan.state === 'none' ? copy.planBuy : <span>
+                                        <span className="max-md:sr-only">{plan.state === 'trial' ? copy.planTrial : copy.planRunning} · </span>
+                                        {new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD').format(plan.daysLeft)} {copy.planDays}
+                                    </span>}
+                                </Link>
+                            )}
+                            {supportWhatsApp && !onPlatform && (
+                                <a href={supportWhatsApp} target="_blank" rel="noopener" aria-label={copy.whatsApp + ' ' + copy.newTab} title={copy.whatsApp}
+                                    className={'inline-flex size-11 shrink-0 items-center justify-center rounded-control bg-whatsapp text-white hover:bg-whatsapp-strong ' + focus}>
+                                    <WhatsAppMark />
+                                </a>
+                            )}
                             <a href={links.help} target="_blank" rel="noopener" className={headerButton + ' max-sm:hidden'}>
                                 <Icon name="help" />{copy.help}<span className="sr-only">{copy.newTab}</span>
                             </a>

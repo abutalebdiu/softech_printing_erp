@@ -323,7 +323,8 @@ final class PrintBills
             throw ValidationException::withMessages(['bill' => __('orders.stale')]);
         }
         $customer = $input['save_customer'] ? self::customer($workspace, $actor, $order) : null;
-        $id = SalesInvoices::postPrint($workspace, $actor, self::priced($workspace, $input['items']), $customer, $input['submission']);
+        $id = SalesInvoices::postPrint($workspace, $actor, self::priced($workspace, $input['items']), $customer, $input['submission'],
+            $input['received'], $input['rest'] ?? null);
         DB::table('queue_tokens')->where('id', $order->id)->update(['invoice_id' => $id, 'updated_at' => now()]);
         AuditLog::append('print.order_billed', 'queue_token', $order->id, $workspace->tenant_id, $actor->getKey(), [
             'branch_id' => $workspace->branch_id, 'invoice_id' => $id,
@@ -403,6 +404,7 @@ final class PrintBills
             'issuedAt' => CarbonImmutable::parse($invoice->issued_at)->toIso8601String(),
             'customer' => $customer,
             'total' => Money::decimal((string) $invoice->total),
+            'discount' => Money::decimal((string) $invoice->discount),
             'received' => $balance['received'],
             'due' => $balance['due'],
             'items' => DB::table('invoice_items')->where('tenant_id', $workspace->tenant_id)->where('invoice_id', $invoice->id)->orderBy('id')

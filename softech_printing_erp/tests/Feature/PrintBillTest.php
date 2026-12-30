@@ -102,6 +102,20 @@ class PrintBillTest extends TestCase
         $this->as($owner, $branch)->get(route('invoices.show', $invoice))->assertInertia(fn (AssertableInertia $page) => $page->where('token.number', 1));
     }
 
+    public function test_the_rest_of_a_print_bill_can_be_given_as_a_discount(): void
+    {
+        [$owner, $tenant, $branch] = $this->shop('bill-less', self::MODULES);
+        $order = $this->printedOrder($this->printCounter($owner, $tenant, $branch), $owner, $branch);
+
+        $this->as($owner, $branch)->post(route('print-bills.post', $order), $this->bill(['received' => '12', 'rest' => 'discount']))
+            ->assertSessionHasNoErrors();
+
+        $invoice = DB::table('invoices')->sole();
+        $this->assertEquals([15, 3, 12], [$invoice->subtotal, $invoice->discount, $invoice->total]);
+        $this->get(route('print-bills.index', ['order' => $order]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('bill.invoice.discount', '3.00')->where('bill.invoice.due', '0.00'));
+    }
+
     public function test_part_of_the_money_leaves_the_rest_due_under_the_customers_name(): void
     {
         [$owner, $tenant, $branch] = $this->shop('bill-due', self::MODULES);

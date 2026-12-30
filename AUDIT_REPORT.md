@@ -1,4 +1,4 @@
-# Digital Studio & Printing SaaS — ফোল্ডার অডিট
+# Jaman Dot Com — ফোল্ডার অডিট
 
 ১৬ ডিসেম্বর ২০২৬। পরিধি ছিল `docs`, `Digital_Studio_UI_Design_V4`, `softech_printing_erp` এবং প্রকল্পটিতে প্রযোজ্য লোকাল Apache কনফিগারেশন।
 

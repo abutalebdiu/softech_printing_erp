@@ -24,6 +24,9 @@ final class FileTransfers
 
     public const LINK_MINUTES = 30;
 
+    /** Short enough to read off the shop's screen and remember. The wrong tries allowed are kept low to match. */
+    public const PIN_DIGITS = 4;
+
     public const RETENTION_HOURS = 24;
 
     public const MIMES = [
@@ -105,7 +108,7 @@ final class FileTransfers
     public static function issue(object $workspace, int $actor): array
     {
         $token = Str::random(48);
-        $pin = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
+        $pin = str_pad((string) random_int(0, (10 ** self::PIN_DIGITS) - 1), self::PIN_DIGITS, '0', STR_PAD_LEFT);
         $now = now();
         $expires = $now->copy()->addMinutes(self::LINK_MINUTES);
 

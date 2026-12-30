@@ -19,6 +19,21 @@ final class PublicSite
 
     private const PLAN_LIMIT = 24;
 
+    /** The pages a person passes on the way into the workspace. */
+    private const ACCOUNT_ROUTES = ['login', 'register', 'password.request', 'password.reset', 'password.code', 'verification.notice'];
+
+    /**
+     * The shop's own numbers and addresses, the same in both languages. The street address and the opening hours are
+     * wording, so they are under `site.contact` in lang/{bn,en}. The WhatsApp number is set by the platform owner
+     * (App\PlatformOptions).
+     */
+    public const CONTACT = [
+        'phones' => ['01711-227317', '01933-332133'],
+        'email' => 'kamalzaman2003@gmail.com',
+        'facebook' => 'https://www.facebook.com/profile.php?id=100063498761104',
+        'map' => 'https://maps.google.com/?q=রামপাল,মুন্সিগঞ্জ',
+    ];
+
     /**
      * What a paid package adds to a shop, grouped the way a working day meets it. Each item names the modules it needs;
      * the wording is under `site.facilities` in lang/{bn,en}. Only built features belong here.
@@ -49,6 +64,12 @@ final class PublicSite
             ['key' => 'cv', 'route' => 'cv.free', 'icon' => 'cv'],
             ['key' => 'compress', 'route' => 'compress.free', 'icon' => 'image'],
         ];
+    }
+
+    /** Whether a page drawn in the browser carries the public site's header and footer. */
+    public static function wearsChrome(?string $route): bool
+    {
+        return self::toolForRoute($route) !== null || in_array($route, self::ACCOUNT_ROUTES, true);
     }
 
     /** The free tool that a route name belongs to (`pdf.free` is the PDF tools page), or null for any other route. */
@@ -99,6 +120,42 @@ final class PublicSite
         ];
     }
 
+    /** The dialling link of one of the shop's numbers. */
+    public static function dial(string $phone): string
+    {
+        return 'tel:'.str_replace('-', '', $phone);
+    }
+
+    /**
+     * The ways to reach the shop, drawn by the Blade pages and by the free tool pages alike.
+     *
+     * @return list<array{label: string, href: string, icon: string}>
+     */
+    public static function contactLinks(): array
+    {
+        $whatsApp = PlatformOptions::whatsAppUrl();
+
+        return [
+            ...array_map(fn (string $phone): array => ['label' => $phone, 'href' => self::dial($phone), 'icon' => 'phone'], self::CONTACT['phones']),
+            ...($whatsApp === null ? [] : [['label' => (string) __('site.contact.whatsapp'), 'href' => $whatsApp, 'icon' => 'whatsapp']]),
+            ['label' => self::CONTACT['email'], 'href' => 'mailto:'.self::CONTACT['email'], 'icon' => 'mail'],
+            ['label' => (string) __('site.contact.facebook'), 'href' => self::CONTACT['facebook'], 'icon' => 'external'],
+            ['label' => (string) __('site.contact.map'), 'href' => self::CONTACT['map'], 'icon' => 'pin'],
+        ];
+    }
+
+    /**
+     * The corner button that opens a chat with support; null when the platform owner offers none.
+     *
+     * @return array{href: string, label: string}|null
+     */
+    public static function whatsAppButton(): ?array
+    {
+        $url = PlatformOptions::whatsAppUrl();
+
+        return $url === null ? null : ['href' => $url, 'label' => (string) __('site.contact.whatsapp_support')];
+    }
+
     /**
      * The header and footer links of the public site, already in the visitor's language, for the free tool pages
      * (which are drawn in the browser and so cannot use the Blade layout).
@@ -117,9 +174,11 @@ final class PublicSite
             'skip' => __('site.nav.skip'),
             'menu' => __('site.nav.menu'),
             'nav' => [
+                ['label' => __('site.nav.services'), 'href' => $home.'#services', 'icon' => 'printer'],
                 ['label' => __('site.nav.tools'), 'href' => $home.'#tools', 'icon' => 'grid'],
                 ['label' => __('site.nav.pricing'), 'href' => route('site.pricing', $locale), 'icon' => 'tag'],
                 ['label' => __('site.nav.help'), 'href' => route('site.help', $locale), 'icon' => 'help'],
+                ['label' => __('site.nav.contact'), 'href' => $home.'#contact', 'icon' => 'phone'],
             ],
             'account' => $signedIn
                 ? [['label' => __('site.nav.dashboard'), 'href' => route('dashboard'), 'icon' => 'grid']]
@@ -133,6 +192,10 @@ final class PublicSite
                 ...$pages,
             ],
             'tagline' => __('site.footer.tagline'),
+            'whatsApp' => self::whatsAppButton(),
+            'address' => __('site.contact.address'),
+            'contacts' => self::contactLinks(),
+            'hours' => array_map(fn (array $row): string => $row['days'].': '.$row['time'], trans('site.contact.hours')),
             'copyright' => __('site.footer.copy', ['year' => self::digits((string) now()->year, $locale), 'brand' => __('site.brand')]),
         ];
     }
@@ -180,7 +243,9 @@ final class PublicSite
             $terms = PlanCatalog::terms($plan, $modules->get($plan->id, collect()));
 
             return [
+                'code' => (string) $plan->code,
                 'name' => (string) ($locale === 'bn' ? $terms['name_bn'] : $terms['name_en']),
+                'free' => Money::minor($terms['price']) === 0,
                 'price' => self::digits($terms['price'], $locale),
                 'term_days' => self::digits((string) $terms['term_days'], $locale),
                 'trial_days' => $terms['trial_days'] > 0 ? self::digits((string) $terms['trial_days'], $locale) : null,

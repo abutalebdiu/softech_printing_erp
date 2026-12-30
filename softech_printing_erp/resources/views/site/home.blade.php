@@ -7,6 +7,8 @@
     $shown = 6;
     $stationIcons = ['clipboard', 'receipt', 'wallet', 'chart'];
     $sample = trans('site.home.sample');
+    // One icon for each service group, in the order they are written under `site.services.groups`.
+    $serviceIcons = ['printer', 'grid', 'globe', 'file', 'wallet', 'tag', 'idCard', 'clipboard', 'pen'];
 @endphp
 
 @section('content')
@@ -20,8 +22,9 @@
                     @auth
                         <x-site.button :href="route('dashboard')" variant="accent" big icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
                     @else
-                        <x-site.button :href="route('register')" variant="accent" big icon="userPlus">{{ __('site.home.cta_start') }}</x-site.button>
+                        <x-site.button :href="\App\PublicSite::dial(\App\PublicSite::CONTACT['phones'][0])" variant="accent" big icon="phone">{{ __('site.home.cta_call') }}</x-site.button>
                     @endauth
+                    <a href="#services" class="inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"><x-site.icon name="printer" />{{ __('site.home.cta_services') }}</a>
                     <a href="#tools" class="inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"><x-site.icon name="grid" />{{ __('site.home.see_tools') }}</a>
                 </div>
                 <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-blue-50">
@@ -86,8 +89,46 @@
         </div>
     </section>
 
+    {{-- What the shop does over its own counter, and what it charges. --}}
+    <section id="services" class="scroll-mt-20 bg-white" aria-labelledby="services-title">
+        <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+            <h2 id="services-title" class="text-3xl font-bold text-ink sm:text-4xl">{{ __('site.services.title') }}</h2>
+            <p class="mt-2 text-lg text-muted">{{ __('site.services.lead') }}</p>
+            <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (trans('site.services.groups') as $i => $group)
+                    <li class="rounded-card border border-line bg-white p-5">
+                        <h3 class="flex items-center gap-3 text-xl font-bold text-ink"><span class="grid size-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><x-site.icon :name="$serviceIcons[$i] ?? 'check'" /></span>{{ $group['title'] }}</h3>
+                        <ul class="mt-3 space-y-1 border-t-2 border-dashed border-line pt-3">
+                            @foreach ($group['items'] as $item)
+                                <li class="flex gap-2"><x-site.icon name="check" class="mt-1 size-4 shrink-0 text-blue-700" /><span>{{ $item }}</span></li>
+                            @endforeach
+                        </ul>
+                    </li>
+                @endforeach
+            </ul>
+
+            <h2 class="mt-14 text-3xl font-bold text-ink sm:text-4xl">{{ __('site.services.price_title') }}</h2>
+            <div class="mt-6 grid gap-5 md:grid-cols-2">
+                @foreach (trans('site.services.price_lists') as $list)
+                    <div class="rounded-card border border-line bg-carbon p-5">
+                        <h3 class="text-xl font-bold text-ink">{{ $list['title'] }}</h3>
+                        <dl class="mt-3">
+                            @foreach ($list['rows'] as $row)
+                                <div class="flex justify-between gap-4 border-t-2 border-dashed border-line py-2">
+                                    <dt>{{ $row['name'] }}</dt>
+                                    <dd class="text-right font-bold">{{ $row['price'] }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    </div>
+                @endforeach
+            </div>
+            <p class="mt-4 text-muted">{{ __('site.services.price_note') }}</p>
+        </div>
+    </section>
+
     {{-- A day in the shop, in order. --}}
-    <section class="bg-white" aria-labelledby="shop-title">
+    <section class="border-t-2 border-dashed border-line bg-white" aria-labelledby="shop-title">
         <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
             <h2 id="shop-title" class="text-3xl font-bold text-ink sm:text-4xl">{{ __('site.home.shop_title') }}</h2>
             <p class="mt-2 text-lg text-muted">{{ __('site.home.shop_lead') }}</p>
@@ -153,7 +194,7 @@
                     <p class="mt-2 text-lg text-muted">{{ __('site.home.plans_lead') }}</p>
                     <a href="{{ route('site.pricing', $locale) }}" class="mt-2 inline-flex min-h-11 items-center gap-2 font-bold text-blue-700 underline underline-offset-4"><x-site.icon name="tag" />{{ __('site.home.plans_all') }}</a>
                 </div>
-                <ul class="grid gap-5 {{ count($plans) === 1 ? 'w-full max-w-md lg:justify-self-end' : 'mt-8 md:grid-cols-2 lg:grid-cols-3' }}">
+                <ul class="grid gap-5 {{ count($plans) === 1 ? 'w-full max-w-md lg:justify-self-end' : 'mt-8 md:grid-cols-2 '.(count($plans) === 2 ? 'max-w-3xl' : 'lg:grid-cols-3') }}">
                     @foreach ($plans as $plan)
                         <li><x-site.plan-slip :plan="$plan" heading="h3" /></li>
                     @endforeach
@@ -170,6 +211,32 @@
                 <a href="{{ route('site.help', $locale) }}" class="mt-2 inline-flex min-h-11 min-w-11 items-center gap-2 font-bold text-blue-700 underline underline-offset-4"><x-site.icon name="help" />{{ __('site.nav.help') }}</a>
             </div>
             @include('site.faq-list', ['faq' => $faq])
+        </div>
+    </section>
+
+    <section id="contact" class="scroll-mt-20 bg-white" aria-labelledby="contact-title">
+        <div class="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:gap-12 lg:py-20">
+            <div>
+                <h2 id="contact-title" class="text-3xl font-bold text-ink sm:text-4xl">{{ __('site.contact.title') }}</h2>
+                <p class="mt-2 text-lg text-muted">{{ __('site.contact.lead') }}</p>
+                <address class="mt-6 flex gap-3 not-italic"><x-site.icon name="pin" class="mt-1 shrink-0 text-blue-700" /><span>{{ __('site.contact.address') }}</span></address>
+                <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+                    @foreach (\App\PublicSite::contactLinks() as $link)
+                        <li><a href="{{ $link['href'] }}" class="flex min-h-12 items-center gap-3 rounded-control border-2 border-line px-4 py-2 font-bold break-all hover:border-blue-700 hover:bg-blue-50"><x-site.icon :name="$link['icon']" class="shrink-0 text-blue-700" />{{ $link['label'] }}</a></li>
+                    @endforeach
+                </ul>
+            </div>
+            <div class="self-start rounded-card border border-line bg-carbon p-5">
+                <h3 class="flex items-center gap-2 text-xl font-bold text-ink"><x-site.icon name="clock" class="text-blue-700" />{{ __('site.contact.hours_title') }}</h3>
+                <dl class="mt-3">
+                    @foreach (trans('site.contact.hours') as $row)
+                        <div class="border-t-2 border-dashed border-line py-2">
+                            <dt>{{ $row['days'] }}</dt>
+                            <dd class="font-bold">{{ $row['time'] }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </div>
         </div>
     </section>
 

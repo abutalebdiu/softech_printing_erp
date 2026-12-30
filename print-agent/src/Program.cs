@@ -1,4 +1,4 @@
-// Softech Print Agent: prints the shop's auto print orders without anyone pressing anything.
+// Jaman Print Agent: prints the shop's auto print orders without anyone pressing anything.
 //
 //   PrintAgent.exe                      opens the window ("tray": starts by the clock without showing it)
 //   PrintAgent.exe connect URL CODE     connects this PC with a code from the shop's software
@@ -43,7 +43,7 @@ namespace Softech.PrintAgent
             {
                 if (!first)
                 {
-                    if (!hidden) MessageBox.Show("Print Agent আগেই চালু আছে। ঘড়ির পাশের icon দেখুন।", "Softech Print Agent");
+                    if (!hidden) MessageBox.Show("Print Agent আগেই চালু আছে। ঘড়ির পাশের icon দেখুন।", "Jaman Print Agent");
                     return 0;
                 }
                 ClearLeftovers();

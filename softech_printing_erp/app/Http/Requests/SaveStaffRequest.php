@@ -35,6 +35,8 @@ class SaveStaffRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Needed only for a person who has no account yet, which is checked when saving.
+            'name' => $this->route('membership') === null ? ['nullable', 'string', 'max:120'] : ['exclude'],
             'email' => $this->route('membership') === null ? ['required', 'email:rfc', 'max:191'] : ['exclude'],
             'role' => ['required', Rule::in(TenantRoles::STAFF)],
             'scope' => ['required', Rule::in(['all', 'branch'])],

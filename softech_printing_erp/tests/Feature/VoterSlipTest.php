@@ -40,7 +40,7 @@ class VoterSlipTest extends TestCase
         $this->post(route('voter-slips.runs.store'))->assertRedirect(route('login'));
     }
 
-    public function test_only_a_shop_reviewer_with_a_second_factor_can_record_an_authorization_and_every_field_is_checked(): void
+    public function test_only_a_shop_reviewer_with_a_second_factor_can_switch_the_work_on_for_a_number_of_days(): void
     {
         [$owner, $tenant] = $this->shop('slip-shop');
         $slug = 'slip-shop';
@@ -59,30 +59,24 @@ class VoterSlipTest extends TestCase
             ->component('PlatformVoterSlip', shouldExist: false)->where('authorization', null)->where('insider', false)->has('history', 0));
 
         $url = route('admin.voter-slips.show', $slug);
-        foreach ([
-            [['reviewed' => null], 'reviewed'],
-            [['reference' => 'x'], 'reference'],
-            [['valid_to' => now('Asia/Dhaka')->subDay()->format('Y-m-d')], 'valid_to'],
-            [['valid_to' => '2026-01-01'], 'valid_to'],
-            [['retention_days' => 0], 'retention_days'],
-            [['retention_days' => VoterSlips::RETENTION_LIMIT + 1], 'retention_days'],
-            [['valid_from' => '31/12/2026'], 'valid_from'],
-        ] as [$change, $field]) {
-            $this->from($url)->post(route('admin.voter-slips.record', $slug), [...$form, ...$change])->assertSessionHasErrors($field);
+        foreach ([null, '', 0, VoterSlips::RETENTION_LIMIT + 1, 'ten'] as $days) {
+            $this->from($url)->post(route('admin.voter-slips.record', $slug), ['days' => $days])->assertSessionHasErrors('days');
         }
         $this->assertDatabaseMissing('audit_logs', ['event_code' => VoterSlips::RECORDED]);
 
-        $this->post(route('admin.voter-slips.record', $slug), [...$form, 'extra' => 'ignored', 'voter_name' => 'Nobody'])->assertRedirect($url);
+        $this->post(route('admin.voter-slips.record', $slug), ['days' => '৩০', 'extra' => 'ignored', 'voter_name' => 'Nobody'])->assertRedirect($url);
         $entry = DB::table('audit_logs')->where('event_code', VoterSlips::RECORDED)->sole();
         $this->assertSame($tenant, $entry->tenant_id);
         $this->assertSame($reviewer->id, $entry->user_id);
-        $this->assertEqualsCanonicalizing(
-            ['reference', 'authority', 'election', 'scope', 'valid_from', 'valid_to', 'retention_days'],
-            array_keys(json_decode($entry->changes, true)),
-        );
+        // Thirty days counted from today, today included.
+        $this->assertSame([
+            'valid_from' => VoterSlips::today(),
+            'valid_to' => now('Asia/Dhaka')->addDays(29)->format('Y-m-d'),
+            'retention_days' => 30,
+        ], json_decode($entry->changes, true));
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('authorization.state', 'active')->where('authorization.reference', 'TEST-REF-001')->where('authorization.retention_days', 30)
-            ->has('history', 1));
+            ->where('authorization.state', 'active')->where('authorization.retention_days', 30)->has('history', 1)
+            ->where('printed', 0)->where('today', VoterSlips::today()));
     }
 
     public function test_a_reviewer_who_works_in_the_shop_or_a_shop_that_is_not_active_cannot_be_authorized(): void
@@ -139,7 +133,7 @@ class VoterSlipTest extends TestCase
         $this->revoke($tenant);
         $state = VoterSlips::authorization($tenant);
         $this->assertSame('revoked', $state['state']);
-        $this->assertSame('TEST-REF-001', $state['reference'], 'a revoked authorization still shows what it was');
+        $this->assertSame($today->copy()->addDays(5)->format('Y-m-d'), $state['valid_to'], 'a revoked approval still shows what it was');
         $this->assertFalse(VoterSlips::allows($tenant));
     }
 
@@ -296,13 +290,9 @@ class VoterSlipTest extends TestCase
         $this->assertSame($before, $queries, 'more authorized shops must not add queries');
     }
 
-    /** @return array<string, mixed> */
+    /** @return array<string, int> */
     private function authorizationInput(): array
     {
-        return [
-            'reference' => 'TEST-REF-001', 'authority' => 'Test Election Office', 'election' => 'Test Election 2099',
-            'scope' => 'Test area only', 'valid_from' => now('Asia/Dhaka')->subDay()->format('Y-m-d'),
-            'valid_to' => now('Asia/Dhaka')->addDays(30)->format('Y-m-d'), 'retention_days' => 30, 'reviewed' => true,
-        ];
+        return ['days' => 30];
     }
 }

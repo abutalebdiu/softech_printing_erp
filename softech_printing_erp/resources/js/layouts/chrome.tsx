@@ -11,10 +11,18 @@ export type SiteLink = { label: string; href: string; icon: IconName };
 export type SiteChrome = {
     brand: string; home: string; navLabel: string; skip: string; menu: string; nav: SiteLink[]; account: SiteLink[];
     toolsLabel: string; tools: SiteLink[]; linksLabel: string; links: SiteLink[]; tagline: string; copyright: string;
+    address: string; contacts: SiteLink[]; hours: string[];
+    /** The corner button to chat with support. */
+    whatsApp: { href: string; label: string } | null;
 };
 
 /** What the server sends for the shop menu: both names of the selected shop and branch, and a URL for each page the person may open. */
-export type ShopMenuProps = { heading: { bn: string; en: string } | null; urls: MenuUrls };
+export type ShopMenuProps = {
+    heading: { bn: string; en: string } | null;
+    /** For the shop's owner: how the package stands, with the way to buy more. */
+    plan: { state: 'trial' | 'active' | 'grace' | 'none'; daysLeft: number; url: string } | null;
+    urls: MenuUrls;
+};
 
 export type SharedProps = {
     locale: 'bn' | 'en';
@@ -24,7 +32,9 @@ export type SharedProps = {
     canReviewBilling: boolean;
     shopMenu: ShopMenuProps | null;
     site: SiteChrome | null;
-    links: Record<'home' | 'help' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'password' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformCustomers' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformVoterSlips' | 'platformPages' | 'platformCoupons' | 'subscription', string>;
+    links: Record<'home' | 'help' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'password' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformCustomers' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformVoterSlips' | 'platformPages' | 'platformCoupons' | 'platformRequests' | 'platformMessaging' | 'platformSettings' | 'subscription', string>;
+    /** A chat with the platform's support; null when the platform owner offers none. */
+    supportWhatsApp: string | null;
 };
 
 export const primaryButton = buttonClass('primary');

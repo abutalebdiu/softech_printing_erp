@@ -2,9 +2,9 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import AccountLayout, { primaryButton, type SharedProps } from '../layouts/AccountLayout';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
-import { IconLabel } from '../layouts/ui';
+import { buttonClass, IconLabel, Notice } from '../layouts/ui';
 
-type Subscription = { state: 'trial' | 'active' | 'grace' | 'expired'; ends_at: string; terms: Terms };
+type Subscription = { state: 'trial' | 'active' | 'grace' | 'expired'; ends_at: string; days_left: number; terms: Terms };
 type Props = {
     shop: { name_bn: string; name_en: string | null };
     trialUrl: string;
@@ -21,11 +21,13 @@ const copy = {
         title: 'দোকানের প্ল্যান', trial: 'ট্রায়াল চলছে', active: 'প্ল্যান চালু আছে', grace: 'প্ল্যানের বাড়তি সময়', expired: 'প্ল্যানের মেয়াদ শেষ',
         ends: 'শেষ হবে', ended: 'শেষ হয়েছে', offers: 'বিনামূল্যের ট্রায়াল', start: 'ট্রায়াল শুরু করুন', days: 'দিন বিনামূল্যে',
         noPlans: 'এখন ট্রায়ালের জন্য কোনো প্ল্যান পাওয়া যাচ্ছে না।', next: 'এরপর চালু হবে', from: 'শুরু', until: 'শেষ', back: 'কাজের পাতায় ফিরুন', billing: 'প্ল্যান কিনুন বা নবায়ন করুন',
+        left: 'দিন বাকি', lapsed: 'মেয়াদ শেষ হওয়ায় কাজের অংশগুলো বন্ধ আছে। প্রিমিয়াম কিনলে আবার চালু হবে।',
     },
     en: {
         title: 'Shop plans', trial: 'Trial active', active: 'Plan active', grace: 'Plan in grace period', expired: 'Plan expired',
         ends: 'Ends', ended: 'Ended', offers: 'Free trials', start: 'Start free trial', days: 'days free',
         noPlans: 'There are no plans available for a trial.', next: 'Starts next', from: 'Starts', until: 'Ends', back: 'Back to workspace', billing: 'Buy or renew a plan',
+        left: 'days left', lapsed: 'The term has ended, so the working pages are closed. Buying premium opens them again.',
     },
 };
 
@@ -52,6 +54,9 @@ export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvai
                     <p className="mb-2 font-semibold text-blue-950" role="status">{labels[subscription.state]}</p>
                     <PlanTerms plan={subscription.terms} locale={locale} moduleNames={moduleNames} />
                     <p className="mt-3 text-sm text-slate-700">{subscription.state === 'expired' ? labels.ended : labels.ends} {date(subscription.ends_at)}</p>
+                    {subscription.state === 'expired'
+                        ? <Notice tone="error" className="mt-3">{labels.lapsed}</Notice>
+                        : <p className="mt-2 text-2xl font-bold">{numbers.format(subscription.days_left)} <span className="text-base font-semibold text-muted">{labels.left}</span></p>}
                 </section>
             )}
             {scheduled && (
@@ -61,7 +66,7 @@ export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvai
                     <p className="mt-3 text-sm text-slate-800">{labels.from} {date(scheduled.starts_at)} · {labels.until} {date(scheduled.ends_at)}</p>
                 </section>
             )}
-            <Link href={billingUrl} className={'mb-5 inline-flex items-center ' + primaryButton}><IconLabel icon="wallet">{labels.billing}</IconLabel></Link>
+            <Link href={billingUrl} className={'mb-5 inline-flex items-center ' + buttonClass('accent')}><IconLabel icon="wallet">{labels.billing}</IconLabel></Link>
             {form.errors.plan_code && <p role="alert" className="mb-3 text-sm text-red-700">{form.errors.plan_code}</p>}
             {trialAvailable && (
                 <section className="space-y-3" aria-label={labels.offers}>

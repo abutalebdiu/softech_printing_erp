@@ -99,9 +99,9 @@ class StaffManagementController extends Controller
     public function save(SaveStaffRequest $request): RedirectResponse
     {
         $id = $request->route('membership');
-        StaffManagement::save($request, $id === null ? null : (int) $id);
+        $status = StaffManagement::save($request, $id === null ? null : (int) $id);
 
-        return to_route('manage.staff.index', $request->route('shop'))->with('status', __($id === null ? 'shop_management.invited' : 'shop_management.saved'));
+        return to_route('manage.staff.index', $request->route('shop'))->with('status', __($status));
     }
 
     public function state(Request $request): RedirectResponse

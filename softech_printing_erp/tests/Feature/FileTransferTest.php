@@ -324,7 +324,7 @@ class FileTransferTest extends TestCase
         $this->mock(UploadMalwareScanner::class)->shouldReceive('available')->andReturn(true);
         $link = $this->issue($branch);
         $this->becomeGuest();
-        $wrongPin = $link['pin'] === '000000' ? '111111' : '000000';
+        $wrongPin = $link['pin'] === '0000' ? '1111' : '0000';
         $this->post($link['url'], ['upload_pin' => $wrongPin, 'batch' => str_repeat('a', 32)])
             ->assertRedirect($link['url'])->assertSessionHasErrors(['upload_pin' => __('transfer.wrong_pin', [], 'bn')])->assertSessionMissing('_old_input.upload_pin');
         $this->upload($link, [UploadedFile::fake()->create('sample.svg', 1, 'image/svg+xml')])->assertSessionHasErrors('documents.0');

@@ -65,6 +65,35 @@ final class PlanCatalog
         return $names;
     }
 
+    /**
+     * What a new shop can choose when it registers: each published plan that is a free trial or a paid term, the
+     * cheapest first.
+     *
+     * @return list<array{code: string, name_bn: string, name_en: string, price: string, term_days: int, trial_days: int, kind: string, full: bool}>
+     */
+    public static function offers(): array
+    {
+        $plans = DB::table('plans')->where('status', 'active')->orderByRaw('CAST(price AS DECIMAL(18,2))')->orderBy('id')->get();
+        $modules = self::modulesForPlans($plans->pluck('id')->all());
+
+        return $plans
+            ->map(function (object $plan) use ($modules): ?array {
+                $price = Money::decimal((string) $plan->price);
+                $kind = match (true) {
+                    $price !== '0.00' => 'paid',
+                    $plan->trial_days > 0 => 'trial',
+                    default => null,
+                };
+
+                return $kind === null ? null : [
+                    'code' => $plan->code, 'name_bn' => $plan->name_bn, 'name_en' => $plan->name_en, 'price' => $price,
+                    'term_days' => (int) $plan->term_days, 'trial_days' => (int) $plan->trial_days, 'kind' => $kind,
+                    // Whether it opens every part that is built.
+                    'full' => array_diff(self::AVAILABLE, $modules->get($plan->id, collect())->pluck('module_code')->all()) === [],
+                ];
+            })->filter()->values()->all();
+    }
+
     public static function modulesForPlans(array $planIds): Collection
     {
         return DB::table('plan_modules')->whereIn('plan_id', $planIds)->where('enabled', true)

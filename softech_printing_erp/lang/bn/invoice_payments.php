@@ -13,5 +13,5 @@ return [
     'cash_refund_reference' => 'নগদ ফেরতের জন্য রেফারেন্স খালি রাখুন।',
     'digital_refund_reference' => 'টাকা ফেরতের লেনদেনের রেফারেন্স দিন।',
     'refund_fields' => ['amount' => 'ফেরতের পরিমাণ', 'reference' => 'ফেরতের রেফারেন্স', 'idempotency_key' => 'ফেরতের অনুরোধ'],
-    'fields' => ['amount' => 'জমার পরিমাণ', 'method' => 'পেমেন্টের মাধ্যম', 'reference' => 'লেনদেনের রেফারেন্স', 'idempotency_key' => 'জমার অনুরোধ'],
+    'fields' => ['received' => 'পাওয়া টাকা', 'amount' => 'জমার পরিমাণ', 'method' => 'পেমেন্টের মাধ্যম', 'reference' => 'লেনদেনের রেফারেন্স', 'idempotency_key' => 'জমার অনুরোধ'],
 ];

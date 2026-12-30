@@ -5,21 +5,24 @@ import { BackLink } from './page';
 import PageTitle, { PageHeader } from './PageTitle';
 import PublicHeader from './PublicHeader';
 import ShopLayout from './ShopLayout';
+import SiteFrame from './SiteFrame';
 
 export { LanguageSwitch, primaryButton, textLink, useDraftConfirmation, type SharedProps } from './chrome';
 
 /**
  * The page frame for signed-in forms and lists. Inside a shop it is the shop frame (menu, sign out, language), so a
  * person never has to go back to the first page to reach another one. Outside a shop (sign in, register, verify) it is
- * the website's navy header with the language button, and the page on a slip below it.
+ * the website itself: its header and footer, the title on the navy band, and the page on a slip below it.
  */
-export default function AccountLayout({ title, children, wide = false, plain = false, back, backLabel, actions }: {
+export default function AccountLayout({ title, children, wide = false, plain = false, back, backLabel, actions, lead, size = 'small' }: {
     title: string; children: ReactNode; wide?: boolean;
+    /** Outside a shop: a line under the title, and how wide the slip is. */
+    lead?: string; size?: 'small' | 'medium';
     /** A list brings its own tables and cards, so inside a shop it is not put on a card of its own. */
     plain?: boolean;
     back?: string; backLabel?: string; actions?: ReactNode;
 }) {
-    const { locale, links, shopMenu } = usePage<SharedProps>().props;
+    const { locale, links, shopMenu, site } = usePage<SharedProps>().props;
 
     if (shopMenu) {
         return (
@@ -36,23 +39,34 @@ export default function AccountLayout({ title, children, wide = false, plain = f
         );
     }
 
+    const width = wide ? 'max-w-5xl' : size === 'medium' ? 'max-w-3xl' : 'max-w-lg';
+    const main = (
+        <main id="main" className="flex-1">
+            {/* The header's navy carries on behind the title and the top of the slip. */}
+            <div className="on-navy bg-blue-700 text-white">
+                <div className={'mx-auto w-full px-4 pt-6 pb-20 sm:px-6 lg:pt-8 ' + width}>
+                    <h1 className="text-3xl font-bold break-words sm:text-4xl">{title}</h1>
+                    {lead !== undefined && <p className="mt-2 text-lg text-blue-100">{lead}</p>}
+                </div>
+            </div>
+            <div className={'mx-auto -mt-14 w-full px-4 pb-4 sm:px-6 ' + width}>
+                <section className="on-paper rounded-card border border-line bg-white px-5 py-5 text-ink shadow-lift sm:px-8 sm:py-7">{children}</section>
+            </div>
+        </main>
+    );
+
     return (
         <>
             <Head title={title} />
             <div className="site flex min-h-screen flex-col bg-carbon">
-                <PublicHeader brand={locale === 'bn' ? 'ডিজিটাল স্টুডিও' : 'Digital Studio'} home={links.home}>
-                    <LanguageSwitch onDark />
-                </PublicHeader>
-                {/* The header's navy carries on behind the top of the slip. */}
-                <div className="h-20 bg-blue-700 sm:h-28" aria-hidden="true" />
-                <main className={'mx-auto -mt-14 w-full px-4 pb-12 sm:-mt-20 ' + (wide ? 'max-w-5xl' : 'max-w-lg')}>
-                    <section className="rounded-card border border-line bg-white text-ink shadow-lift">
-                        <div className="border-b-2 border-dashed border-line px-5 py-4 sm:px-8 sm:py-5">
-                            <PageTitle>{title}</PageTitle>
-                        </div>
-                        <div className="px-5 py-5 sm:px-8 sm:py-6">{children}</div>
-                    </section>
-                </main>
+                {site ? <SiteFrame site={site} homeLabel={locale === 'bn' ? 'প্রথম পাতা' : 'Home'}>{main}</SiteFrame> : (
+                    <>
+                        <PublicHeader brand={locale === 'bn' ? 'জামান ডট কম' : 'Jaman Dot Com'} home={links.home}>
+                            <LanguageSwitch onDark />
+                        </PublicHeader>
+                        {main}
+                    </>
+                )}
             </div>
         </>
     );

@@ -141,6 +141,7 @@ class ServiceJobController extends Controller
             'addCustomerUrl' => $this->addCustomerUrl($request),
             'firstServiceUrl' => ServiceSelection::firstServiceUrl($request, $workspace),
             'start' => $this->start($request, $workspace),
+            'billing' => SalesInvoices::canTakeMoney($request->user(), $workspace->tenant_id, SubscriptionAccess::effective($workspace->tenant_id)),
         ]);
     }
 
@@ -198,7 +199,7 @@ class ServiceJobController extends Controller
             'catalog' => ServiceSelection::services($workspace, ''),
             'storeUrl' => route('jobs.update', $job), 'lookupUrl' => route('jobs.lookup'), 'indexUrl' => route('jobs.index'),
             'addCustomerUrl' => $this->addCustomerUrl($request),
-            'firstServiceUrl' => null,
+            'firstServiceUrl' => null, 'billing' => false,
             'job' => [
                 'number' => $record->job_no, 'url' => route('jobs.show', $job), 'version' => (int) $record->version,
                 'priority' => $record->priority, 'notes' => $record->notes ?? '',
@@ -239,9 +240,21 @@ class ServiceJobController extends Controller
 
     public function store(CreateServiceJobRequest $request): RedirectResponse
     {
-        $id = ServiceJobs::create($request->attributes->get('customerWorkspace'), $request->user()->getKey(), $request->validated());
+        $workspace = $request->attributes->get('customerWorkspace');
+        $input = $request->validated();
+        if (($input['received'] ?? null) === null) {
+            $id = ServiceJobs::create($workspace, $request->user()->getKey(), $input);
 
-        return to_route('jobs.show', $id)->with('status', __('jobs.created'));
+            return to_route('jobs.show', $id)->with('status', __('jobs.created'));
+        }
+        // The job, its bill and its money are one press: if the money cannot be recorded, nothing is saved.
+        $invoice = DB::transaction(function () use ($workspace, $request, $input): int {
+            $id = ServiceJobs::create($workspace, $request->user()->getKey(), $input);
+
+            return SalesInvoices::post($workspace, $request->user(), $id, $input['expected_total'] ?? null, $input);
+        }, 3);
+
+        return to_route('invoices.show', $invoice)->with('status', __('jobs.created_billed'));
     }
 
     public function show(Request $request, int $job): Response

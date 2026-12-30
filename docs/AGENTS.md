@@ -1,4 +1,4 @@
-# Softech Bangladesh - project instructions (V4.0)
+# Jaman Dot Com - project instructions (V4.0)
 
 Read Master_SRS_V4.md, UI_Menu_and_CRUD_V4.md and Database_Design_V4.md in full. Preserve all 36 modules and 471 baseline requirements and V4 UX/DB constraints. Do not build all modules at once.
 

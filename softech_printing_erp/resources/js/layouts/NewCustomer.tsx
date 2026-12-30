@@ -6,33 +6,27 @@ import { fieldControl, IconLabel } from './ui';
 
 const copy = {
     bn: {
-        open: 'নতুন গ্রাহক', name: 'নাম', phone: 'মোবাইল (ঐচ্ছিক)', save: 'যোগ করুন', cancel: 'বাদ দিন', saving: 'সেভ হচ্ছে…',
+        name: 'নাম', phone: 'মোবাইল (ঐচ্ছিক)', save: 'যোগ করুন', cancel: 'বাদ দিন', saving: 'সেভ হচ্ছে…',
         failed: 'যোগ করা যায়নি। আবার চেষ্টা করুন।', exists: 'এই নম্বরে ":name" আছেন।', choose: 'তাঁকেই বাছুন', anyway: 'তবুও নতুন যোগ করুন',
     },
     en: {
-        open: 'New customer', name: 'Name', phone: 'Mobile (optional)', save: 'Add', cancel: 'Cancel', saving: 'Saving…',
+        name: 'Name', phone: 'Mobile (optional)', save: 'Add', cancel: 'Cancel', saving: 'Saving…',
         failed: 'Could not add. Please try again.', exists: '":name" already has this number.', choose: 'Choose them', anyway: 'Add a new one anyway',
     },
 };
 
 type Answer = { customer?: CustomerChoice; existing?: { name: string; customer: CustomerChoice | null } };
 
-/** Adds a customer while a job is taken or a bill made: a name and, if there is one, a mobile number. */
-export default function NewCustomer({ url, select }: { url: string; select: (customer: CustomerChoice) => void }) {
+/**
+ * Adds a customer while a job is taken or a bill made: a name and, if there is one, a mobile number. The page shows it
+ * when asked to and takes it away when `close` is called.
+ */
+export default function NewCustomer({ url, select, close }: { url: string; select: (customer: CustomerChoice) => void; close: () => void }) {
     const { locale } = usePage<SharedProps>().props;
     const words = copy[locale];
     const form = useHttp<{ name: string; phone: string; confirm_duplicate: boolean }, Answer>({ name: '', phone: '', confirm_duplicate: false });
-    const [open, setOpen] = useState(false);
     const [existing, setExisting] = useState<Answer['existing']>(undefined);
     const [failed, setFailed] = useState(false);
-
-    function close() {
-        setOpen(false);
-        setExisting(undefined);
-        setFailed(false);
-        form.reset();
-        form.clearErrors();
-    }
 
     function done(customer: CustomerChoice) {
         select(customer);
@@ -56,8 +50,6 @@ export default function NewCustomer({ url, select }: { url: string; select: (cus
         event.preventDefault();
         if (!form.processing) void save(false);
     }
-
-    if (!open) return <button type="button" className={textLink} onClick={() => setOpen(true)}><IconLabel icon="userPlus">{words.open}</IconLabel></button>;
 
     return <form onSubmit={submit} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3" data-new-customer>
         <label className="block text-sm">{words.name}

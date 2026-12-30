@@ -68,7 +68,7 @@ export default function TransferUpload({ shop, action, remaining, maxMiB, maxTot
         <div className="space-y-1">
             <label htmlFor="upload-pin" className="block font-semibold">{counter ? copy.todayCode : copy.pin}</label>
             {/* The counter's PIN is on the shop's screen for anyone there to read, so it is typed in the open. */}
-            <input id="upload-pin" type={counter ? 'text' : 'password'} inputMode="numeric" autoComplete="off" maxLength={6} required
+            <input id="upload-pin" type={counter ? 'text' : 'password'} inputMode="numeric" autoComplete="off" maxLength={4} required
                 className="min-h-11 w-full rounded-lg border border-slate-300 px-3" aria-describedby={counter ? 'upload-pin-hint' : undefined}
                 value={form.data[secret]} onChange={(event) => form.setData(secret, event.currentTarget.value)} />
             {counter && <p id="upload-pin-hint" className="text-sm text-slate-600">{copy.todayCodeHint}</p>}

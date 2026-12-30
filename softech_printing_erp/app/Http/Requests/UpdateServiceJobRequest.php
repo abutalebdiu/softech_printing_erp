@@ -15,7 +15,8 @@ class UpdateServiceJobRequest extends CreateServiceJobRequest
     public function rules(): array
     {
         $rules = parent::rules();
-        unset($rules['branch_id'], $rules['submission']);
+        // A correction takes no money; the job is billed from its own page.
+        unset($rules['branch_id'], $rules['submission'], $rules['expected_total'], $rules['received'], $rules['rest'], $rules['method'], $rules['reference']);
 
         return [...$rules, 'version' => ['required', 'integer', 'min:1']];
     }

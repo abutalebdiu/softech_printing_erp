@@ -43,7 +43,7 @@ class TransferCounterTest extends TestCase
         $this->assertSame(url('/receive/counter/'.$token), $counter['url']);
         $this->assertSame(hash('sha256', $token), $row->token_hash);
         $this->assertStringNotContainsString($token, $row->token_encrypted);
-        $this->assertMatchesRegularExpression('/\A[0-9]{6}\z/', $counter['code']);
+        $this->assertMatchesRegularExpression('/\A[0-9]{4}\z/', $counter['code']);
         $this->get(route('transfer.studio'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('counters.list.0.state', 'on')->where('counters.list.0.url', $counter['url'])->where('counters.list.0.code', $counter['code'])
             ->where('counters.canManage', true)->where('counters.list.0.received', 0)->where('counters.localOnly', true));
@@ -112,7 +112,7 @@ class TransferCounterTest extends TestCase
         $counter = $this->makeCounter($owner, $tenant, $branch);
         $this->becomeGuest();
 
-        $this->send($counter['url'], '12345')->assertSessionHasErrors(['upload_code' => __('transfer.code', [], 'bn')]);
+        $this->send($counter['url'], '123456')->assertSessionHasErrors(['upload_code' => __('transfer.code', [], 'bn')]);
         $this->send($counter['url'], $this->wrong($counter['code']))->assertSessionHasErrors(['upload_code' => __('transfer.wrong_code', [], 'bn')])
             ->assertSessionMissing('_old_input.upload_code');
         $this->assertDatabaseCount('upload_sessions', 0);
@@ -186,7 +186,7 @@ class TransferCounterTest extends TestCase
         // Each time wrong tries use a code up, the counter takes a new one, so the shop stays open.
         for ($round = 1; $round <= TransferCounter::NEW_CODES_A_DAY; $round++) {
             $wrong = $this->wrong(end($codes));
-            for ($sender = 1; $sender <= 40; $sender++) {
+            for ($sender = 1; $sender <= TransferCounter::CODE_WRONG[0]; $sender++) {
                 $guess($round, $sender, $wrong)->assertSessionHasErrors(['upload_code' => __('transfer.wrong_code', [], 'bn')]);
             }
             $codes[] = $this->codeOf($tenant, $branch);
@@ -199,7 +199,7 @@ class TransferCounterTest extends TestCase
 
         // After the day's new codes are spent, the next one used up stays shut.
         $wrong = $this->wrong(end($codes));
-        for ($sender = 1; $sender <= 40; $sender++) {
+        for ($sender = 1; $sender <= TransferCounter::CODE_WRONG[0]; $sender++) {
             $guess(9, $sender, $wrong);
         }
         $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.2']);
@@ -213,13 +213,13 @@ class TransferCounterTest extends TestCase
         $this->actingAs($owner)->withSession(['workspace_branch' => $branch])->get(route('transfer.studio'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('counters.list.0.paused', false));
 
-        for ($round = 0; $round < 3; $round++) {
-            for ($sender = 1; $sender <= ($round < 2 ? 40 : 30); $sender++) {
+        for ($round = 0; $round < 2; $round++) {
+            for ($sender = 1; $sender <= TransferCounter::CODE_WRONG[0]; $sender++) {
                 $guess(20 + $round, $sender, $wrong);
             }
             $this->travel(16)->minutes();
         }
-        // 150 wrong tries on one code: it stays shut for the day, until staff make a new one.
+        // A day's wrong tries on one code: it stays shut for the day, until staff make a new one.
         $this->becomeGuest();
         $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.2'])->send($counter['url'], end($codes))
             ->assertSessionHasErrors(['upload_code' => __('transfer.code_locked', [], 'bn')]);
@@ -707,7 +707,7 @@ class TransferCounterTest extends TestCase
 
     private function wrong(string $code): string
     {
-        return str_pad((string) ((((int) $code) + 1) % 1_000_000), 6, '0', STR_PAD_LEFT);
+        return str_pad((string) ((((int) $code) + 1) % 10_000), 4, '0', STR_PAD_LEFT);
     }
 
     private function becomeGuest(): void

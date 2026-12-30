@@ -64,6 +64,7 @@ class PrintBillRequest extends FormRequest
             ...$rules,
             'submission' => ['required', 'uuid'],
             'save_customer' => ['required', 'boolean'],
+            'rest' => ['nullable', 'string', 'in:discount,due'],
             'items' => ['required', 'array', 'list', 'min:1', 'max:20'],
             'items.*' => ['required', 'array:kind,service_id,label,quantity,price'],
             'items.*.kind' => ['nullable', 'string', Rule::in(PrintBills::kinds()), 'distinct'],

@@ -1,6 +1,6 @@
 # Master Software Requirements Specification
 
-Digital Studio & Printing SaaS | Version 4.0 | Softech Bangladesh | 16 December 2026
+Jaman Dot Com | Version 4.0 | 16 December 2026
 
 Status: Proposed consolidated baseline for development and stakeholder approval. Bilingual user interface required; English technical specification with Bengali UI labels. Preserves every one of the 36 baseline modules and 471 child requirements.
 
@@ -278,7 +278,7 @@ Priority: P1 / expansion
 
 Priority: P1 / expansion
 
-- FR-09-01: Authorization review.
+- FR-09-01: Authorization review: the platform owner talks to the shop on the phone and approves it for a number of days. No written permission letter is asked for (owner's decision, 30 December 2026).
 
 - FR-09-02: Election setup.
 
@@ -308,7 +308,7 @@ Priority: P1 / expansion
 
 - FR-09-15: Authorization audit.
 
-Gate: written authorization and legal review before real data use. Synthetic fixtures only during development. No political profiling, targeting, turnout tracking or campaign contact lists. Restrict exports, isolate datasets, expire and delete records; no default cloud sync.
+Gate: the platform owner's approval, and legal review before real data use. Synthetic fixtures only during development. No political profiling, targeting, turnout tracking or campaign contact lists. Restrict exports, isolate datasets, expire and delete records; no default cloud sync.
 
 ### M10 — Graphics Designer
 
@@ -1187,7 +1187,7 @@ Confirm brand, pricing, hosting, payment/SMS providers, retention durations, sup
 # Appendix A - Bilingual UI, navigation and CRUD
 
 
-**Version 4.0 | Softech Bangladesh | 16 December 2026**
+**Version 4.0 | Jaman Dot Com | 16 December 2026**
 
 ## 1. User-centered design
 

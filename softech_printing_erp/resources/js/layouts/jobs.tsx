@@ -15,7 +15,7 @@ export type JobPayment = { state: 'unbilled' | 'due' | 'paid'; amount: string };
 export const jobPaymentTone: Record<JobPayment['state'], BadgeTone> = { unbilled: 'warning', due: 'danger', paid: 'success' };
 export type Job = { number: string; id: number; customer: string | null; status: JobStatus; priority: Priority; due: string | null; created: string; overdue?: boolean;
     url: string; assignee: Assignee | null; payment?: JobPayment | null };
-export type ServiceChoice = Names & { id: number; code: string; unit: string; price: string };
+export type ServiceChoice = Names & { id: number; code: string; unit: string; price: string; category?: string | null };
 export type CustomerChoice = { id: number; name: string; phone: string | null };
 export type Options<T> = { entries: T[]; hasMore: boolean };
 
@@ -26,18 +26,19 @@ export const jobCopy = {
         status: { received: 'গ্রহণ করা হয়েছে', processing: 'কাজ চলছে', ready: 'তৈরি', delivered: 'হস্তান্তর হয়েছে', cancelled: 'বাতিল' },
         stages: ['গ্রহণ', 'চলছে', 'তৈরি', 'হস্তান্তর'],
         priority: { normal: 'সাধারণ', urgent: 'জরুরি' }, priorityLabel: 'অগ্রাধিকার',
-        chooseCustomer: 'গ্রাহক খুঁজুন', chooseService: 'সার্ভিস খুঁজুন', searchCustomer: 'নামের অংশ, পুরো ফোন নম্বর বা শেষের ৪ অঙ্ক',
-        searchService: 'সার্ভিসের নাম বা কোডের শুরু', search: 'খুঁজুন', noMatches: 'কিছু পাওয়া যায়নি।',
+        services: 'সার্ভিস', service: 'সার্ভিস', taken: 'কাজ নেওয়া হয়েছে', billTitle: 'বিলের হিসাব', cancelJob: 'কাজ বাতিল করুন', keepJob: 'বাতিল করব না',
+        advance: { processing: 'কাজ শুরু করুন', ready: 'কাজ তৈরি হয়েছে', delivered: 'হস্তান্তর করুন' },
+        search: 'খুঁজুন', noMatches: 'কিছু পাওয়া যায়নি।',
         refine: 'আরও ফল আছে। আরও নির্দিষ্ট করে খুঁজুন।', lookupFailed: 'খোঁজা যায়নি। আবার চেষ্টা করুন।',
-        choose: 'বেছে নিন', add: 'যোগ করুন', remove: 'সরান', itemLimit: 'এক কাজে সর্বোচ্চ ২০টি সার্ভিস যোগ করা যাবে।',
-        selected: 'যোগ করা সার্ভিস', quantity: 'পরিমাণ', price: 'একক দর', amount: 'মোট', subtotal: 'সার্ভিসের মোট',
+        remove: 'সরান', itemLimit: 'এক কাজে সর্বোচ্চ ২০টি সার্ভিস যোগ করা যাবে।',
+        selected: 'যোগ করা সার্ভিস', quantity: 'পরিমাণ', amount: 'মোট', subtotal: 'সার্ভিসের মোট',
         units: { page: 'পৃষ্ঠা', sheet: 'শিট', item: 'টি', job: 'কাজ', hour: 'ঘণ্টা' },
-        notes: 'কাজের নোট', save: 'কাজ তৈরি করুন', saving: 'সংরক্ষণ হচ্ছে…', leave: 'সংরক্ষণ না করে এই পৃষ্ঠা ছেড়ে যাবেন?',
-        history: 'স্ট্যাটাসের ইতিহাস', change: 'স্ট্যাটাস বদলান', next: 'পরের স্ট্যাটাস', chooseStatus: 'স্ট্যাটাস বেছে নিন',
+        notes: 'কাজের নোট', notesHint: 'কাজের নির্দেশনা লিখুন…', details: 'কাজের বিবরণ', day: 'তারিখ', time: 'সময়', billNow: 'এখনই বিল তৈরি করুন', save: 'কাজ সেভ করুন', saving: 'সংরক্ষণ হচ্ছে…', leave: 'সংরক্ষণ না করে এই পৃষ্ঠা ছেড়ে যাবেন?',
+        history: 'স্ট্যাটাসের ইতিহাস', change: 'স্ট্যাটাস বদলান',
         note: 'স্ট্যাটাসের নোট', noService: 'দোকানে এখনো কোনো সার্ভিস ও দাম লেখা হয়নি।', addService: 'প্রথম সার্ভিস যোগ করুন', askOwnerForService: 'দোকানের মালিককে সার্ভিস যোগ করতে বলুন।',
         cancelConfirm: 'এই কাজ বাতিল করবেন?', billedLocked: 'বিল হয়ে গেছে, তাই কাজটি বদলানো বা বাতিল করা যাচ্ছে না। আগে বিল বাতিল করতে হবে।', cancelReason: 'বাতিলের কারণ',
         edit: 'কাজ সংশোধন করুন', editJob: 'কাজ সংশোধন', saveChanges: 'বদল সংরক্ষণ করুন', backToJob: 'কাজের পাতায় ফিরুন', edited: 'সংশোধন করা হয়েছে',
-        keptPrice: 'কাজে আগে থেকে থাকা সার্ভিসের দাম বদলায় না। এখন যোগ করা সার্ভিসে আজকের দাম বসে।',
+        keptPrice: 'কাজে থাকা সার্ভিসে আগে ঠিক করা দাম বসানো আছে; চাইলে বদলাতে পারবেন।', rate: 'দর', saveAndBill: 'কাজ ও বিল সেভ করুন',
         added: 'যোগ হয়েছে', removed: 'সরানো হয়েছে', noDue: 'সময়সীমা নেই', notesChanged: 'কাজের নোট বদলানো হয়েছে',
         overdue: 'সময় পার হয়েছে', pastDue: 'সময়সীমাটি পার হয়ে গেছে। এই সময়ই রাখবেন?', clearFilter: 'সব গ্রাহকের কাজ',
         fromFile: 'ফাইলটি কাজের সঙ্গে রাখা হয় না। মুছে যাওয়ার আগে “ফাইল নিন” পাতা থেকে নামিয়ে রাখুন।',
@@ -60,18 +61,19 @@ export const jobCopy = {
         status: { received: 'Received', processing: 'Processing', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' },
         stages: ['Received', 'Processing', 'Ready', 'Delivered'],
         priority: { normal: 'Normal', urgent: 'Urgent' }, priorityLabel: 'Priority',
-        chooseCustomer: 'Find a customer', chooseService: 'Find a service', searchCustomer: 'Part of a name, full phone or its last 4 digits',
-        searchService: 'Start of service name or code', search: 'Search', noMatches: 'No matches found.',
+        services: 'Services', service: 'Service', taken: 'Taken', billTitle: 'Bill', cancelJob: 'Cancel the job', keepJob: 'Keep the job',
+        advance: { processing: 'Start the work', ready: 'Mark as ready', delivered: 'Hand it over' },
+        search: 'Search', noMatches: 'No matches found.',
         refine: 'More results match. Enter a more specific search.', lookupFailed: 'The search failed. Try again.',
-        choose: 'Select', add: 'Add', remove: 'Remove', itemLimit: 'Add up to 20 services to a job.',
-        selected: 'Services added', quantity: 'Quantity', price: 'Unit price', amount: 'Amount', subtotal: 'Service subtotal',
+        remove: 'Remove', itemLimit: 'Add up to 20 services to a job.',
+        selected: 'Services added', quantity: 'Quantity', amount: 'Amount', subtotal: 'Service subtotal',
         units: { page: 'page', sheet: 'sheet', item: 'item', job: 'job', hour: 'hour' },
-        notes: 'Job notes', save: 'Create job', saving: 'Saving…', leave: 'Leave this page without saving the job?',
-        history: 'Status history', change: 'Change status', next: 'Next status', chooseStatus: 'Choose a status',
+        notes: 'Job notes', notesHint: 'Write the instructions for the work…', details: 'Job details', day: 'Date', time: 'Time', billNow: 'Make the bill now', save: 'Save job', saving: 'Saving…', leave: 'Leave this page without saving the job?',
+        history: 'Status history', change: 'Change status',
         note: 'Status note', noService: 'This shop has no service and price yet.', addService: 'Add the first service', askOwnerForService: 'Ask the shop owner to add a service.',
         cancelConfirm: 'Cancel this job?', billedLocked: 'This job has an invoice, so it cannot be changed or cancelled. Void the invoice first.', cancelReason: 'Reason for cancelling',
         edit: 'Edit the job', editJob: 'Edit job', saveChanges: 'Save changes', backToJob: 'Back to the job', edited: 'Edited',
-        keptPrice: 'Services already on the job keep their price. A service added now takes today’s price.',
+        keptPrice: 'Services already on the job show the price agreed for them. You can change it.', rate: 'Rate', saveAndBill: 'Save job and bill',
         added: 'added', removed: 'removed', noDue: 'no deadline', notesChanged: 'The job notes were changed',
         overdue: 'Overdue', pastDue: 'That deadline is already past. Keep it?', clearFilter: 'Jobs for all customers',
         fromFile: 'The file is not kept with the job. Download it from the received files before it is removed.',
@@ -143,7 +145,7 @@ export function jobDate(value: string, locale: 'bn' | 'en') {
 }
 
 export function JobLayout({ shop, title, backUrl, children, error, ...frame }: {
-    shop: JobShop; title: string; backUrl: string; children: ReactNode; error?: string; plain?: boolean; backLabel?: string; actions?: ReactNode;
+    shop: JobShop; title: string; backUrl: string; children: ReactNode; error?: string; plain?: boolean; back?: string; backLabel?: string; actions?: ReactNode;
 }) {
     const { locale, links } = usePage<SharedProps>().props;
     const copy = jobCopy[locale];

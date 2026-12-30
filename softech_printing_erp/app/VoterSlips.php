@@ -4,18 +4,20 @@ namespace App;
 
 use App\Http\Middleware\EnsurePlatformSecondFactor;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * M09, the restricted authorized voter slip module. A shop with a written authorization keeps its voter lists,
- * polling centres and candidates on the server and makes slips from them. A voter's name, parents, address, birth
+ * M09, the restricted voter slip module. A shop the platform has approved keeps its voter lists, polling centres
+ * and candidates on the server and makes slips from them. A voter's name, parents, address, birth
  * date and the file a list came from are encrypted, each shop sees only its own, and a list is deleted when its
- * days are over or the authorization ends. The platform sees counts and candidates' names, never a voter.
+ * days are over or the approval ends. The platform sees counts and candidates' names, never a voter.
  *
- * The authorization is not a plan module. A platform reviewer records it as an append-only audit event for the
- * shop (FR-09-01, 09-15), and the newest event decides. Nothing here can be reached from the public free tools.
+ * The approval is not a plan module. A platform reviewer gives it for a number of days, after talking to the shop;
+ * it is saved as an append-only audit event (FR-09-01, 09-15), and the newest event decides. Nothing here can be
+ * reached from the public free tools.
  */
 final class VoterSlips
 {
@@ -57,6 +59,9 @@ final class VoterSlips
 
     public const RETENTION_LIMIT = 365;
 
+    /** The days an approval runs when the reviewer keeps what is filled in. */
+    public const DEFAULT_DAYS = 30;
+
     public const CANDIDATE_NAME_LIMIT = 60;
 
     public static function today(): string
@@ -73,7 +78,7 @@ final class VoterSlips
     /**
      * The newest authorization decision for a shop, or null when none was ever recorded.
      *
-     * @return array{state: string, reference: ?string, authority: ?string, election: ?string, scope: ?string, valid_from: ?string, valid_to: ?string, retention_days: ?int, reason: ?string}|null
+     * @return array{state: string, valid_from: ?string, valid_to: ?string, retention_days: ?int, reason: ?string}|null
      */
     public static function authorization(int $tenantId): ?array
     {
@@ -91,7 +96,7 @@ final class VoterSlips
      * The same decision for many shops, read in one query. A shop with no authorization on record is left out.
      *
      * @param  list<int>  $tenantIds
-     * @return array<int, array{state: string, reference: ?string, authority: ?string, election: ?string, scope: ?string, valid_from: ?string, valid_to: ?string, retention_days: ?int, reason: ?string}>
+     * @return array<int, array{state: string, valid_from: ?string, valid_to: ?string, retention_days: ?int, reason: ?string}>
      */
     public static function authorizations(array $tenantIds): array
     {
@@ -105,7 +110,7 @@ final class VoterSlips
     /**
      * What the newest decision says today. A revoked authorization still shows the details that were recorded.
      *
-     * @return array{state: string, reference: ?string, authority: ?string, election: ?string, scope: ?string, valid_from: ?string, valid_to: ?string, retention_days: ?int, reason: ?string}
+     * @return array{state: string, valid_from: ?string, valid_to: ?string, retention_days: ?int, reason: ?string}
      */
     private static function describe(object $newest, ?object $recorded): array
     {
@@ -121,10 +126,6 @@ final class VoterSlips
 
         return [
             'state' => $state,
-            'reference' => $changes['reference'] ?? null,
-            'authority' => $changes['authority'] ?? null,
-            'election' => $changes['election'] ?? null,
-            'scope' => $changes['scope'] ?? null,
             'valid_from' => $changes['valid_from'] ?? null,
             'valid_to' => $changes['valid_to'] ?? null,
             'retention_days' => isset($changes['retention_days']) ? (int) $changes['retention_days'] : null,
@@ -161,19 +162,18 @@ final class VoterSlips
         ];
     }
 
-    /** @param array{reference: string, authority: string, election: string, scope: string, valid_from: string, valid_to: string, retention_days: int} $data */
-    public static function record(Request $request, string $slug, array $data): void
+    /** Switches the work on from today for `$days` days; lists may be kept that long and no longer. */
+    public static function record(Request $request, string $slug, int $days): void
     {
-        self::decide($request, $slug, function (object $tenant, User $reviewer) use ($data): void {
+        self::decide($request, $slug, function (object $tenant, User $reviewer) use ($days): void {
+            $from = self::today();
             AuditLog::append(self::RECORDED, self::AUTHORIZATION, $tenant->id, $tenant->id, $reviewer->getKey(), [
-                'reference' => $data['reference'],
-                'authority' => $data['authority'],
-                'election' => $data['election'],
-                'scope' => $data['scope'],
-                'valid_from' => $data['valid_from'],
-                'valid_to' => $data['valid_to'],
-                'retention_days' => (int) $data['retention_days'],
+                'valid_from' => $from,
+                'valid_to' => CarbonImmutable::parse($from)->addDays($days - 1)->format('Y-m-d'),
+                'retention_days' => $days,
             ]);
+            // Whatever the shop asked for is answered by this, wherever it was recorded from.
+            VoterSlipRequests::approve($tenant->id, $reviewer->getKey());
         });
     }
 

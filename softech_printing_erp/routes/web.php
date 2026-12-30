@@ -27,8 +27,11 @@ use App\Http\Controllers\PlatformBillingController;
 use App\Http\Controllers\PlatformCouponController;
 use App\Http\Controllers\PlatformCustomerController;
 use App\Http\Controllers\PlatformDashboardController;
+use App\Http\Controllers\PlatformMessagingController;
 use App\Http\Controllers\PlatformPageController;
 use App\Http\Controllers\PlatformPlanController;
+use App\Http\Controllers\PlatformRequestController;
+use App\Http\Controllers\PlatformSettingsController;
 use App\Http\Controllers\PlatformShopController;
 use App\Http\Controllers\PlatformSupportController;
 use App\Http\Controllers\PlatformTwoFactorController;
@@ -61,6 +64,7 @@ use App\Http\Controllers\VoterCentreController;
 use App\Http\Controllers\VoterController;
 use App\Http\Controllers\VoterListController;
 use App\Http\Controllers\VoterSlipController;
+use App\Http\Controllers\VoterSlipRequestController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EncryptHistory;
 use App\Http\Middleware\EnsureAccountIsActive;
@@ -72,6 +76,7 @@ use App\Http\Middleware\EnsurePlatformBillingReviewer;
 use App\Http\Middleware\EnsurePlatformPlanManager;
 use App\Http\Middleware\EnsurePlatformSecondFactor;
 use App\Http\Middleware\EnsurePlatformShopReviewer;
+use App\Http\Middleware\EnsurePlatformSuperAdmin;
 use App\Http\Middleware\EnsurePrintCostAccess;
 use App\Http\Middleware\EnsurePrinterAccess;
 use App\Http\Middleware\EnsureSalesInvoiceAccess;
@@ -141,6 +146,9 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->where('token', '[A-Fa-f0-9]{64}')
         ->middleware(EncryptHistory::class)->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:6,1,reset:')->name('password.update');
+    Route::post('/forgot-password/sms', [PasswordResetController::class, 'sendCode'])->middleware('throttle:6,1,forgot-sms:')->name('password.sms');
+    Route::get('/forgot-password/code', [PasswordResetController::class, 'codeForm'])->middleware(EncryptHistory::class)->name('password.code');
+    Route::post('/forgot-password/code', [PasswordResetController::class, 'resetByCode'])->middleware('throttle:12,1,sms-code:')->name('password.code.reset');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -158,6 +166,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/app/account/password', [AccountPasswordController::class, 'edit'])->name('account.password.edit');
         Route::put('/app/account/password', [AccountPasswordController::class, 'update'])
             ->middleware('throttle:6,1,password:')->name('account.password.update');
+        Route::put('/app/account/phone', [AccountPasswordController::class, 'updatePhone'])
+            ->middleware('throttle:6,1,phone:')->name('account.phone.update');
         Route::get('/app/tools/passport-photo', [PhotoWorkspaceController::class, 'studio'])->name('photo.studio');
         Route::get('/app/tools/id-copy', [IdCopyController::class, 'studio'])->middleware(EncryptHistory::class)->name('id-copy.studio');
         Route::get('/app/tools/signature-resize', [SignatureResizeController::class, 'studio'])
@@ -415,6 +425,8 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/app/subscription/{shop}/billing', [SubscriptionBillingController::class, 'show'])->name('subscription.billing.show');
             Route::post('/app/subscription/{shop}/billing', [SubscriptionBillingController::class, 'submit'])
                 ->middleware('throttle:10,1,billing-submit:')->name('subscription.billing.submit');
+            Route::post('/app/subscription/{shop}/voter-slip', [VoterSlipRequestController::class, 'store'])
+                ->middleware('throttle:10,1,voter-slip-request:')->name('subscription.voter-slip.store');
         });
         Route::get('/api/v1/modules', [SubscriptionController::class, 'modules'])->name('workspace.modules');
 
@@ -482,6 +494,27 @@ Route::middleware('auth')->group(function (): void {
 
             Route::get('/', PlatformDashboardController::class)
                 ->middleware([EnsurePlatformAccess::class, EnsurePlatformSecondFactor::class])->name('home');
+
+            Route::prefix('messaging')->name('messaging.')->middleware([EnsurePlatformSuperAdmin::class, EnsurePlatformSecondFactor::class])->group(function (): void {
+                Route::get('/', [PlatformMessagingController::class, 'index'])->name('index');
+                Route::put('/mail', [PlatformMessagingController::class, 'mail'])->name('mail');
+                Route::put('/sms', [PlatformMessagingController::class, 'sms'])->name('sms');
+                Route::post('/mail/test', [PlatformMessagingController::class, 'testMail'])->middleware('throttle:6,1,mail-test:')->name('mail-test');
+                Route::post('/sms/test', [PlatformMessagingController::class, 'testSms'])->middleware('throttle:6,1,sms-test:')->name('sms-test');
+            });
+
+            Route::prefix('settings')->name('settings.')->middleware([EnsurePlatformSuperAdmin::class, EnsurePlatformSecondFactor::class])->group(function (): void {
+                Route::get('/', [PlatformSettingsController::class, 'index'])->name('index');
+                Route::put('/', [PlatformSettingsController::class, 'update'])->name('update');
+            });
+
+            // The owner of the platform answers everything a shop has asked for on one page.
+            Route::prefix('requests')->name('requests.')->middleware([EnsurePlatformSuperAdmin::class, EnsurePlatformSecondFactor::class])->group(function (): void {
+                Route::get('/', [PlatformRequestController::class, 'index'])->name('index');
+                Route::put('/voter-fee', [PlatformRequestController::class, 'fee'])->name('fee');
+                Route::post('/{shop}/approve', [PlatformRequestController::class, 'approve'])->name('approve');
+                Route::post('/{shop}/reject', [PlatformRequestController::class, 'reject'])->name('reject');
+            });
 
             Route::middleware([EnsurePlatformShopReviewer::class, EnsurePlatformSecondFactor::class])->group(function (): void {
                 Route::get('/customers', PlatformCustomerController::class)->name('customers.index');

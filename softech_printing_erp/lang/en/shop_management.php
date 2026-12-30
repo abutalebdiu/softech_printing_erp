@@ -3,6 +3,16 @@
 return [
     'saved' => 'Changes saved.',
     'invited' => 'Invitation sent to the staff member’s workspace.',
+    'invited_by_mail' => 'A link to choose a password was emailed to the staff member. The invitation appears once they sign in.',
+    'invite_mail_failed' => 'The staff member was added, but the email could not be sent. Ask them to use “Forgot your password?” on the sign-in page.',
+    'staff_name_needed' => 'Enter the new staff member’s name.',
+    'mail' => [
+        'subject' => ':shop added you as staff',
+        'added' => ':shop has added you as staff.',
+        'action' => 'Choose your password',
+        'expires' => 'The link works for :count minutes. After that, use “Forgot your password?” on the sign-in page.',
+        'after' => 'Sign in with your password to see the shop’s invitation, then accept it.',
+    ],
     'accepted' => 'Invitation accepted. Select a branch to start.',
     'declined' => 'Invitation declined.',
     'invitation_unavailable' => 'This shop’s plan is currently unavailable. You can try again once its plan is active.',
@@ -10,7 +20,7 @@ return [
     'branch_limit' => 'Your plan has no room for another branch.',
     'required_branch' => 'Keep the main branch and at least one active branch.',
     'branch_in_use' => 'Move or remove staff assigned to this branch first.',
-    'staff_unavailable' => 'Use the email of another active account with a verified address.',
+    'staff_unavailable' => 'Use another person’s email. An existing account must be active and verified.',
     'staff_exists' => 'This person is already on the staff list. Open their record to make changes.',
     'staff_limit' => 'Your plan has no room for another staff member.',
     'invalid_staff_state' => 'This action is no longer available for this staff member.',
@@ -27,7 +37,7 @@ return [
         'hours' => 'Opening hours', 'logo' => 'Logo',
     ],
     'fields' => [
-        'code' => 'branch code', 'name_bn' => 'Bangla name', 'name_en' => 'English name', 'address' => 'address',
+        'name' => 'staff member’s name', 'code' => 'branch code', 'name_bn' => 'Bangla name', 'name_en' => 'English name', 'address' => 'address',
         'phone' => 'phone number', 'email' => 'email address', 'role' => 'role', 'scope' => 'branch access', 'branch_id' => 'branch',
     ],
 ];

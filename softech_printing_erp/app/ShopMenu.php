@@ -23,7 +23,7 @@ final class ShopMenu
      * active, at the platform's two-step check, or on a public page (such as the free tools) that looks the same
      * whether or not someone is signed in.
      *
-     * @return array{heading: array{bn: string, en: string}|null, urls: array<string, string|null>}|null
+     * @return array{heading: array{bn: string, en: string}|null, plan: array{state: string, daysLeft: int, url: string}|null, urls: array<string, string|null>}|null
      */
     public static function shared(Request $request): ?array
     {
@@ -41,6 +41,7 @@ final class ShopMenu
                 'bn' => $workspace->name_bn.' · '.$workspace->branch_bn,
                 'en' => ($workspace->name_en ?? $workspace->name_bn).' · '.($workspace->branch_en ?? $workspace->branch_bn),
             ],
+            'plan' => $access['plan'],
             'urls' => $access['urls'],
         ];
     }
@@ -59,7 +60,7 @@ final class ShopMenu
      * The selected shop and branch and what the person may do there. The dashboard reads the same result, so
      * the menu and the dashboard cannot disagree.
      *
-     * @return array{workspace: object|null, isOwner: bool, salesRole: bool, canWorkOnJobs: bool, hasPlan: bool, urls: array<string, string|null>}
+     * @return array{workspace: object|null, isOwner: bool, salesRole: bool, canWorkOnJobs: bool, hasPlan: bool, plan: array{state: string, daysLeft: int, url: string}|null, urls: array<string, string|null>}
      */
     public static function access(Request $request, User $user): array
     {
@@ -95,6 +96,12 @@ final class ShopMenu
             'salesRole' => $salesRole,
             'canWorkOnJobs' => $canWorkOnJobs,
             'hasPlan' => $term !== null,
+            // The owner sees how long the package lasts, with the way to buy more. Worked out from the term already read.
+            'plan' => ! $isOwner ? null : [
+                'state' => $term?->state ?? 'none',
+                'daysLeft' => $term === null ? 0 : SubscriptionAccess::daysLeft($term),
+                'url' => route('subscription.billing.show', $workspace->slug),
+            ],
             'urls' => [
                 'today' => $workspace === null && self::platformOnly($user) ? null : route('dashboard'),
                 'photoStudio' => $tool('M03', 'photo.studio'),
@@ -149,6 +156,9 @@ final class ShopMenu
                 'support' => $isOwner ? route('support.index', $workspace->slug) : null,
                 'newShop' => route('shops.register'),
                 'platformHome' => $user->canReviewShops() || $user->canManagePlans() || $user->canReviewBilling() ? route('admin.home') : null,
+                'platformRequests' => $user->isSuperAdmin() ? route('admin.requests.index') : null,
+                'platformMessaging' => $user->isSuperAdmin() ? route('admin.messaging.index') : null,
+                'platformSettings' => $user->isSuperAdmin() ? route('admin.settings.index') : null,
                 'platformShops' => $user->canReviewShops() ? route('admin.shops.index') : null,
                 'platformCustomers' => $user->canReviewShops() ? route('admin.customers.index') : null,
                 'platformVoterSlips' => $user->canReviewShops() ? route('admin.voter-slips.index') : null,

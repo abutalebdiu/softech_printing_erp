@@ -1,5 +1,5 @@
-# Digital Studio – V4 UI Design Reference
-Date: 16 December 2026 | Softech Bangladesh (working brand)
+# Jaman Dot Com – V4 UI Design Reference
+Date: 16 December 2026 | Jaman Dot Com
 
 These original static mockups are implementation references for the Master SRS V4, not a running website. Sample names, prices, and business figures are fictional; the actual product name and branding are not finalized. The desktop mockups measure 1440 × 960. The desktop layout must also adapt to narrow browser screens; no mobile app is required.
 

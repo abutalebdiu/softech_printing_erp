@@ -19,8 +19,7 @@ export const salesCopy = {
         due: 'বাকি', confirmed: 'বিল তৈরির পর এর দাম ও সার্ভিস স্থির থাকবে।',
         dueInvoices: 'বাকি বিল', emptyDue: 'এই শাখায় বাকি বিল নেই।',
         counterSale: 'কাউন্টার বিক্রি', newCounterSale: 'নতুন বিক্রি', confirmCounter: 'এই মোট টাকায় বিল তৈরি করবেন?',
-        confirmTitle: 'বিল তৈরি করবেন?', confirm: 'হ্যাঁ, বিল তৈরি করুন', cancel: 'ফিরে যান',
-        noPayment: 'এই ধাপে টাকা জমা হবে না।',
+        subtotal: 'সার্ভিসের দাম', discount: 'ছাড়',
         voidInvoice: 'বিল বাতিল করুন', voided: 'বাতিল', voidReason: 'বাতিলের কারণ', exportCsv: 'সব বিল CSV নামান', exportExcel: 'সব বিল Excel নামান',
     },
     en: {
@@ -30,8 +29,7 @@ export const salesCopy = {
         due: 'Amount due', confirmed: 'Issuing the invoice locks its services and prices.',
         dueInvoices: 'Unpaid balances', emptyDue: 'This branch has no unpaid balances.',
         counterSale: 'Counter sale', newCounterSale: 'New sale', confirmCounter: 'Issue an invoice for this total?',
-        confirmTitle: 'Issue this invoice?', confirm: 'Yes, issue invoice', cancel: 'Back',
-        noPayment: 'Payment is recorded separately.',
+        subtotal: 'Services', discount: 'Discount',
         voidInvoice: 'Void invoice', voided: 'Void', voidReason: 'Reason for voiding', exportCsv: 'Download all invoices (CSV)', exportExcel: 'Download all invoices (Excel)',
     },
 };

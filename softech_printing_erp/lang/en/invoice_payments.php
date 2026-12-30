@@ -13,5 +13,5 @@ return [
     'cash_refund_reference' => 'Leave the reference blank for a cash refund.',
     'digital_refund_reference' => 'Enter the reference for the refund transaction.',
     'refund_fields' => ['amount' => 'refund amount', 'reference' => 'refund reference', 'idempotency_key' => 'refund submission'],
-    'fields' => ['amount' => 'amount received', 'method' => 'payment method', 'reference' => 'transaction reference', 'idempotency_key' => 'payment submission'],
+    'fields' => ['received' => 'money received', 'amount' => 'amount received', 'method' => 'payment method', 'reference' => 'transaction reference', 'idempotency_key' => 'payment submission'],
 ];

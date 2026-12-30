@@ -50,22 +50,27 @@ class ToolPageSeoTest extends TestCase
         }
     }
 
-    public function test_the_public_header_and_footer_data_goes_only_to_the_free_tool_pages(): void
+    public function test_the_public_header_and_footer_data_goes_to_the_free_tool_and_account_pages(): void
     {
         $this->withCookie('app_locale', 'en')->get(route('pdf.free'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('site.brand', 'Digital Studio')
+            ->where('site.brand', 'Jaman Dot Com')
             ->where('site.home', route('site.home', 'en'))
             ->has('site.tools', count(PublicSite::tools()))
             ->where('site.account.0.href', route('login'))
             ->has('site.links')
+            ->where('site.contacts.0.href', 'tel:01711227317')
+            ->has('site.hours', 2)
             ->where('site.copyright', fn (string $copyright) => str_contains($copyright, (string) date('Y'))));
 
-        $this->get(route('login'))->assertInertia(fn (AssertableInertia $page) => $page->where('site', null));
+        $this->get(route('login'))->assertInertia(fn (AssertableInertia $page) => $page->where('site.brand', 'Jaman Dot Com'));
+        $this->get(route('register'))->assertInertia(fn (AssertableInertia $page) => $page->where('site.brand', 'Jaman Dot Com'));
         $this->get(route('site.home', 'en'))->assertOk()->assertDontSee('data-page=', false);
 
         $user = User::factory()->create();
         $this->actingAs($user)->withCookie('app_locale', 'en')->get(route('pdf.free'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('site.account.0.href', route('dashboard')));
+        // The pages of a workspace keep their own frame.
+        $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('site', null));
     }
 
     public function test_app_pages_and_private_pages_get_no_search_tags_of_their_own(): void

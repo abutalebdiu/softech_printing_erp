@@ -65,7 +65,7 @@ class ServiceJobTest extends TestCase
         $this->assertStringNotContainsString('Private job note', DB::table('audit_logs')->where('event_code', 'job.created')->value('changes'));
     }
 
-    public function test_unavailable_services_stale_prices_and_wrong_branch_do_not_create_jobs(): void
+    public function test_unavailable_services_bad_figures_and_wrong_branch_do_not_create_jobs(): void
     {
         [, $tenant, $branch] = $this->shop('jobs-validation');
         $service = $this->service($tenant);
@@ -74,8 +74,8 @@ class ServiceJobTest extends TestCase
         $wrong = [...$draft, 'branch_id' => $branch + 1];
         $this->from(route('jobs.create'))->post(route('jobs.store'), $wrong)->assertSessionHasErrors('branch_id')->assertSessionMissing('_old_input');
         $this->post(route('jobs.store'), [...$draft, 'items' => [
-            ['service_id' => $service, 'quantity' => '1', 'quoted_price' => '0.00'],
-        ]])->assertSessionHasErrors('items.0.service_id');
+            ['service_id' => $service, 'quantity' => '1', 'quoted_price' => '-5'],
+        ]])->assertSessionHasErrors('items.0.quoted_price');
         $this->post(route('jobs.store'), [...$draft, 'items' => [
             ['service_id' => $service, 'quantity' => '0.000', 'quoted_price' => '10.00'],
         ]])->assertSessionHasErrors('items.0.quantity');
@@ -85,6 +85,34 @@ class ServiceJobTest extends TestCase
         $this->assertDatabaseCount('service_jobs', 0);
         $this->assertDatabaseCount('job_items', 0);
         $this->assertDatabaseCount('job_status_logs', 0);
+    }
+
+    public function test_the_services_ready_to_be_picked_are_the_ones_the_shop_takes_most(): void
+    {
+        [, $tenant, $branch] = $this->shop('jobs-ready', ['M12', 'M13']);
+        $copy = $this->service($tenant);
+        $binding = DB::table('service_categories')->insertGetId([
+            'tenant_id' => $tenant, 'code' => 'binding', 'name_bn' => 'বাইন্ডিং', 'active' => true, 'sort_order' => 90, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        [$soft, $hard] = array_map(fn (array $service) => DB::table('services')->insertGetId([
+            'tenant_id' => $tenant, 'category_id' => $binding, 'code' => $service[0], 'name_bn' => $service[1],
+            'unit' => 'item', 'base_price' => '50.00', 'active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]), [['SOFT', 'সফট বাইন্ডিং'], ['HARD', 'হার্ড বাইন্ডিং']]);
+        $this->withSession(['workspace_branch' => $branch]);
+        $ready = fn (): array => array_column($this->postJson(route('jobs.lookup'), ['type' => 'service', 'term' => ''])->assertOk()->json('entries'), 'id');
+
+        // With nothing taken yet: the order of the categories, then the name.
+        $this->assertSame([$copy, $soft, $hard], $ready());
+        $this->post(route('jobs.store'), $this->draft($branch, $hard))->assertSessionHasNoErrors();
+        $this->assertSame([$hard, $copy, $soft], $ready());
+        // What has been billed counts before what has only been taken as a job.
+        $this->post(route('invoices.counter.post'), [
+            'branch_id' => $branch, 'submission' => Str::uuid()->toString(),
+            'items' => [['service_id' => $soft, 'quantity' => '1', 'quoted_price' => '50.00', 'quoted_unit' => 'item']],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame([$soft, $hard, $copy], $ready());
+        $this->get(route('jobs.create'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('catalog.entries.0.id', $soft)->where('catalog.entries.0.category', 'binding'));
     }
 
     public function test_status_transitions_are_ordered_versioned_idempotent_and_permission_scoped(): void
@@ -151,7 +179,7 @@ class ServiceJobTest extends TestCase
         $first = $this->draft($branch, $service);
         $this->post(route('jobs.store'), $first)->assertSessionHasNoErrors();
         $this->post(route('jobs.store'), $first)->assertSessionHasNoErrors();
-        $this->post(route('jobs.store'), [...$this->draft($branch, $service), 'items' => [['service_id' => $service, 'quantity' => '1', 'quoted_price' => '0.00']]])
+        $this->post(route('jobs.store'), [...$this->draft($branch, $service), 'items' => [['service_id' => $service + 999, 'quantity' => '1', 'quoted_price' => '10.00']]])
             ->assertSessionHasErrors('items.0.service_id');
         $this->post(route('jobs.store'), $this->draft($branch, $service))->assertSessionHasNoErrors();
         $this->assertSame(['JOB-6CDF93EA5EC17F1C9AE5', 'JOB-1001', 'JOB-1002'], $numbers($tenant));

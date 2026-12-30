@@ -11,6 +11,8 @@ namespace Softech.PrintAgent
     internal sealed class MainWindow : Form
     {
         private const string None = "— বাছা নেই —";
+        /// <summary>Where shops sign in. It is filled in ready; a shop on another server writes its own over it.</summary>
+        private const string Home = "https://jaman.com.bd";
         private readonly TextBox address = new TextBox { Dock = DockStyle.Fill };
         private readonly TextBox code = new TextBox { Width = 160, CharacterCasing = CharacterCasing.Upper, MaxLength = 20 };
         private readonly Button connect = new Button { Text = "যুক্ত করুন", AutoSize = true, Padding = new Padding(10, 4, 10, 4) };
@@ -23,14 +25,14 @@ namespace Softech.PrintAgent
         private readonly Label trial = new Label { AutoSize = true, MaximumSize = new Size(560, 0), ForeColor = Color.Firebrick, Font = new Font("Nirmala UI", 11f, FontStyle.Bold) };
         private readonly Button endTrial = new Button { Text = "পরীক্ষা মোড বন্ধ করুন", AutoSize = true, Padding = new Padding(10, 4, 10, 4) };
         private readonly ListBox log = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
-        private readonly NotifyIcon tray = new NotifyIcon { Icon = SystemIcons.Application, Text = "Softech Print Agent" };
+        private readonly NotifyIcon tray = new NotifyIcon { Icon = SystemIcons.Application, Text = "Jaman Print Agent" };
         private readonly ToolStripMenuItem trayHold = new ToolStripMenuItem();
         private readonly Worker worker = new Worker();
         private bool closing;
 
         public MainWindow()
         {
-            Text = "Softech Print Agent";
+            Text = "Jaman Print Agent";
             Font = new Font("Nirmala UI", 10f);
             AutoScaleMode = AutoScaleMode.Dpi;
             ClientSize = new Size(600, 520);
@@ -125,7 +127,7 @@ namespace Softech.PrintAgent
             {
                 e.Cancel = true;
                 Hide();
-                tray.ShowBalloonTip(4000, "Softech Print Agent", "চালু আছে। ঘড়ির পাশের icon থেকে খুলুন বা বন্ধ করুন।", ToolTipIcon.Info);
+                tray.ShowBalloonTip(4000, "Jaman Print Agent", "চালু আছে। ঘড়ির পাশের icon থেকে খুলুন বা বন্ধ করুন।", ToolTipIcon.Info);
                 return;
             }
             base.OnFormClosing(e);
@@ -155,7 +157,7 @@ namespace Softech.PrintAgent
         private void Fill()
         {
             var settings = Settings.Load();
-            address.Text = settings.Server ?? "";
+            address.Text = settings.Server ?? Home;
             foreach (var box in new[] { mono, colour })
             {
                 box.Items.Clear();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\PlatformOptions;
 use App\PublicSite;
 use App\ShopMenu;
 use Closure;
@@ -45,7 +46,9 @@ class HandleInertiaRequests extends Middleware
             'canReviewBilling' => fn () => $request->user()?->canReviewBilling() ?? false,
             'status' => fn () => $request->session()->get('status'),
             'shopMenu' => fn () => ShopMenu::shared($request),
-            'site' => fn () => PublicSite::toolForRoute($request->route()?->getName()) === null ? null : PublicSite::chrome(app()->getLocale(), $request->user() !== null),
+            'supportWhatsApp' => fn () => PlatformOptions::whatsAppUrl(),
+            // The free tools and the account pages wear the public site's header and footer.
+            'site' => fn () => PublicSite::wearsChrome($request->route()?->getName()) ? PublicSite::chrome(app()->getLocale(), $request->user() !== null) : null,
             'links' => fn () => [
                 'home' => route('home'),
                 'help' => route('site.help', app()->getLocale()),
@@ -70,6 +73,9 @@ class HandleInertiaRequests extends Middleware
                 'platformVoterSlips' => route('admin.voter-slips.index'),
                 'platformPages' => route('admin.pages.index'),
                 'platformCoupons' => route('admin.coupons.index'),
+                'platformRequests' => route('admin.requests.index'),
+                'platformMessaging' => route('admin.messaging.index'),
+                'platformSettings' => route('admin.settings.index'),
                 'subscription' => route('subscription.show'),
             ],
         ];

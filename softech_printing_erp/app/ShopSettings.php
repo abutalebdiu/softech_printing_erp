@@ -47,27 +47,38 @@ final class ShopSettings
     ];
 
     /**
-     * Starter service categories. They carry no prices and are only created when the owner asks for them.
+     * The service categories every shop starts with, as `code => [name_bn, name_en]`. A shop renames, switches off or
+     * archives what it does not do.
      *
-     * @var array<string, list<array{0: string, 1: string, 2: string}>>
+     * @var array<string, array{0: string, 1: string}>
      */
-    private const STARTER_CATEGORIES = [
-        'studio' => [
-            ['photo-print', 'ছবি প্রিন্ট', 'Photo printing'], ['passport-photo', 'পাসপোর্ট সাইজ ছবি', 'Passport-size photos'],
-            ['photo-frame', 'ছবি বাঁধাই', 'Photo framing'], ['lamination', 'ল্যামিনেশন', 'Lamination'], ['design', 'ডিজাইন', 'Design'],
-        ],
-        'computer_shop' => [
-            ['composing', 'কম্পোজ', 'Typing and composing'], ['printing', 'প্রিন্ট', 'Printing'], ['scanning', 'স্ক্যান', 'Scanning'],
-            ['online-form', 'অনলাইন আবেদন', 'Online applications'], ['photocopy', 'ফটোকপি', 'Photocopy'],
-        ],
-        'photocopy_shop' => [
-            ['photocopy', 'ফটোকপি', 'Photocopy'], ['printing', 'প্রিন্ট', 'Printing'], ['scanning', 'স্ক্যান', 'Scanning'],
-            ['lamination', 'ল্যামিনেশন', 'Lamination'], ['binding', 'বাইন্ডিং', 'Binding'],
-        ],
-        'printing_press' => [
-            ['offset-print', 'অফসেট ছাপা', 'Offset printing'], ['card-print', 'কার্ড ও নিমন্ত্রণপত্র', 'Cards and invitations'],
-            ['banner', 'ব্যানার ও ফ্লেক্স', 'Banners and flex'], ['binding', 'বাইন্ডিং', 'Binding'], ['design', 'ডিজাইন', 'Design'],
-        ],
+    public const STARTER_CATEGORIES = [
+        'photocopy' => ['ফটোকপি', 'Photocopy'],
+        'printing' => ['প্রিন্ট', 'Printing'],
+        'composing' => ['কম্পোজ', 'Typing and composing'],
+        'scanning' => ['স্ক্যান', 'Scanning'],
+        'online-form' => ['অনলাইন আবেদন', 'Online applications'],
+        'photo-print' => ['ছবি প্রিন্ট', 'Photo printing'],
+        'passport-photo' => ['পাসপোর্ট সাইজ ছবি', 'Passport-size photos'],
+        'photo-frame' => ['ছবি বাঁধাই', 'Photo framing'],
+        'lamination' => ['ল্যামিনেশন', 'Lamination'],
+        'binding' => ['বাইন্ডিং', 'Binding'],
+        'design' => ['ডিজাইন', 'Design'],
+        'offset-print' => ['অফসেট ছাপা', 'Offset printing'],
+        'card-print' => ['কার্ড ও নিমন্ত্রণপত্র', 'Cards and invitations'],
+        'banner' => ['ব্যানার ও ফ্লেক্স', 'Banners and flex'],
+        'seal' => ['সিল ও রাবার স্ট্যাম্প', 'Seals and rubber stamps'],
+        'gift-print' => ['মগ, টি-শার্ট ও গিফট প্রিন্ট', 'Mug, T-shirt and gift printing'],
+        'event-photo' => ['অনুষ্ঠানের ছবি ও ভিডিও', 'Event photo and video'],
+        'computer-service' => ['কম্পিউটার সার্ভিস', 'Computer services'],
+    ];
+
+    /** The categories each type of business does most, which come first in its list. */
+    private const STARTER_FIRST = [
+        'studio' => ['photo-print', 'passport-photo', 'photo-frame', 'lamination', 'design'],
+        'computer_shop' => ['composing', 'printing', 'scanning', 'online-form', 'photocopy'],
+        'photocopy_shop' => ['photocopy', 'printing', 'scanning', 'lamination', 'binding'],
+        'printing_press' => ['offset-print', 'card-print', 'banner', 'binding', 'design'],
     ];
 
     /** @return list<string> */
@@ -330,17 +341,24 @@ final class ShopSettings
     }
 
     /**
-     * Starter categories of the shop's business type with a flag for those it already has.
+     * The starter categories, those of the shop's business type first, with a flag for those the shop already has
+     * (by code, or by the same Bangla name when the shop wrote its own).
      *
      * @return list<array{code: string, name_bn: string, name_en: string, exists: bool}>
      */
     public static function starterCategories(int $tenantId, string $businessType): array
     {
-        $existing = DB::table('service_categories')->where('tenant_id', $tenantId)->pluck('code')->all();
+        $existing = DB::table('service_categories')->where('tenant_id', $tenantId)->get(['code', 'name_bn']);
+        $codes = array_values(array_unique([...(self::STARTER_FIRST[$businessType] ?? []), ...array_keys(self::STARTER_CATEGORIES)]));
 
-        return array_map(fn (array $row): array => [
-            'code' => $row[0], 'name_bn' => $row[1], 'name_en' => $row[2], 'exists' => in_array($row[0], $existing, true),
-        ], self::STARTER_CATEGORIES[$businessType] ?? []);
+        return array_map(function (string $code) use ($existing): array {
+            [$nameBn, $nameEn] = self::STARTER_CATEGORIES[$code];
+
+            return [
+                'code' => $code, 'name_bn' => $nameBn, 'name_en' => $nameEn,
+                'exists' => $existing->contains('code', $code) || $existing->contains('name_bn', $nameBn),
+            ];
+        }, $codes);
     }
 
     /** Adds the starter categories that are missing, and returns how many were added. */

@@ -12,6 +12,7 @@ export default function ShopStaffForm({ shop, member, roles, branches, saveUrl, 
     const copy = managementCopy[locale];
     const selectedBranch = branches.find((branch) => branch.id === member?.branch_id);
     const form = useForm({
+        name: '',
         email: member?.email ?? '',
         role: member?.role ?? 'operator' as StaffRole,
         scope: member && member.branch_id === null ? 'all' : 'branch',
@@ -29,6 +30,10 @@ export default function ShopStaffForm({ shop, member, roles, branches, saveUrl, 
         <ShopManagementLayout title={member ? copy.staffEdit : copy.invite} shop={shop} back={indexUrl}>
             {member && <p className="mb-4 break-words text-slate-800">{member.name} · {member.email}</p>}
             <form onSubmit={save} className="form-columns space-y-4">
+                {!member && <ManagementField id="name" label={copy.staffName} error={form.errors.name}>
+                    <input id="name" name="name" autoComplete="off" className={fieldControl} required maxLength={120} value={form.data.name}
+                        {...fieldError('name', form.errors.name)} onChange={(event) => form.setData('name', event.target.value)} />
+                </ManagementField>}
                 {!member && <ManagementField id="email" label={copy.staffEmail} error={form.errors.email}>
                     <input id="email" name="email" type="email" className={fieldControl} required maxLength={191} value={form.data.email}
                         {...fieldError('email', form.errors.email, 'staff-invite-hint')} onChange={(event) => form.setData('email', event.target.value)} />

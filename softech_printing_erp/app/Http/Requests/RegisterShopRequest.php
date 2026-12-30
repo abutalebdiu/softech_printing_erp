@@ -2,14 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\ShopApplication;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class RegisterShopRequest extends FormRequest
 {
-    public const BUSINESS_TYPES = ['studio', 'computer_shop', 'photocopy_shop', 'printing_press'];
+    public const BUSINESS_TYPES = ShopApplication::BUSINESS_TYPES;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -21,11 +20,7 @@ class RegisterShopRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $slug = $this->input('slug');
-
-        if (is_string($slug)) {
-            $this->merge(['slug' => Str::lower(trim($slug))]);
-        }
+        $this->merge(ShopApplication::normalize($this->all()));
     }
 
     /**
@@ -35,22 +30,19 @@ class RegisterShopRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'name_bn' => ['required', 'string', 'max:160'],
-            'name_en' => ['nullable', 'string', 'max:160'],
-            'slug' => ['bail', 'required', 'string', 'max:100', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', Rule::unique('tenants', 'slug')],
-            'business_type' => ['required', Rule::in(self::BUSINESS_TYPES)],
-            'branch_name_bn' => ['required', 'string', 'max:120'],
-            'branch_name_en' => ['nullable', 'string', 'max:120'],
-        ];
+        // A signed-in person may register a shop without choosing a package and pick one later.
+        return ShopApplication::rules($this->all(), planRequired: false);
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return [
-            'slug.regex' => __('Use English letters, numbers, and single hyphens in the shop link.'),
-            'slug.unique' => __('This shop link is already in use.'),
-        ];
+        return ShopApplication::messages();
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return ShopApplication::attributes();
     }
 }

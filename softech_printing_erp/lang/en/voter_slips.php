@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'review_required' => 'Confirm that you checked the written authorization document.',
     'bad_row' => 'Row :row could not be kept. Check its name, voter number and other fields.',
     'file_type' => 'The file is not a PDF.',
     'picture' => 'The picture could not be used. Choose a PNG or JPG picture.',

@@ -2,12 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\AuditLog;
-use App\Http\Middleware\EnsurePlatformSecondFactor;
 use App\Http\Requests\ChangeShopStateRequest;
 use App\ListQuery;
-use App\Models\User;
-use App\ShopDefaults;
 use App\ShopLifecycle;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -110,33 +106,7 @@ class PlatformShopController extends Controller
     public function verify(Request $request, string $shop): RedirectResponse
     {
         $request->validate(['reviewed' => ['accepted']]);
-        $actorId = $request->user()->getKey();
-
-        DB::transaction(function () use ($actorId, $request, $shop): void {
-            $reviewer = User::query()->lockForUpdate()->findOrFail($actorId);
-            abort_unless($reviewer->canReviewShops() && EnsurePlatformSecondFactor::confirmedFor($reviewer, $request->session()), 403);
-
-            $tenant = DB::table('tenants')->where('slug', $shop)->lockForUpdate()->first(['id', 'status', 'verified_at']);
-            abort_if($tenant === null, 404);
-
-            if ($tenant->status === 'active' && $tenant->verified_at !== null) {
-                return;
-            }
-
-            abort_unless($tenant->status === 'pending' && $tenant->verified_at === null, 409);
-
-            $verifiedAt = now();
-            $updated = DB::table('tenants')->where('id', $tenant->id)->where('status', 'pending')->whereNull('verified_at')
-                ->update(['status' => 'active', 'verified_at' => $verifiedAt, 'updated_at' => $verifiedAt]);
-            abort_unless($updated === 1, 409);
-            ShopDefaults::add($tenant->id, $reviewer->getKey());
-
-            AuditLog::append('tenant.verified', 'tenant', $tenant->id, $tenant->id, $reviewer->getKey(), [
-                'previous_status' => 'pending',
-                'status' => 'active',
-                'verified_at' => $verifiedAt->toDateTimeString(),
-            ]);
-        }, 3);
+        ShopLifecycle::verify($request, $shop);
 
         return to_route('admin.shops.show', $shop);
     }

@@ -1,6 +1,6 @@
 # UI, navigation and CRUD specification
 
-**Version 4.0 | Softech Bangladesh | 16 December 2026**
+**Version 4.0 | Jaman Dot Com | 16 December 2026**
 
 ## 1. User-centered design
 

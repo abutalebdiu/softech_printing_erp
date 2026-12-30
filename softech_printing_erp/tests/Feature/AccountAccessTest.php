@@ -42,6 +42,11 @@ class AccountAccessTest extends TestCase
             'district_id' => $this->district('Dhaka'),
             'upazila_id' => $this->upazila('Mirpur'),
             'address' => 'House 1, Road 2',
+            'phone' => '01712345678',
+            'name_bn' => 'ডেমো দোকান',
+            'slug' => 'demo-shop',
+            'business_type' => 'studio',
+            'branch_name_bn' => 'প্রধান শাখা',
         ])->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'demo@example.test')->firstOrFail();

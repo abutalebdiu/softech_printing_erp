@@ -24,6 +24,12 @@ final class PlatformDashboard
         ];
     }
 
+    /** Shops that have asked for something the platform owner has not answered yet. */
+    public static function requests(): int
+    {
+        return PlatformRequests::waiting()->count();
+    }
+
     /** @return array{waiting: int, urgent: int, answered: int} */
     public static function support(): array
     {

@@ -83,7 +83,7 @@ export const voterCopy = {
             make: 'PDF তৈরি করুন', making: 'তৈরি হচ্ছে… :done / :total', gathering: 'ভোটার আনা হচ্ছে…', made: 'PDF তৈরি হয়েছে', actualSize: 'ছাপার সময় মাপ ১০০% রাখুন।', download: 'voter-slips-:part.pdf নামান', again: 'আবার শুরু করুন', pdfFailed: 'PDF বানানো গেল না। আবার চেষ্টা করুন।',
             summary: 'আপনার বাছাই', forWhom: 'কার স্লিপ', list: 'তালিকা', slips: 'মোট স্লিপ', pages: 'A4 পাতায়', paper: 'কাগজ', pdfs: 'PDF', perPage: ':count টি', sheets: ':count টি', preview: 'স্লিপ যেমন দেখাবে', sampleName: 'নমুনা ভোটার',
             when: 'কখন', whose: 'কার স্লিপ', count: 'স্লিপ', measure: 'মাপ', onA4: 'A4-এ :count টি', againMake: 'আবার তৈরি', noRuns: 'এখনো কোনো স্লিপ তৈরি হয়নি।',
-            election: 'নির্বাচন',
+            election: 'নির্বাচন', electionName: 'নির্বাচনের নাম',
         },
         run: {
             title: 'তৈরি করা স্লিপ', slips: 'মোট স্লিপ', pages: 'A4 পাতায়', paper: 'কাগজ', pdfs: 'PDF', lists: 'তালিকা', sort: 'সাজানো', who: 'কাদের',
@@ -111,9 +111,9 @@ export const voterCopy = {
         },
         gate: {
             noPlan: 'The shop has no running plan. Viewing, adding, downloading and making slips are off. You can still delete.',
-            scheduled: 'The authorization has not started yet. Adding, downloading and making slips are off.',
-            expired: 'The authorization has ended. Adding, downloading and making slips are off.',
-            revoked: 'The authorization was withdrawn. Adding, downloading and making slips are off.',
+            scheduled: 'The approval has not started yet. Adding, downloading and making slips are off.',
+            expired: 'The approval has ended. Adding, downloading and making slips are off.',
+            revoked: 'The approval was withdrawn. Adding, downloading and making slips are off.',
         },
         fields: {
             serial: 'Serial', name: 'Name', voterNo: 'Voter number', birthDate: 'Date of birth', father: 'Father', mother: 'Mother', address: 'Address', area: 'Voter area', centre: 'Polling centre',
@@ -184,7 +184,7 @@ export const voterCopy = {
             make: 'Make the PDF', making: 'Making… :done / :total', gathering: 'Getting the voters…', made: 'The PDF is ready', actualSize: 'Print at 100% size.', download: 'Download voter-slips-:part.pdf', again: 'Start again', pdfFailed: 'The PDF could not be made. Try again.',
             summary: 'Your choices', forWhom: 'Slips of', list: 'Lists', slips: 'Slips', pages: 'Per A4 sheet', paper: 'Sheets', pdfs: 'PDF files', perPage: ':count', sheets: ':count', preview: 'How the slip will look', sampleName: 'Sample voter',
             when: 'When', whose: 'Slips of', count: 'Slips', measure: 'Size', onA4: ':count on A4', againMake: 'Make again', noRuns: 'No slips have been made yet.',
-            election: 'Election',
+            election: 'Election', electionName: 'Election name',
         },
         run: {
             title: 'Slips made', slips: 'Slips', pages: 'Per A4 sheet', paper: 'Sheets', pdfs: 'PDF files', lists: 'Lists', sort: 'Order', who: 'Who',

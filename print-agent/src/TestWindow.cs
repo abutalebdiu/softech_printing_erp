@@ -23,7 +23,7 @@ namespace Softech.PrintAgent
 
         public TestWindow()
         {
-            Text = "Softech Print Agent: প্রিন্টার পরীক্ষা";
+            Text = "Jaman Print Agent: প্রিন্টার পরীক্ষা";
             Font = new Font("Nirmala UI", 10f);
             AutoScaleMode = AutoScaleMode.Dpi;
             ClientSize = new Size(560, 380);

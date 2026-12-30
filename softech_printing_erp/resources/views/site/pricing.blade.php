@@ -15,7 +15,7 @@
                     </div>
                 </div>
             @else
-                <ul class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <ul class="grid gap-5 md:grid-cols-2 {{ count($plans) === 2 ? 'mx-auto max-w-3xl' : 'lg:grid-cols-3' }}">
                     @foreach ($plans as $plan)
                         <li><x-site.plan-slip :plan="$plan" full /></li>
                     @endforeach

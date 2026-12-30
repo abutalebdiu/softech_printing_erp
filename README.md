@@ -1,6 +1,6 @@
 # softech_printing_erp
 
-A Laravel workspace for Softech Bangladesh's Digital Studio & Printing SaaS. Phase 1 has started with the tenant, branch, and membership schema.
+A Laravel workspace for Jaman Dot Com, a studio and printing shop SaaS. Phase 1 has started with the tenant, branch, and membership schema.
 
 - [Application setup and checks](softech_printing_erp/README.md)
 - [V4 requirements and design documents](docs/README.md)

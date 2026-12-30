@@ -27,7 +27,7 @@ class ShopSettingsTest extends TestCase
         $this->get(route('manage.settings.edit', 'profile-shop'))->assertInertia(fn (AssertableInertia $page) => $page
             ->component('ShopSettings')->where('settings.color', 'blue')->where('settings.show_hours', false)
             ->where('settings.hours.fri.closed', true)->where('settings.cards', ShopSettings::CARDS)
-            ->where('suggestedCards', ShopSettings::suggestedCardsByType())->has('starter', 5));
+            ->where('suggestedCards', ShopSettings::suggestedCardsByType())->has('starter', 18));
 
         $this->put($url, [...$this->input(), 'tenant_id' => 999, 'status' => 'suspended'])
             ->assertRedirect(route('manage.settings.edit', 'profile-shop'))->assertSessionHasNoErrors();
@@ -175,20 +175,15 @@ class ShopSettingsTest extends TestCase
         $edit = route('manage.settings.edit', 'starter-shop');
 
         $this->post($url)->assertRedirect($edit);
-        $this->assertSame(['design', 'lamination', 'passport-photo', 'photo-frame', 'photo-print'], DB::table('service_categories')->where('tenant_id', $tenant)->orderBy('code')->pluck('code')->all());
+        $this->assertEqualsCanonicalizing(array_keys(ShopSettings::STARTER_CATEGORIES), DB::table('service_categories')->where('tenant_id', $tenant)->pluck('code')->all());
         $this->assertSame('আমার ল্যামিনেশন', DB::table('service_categories')->where('tenant_id', $tenant)->where('code', 'lamination')->value('name_bn'));
         $this->assertNotNull(DB::table('service_categories')->where('tenant_id', $tenant)->where('code', 'lamination')->value('archived_at'));
         $this->assertSame(0, DB::table('services')->where('tenant_id', $tenant)->count());
-        $this->assertSame(4, collect(json_decode(DB::table('audit_logs')->where('event_code', 'shop.starter_categories_added')->value('changes'), true)['codes'])->count());
+        $this->assertSame(17, collect(json_decode(DB::table('audit_logs')->where('event_code', 'shop.starter_categories_added')->value('changes'), true)['codes'])->count());
 
         $this->post($url)->assertRedirect($edit)->assertSessionHas('status', __('shop_management.starter_none'));
-        $this->assertSame(5, DB::table('service_categories')->where('tenant_id', $tenant)->count());
+        $this->assertSame(18, DB::table('service_categories')->where('tenant_id', $tenant)->count());
         $this->assertSame(1, DB::table('audit_logs')->where('event_code', 'shop.starter_categories_added')->count());
-
-        DB::table('tenants')->where('id', $tenant)->update(['business_type' => 'printing_press']);
-        $this->post($url)->assertRedirect($edit);
-        $this->assertDatabaseHas('service_categories', ['tenant_id' => $tenant, 'code' => 'banner']);
-        $this->assertDatabaseHas('service_categories', ['tenant_id' => $tenant, 'code' => 'offset-print']);
     }
 
     public function test_workspace_shows_the_saved_cards_logo_and_open_state_and_stays_plain_without_settings(): void
@@ -241,15 +236,17 @@ class ShopSettingsTest extends TestCase
 
             return count(DB::getQueryLog());
         };
-        // One of these nine is the voter slip authorization lookup (M09), which decides whether the menu shows that page.
-        $this->assertLessThanOrEqual(9, $count(route('dashboard')));
-        // Every shop page now also builds the shared menu (shop, plan and role lookups), so a page costs the same nine at most.
-        $this->assertLessThanOrEqual(9, $count(route('manage.settings.edit', 'count-shop')));
+        // One of the nine is the voter slip approval lookup (M09), which decides whether the menu shows that page. The
+        // owner's dashboard adds the voter slip card: the approval, the last request, the fee and where to send it.
+        // Every page also reads the support WhatsApp number.
+        $this->assertLessThanOrEqual(14, $count(route('dashboard')));
+        // Every shop page now also builds the shared menu (shop, plan and role lookups), so a page costs ten at most.
+        $this->assertLessThanOrEqual(10, $count(route('manage.settings.edit', 'count-shop')));
         DB::table('service_categories')->insert([
             'tenant_id' => DB::table('tenants')->where('slug', 'count-shop')->value('id'), 'code' => 'extra', 'name_bn' => 'অতিরিক্ত', 'sort_order' => 1,
             'active' => true, 'created_at' => now(), 'updated_at' => now(),
         ]);
-        $this->assertLessThanOrEqual(9, $count(route('manage.settings.edit', 'count-shop')));
+        $this->assertLessThanOrEqual(10, $count(route('manage.settings.edit', 'count-shop')));
     }
 
     /** @return array<string, mixed> */

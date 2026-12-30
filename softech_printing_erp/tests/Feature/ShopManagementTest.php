@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\StaffInvitation;
 use App\TenantRoles;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
 use Tests\TestCase;
@@ -103,6 +106,47 @@ class ShopManagementTest extends TestCase
         $this->assertDatabaseHas('model_has_roles', ['model_id' => $manager->id, 'tenant_id' => $otherTenant]);
         $this->assertDatabaseMissing('audit_logs', ['event_code' => 'branch.updated', 'subject_ref' => (string) $main]);
         $this->assertNull(getPermissionsTeamId());
+    }
+
+    public function test_a_person_without_an_account_is_added_by_the_shop_and_chooses_a_password_from_the_mail(): void
+    {
+        Notification::fake();
+        [, $tenant, $main] = $this->shop('hire-shop');
+        $this->withSession(['workspace_branch' => $main]);
+        $index = route('manage.staff.index', 'hire-shop');
+        $invite = ['email' => 'New.Hand@example.test', 'role' => 'operator', 'scope' => 'branch', 'branch_id' => $main];
+        $this->from($index)->post($index, $invite)->assertSessionHasErrors('name');
+        $this->assertDatabaseMissing('users', ['email' => 'new.hand@example.test']);
+
+        $this->post($index, [...$invite, 'name' => 'New Hand'])->assertRedirect($index)
+            ->assertSessionHas('status', __('shop_management.invited_by_mail'));
+        $staff = User::query()->where('email', 'new.hand@example.test')->firstOrFail();
+        $this->assertSame('pending', $staff->status);
+        $this->assertFalse($staff->hasVerifiedEmail());
+        $this->assertDatabaseHas('memberships', ['tenant_id' => $tenant, 'user_id' => $staff->id, 'status' => 'invited']);
+        // Sending the same invitation again sends the link again.
+        $this->post($index, [...$invite, 'name' => 'New Hand'])->assertSessionHas('status', __('shop_management.invited_by_mail'));
+        $this->assertDatabaseCount('users', 2);
+        $token = '';
+        Notification::assertSentToTimes($staff, StaffInvitation::class, 2);
+        Notification::assertSentTo($staff, StaffInvitation::class, function (StaffInvitation $notification) use ($staff, &$token): bool {
+            $url = $notification->toMail($staff)->actionUrl;
+            $token = basename((string) parse_url($url, PHP_URL_PATH));
+
+            return str_starts_with($url, url('/reset-password/')) && str_contains($url, 'email=new.hand%40example.test');
+        });
+
+        Auth::guard('web')->logout();
+        $this->flushSession()->post(route('password.update'), [
+            'token' => $token, 'email' => $staff->email, 'password' => 'a-long-new-password', 'password_confirmation' => 'a-long-new-password',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+        $staff->refresh();
+        $this->assertSame('active', $staff->status);
+        $this->assertTrue($staff->hasVerifiedEmail());
+
+        $membership = DB::table('memberships')->where('user_id', $staff->id)->value('id');
+        $this->actingAs($staff)->post(route('manage.invitations.respond', [$membership, 'accept']))->assertRedirect(route('dashboard'));
+        $this->assertDatabaseHas('memberships', ['id' => $membership, 'status' => 'active']);
     }
 
     public function test_staff_suspension_and_revocation_take_effect_and_pending_assignments_block_branch_archive(): void

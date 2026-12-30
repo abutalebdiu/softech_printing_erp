@@ -5,6 +5,7 @@ namespace App;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -85,6 +86,59 @@ final class SubscriptionAccess
         $terms['modules'] = is_array($modules) ? PlanCatalog::moduleCodes($modules) : [];
 
         return $terms;
+    }
+
+    /**
+     * A new shop chose the free trial: kept as a term that has not started until the platform approves the shop, so
+     * that the days are not spent while it waits. Run inside a transaction.
+     */
+    public static function requestTrial(int $tenantId, object $plan): void
+    {
+        $terms = PlanCatalog::terms($plan, PlanCatalog::modulesForPlans([$plan->id])->get($plan->id, collect()));
+        $now = now();
+        DB::table('subscriptions')->insert([
+            'tenant_id' => $tenantId, 'plan_id' => $plan->id, 'state' => 'pending',
+            'starts_at' => $now, 'ends_at' => $now, 'terms_snapshot' => json_encode($terms, JSON_THROW_ON_ERROR),
+            'auto_renew' => false, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+    }
+
+    /** The trial a new shop asked for and has not started yet: a waiting term that no payment belongs to. */
+    public static function requestedTrial(int $tenantId): ?object
+    {
+        return DB::table('subscriptions')->where('tenant_id', $tenantId)->where('state', 'pending')
+            ->whereNotExists(fn (Builder $query): Builder => $query->from('subscription_payments')
+                ->whereColumn('subscription_payments.subscription_id', 'subscriptions.id'))
+            ->orderByDesc('id')->first();
+    }
+
+    /** Starts the trial a shop asked for, as it is approved. Run inside the approval's transaction. */
+    public static function startRequestedTrial(int $tenantId, int $actorId): void
+    {
+        $requested = self::requestedTrial($tenantId);
+        if ($requested === null) {
+            return;
+        }
+        $term = DB::table('subscriptions')->where('id', $requested->id);
+        $now = now();
+        if (self::effective($tenantId) !== null || ! self::canStartTrial($tenantId)) {
+            $term->update(['state' => 'canceled', 'updated_at' => $now]);
+
+            return;
+        }
+
+        $terms = self::terms($requested);
+        $endsAt = $now->copy()->addDays((int) $terms['trial_days']);
+        $term->update(['state' => 'trial', 'starts_at' => $now, 'ends_at' => $endsAt, 'trial_ends_at' => $endsAt, 'updated_at' => $now]);
+        AuditLog::append('subscription.trial_started', 'subscription', (int) $requested->id, $tenantId, $actorId, [
+            'plan_code' => $terms['code'], 'ends_at' => $endsAt->toDateTimeString(),
+        ]);
+    }
+
+    /** The days left of a running term, counting a part of a day as one. */
+    public static function daysLeft(object $term): int
+    {
+        return max(0, (int) ceil(now()->diffInSeconds(Carbon::parse($term->ends_at, 'UTC')) / 86400));
     }
 
     public static function startTrial(Request $request, string $shop, string $planCode): void

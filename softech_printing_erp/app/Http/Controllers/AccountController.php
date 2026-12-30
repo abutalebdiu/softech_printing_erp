@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\BdLocations;
+use App\BulkSms;
 use App\Models\User;
+use App\ShopApplication;
+use App\ShopLifecycle;
 use App\WorkspaceAccess;
 use Closure;
 use Illuminate\Auth\Events\Registered;
@@ -11,8 +14,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -27,9 +32,15 @@ class AccountController extends Controller
         return Inertia::render('Account', ['mode' => 'login']);
     }
 
-    public function registrationForm(): Response
+    public function registrationForm(Request $request): Response
     {
-        return Inertia::render('Account', ['mode' => 'register', 'locations' => BdLocations::all()]);
+        return Inertia::render('Account', [
+            'mode' => 'register', 'locations' => BdLocations::all(),
+            'businessTypes' => ShopApplication::BUSINESS_TYPES,
+            ...ShopApplication::formProps(),
+            // A package chosen on the pricing page is already chosen here.
+            'plan' => is_string($request->query('plan')) ? $request->query('plan') : null,
+        ]);
     }
 
     public function login(Request $request): RedirectResponse
@@ -58,34 +69,64 @@ class AccountController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
+    /**
+     * Creates an account together with its shop, package and payment. Staff do not sign up here: a shop adds them from
+     * its staff page (App\StaffManagement).
+     */
     public function register(Request $request): RedirectResponse
     {
+        $request->merge(ShopApplication::normalize($request->all()));
+        if (is_string($request->input('phone'))) {
+            $request->merge(['phone' => BulkSms::mobile($request->input('phone')) ?? $request->input('phone')]);
+        }
+
         $attributes = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:191'],
-            'password' => ['bail', 'required', 'string', 'min:12', 'confirmed', $this->validatePasswordBytes(...)],
+            'password' => ['bail', 'required', 'string', 'min:6', 'confirmed', $this->validatePasswordBytes(...)],
+            // Where a forgotten password can be sent by SMS.
+            'phone' => ['bail', 'required', 'string', 'regex:/\A01[3-9][0-9]{8}\z/', Rule::unique('users', 'phone')],
             'district_id' => ['bail', 'required', 'integer', Rule::in(BdLocations::districtIds())],
             'upazila_id' => ['bail', 'required', 'integer', Rule::in(BdLocations::areaIds($request->integer('district_id')))],
             'address' => ['required', 'string', 'max:500'],
-        ]);
+            ...ShopApplication::rules($request->all(), planRequired: true),
+        ], [...ShopApplication::messages(), 'phone.regex' => __('messaging.phone_invalid'), 'phone.unique' => __('messaging.phone_taken')],
+            [...ShopApplication::attributes(), 'phone' => __('messaging.fields.phone')]);
         $attributes['email'] = Str::lower($attributes['email']);
+        $taken = ValidationException::withMessages(['email' => __('This email address is already registered.')]);
 
         if (User::query()->whereRaw('LOWER(email) = ?', [$attributes['email']])->exists()) {
-            throw ValidationException::withMessages(['email' => __('This email address is already registered.')]);
+            throw $taken;
         }
+        ShopApplication::checkAmount($attributes);
 
-        $user = new User($attributes);
+        $user = new User(Arr::only($attributes, ['name', 'email', 'password', 'phone', 'district_id', 'upazila_id', 'address']));
         $user->locale = app()->getLocale();
 
         try {
-            $user->save();
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['email' => __('This email address is already registered.')]);
+            // The account and the shop are saved together, so that a refused shop does not leave a lone account behind.
+            DB::transaction(function () use ($user, $attributes): void {
+                $user->save();
+                ShopApplication::open($user, $attributes);
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (User::query()->whereRaw('LOWER(email) = ?', [$attributes['email']])->exists()) {
+                throw $taken;
+            }
+            if (User::query()->where('phone', $attributes['phone'])->exists()) {
+                throw ValidationException::withMessages(['phone' => __('messaging.phone_taken')]);
+            }
+            if (DB::table('tenants')->where('slug', $attributes['slug'])->exists()) {
+                throw ValidationException::withMessages(['slug' => __('This shop link is already in use.')]);
+            }
+
+            throw $exception;
         }
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
-        event(new Registered($user));
+        // A mail server that is down must not turn a saved registration into an error: the next page can send it again.
+        rescue(fn () => event(new Registered($user)));
 
         return to_route('verification.notice');
     }
@@ -138,6 +179,7 @@ class AccountController extends Controller
     {
         abort_unless($request->user()->canSignIn(), 403);
         $request->fulfill();
+        ShopLifecycle::openWaitingTrials($request->user());
 
         return to_route('dashboard');
     }

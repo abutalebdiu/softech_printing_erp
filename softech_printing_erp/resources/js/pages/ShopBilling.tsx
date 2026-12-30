@@ -3,11 +3,11 @@ import { useState, type FormEvent } from 'react';
 import AccountLayout, { primaryButton, textLink, useDraftConfirmation, type SharedProps } from '../layouts/AccountLayout';
 import { billingAmount, billingCopy, billingDate, billingInput, CouponLine, SenderLine, TermPeriod, walletNames, type Payment, type PaymentState, type TermDates, type Wallet } from '../layouts/BillingDetails';
 import Pagination, { type Page } from '../layouts/Pagination';
+import PaymentInstructions, { type Instructions } from '../layouts/PaymentInstructions';
 import { PlanTerms, type ModuleNames, type Terms } from '../layouts/PlanTerms';
 import { Notice, IconLabel } from '../layouts/ui';
 
 type CouponCheck = { code: string; error: string | null; quotes: Record<string, { discount: string; payable: string } | null> };
-type Instructions = { title: string; lang: string; blocks: { type: string; text: string }[] };
 
 type Props = {
     shop: { name_bn: string; name_en: string | null };
@@ -23,34 +23,13 @@ type Props = {
     instructions: Instructions | null;
 };
 
-function PaymentInstructions({ instructions, locale, supportUrl }: { instructions: Instructions | null; locale: 'bn' | 'en'; supportUrl: string | null | undefined }) {
-    const bn = locale === 'bn';
-
-    return (
-        <section aria-labelledby="pay-heading" className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-4">
-            <h2 id="pay-heading" className="font-semibold text-blue-950">{instructions?.title ?? (bn ? 'টাকা কোথায় পাঠাবেন' : 'Where to send the money')}</h2>
-            {instructions ? (
-                <div lang={instructions.lang} className="mt-2 space-y-2">
-                    {instructions.blocks.map((block, index) => block.type === 'heading'
-                        ? <h3 key={index} className="font-semibold">{block.text}</h3>
-                        : <p key={index} className="whitespace-pre-line break-words">{block.text}</p>)}
-                </div>
-            ) : (
-                <div className="mt-2">
-                    <p>{bn ? 'পেমেন্টের তথ্য এখনো প্রকাশ করা হয়নি। টাকা পাঠানোর আগে সহায়তায় জিজ্ঞেস করুন।' : 'The payment details are not published yet. Ask support before you send money.'}</p>
-                    {supportUrl && <Link href={supportUrl} className={textLink}><IconLabel icon="help">{bn ? 'সহায়তা' : 'Support'}</IconLabel></Link>}
-                </div>
-            )}
-        </section>
-    );
-}
-
 const couponButton = 'min-h-11 rounded-lg border border-blue-700 px-4 py-2.5 font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60';
 
 export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pending, scheduled, plans, moduleNames, history, coupon, instructions }: Props) {
     const { locale, status, shopMenu } = usePage<SharedProps>().props;
     const copy = billingCopy[locale];
-    const form = useForm({ plan_code: '', wallet: '', sender_number: '', reference: '', expected_amount: '', idempotency_key: requestKey, coupon_code: '' });
+    // With one package to buy there is nothing to choose.
+    const form = useForm({ plan_code: plans.data.length === 1 ? plans.data[0].code : '', wallet: '', sender_number: '', reference: '', expected_amount: '', idempotency_key: requestKey, coupon_code: '' });
     const [couponText, setCouponText] = useState(coupon?.code ?? '');
     const [checking, setChecking] = useState(false);
     const plan = plans.data.find((candidate) => candidate.code === form.data.plan_code);
@@ -97,7 +76,7 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
             </section>}
             {!pending && !scheduled && (plans.data.length === 0 ? <p className="text-slate-700">{copy.noPlans}</p> : (
                 <>
-                    <PaymentInstructions instructions={instructions} locale={locale} supportUrl={shopMenu?.urls.support} />
+                    <div className="mb-5"><PaymentInstructions instructions={instructions} locale={locale} supportUrl={shopMenu?.urls.support} /></div>
                     <form onSubmit={submit} className="space-y-4">
                         <div>
                             <label className="block font-medium" htmlFor="plan_code">{copy.plan}</label>
@@ -163,20 +142,6 @@ export default function ShopBilling({ shop, submitUrl, plansUrl, requestKey, pen
                     <Pagination page={plans} locale={locale} />
                 </>
             ))}
-            {history.data.length > 0 && <section className="mt-6">
-                <h2 className="mb-2 text-lg font-semibold text-slate-950">{copy.history}</h2>
-                <ul className="divide-y divide-slate-200">
-                    {history.data.map((payment) => <li key={payment.id} className="py-3">
-                        <p className="font-medium">{locale === 'bn' ? payment.terms.name_bn : payment.terms.name_en} · {billingAmount(payment.amount, locale)}</p>
-                        <CouponLine coupon={payment.coupon} locale={locale} />
-                        <SenderLine payment={payment} locale={locale} />
-                        <p className="break-all text-sm text-slate-700">{copy.reference} · {payment.reference}</p>
-                        <p className="text-sm text-slate-700">{copy[payment.state]} · {billingDate(payment.submitted_at, locale)}</p>
-                        <TermPeriod dates={payment} locale={locale} />
-                    </li>)}
-                </ul>
-                <Pagination page={history} locale={locale} />
-            </section>}
         </AccountLayout>
     );
 }

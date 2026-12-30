@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 
 class CreateServiceJobRequest extends FormRequest
 {
+    use TakesBillMoney;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -19,13 +21,16 @@ class CreateServiceJobRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->normalizeBillMoney();
         $items = $this->input('items');
         if (! is_array($items)) {
             return;
         }
         $this->merge(['items' => array_map(function (mixed $line): mixed {
-            if (is_array($line) && is_string($line['quantity'] ?? null)) {
-                $line['quantity'] = str_replace(mb_str_split('০১২৩৪৫৬৭৮৯'), str_split('0123456789'), $line['quantity']);
+            foreach (['quantity', 'quoted_price'] as $key) {
+                if (is_array($line) && is_string($line[$key] ?? null)) {
+                    $line[$key] = Money::normalizeInput($line[$key]);
+                }
             }
 
             return $line;
@@ -36,6 +41,9 @@ class CreateServiceJobRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // A new job may be billed as it is saved: money received makes the bill.
+            ...$this->billMoneyRules(),
+            'expected_total' => ['nullable', 'string'],
             'branch_id' => ['required', 'integer', 'min:1'],
             'submission' => ['required', 'uuid'],
             'customer_id' => ['nullable', 'integer', 'min:1'],
@@ -53,6 +61,6 @@ class CreateServiceJobRequest extends FormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return __('jobs.fields');
+        return __('jobs.fields') + __('invoice_payments.fields');
     }
 }

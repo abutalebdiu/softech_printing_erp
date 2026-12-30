@@ -3,21 +3,12 @@
 namespace App\Http\Requests;
 
 use App\Money;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 
-class PostCounterSaleRequest extends FormRequest
+class PostCounterSaleRequest extends PostJobInvoiceRequest
 {
-    public function authorize(): bool
-    {
-        return $this->attributes->has('salesWorkspace');
-    }
-
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('submission'))) {
-            $this->merge(['submission' => Str::lower($this->input('submission'))]);
-        }
+        parent::prepareForValidation();
         $items = $this->input('items');
         if (is_array($items)) {
             $this->merge(['items' => array_map(function (mixed $line): mixed {
@@ -39,6 +30,7 @@ class PostCounterSaleRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...$this->billMoneyRules(),
             'branch_id' => ['required', 'integer', 'min:1'],
             'submission' => ['required', 'uuid'],
             'customer_id' => ['nullable', 'integer', 'min:1'],
@@ -62,7 +54,7 @@ class PostCounterSaleRequest extends FormRequest
 
     public function attributes(): array
     {
-        return __('jobs.fields') + __('counter_sales.fields');
+        return __('jobs.fields') + __('counter_sales.fields') + parent::attributes();
     }
 
     protected function getRedirectUrl(): string

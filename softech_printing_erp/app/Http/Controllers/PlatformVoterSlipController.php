@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** A platform reviewer records, replaces or ends the written authorization of one shop (FR-09-01, 09-15). */
+/** A platform reviewer switches the voter slip work on or off for one shop (FR-09-01, 09-15). */
 class PlatformVoterSlipController extends Controller
 {
     /**
@@ -67,8 +67,9 @@ class PlatformVoterSlipController extends Controller
             'insider' => ShopLifecycle::isInsider($request->user(), $tenant->id),
             'history' => VoterSlips::history($tenant->id),
             'batches' => VoterSlips::batches($tenant->id),
+            'printed' => (int) DB::table('usage_logs')->where('tenant_id', $tenant->id)->where('metric', VoterSlips::METRIC)->sum('units'),
             'today' => VoterSlips::today(),
-            'limits' => ['retention' => VoterSlips::RETENTION_LIMIT],
+            'limits' => ['default' => VoterSlips::DEFAULT_DAYS, 'max' => VoterSlips::RETENTION_LIMIT],
             'recordUrl' => route('admin.voter-slips.record', $tenant->slug),
             'revokeUrl' => route('admin.voter-slips.revoke', $tenant->slug),
             'backUrl' => route('admin.shops.show', $tenant->slug),
@@ -77,7 +78,7 @@ class PlatformVoterSlipController extends Controller
 
     public function record(RecordVoterSlipAuthorizationRequest $request, string $shop): RedirectResponse
     {
-        VoterSlips::record($request, $shop, $request->safe()->only(['reference', 'authority', 'election', 'scope', 'valid_from', 'valid_to', 'retention_days']));
+        VoterSlips::record($request, $shop, $request->integer('days'));
 
         return to_route('admin.voter-slips.show', $shop);
     }

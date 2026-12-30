@@ -11,7 +11,7 @@ export type LinkKey =
     | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterLists' | 'voterCentres' | 'voterCandidates' | 'voterSlip' | 'voterBackup' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders' | 'printDues'
     | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
     | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformCustomers'
-    | 'platformVoterSlips' | 'platformSupport' | 'platformPlans' | 'platformCoupons' | 'platformPages' | 'platformBilling'
+    | 'platformRequests' | 'platformVoterSlips' | 'platformSupport' | 'platformPlans' | 'platformCoupons' | 'platformPages' | 'platformBilling' | 'platformMessaging' | 'platformSettings'
     | 'pdfForm' | 'ageCalculator' | 'bulkCards' | 'memoBook' | 'photoSheet' | 'cardSheet' | 'booklet' | 'poster';
 
 export type SectionId = keyof typeof shopCopy.bn.sections;
@@ -30,7 +30,7 @@ export const shopMenu: MenuSection[] = [
     { id: 'money', icon: 'wallet', items: ['printDues', 'counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
     { id: 'reports', icon: 'chart', items: ['salesReport', 'duesReport', 'incomeExpense'] },
     { id: 'settings', icon: 'sliders', items: ['management', 'shopSettings', 'catalog', 'subscription', 'support', 'newShop'] },
-    { id: 'platform', icon: 'shield', items: ['platformHome', 'platformShops', 'platformCustomers', 'platformVoterSlips', 'platformSupport', 'platformPlans', 'platformCoupons', 'platformPages', 'platformBilling'] },
+    { id: 'platform', icon: 'shield', items: ['platformHome', 'platformRequests', 'platformShops', 'platformCustomers', 'platformVoterSlips', 'platformSupport', 'platformPlans', 'platformCoupons', 'platformPages', 'platformBilling', 'platformMessaging', 'platformSettings'] },
 ];
 
 /** The picture beside each page in the menu. */
@@ -42,8 +42,8 @@ export const itemIcons: Record<LinkKey, IconName> = {
     counter: 'receipt', invoices: 'file', expenses: 'wallet', cashbook: 'book', cashShifts: 'clock', bankReconciliation: 'bank',
     inventory: 'box', salesReport: 'chart', duesReport: 'clock', incomeExpense: 'chart', management: 'users', shopSettings: 'sliders',
     catalog: 'tag', subscription: 'calendar', support: 'help', newShop: 'store', platformHome: 'chart', platformShops: 'store',
-    platformCustomers: 'users', platformVoterSlips: 'ballot', platformSupport: 'help', platformPlans: 'calendar', platformCoupons: 'tag',
-    platformPages: 'file', platformBilling: 'cash', pdfForm: 'pen', ageCalculator: 'calendar', bulkCards: 'idCard', memoBook: 'receipt',
+    platformCustomers: 'users', platformRequests: 'check', platformVoterSlips: 'ballot', platformSupport: 'help', platformPlans: 'calendar', platformCoupons: 'tag',
+    platformPages: 'file', platformBilling: 'cash', platformMessaging: 'send', platformSettings: 'sliders', pdfForm: 'pen', ageCalculator: 'calendar', bulkCards: 'idCard', memoBook: 'receipt',
     photoSheet: 'grid', cardSheet: 'crop', booklet: 'book', poster: 'zoom',
 };
 
@@ -96,12 +96,15 @@ export const menuWords: Record<LinkKey, string> = {
     newShop: 'register shop দোকান নিবন্ধন',
     platformHome: 'platform dashboard প্ল্যাটফর্ম',
     platformShops: 'shop verify দোকান যাচাই',
+    platformRequests: 'approve request registration payment অনুমোদন আবেদন নিবন্ধন পেমেন্ট',
     platformCustomers: 'account user registered অ্যাকাউন্ট ব্যবহারকারী গ্রাহক',
     platformVoterSlips: 'voter slip authorisation ভোটার স্লিপ অনুমোদন',
     platformSupport: 'support ticket সহায়তা অনুরোধ',
     platformPlans: 'plan প্ল্যান',
     platformCoupons: 'coupon discount কুপন ছাড়',
     platformPages: 'website page terms ওয়েবসাইট পাতা শর্তাবলী',
+    platformMessaging: 'email mail smtp sms gateway ইমেইল মেইল এসএমএস',
+    platformSettings: 'settings auto approve trial whatsapp support অনুমোদন ট্রায়াল অটো হোয়াটসঅ্যাপ সাপোর্ট সেটিং',
     platformBilling: 'payment review পেমেন্ট যাচাই',
     pdfForm: 'pdf form fill sign পিডিএফ ফরম ফর্ম পূরণ স্বাক্ষর',
     ageCalculator: 'age birth date job বয়স জন্ম তারিখ চাকরি',
@@ -147,7 +150,7 @@ const barOrder: { id: LinkKey; icon: IconName }[] = [
     { id: 'today', icon: 'home' }, { id: 'newJob', icon: 'plus' }, { id: 'jobs', icon: 'clipboard' }, { id: 'counter', icon: 'receipt' },
     { id: 'customers', icon: 'users' }, { id: 'invoices', icon: 'file' }, { id: 'photoStudio', icon: 'camera' }, { id: 'idCopy', icon: 'idCard' },
     // For an account that only runs the platform and has no shop.
-    { id: 'platformHome', icon: 'chart' }, { id: 'platformShops', icon: 'home' }, { id: 'platformSupport', icon: 'help' }, { id: 'platformBilling', icon: 'wallet' },
+    { id: 'platformHome', icon: 'chart' }, { id: 'platformRequests', icon: 'check' }, { id: 'platformShops', icon: 'home' }, { id: 'platformSupport', icon: 'help' }, { id: 'platformBilling', icon: 'wallet' },
 ];
 
 /** The first four of them the person may open. The bar's fifth place is the menu button. */

@@ -37,16 +37,14 @@ class JobEditingTest extends TestCase
         // The catalogue price changes after the job was taken.
         DB::table('services')->where('id', $copy)->update(['base_price' => '12.00']);
         $url = route('jobs.update', $job);
+        // The price of a line can be changed for this job; the shop's own price stays as it was.
         $input = ['version' => 1, 'priority' => 'urgent', 'due_at' => '2026-12-29T11:30', 'notes' => 'Matte paper', 'customer_id' => $customer,
-            'items' => [$this->line($copy, '৫', '10.00'), $this->line($lamination, '3', '20.00')]];
+            'items' => [$this->line($copy, '৫', '১১'), $this->line($lamination, '3', '19.50')]];
 
         $this->actingAs($operator)->get(route('jobs.edit', $job))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('JobCreate')
             ->where('job.version', 1)->where('job.due_at', '2026-12-28T17:00')->where('job.lines.0.service.price', '10.00')
             ->where('job.lines.0.quantity', '2')->where('job.lines.1.quantity', '1.5')->where('storeUrl', $url));
-        // A line already on the job keeps its price; today's price is not accepted for it.
-        $this->put($url, [...$input, 'items' => [$this->line($copy, '5', '12.00')]])->assertSessionHasErrors('items.0.service_id');
-        // A service added now takes today's price only.
-        $this->put($url, [...$input, 'items' => [$this->line($copy, '5', '10.00'), $this->line($lamination, '3', '19.00')]])->assertSessionHasErrors('items.1.service_id');
+        $this->put($url, [...$input, 'items' => [$this->line($copy, '5', '')]])->assertSessionHasErrors('items.0.quoted_price');
         $this->put($url, [...$input, 'items' => [$this->line($copy, '1.5', '10.00')]])->assertSessionHasErrors('items.0.quantity');
         $this->put($url, [...$input, 'items' => []])->assertSessionHasErrors('items');
         $this->put($url, [...$input, 'version' => 2])->assertSessionHasErrors('job');
@@ -57,12 +55,15 @@ class JobEditingTest extends TestCase
         $this->assertDatabaseHas('service_jobs', ['id' => $job, 'version' => 2, 'priority' => 'urgent', 'notes' => 'Matte paper',
             'customer_id' => $customer, 'due_at' => '2026-12-29 05:30:00', 'status' => 'received']);
         $lines = DB::table('job_items')->where('service_job_id', $job)->orderBy('id')->get();
-        $this->assertSame([[$copy, '10.00', '5.000'], [$lamination, '20.00', '3.000']],
+        $this->assertSame([[$copy, '11.00', '5.000'], [$lamination, '19.50', '3.000']],
             $lines->map(fn (object $line): array => [(int) $line->service_id, number_format((float) $line->unit_price, 2, '.', ''), number_format((float) $line->quantity, 3, '.', '')])->all());
         $this->assertSame(1, DB::table('audit_logs')->where('event_code', 'job.updated')->count());
+        $this->assertDatabaseHas('services', ['id' => $lamination, 'base_price' => '20.00']);
 
         $this->get(route('jobs.show', $job))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('subtotal', '110.00')->where('version', 2)->where('editUrl', route('jobs.edit', $job))
+            ->where('subtotal', '113.50')
+            ->where('history.0.changes.items.0.price.from', '10.00')->where('history.0.changes.items.0.price.to', '11.00')
+            ->missing('history.0.changes.items.1.price')->where('version', 2)->where('editUrl', route('jobs.edit', $job))
             ->where('history.0.from', 'received')->where('history.0.to', 'received')->where('history.0.actor', $operator->name)
             ->where('history.0.changes.items.0.from', '2.000')->where('history.0.changes.items.0.to', '5.000')
             ->where('history.0.changes.items.1.from', null)->where('history.0.changes.items.1.to', '3.000')

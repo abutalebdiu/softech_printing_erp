@@ -1,4 +1,4 @@
-# Digital Studio & Printing SaaS — কাজের পরিকল্পনা
+# Jaman Dot Com — কাজের পরিকল্পনা
 
 তৈরি: ২৩ ডিসেম্বর ২০২৬। ভিত্তি: [README](softech_printing_erp/README.md), [অডিট রিপোর্ট](AUDIT_REPORT.md) ও [SRS V4](docs/Master_SRS_V4.md) (৩৬ module, ৪৭১ FR)।
 

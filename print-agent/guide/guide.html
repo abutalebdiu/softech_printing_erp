@@ -8,98 +8,138 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<title>অটো প্রিন্ট সেটআপ গাইড — Softech Print Agent</title>
+<title>দোকান চালু ও অটো প্রিন্ট সেটআপ গাইড — জামান ডট কম</title>
 <style>
     @font-face { font-family: 'GuideBangla'; src: url('../../softech_printing_erp/resources/fonts/SolaimanLipi.woff2') format('woff2'); }
     @page { size: A4; margin: 13mm 13mm 15mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; font: 12.5pt/1.55 'GuideBangla', 'Nirmala UI', sans-serif; color: #111c3a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    h1 { margin: 0; font-size: 24pt; line-height: 1.25; }
+    body { margin: 0; font: 12.5pt/1.55 'GuideBangla', 'Nirmala UI', sans-serif; color: #10231d; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    h1 { margin: 0; font-size: 23pt; line-height: 1.25; }
     h2 { margin: 0 0 6px; font-size: 15.5pt; display: flex; align-items: center; gap: 9px; break-after: avoid; }
-    h2 b { flex: none; width: 27px; height: 27px; border-radius: 50%; background: #174ea6; color: #fff; font-size: 12.5pt; display: grid; place-items: center; }
+    h2 b { flex: none; width: 27px; height: 27px; border-radius: 50%; background: #0f6e56; color: #fff; font-size: 12.5pt; display: grid; place-items: center; }
+    h3 { margin: 0 0 10px; font-size: 17pt; color: #0f6e56; border-bottom: 2px solid #f59e0b; padding-bottom: 4px; break-after: avoid; }
     p { margin: 0 0 6px; }
     ol, ul { margin: 0 0 6px; padding-left: 22px; }
-    li { margin-bottom: 2px; }
-    .head { background: #174ea6; color: #fff; border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; }
-    .head p { margin: 6px 0 0; color: #dbe7ff; }
-    .box { border: 1.5px solid #c3d1ee; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; break-inside: avoid; }
+    li { margin-bottom: 3px; }
+    .head { background: #0f6e56; color: #fff; border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; }
+    .head p { margin: 6px 0 0; color: #d7f0e8; }
+    .box { border: 1.5px solid #bfdcd2; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; break-inside: avoid; }
     .warn { border-color: #d97706; background: #fff7e6; }
     .step { margin-bottom: 16px; break-inside: avoid; }
     .page { break-before: page; }
     figure { margin: 7px 0 0; text-align: center; }
-    figure img { max-width: 100%; border: 1px solid #c3d1ee; border-radius: 8px; }
-    figcaption { font-size: 10pt; color: #526084; margin-top: 2px; }
+    figure img { max-width: 100%; border: 1px solid #bfdcd2; border-radius: 8px; }
+    figcaption { font-size: 10pt; color: #52665f; margin-top: 2px; }
     .side { display: flex; gap: 14px; align-items: flex-start; }
     .side > div { flex: 1; min-width: 0; }
     .side > figure { flex: none; margin: 0; }
     .flow { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-    .flow li { border: 1.5px solid #c3d1ee; border-radius: 999px; padding: 2px 12px; margin: 0; }
+    .flow li { border: 1.5px solid #bfdcd2; border-radius: 999px; padding: 2px 12px; margin: 0; }
     table { width: 100%; border-collapse: collapse; font-size: 11.5pt; }
-    th, td { border: 1px solid #c3d1ee; padding: 5px 9px; text-align: left; vertical-align: top; }
-    th { background: #eaf0fb; }
+    th, td { border: 1px solid #bfdcd2; padding: 5px 9px; text-align: left; vertical-align: top; }
+    th { background: #e8f5f0; }
     td:first-child { width: 40%; font-weight: 700; }
     tr { break-inside: avoid; }
-    kbd { font: inherit; border: 1.5px solid #9fb2dd; border-radius: 5px; padding: 0 6px; background: #f4f7fd; white-space: nowrap; }
+    kbd { font: inherit; border: 1.5px solid #8fc3b2; border-radius: 5px; padding: 0 6px; background: #f0f8f5; white-space: nowrap; }
+    .address { font-weight: 700; white-space: nowrap; }
 </style>
 </head>
 <body>
 
 <div class="head">
-    <h1>অটো প্রিন্ট চালু করার গাইড</h1>
+    <h1>দোকান চালু আর অটো প্রিন্ট সেটআপ গাইড</h1>
+    <p>জামান ডট কম · <span class="address">https://jaman.com.bd</span></p>
     <p>গ্রাহক নিজের ফোন থেকে ফাইল পাঠাবেন, দোকানের PC নিজেই ছেপে দেবে।</p>
 </div>
 
 <div class="box">
     <p><strong>শুরু করার আগে যা লাগবে</strong></p>
     <ul>
+        <li>আপনার একটা <strong>ইমেইল</strong> (যেটা ফোনে বা PC-তে খুলতে পারেন) আর একটা <strong>মোবাইল নম্বর</strong>।</li>
         <li>দোকানে internet সহ একটা <strong>Windows 10 বা 11</strong> PC।</li>
         <li>PC-তে প্রিন্টার লাগানো, আর Windows থেকে তাতে test page ছাপা যায়।</li>
-        <li>দোকানের software-এ <strong>মালিক বা ম্যানেজার</strong> হিসেবে লগইন।</li>
-        <li>menu-তে <kbd>প্রিন্ট অর্ডার</kbd> দেখা যায় (না দেখালে দোকানের প্ল্যানে এই সুবিধা নেই)।</li>
+        <li>PC-তে antivirus (Windows Security) চালু।</li>
     </ul>
 </div>
 
 <div class="box">
-    <p><strong>মোট ৬টা ধাপ, একবারই করতে হবে</strong></p>
+    <p><strong>ক. দোকান খোলা (একবার)</strong></p>
+    <ol class="flow">
+        <li>১. রেজিস্ট্রেশন</li><li>২. ইমেইল যাচাই</li><li>৩. দোকান চালু</li>
+    </ol>
+    <p style="margin-top:10px"><strong>খ. দোকানের PC-তে অটো প্রিন্ট (একবার)</strong></p>
     <ol class="flow">
         <li>১. নামান</li><li>২. চালান</li><li>৩. কোড নিন</li><li>৪. যুক্ত করুন</li><li>৫. প্রিন্টার বাছুন</li><li>৬. কাউন্টার ঠিক করুন</li>
     </ol>
 </div>
 
-<section class="step">
-    <h2><b>১</b> Print Agent নামান</h2>
-    <p>দোকানের PC-তে browser দিয়ে software-এ লগইন করুন। menu থেকে <kbd>কাজ ও প্রিন্ট</kbd> → <kbd>প্রিন্ট অর্ডার</kbd>। “অটো প্রিন্ট — দোকানের PC” অংশে <kbd>Print Agent নামান (Windows)</kbd> চাপুন।</p>
-    <figure><img src="img/web-download.png" alt="প্রিন্ট অর্ডার পাতায় Print Agent নামানোর বোতাম" style="max-height: 88mm"></figure>
-    <p style="margin-top:6px">browser যদি বলে file-টা নিরাপদ নাও হতে পারে, তাহলে file-এর পাশের <kbd>⋯</kbd> থেকে <kbd>Keep</kbd> চাপুন।</p>
+<div class="box warn">
+    <p style="margin:0"><strong>সাহায্য লাগলে ফোন করুন:</strong> 01711-227317, 01933-332133 · <strong>WhatsApp:</strong> 01779-325718।</p>
+</div>
+
+<section class="page">
+    <h3>ক. দোকান খোলা</h3>
+    <div class="side">
+        <div>
+            <div class="step">
+                <h2><b>১</b> রেজিস্ট্রেশন করুন</h2>
+                <ol>
+                    <li>browser-এ <span class="address">jaman.com.bd</span> খুলে <kbd>বিনামূল্যে শুরু করুন</kbd> চাপুন (বা সরাসরি <span class="address">jaman.com.bd/register</span>)।</li>
+                    <li><strong>আপনার তথ্য:</strong> নাম, মোবাইল, ইমেইল, password (কমপক্ষে ৬ অক্ষর বা সংখ্যা), জেলা, থানা, ঠিকানা।</li>
+                    <li><strong>দোকানের তথ্য:</strong> দোকানের নাম, লিংকের নাম (ইংরেজিতে, যেমন <span class="address">rahim-studio</span>), দোকানের ধরন, শাখার নাম।</li>
+                    <li><strong>প্যাকেজ:</strong> <kbd>ট্রায়াল</kbd> (১৪ দিন ফ্রি) বা <kbd>প্রিমিয়াম</kbd> (মাসিক)। দুটোতেই সব সুবিধা আছে।</li>
+                    <li>প্রিমিয়াম নিলে পাতায় দেখানো নিয়মে টাকা পাঠিয়ে কোন মাধ্যমে, কোন নম্বর থেকে আর <strong>Transaction ID</strong> লিখুন।</li>
+                    <li>শেষে <kbd>রেজিস্ট্রেশন করুন</kbd> চাপুন।</li>
+                </ol>
+            </div>
+            <div class="step">
+                <h2><b>২</b> ইমেইল যাচাই করুন</h2>
+                <p>আপনার ইমেইলে একটা লিংক যাবে, তাতে চাপ দিন। না পেলে <strong>Spam</strong> folder দেখুন, বা পাতার <kbd>আবার ইমেইল পাঠান</kbd> চাপুন।</p>
+            </div>
+            <div class="step">
+                <h2><b>৩</b> দোকান চালু</h2>
+                <p>ট্রায়াল নিলে অনেক সময় ইমেইল যাচাই করলেই দোকান চালু হয়ে যায়। না হলে, আর প্রিমিয়াম নিলে, আমরা আবেদন দেখে চালু করব; দরকার হলে ফোন করব। চালু হলে <kbd>লগইন করুন</kbd> দিয়ে ঢুকলেই দোকানের কাজের পাতা পাবেন। সার্ভিস আর দাম আগে থেকে বসানো থাকে, নিজের মতো বদলে নিন।</p>
+            </div>
+        </div>
+        <figure><img src="img/register.png" alt="রেজিস্ট্রেশন পাতা" style="width: 80mm"></figure>
+    </div>
 </section>
 
 <section class="step page">
+    <h3>খ. দোকানের PC-তে অটো প্রিন্ট</h3>
+    <h2><b>১</b> Print Agent নামান</h2>
+    <p>দোকানের PC-তে browser দিয়ে <span class="address">jaman.com.bd</span>-এ <strong>মালিক বা ম্যানেজার</strong> হিসেবে লগইন করুন। menu থেকে <kbd>কাজ ও প্রিন্ট</kbd> → <kbd>প্রিন্ট অর্ডার</kbd>। “অটো প্রিন্ট — দোকানের PC” অংশে <kbd>Print Agent নামান (Windows)</kbd> চাপুন।</p>
+    <figure><img src="img/web-download.png" alt="প্রিন্ট অর্ডার পাতায় Print Agent নামানোর বোতাম" style="max-height: 92mm"></figure>
+    <p style="margin-top:6px">browser যদি বলে file-টা নিরাপদ নাও হতে পারে, তাহলে file-এর পাশের <kbd>⋯</kbd> থেকে <kbd>Keep</kbd> চাপুন।</p>
+</section>
+
+<section class="step">
     <h2><b>২</b> PC-তে রাখুন আর চালান</h2>
     <ol>
-        <li>C: drive-এ <kbd>SoftechPrintAgent</kbd> নামে একটা folder বানান।</li>
+        <li>C: drive-এ <kbd>JamanPrintAgent</kbd> নামে একটা folder বানান।</li>
         <li>Downloads folder থেকে <strong>PrintAgent.exe</strong> ওই folder-এ সরিয়ে রাখুন। পরে আর সরাবেন না।</li>
         <li>file-টায় double-click করুন। আলাদা করে install করতে হয় না।</li>
     </ol>
     <div class="box warn">
         <p><strong>নীল পর্দায় “Windows protected your PC” আসতে পারে।</strong></p>
-        <p style="margin:0"><kbd>More info</kbd> লেখায় চাপুন, তারপর <kbd>Run anyway</kbd>। file-টা এখনো certificate দিয়ে সই করা নয় বলে Windows এটা দেখায়। শুধু <strong>আপনার দোকানের software থেকে নামানো</strong> file-ই এভাবে চালাবেন।</p>
+        <p style="margin:0"><kbd>More info</kbd> লেখায় চাপুন, তারপর <kbd>Run anyway</kbd>। file-টা এখনো certificate দিয়ে সই করা নয় বলে Windows এটা দেখায়। শুধু <strong>jaman.com.bd থেকে নামানো</strong> file-ই এভাবে চালাবেন।</p>
     </div>
 </section>
 
-<section class="step">
+<section class="step page">
     <h2><b>৩</b> software থেকে কোড নিন</h2>
     <p><kbd>প্রিন্ট অর্ডার</kbd> পাতায় PC-র একটা নাম লিখে <kbd>PC যুক্ত করুন</kbd> চাপুন। একটা ঠিকানা আর কোড দেখাবে। কোডটা <strong>১৫ মিনিট</strong> চলে; পাতা ছেড়ে গেলে আর দেখা যায় না, তখন <kbd>নতুন কোড</kbd> নিন।</p>
-    <figure><img src="img/web-code.png" alt="ঠিকানা আর কোড" style="max-height: 82mm">
-        <figcaption>ছবির ঠিকানাটা উদাহরণ। আপনার পর্দায় আপনার দোকানের ঠিকানা থাকবে।</figcaption></figure>
+    <figure><img src="img/web-code.png" alt="ঠিকানা আর কোড" style="max-height: 92mm">
+        <figcaption>ছবির কোডটা উদাহরণ। আপনার পর্দায় আপনার নিজের কোড আসবে।</figcaption></figure>
+</section>
+
+<section class="step">
+    <h2><b>৪</b> Print Agent যুক্ত করুন</h2>
+    <p>Print Agent-এর window-তে ঠিকানা <span class="address">https://jaman.com.bd</span> আগে থেকেই লেখা থাকে। শুধু <strong>কোড</strong> ঘরে software-এ দেখানো কোডটা লিখে <kbd>যুক্ত করুন</kbd> চাপুন। যুক্ত হলে উপরে আপনার দোকান ও শাখার নাম দেখাবে।</p>
+    <figure><img src="img/agent-connect.png" alt="Print Agent-এ কোড লেখা" style="width: 92mm"></figure>
 </section>
 
 <section class="step page">
-    <h2><b>৪</b> Print Agent যুক্ত করুন</h2>
-    <p>Print Agent-এর window-তে <strong>server-এর ঠিকানা</strong> আর <strong>কোড</strong> ঘরে software-এ দেখানো লেখা দুটো হুবহু লিখে <kbd>যুক্ত করুন</kbd> চাপুন। যুক্ত হলে উপরে আপনার দোকান ও শাখার নাম দেখাবে।</p>
-    <figure><img src="img/agent-connect.png" alt="Print Agent-এ ঠিকানা আর কোড লেখা" style="width: 94mm"></figure>
-</section>
-
-<section class="step">
     <h2><b>৫</b> প্রিন্টার বাছুন</h2>
     <ul>
         <li><strong>সাদাকালো প্রিন্টার:</strong> দোকানের প্রিন্টারটা বাছুন।</li>
@@ -107,29 +147,26 @@
         <li><kbd>Windows চালু হলে নিজে থেকে চালু হবে</kbd> — টিক দিন।</li>
         <li><kbd>প্রিন্টার পরীক্ষা করুন</kbd> চেপে একটা file ছেপে দেখুন।</li>
     </ul>
-    <figure><img src="img/agent-printers.png" alt="প্রিন্টার বাছা Print Agent" style="width: 94mm"></figure>
+    <figure><img src="img/agent-printers.png" alt="প্রিন্টার বাছা Print Agent" style="width: 92mm"></figure>
+    <p style="margin-top:8px"><strong>window বন্ধ (✕) করলেও Print Agent চলতে থাকে</strong>, ঘড়ির পাশে icon হয়ে থাকে। পুরো বন্ধ করতে icon-এ right click → <kbd>বন্ধ করুন</kbd>।</p>
+    <p>ঠিক থাকলে software-এ PC-র পাশে সবুজ <strong>“চালু”</strong> দেখাবে:</p>
+    <figure><img src="img/web-online.png" alt="software-এ PC চালু দেখাচ্ছে" style="max-height: 55mm"></figure>
 </section>
 
 <section class="step page">
-    <p><strong>window বন্ধ (✕) করলেও Print Agent চলতে থাকে</strong>, ঘড়ির পাশে icon হয়ে থাকে। পুরো বন্ধ করতে icon-এ right click → <kbd>বন্ধ করুন</kbd>।</p>
-    <p>ঠিক থাকলে software-এ PC-র পাশে সবুজ <strong>“চালু”</strong> দেখাবে:</p>
-    <figure><img src="img/web-online.png" alt="software-এ PC চালু দেখাচ্ছে" style="max-height: 66mm"></figure>
-</section>
-
-<section class="step">
     <h2><b>৬</b> কাউন্টার “অটো প্রিন্ট” করুন</h2>
     <div class="side">
         <div>
             <ol>
                 <li>menu থেকে <kbd>কাজ ও প্রিন্ট</kbd> → <kbd>QR দিয়ে ফাইল নিন</kbd>।</li>
-                <li>কাউন্টার না থাকলে <kbd>কাউন্টার QR তৈরি করুন</kbd>।</li>
+                <li>কাউন্টার না থাকলে <kbd>কাউন্টার QR তৈরি করুন</kbd>, নাম দিয়ে <kbd>কাউন্টার যোগ করুন</kbd>।</li>
                 <li><kbd>অটো প্রিন্ট</kbd> বাছুন।</li>
                 <li><kbd>পোস্টার ছাপুন</kbd> চেপে QR পোস্টার ছেপে কাউন্টারে লাগান।</li>
             </ol>
             <p><strong>পাতার সীমা:</strong> এক অর্ডারে এর বেশি পাতা হলে (শুরুতে ২০) PC নিজে ছাপে না; দোকানের লোক দেখে ছাপবেন।</p>
-            <div class="box warn"><p style="margin:0"><strong>মনে রাখুন:</strong> অটো প্রিন্টে টাকা নেওয়ার <strong>আগেই</strong> ছাপা হয়ে যায়।</p></div>
+            <div class="box warn"><p style="margin:0"><strong>মনে রাখুন:</strong> অটো প্রিন্টে টাকা নেওয়ার <strong>আগেই</strong> ছাপা হয়ে যায়। আগে টাকা নিতে চাইলে <kbd>প্রিন্ট অর্ডার দেবেন</kbd> বাছুন।</p></div>
         </div>
-        <figure><img src="img/web-counter.png" alt="কাউন্টারে অটো প্রিন্ট বাছা, আজকের PIN আর QR" style="height: 118mm"></figure>
+        <figure><img src="img/web-counter.png" alt="কাউন্টারে অটো প্রিন্ট বাছা, আজকের PIN আর QR" style="width: 88mm"></figure>
     </div>
 </section>
 
@@ -140,9 +177,10 @@
             <ol>
                 <li>ফোনের camera দিয়ে কাউন্টারের QR scan করবেন।</li>
                 <li>নাম লিখে file বাছবেন, কয় কপি তা ঠিক করবেন।</li>
-                <li>দোকানের পর্দায় দেখানো <strong>আজকের PIN</strong> দিয়ে <kbd>ফাইল পাঠান</kbd> চাপবেন।</li>
+                <li>দোকানের পর্দায় দেখানো <strong>৪ অঙ্কের আজকের PIN</strong> দিয়ে <kbd>ফাইল পাঠান</kbd> চাপবেন।</li>
                 <li>একটা <strong>টোকেন নম্বর</strong> পাবেন। কাগজ নেওয়ার সময় নম্বরটা বলবেন।</li>
             </ol>
+            <p>গ্রাহকের কোনো অ্যাকাউন্ট বা app লাগে না।</p>
             <h2 style="margin-top:14px">প্রতিদিন যা করবেন</h2>
             <ul>
                 <li>PC আর প্রিন্টার চালু করুন। ঘড়ির পাশে Print Agent-এর icon আছে কিনা দেখুন।</li>
@@ -161,11 +199,14 @@
     <table>
         <thead><tr><th>যা দেখছেন</th><th>কী করবেন</th></tr></thead>
         <tbody>
-            <tr><td>server-এ পৌঁছানো যাচ্ছে না</td><td>PC-তে internet আছে কিনা দেখুন। ঠিকানাটা ঠিক লেখা হয়েছে কিনা মিলিয়ে নিন।</td></tr>
+            <tr><td>যাচাইয়ের ইমেইল আসেনি</td><td>Spam folder দেখুন। ইমেইল ঠিকানা ভুল লেখা হলে সেই পাতাতেই বদলানো যায়।</td></tr>
+            <tr><td>password ভুলে গেছি</td><td>লগইন পাতায় <kbd>পাসওয়ার্ড ভুলে গেছেন?</kbd> চাপুন।</td></tr>
+            <tr><td>দোকান এখনো চালু হয়নি</td><td>ইমেইল যাচাই হয়েছে কিনা দেখুন। হয়ে থাকলে অনুমোদনের অপেক্ষায় আছে, প্রথম পাতার নম্বরে ফোন বা WhatsApp করুন।</td></tr>
+            <tr><td>ট্রায়াল শেষ হয়ে গেছে</td><td>লগইন করে প্রিমিয়াম নিন। আপনার তথ্য থেকে যাবে।</td></tr>
+            <tr><td>server-এ পৌঁছানো যাচ্ছে না</td><td>PC-তে internet আছে কিনা দেখুন। ঠিকানা <span class="address">https://jaman.com.bd</span> লেখা আছে কিনা মিলিয়ে নিন।</td></tr>
             <tr><td>কোডটা ঠিক নয় বা সময় পার হয়েছে</td><td>software-এ <kbd>নতুন কোড</kbd> নিয়ে আবার লিখুন।</td></tr>
-            <tr><td>ঠিকানা https দিয়ে শুরু হতে হবে</td><td>software-এ যেভাবে দেখায়, <strong>https://</strong> সহ হুবহু সেভাবে লিখুন।</td></tr>
-            <tr><td>server এই PC-কে চিনছে না</td><td>দোকানের প্ল্যান চালু আছে কিনা দেখুন। PC বাদ দেওয়া হয়ে থাকলে নতুন কোড দিয়ে আবার যুক্ত করুন।</td></tr>
-            <tr><td>প্রিন্টার বাছা নেই</td><td>ধাপ ৫ দেখুন। প্রিন্টার না বাছলে কোনো অর্ডার আসে না।</td></tr>
+            <tr><td>server এই PC-কে চিনছে না</td><td>দোকানের প্যাকেজ চালু আছে কিনা দেখুন। PC বাদ দেওয়া হয়ে থাকলে নতুন কোড দিয়ে আবার যুক্ত করুন।</td></tr>
+            <tr><td>প্রিন্টার বাছা নেই</td><td>ধাপ খ-৫ দেখুন। প্রিন্টার না বাছলে কোনো অর্ডার আসে না।</td></tr>
             <tr><td>দোকানের স্ক্রিন থেকে প্রিন্ট থামানো আছে</td><td>software-এ <kbd>প্রিন্ট আবার চালু করুন</kbd> চাপুন।</td></tr>
             <tr><td>software-এ “বন্ধ বা যোগাযোগ নেই”</td><td>PC চালু ও internet আছে কিনা দেখুন। ঘড়ির পাশে icon না থাকলে PrintAgent.exe আবার চালান।</td></tr>
             <tr><td>অর্ডারে “আটকে আছে”</td><td>পাশে লেখা কারণ দেখুন (কাগজ নেই, রঙিন প্রিন্টার বাছা নেই, পাতা সীমার বেশি ইত্যাদি)। ঠিক করে <kbd>PC-তে আবার পাঠান</kbd> বা <kbd>নিজে ছাপব</kbd>।</td></tr>
@@ -176,7 +217,7 @@
 
     <div class="box" style="margin-top:14px">
         <p><strong>নতুন version বসাতে:</strong> icon-এ right click → <kbd>বন্ধ করুন</kbd>। নতুন file নামিয়ে আগের folder-এর পুরোনো file-এর জায়গায় রাখুন, তারপর চালান। আবার কোড লাগবে না।</p>
-        <p style="margin:0"><strong>PC বদলালে:</strong> নতুন PC-তে ধাপ ১ থেকে করুন, আর software-এ পুরোনো PC-টা <kbd>বাদ দিন</kbd>।</p>
+        <p style="margin:0"><strong>PC বদলালে:</strong> নতুন PC-তে খ-১ থেকে করুন, আর software-এ পুরোনো PC-টা <kbd>বাদ দিন</kbd>।</p>
     </div>
 </section>
 

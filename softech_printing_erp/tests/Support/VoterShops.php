@@ -17,7 +17,7 @@ trait VoterShops
         DB::table('audit_logs')->insert([
             'tenant_id' => $tenant, 'user_id' => null, 'event_code' => VoterSlips::REVOKED, 'subject_type' => VoterSlips::AUTHORIZATION,
             'subject_ref' => (string) $tenant, 'request_id' => (string) Str::uuid(), 'created_at' => now(),
-            'changes' => json_encode(['reason' => 'The Commission withdrew the permission']),
+            'changes' => json_encode(['reason' => 'The permission was withdrawn']),
         ]);
     }
 
@@ -26,10 +26,7 @@ trait VoterShops
         DB::table('audit_logs')->insert([
             'tenant_id' => $tenant, 'user_id' => null, 'event_code' => VoterSlips::RECORDED, 'subject_type' => VoterSlips::AUTHORIZATION,
             'subject_ref' => (string) $tenant, 'request_id' => (string) Str::uuid(), 'created_at' => now(),
-            'changes' => json_encode([
-                'reference' => 'TEST-REF-001', 'authority' => 'Test Election Office', 'election' => 'Test Election 2099',
-                'scope' => 'Test area only', 'valid_from' => $from, 'valid_to' => $to, 'retention_days' => $retention,
-            ]),
+            'changes' => json_encode(['valid_from' => $from, 'valid_to' => $to, 'retention_days' => $retention]),
         ]);
     }
 

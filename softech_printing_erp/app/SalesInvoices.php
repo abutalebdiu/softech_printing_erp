@@ -4,6 +4,7 @@ namespace App;
 
 use App\Models\User;
 use Brick\Math\BigDecimal;
+use Brick\Math\BigInteger;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -84,15 +85,48 @@ final class SalesInvoices
         return ['items' => $items, 'total' => self::invoiceTotal($total)];
     }
 
-    /** @param ?string $expectedTotal the total the person was shown, so that a job edited meanwhile is not billed unseen */
-    public static function post(object $workspace, User $actor, int $jobId, ?string $expectedTotal = null): int
+    /**
+     * What the shop lets go of when a bill is paid short and the rest is not to stay due. Nothing is let go when no
+     * money came with the bill: all of it is then due.
+     */
+    public static function discountFor(string $total, ?string $received, ?string $rest): string
     {
-        return DB::transaction(function () use ($workspace, $actor, $jobId, $expectedTotal): int {
+        $paid = self::paidOf($total, $received);
+
+        return $rest !== 'discount' || $paid === '0.00' ? '0.00' : (string) BigDecimal::of($total)->minus($paid)->toScale(2);
+    }
+
+    /** What of the money handed over belongs to the bill; anything above its total goes back as change. */
+    private static function paidOf(string $total, ?string $received): string
+    {
+        if ($received === null) {
+            return '0.00';
+        }
+        $given = Money::decimal($received);
+
+        return BigDecimal::of($given)->isGreaterThan($total) ? $total : $given;
+    }
+
+    /**
+     * @param  ?string  $expectedTotal  the total the person was shown, so that a job edited meanwhile is not billed unseen
+     * @param  array{submission?: ?string, received?: ?string, rest?: ?string, method?: ?string, reference?: ?string}  $money
+     *                                                                                                                         what came with the bill; nothing given, the whole bill is due
+     */
+    public static function post(object $workspace, User $actor, int $jobId, ?string $expectedTotal = null, array $money = []): int
+    {
+        return DB::transaction(function () use ($workspace, $actor, $jobId, $expectedTotal, $money): int {
             self::lockWorkspace($workspace, $actor, takingMoney: true);
 
             $job = ServiceJobs::query($workspace)->where('service_jobs.id', $jobId)->lockForUpdate()->firstOrFail();
             $existing = self::forJob($workspace, $jobId);
             if ($existing !== null) {
+                // The same press sent twice is answered quietly. Money sent with another one must not be lost unseen.
+                $paid = self::paidOf(Money::decimal((string) DB::table('invoices')->where('id', $existing)->value('subtotal')), $money['received'] ?? null);
+                if ($paid !== '0.00' && ! DB::table('payments')->where('tenant_id', $workspace->tenant_id)->where('invoice_id', $existing)
+                    ->where('idempotency_key', $money['submission'])->exists()) {
+                    throw ValidationException::withMessages(['invoice' => __('sales_invoices.billed_meanwhile')]);
+                }
+
                 return $existing;
             }
 
@@ -101,15 +135,37 @@ final class SalesInvoices
                 throw ValidationException::withMessages(['invoice' => __('sales_invoices.job_changed')]);
             }
 
-            return self::record($workspace, $actor, $job->customer_id, $jobId, $snapshot);
+            $invoice = self::record($workspace, $actor, $job->customer_id, $jobId, $snapshot,
+                discount: self::discountFor($snapshot['total'], $money['received'] ?? null, $money['rest'] ?? null));
+            self::collect($workspace, $actor, $invoice, $snapshot['total'], $money);
+
+            return $invoice;
         }, 3);
     }
 
     /**
-     * A counter sale. A line is a catalog service, priced by the catalog, or one typed at the counter, which is sold by
-     * the piece at the price typed.
+     * Records the money that came with a bill just made, inside the caller's transaction, so that a bill is never made
+     * without its payment.
      *
-     * @param  array{branch_id: int, submission: string, customer_id?: ?int, items: list<array{service_id?: ?int, label?: ?string, quantity: string, quoted_price: string, quoted_unit?: ?string}>}  $input
+     * @param  array{submission?: ?string, received?: ?string, method?: ?string, reference?: ?string}  $money
+     */
+    private static function collect(object $workspace, User $actor, int $invoice, string $total, array $money): void
+    {
+        $paid = self::paidOf($total, $money['received'] ?? null);
+        if ($paid !== '0.00') {
+            InvoicePayments::receive($workspace, $actor, $invoice, [
+                'amount' => $paid, 'method' => $money['method'] ?? 'cash', 'reference' => $money['reference'] ?? null,
+                'idempotency_key' => $money['submission'],
+            ]);
+        }
+    }
+
+    /**
+     * A counter sale. A line is a catalog service or one typed at the counter, which is sold by the piece. Either way
+     * the price is the one on the person's screen: a listed service starts at the shop's price and can be changed for
+     * this bill.
+     *
+     * @param  array{branch_id: int, submission: string, customer_id?: ?int, received?: ?string, rest?: ?string, method?: ?string, reference?: ?string, items: list<array{service_id?: ?int, label?: ?string, quantity: string, quoted_price: string, quoted_unit?: ?string}>}  $input
      */
     public static function postCounter(object $workspace, User $actor, array $input): int
     {
@@ -138,7 +194,7 @@ final class SalesInvoices
             if ($prior !== null) {
                 $priorCustomer = $prior->customer_id === null ? null : (int) $prior->customer_id;
                 if ((int) $prior->branch_id !== (int) $workspace->branch_id || $priorCustomer !== $customer
-                    || ! self::sameCounterLines($tenant, $prior->id, $lines)) {
+                    || ! self::sameCounterLines($tenant, $prior->id, $lines) || ! self::sameMoney($tenant, $prior, $input)) {
                     throw ValidationException::withMessages(['invoice' => __('counter_sales.changed_submission')]);
                 }
 
@@ -149,7 +205,7 @@ final class SalesInvoices
                 throw ValidationException::withMessages(['customer_id' => __('jobs.customer_unavailable')]);
             }
             $services = ServiceJobs::catalog($workspace)->whereIn('services.id', array_filter(array_column($lines, 'service_id')))->orderBy('services.id')
-                ->lockForUpdate()->get(['services.id', 'services.name_bn', 'services.name_en', 'services.unit', 'services.base_price'])->keyBy('id');
+                ->lockForUpdate()->get(['services.id', 'services.name_bn', 'services.name_en', 'services.unit'])->keyBy('id');
             $items = [];
             $total = BigDecimal::zero()->toScale(2);
             foreach ($lines as $line) {
@@ -163,10 +219,10 @@ final class SalesInvoices
                 if (ServiceFields::fractionNotAllowed($unit, $line['quantity'])) {
                     throw ValidationException::withMessages(['items.'.$line['index'].'.quantity' => __('jobs.whole_quantity')]);
                 }
-                $price = $service === null ? $line['price'] : Money::decimal((string) $service->base_price);
-                if ($service !== null && ($price !== $line['price'] || $service->unit !== $line['unit'])) {
+                if ($service !== null && $service->unit !== $line['unit']) {
                     throw ValidationException::withMessages([$field => __('counter_sales.quote_changed')]);
                 }
+                $price = $line['price'];
                 $amount = ServiceJobs::amount($price, $line['quantity']);
                 $total = $total->plus($amount);
                 $items[] = ['service_id' => $id, 'label_snapshot' => $service === null ? $line['label'] : $service->name_bn,
@@ -174,7 +230,12 @@ final class SalesInvoices
                     'discount' => '0.00', 'tax' => '0.00', 'line_total' => (string) $amount];
             }
 
-            return self::record($workspace, $actor, $customer, null, ['items' => $items, 'total' => self::invoiceTotal($total)], $input['submission']);
+            $total = self::invoiceTotal($total);
+            $invoice = self::record($workspace, $actor, $customer, null, ['items' => $items, 'total' => $total], $input['submission'],
+                self::discountFor($total, $input['received'] ?? null, $input['rest'] ?? null));
+            self::collect($workspace, $actor, $invoice, $total, $input);
+
+            return $invoice;
         }, 3);
     }
 
@@ -184,9 +245,9 @@ final class SalesInvoices
      *
      * @param  list<array{service_id: ?int, label: string, label_en: ?string, unit: string, quantity: string, price: string}>  $lines
      */
-    public static function postPrint(object $workspace, User $actor, array $lines, ?int $customer, string $submission): int
+    public static function postPrint(object $workspace, User $actor, array $lines, ?int $customer, string $submission, ?string $received = null, ?string $rest = null): int
     {
-        return DB::transaction(function () use ($workspace, $actor, $lines, $customer, $submission): int {
+        return DB::transaction(function () use ($workspace, $actor, $lines, $customer, $submission, $received, $rest): int {
             self::lockWorkspace($workspace, $actor, takingMoney: true);
             $items = [];
             $total = BigDecimal::zero()->toScale(2);
@@ -200,7 +261,10 @@ final class SalesInvoices
                     'discount' => '0.00', 'tax' => '0.00', 'line_total' => (string) $amount];
             }
 
-            return self::record($workspace, $actor, $customer, null, ['items' => $items, 'total' => self::invoiceTotal($total)], $submission);
+            $total = self::invoiceTotal($total);
+
+            return self::record($workspace, $actor, $customer, null, ['items' => $items, 'total' => $total], $submission,
+                self::discountFor($total, $received, $rest));
         }, 3);
     }
 
@@ -229,28 +293,69 @@ final class SalesInvoices
         return $saved === $sent;
     }
 
-    /** @param array{items: list<array<string, mixed>>, total: string} $snapshot */
-    private static function record(object $workspace, User $actor, ?int $customer, ?int $job, array $snapshot, ?string $counterKey = null): int
+    /** Whether a counter sale sent again carries the same money as the bill it made the first time. */
+    private static function sameMoney(int $tenant, object $invoice, array $input): bool
+    {
+        $subtotal = Money::decimal((string) $invoice->subtotal);
+        $received = $input['received'] ?? null;
+        $payment = DB::table('payments')->where('tenant_id', $tenant)->where('invoice_id', $invoice->id)
+            ->where('idempotency_key', $input['submission'])->first(['amount', 'method', 'external_ref']);
+        $paid = self::paidOf($subtotal, $received);
+
+        return Money::decimal((string) $invoice->discount) === self::discountFor($subtotal, $received, $input['rest'] ?? null)
+            && ($paid === '0.00' ? $payment === null : $payment !== null && Money::decimal((string) $payment->amount) === $paid
+                && $payment->method === ($input['method'] ?? 'cash') && $payment->external_ref === ($input['reference'] ?? null));
+    }
+
+    /**
+     * Each line's share of a discount on the whole bill, so that sales by service still add up to the sales. The shares
+     * add up to the discount exactly.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private static function shareDiscount(array $items, string $subtotal, string $discount): array
+    {
+        if ($discount === '0.00') {
+            return $items;
+        }
+        $poisha = fn (string $amount): BigInteger => BigDecimal::of($amount)->toScale(2)->withPointMovedRight(2)->toBigInteger();
+        $running = $shared = BigInteger::zero();
+        foreach ($items as &$item) {
+            $running = $running->plus($poisha($item['line_total']));
+            $upTo = $running->multipliedBy($poisha($discount))->quotient($poisha($subtotal));
+            $item['discount'] = (string) BigDecimal::ofUnscaledValue($upTo->minus($shared), 2);
+            $shared = $upTo;
+        }
+
+        return $items;
+    }
+
+    /** @param array{items: list<array<string, mixed>>, total: string} $snapshot the lines and what they add up to */
+    private static function record(object $workspace, User $actor, ?int $customer, ?int $job, array $snapshot, ?string $counterKey = null, string $discount = '0.00'): int
     {
         $tenant = (int) $workspace->tenant_id;
-        $total = $snapshot['total'];
+        $subtotal = $snapshot['total'];
+        $total = (string) BigDecimal::of($subtotal)->minus($discount)->toScale(2);
         $last = DB::table('invoices')->where('tenant_id', $tenant)->orderByDesc('id')->value('invoice_no');
         $sequence = $last === null ? 1 : (int) substr($last, strlen('INV-')) + 1;
         $number = 'INV-'.str_pad((string) $sequence, 8, '0', STR_PAD_LEFT);
         $fields = [
             'tenant_id' => $tenant, 'branch_id' => $workspace->branch_id, 'customer_id' => $customer,
             'service_job_id' => $job, 'job_slot' => $job === null ? null : 1, 'invoice_no' => $number, 'state' => 'posted', 'issued_at' => now(), 'counter_key' => $counterKey,
-            'subtotal' => $total, 'discount' => '0.00', 'tax' => '0.00', 'total' => $total, 'currency' => 'BDT',
+            'subtotal' => $subtotal, 'discount' => $discount, 'tax' => '0.00', 'total' => $total, 'currency' => 'BDT',
         ];
         $invoice = DB::table('invoices')->insertGetId($fields);
         DB::table('invoice_items')->insert(array_map(
-            fn (array $line): array => [...$line, 'tenant_id' => $tenant, 'invoice_id' => $invoice], $snapshot['items'],
+            fn (array $line): array => [...$line, 'tenant_id' => $tenant, 'invoice_id' => $invoice],
+            self::shareDiscount($snapshot['items'], $subtotal, $discount),
         ));
         if ($total !== '0.00') {
             SalesLedger::recordInvoice((object) ['id' => $invoice, ...$fields], $total);
         }
         AuditLog::append('invoice.posted', 'invoice', $invoice, $tenant, $actor->getKey(), [
             'branch_id' => $workspace->branch_id, 'service_job_id' => $job, 'invoice_no' => $number,
+            ...($discount === '0.00' ? [] : ['discount' => $discount]),
         ]);
 
         return $invoice;

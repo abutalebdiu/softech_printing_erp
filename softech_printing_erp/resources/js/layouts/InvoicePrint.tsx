@@ -16,13 +16,13 @@ export const printCopy = {
     bn: {
         bill: 'বিল', receipt: 'রসিদ', refund: 'ফেরতের রসিদ', printBill: 'বিল ছাপুন', printReceipt: 'রসিদ ছাপুন', phone: 'ফোন',
         customer: 'গ্রাহক', job: 'কাজ নম্বর', date: 'তারিখ', total: 'মোট', received: 'ফেরত বাদে জমা', due: 'বাকি', settled: 'বাকি নেই',
-        method: 'পেমেন্টের মাধ্যম', reference: 'লেনদেনের রেফারেন্স', invoice: 'বিল নম্বর', amount: 'টাকার পরিমাণ', original: 'মূল রসিদ',
+        method: 'পেমেন্টের মাধ্যম', reference: 'লেনদেনের রেফারেন্স', invoice: 'বিল নম্বর', discount: 'ছাড়', amount: 'টাকার পরিমাণ', original: 'মূল রসিদ',
         dueNow: 'এই বিলে এখন বাকি', thanks: 'ধন্যবাদ', token: 'টোকেন',
     },
     en: {
         bill: 'Invoice', receipt: 'Receipt', refund: 'Refund receipt', printBill: 'Print invoice', printReceipt: 'Print receipt', phone: 'Phone',
         customer: 'Customer', job: 'Job number', date: 'Date', total: 'Total', received: 'Net received', due: 'Amount due', settled: 'No balance due',
-        method: 'Payment method', reference: 'Transaction reference', invoice: 'Invoice number', amount: 'Amount', original: 'Original receipt',
+        method: 'Payment method', reference: 'Transaction reference', invoice: 'Invoice number', discount: 'Discount', amount: 'Amount', original: 'Original receipt',
         dueNow: 'Still due on this invoice', thanks: 'Thank you', token: 'Token',
     },
 };
@@ -68,9 +68,9 @@ export function LetterHead({ shop, letterhead, title, locale }: { shop: JobShop;
 }
 
 /** The bill a customer takes: the shop, the services with their prices, the total and what is still due. */
-export function PrintableBill({ shop, letterhead, number, customer, jobNumber, token = null, issuedAt, items, total, received, due, locale }: {
+export function PrintableBill({ shop, letterhead, number, customer, jobNumber, token = null, issuedAt, items, total, discount = '0.00', received, due, locale }: {
     shop: JobShop; letterhead: Letterhead; number: string; customer: string | null; jobNumber: string | null; token?: string | null; issuedAt: string | null;
-    items: PrintItem[]; total: string; received: string; due: string; locale: Locale;
+    items: PrintItem[]; total: string; discount?: string; received: string; due: string; locale: Locale;
 }) {
     const copy = printCopy[locale];
     const jobs = jobCopy[locale];
@@ -98,6 +98,7 @@ export function PrintableBill({ shop, letterhead, number, customer, jobNumber, t
                 ))}
             </ul>
             <dl className="mt-2 space-y-0.5">
+                {discount !== '0.00' && <Row label={copy.discount}>{taka('-' + discount, locale)}</Row>}
                 <Row label={copy.total} strong>{taka(total, locale)}</Row>
                 <Row label={copy.received}>{taka(received, locale)}</Row>
                 <Row label={copy.due} strong>{due === '0.00' ? copy.settled : taka(due, locale)}</Row>

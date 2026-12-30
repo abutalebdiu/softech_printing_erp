@@ -25,7 +25,7 @@ type Preset = {
     sort?: Choice['sort']; design?: DesignId | null; size?: PerSheet; language?: SlipLang; fields?: SlipField[];
 };
 type Props = {
-    gate: Gate; today: string; election: string; lists: ListRow[]; centres: { id: number; name: string }[]; candidates: Candidate[]; runs: Run[];
+    gate: Gate; today: string; lists: ListRow[]; centres: { id: number; name: string }[]; candidates: Candidate[]; runs: Run[];
     printer: { name: string; address: string; phone: string }; preset: Preset; limits: { run: number; part: number; picked: number };
     urls: { make: string; search: string; sample: string; newList: string; newCandidate: string };
 };
@@ -39,7 +39,7 @@ const card = 'flex min-h-20 w-full flex-col items-start rounded-card border-2 bo
 /** The picture of each of the four steps, in their order. */
 const stepIcons = ['users', 'list', 'image', 'printer'] as const;
 
-export default function VoterSlips({ gate, today, election, lists, centres, candidates, runs, printer, preset, limits, urls }: Props) {
+export default function VoterSlips({ gate, today, lists, centres, candidates, runs, printer, preset, limits, urls }: Props) {
     const { locale, copy, number, moment } = useVoter();
     const words = copy.make;
     const known = (id: number | null | undefined) => candidates.find((candidate) => candidate.id === id)?.id ?? null;
@@ -55,6 +55,8 @@ export default function VoterSlips({ gate, today, election, lists, centres, cand
     const [language, setLanguage] = useState<SlipLang>(preset.language ?? locale);
     const [fields, setFields] = useState<SlipField[]>(preset.fields ?? ['father', 'address']);
     const [voteDate, setVoteDate] = useState('');
+    // The line under the heading of a plain slip, typed by the shop.
+    const [election, setElection] = useState('');
     const [shop, setShop] = useState(printer);
     const [printedOn, setPrintedOn] = useState(today);
     const [sample, setSample] = useState<Voter | null>(null);
@@ -302,7 +304,11 @@ export default function VoterSlips({ gate, today, election, lists, centres, cand
                                             </div>
                                         </fieldset>
                                         {candidate === null && (
-                                            <div className="max-w-xs">
+                                            <div className="grid max-w-2xl items-start gap-4 sm:grid-cols-2">
+                                                <Field id="election-name" label={`${words.electionName} (${copy.common.optional})`}>
+                                                    <input id="election-name" maxLength={150} className={fieldControl} value={election}
+                                                        onChange={(event) => { setElection(event.currentTarget.value); forget(); }} />
+                                                </Field>
                                                 <Field id="vote-date" label={`${copy.candidates.voteDate} (${copy.common.optional})`}>
                                                     <input id="vote-date" type="date" min="2000-01-01" max="2100-12-31" className={fieldControl} value={voteDate}
                                                         onChange={(event) => { setVoteDate(event.currentTarget.value); forget(); }} />

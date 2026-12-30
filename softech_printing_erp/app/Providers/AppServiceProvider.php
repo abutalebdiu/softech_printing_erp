@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Messaging;
 use App\TransferCounter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The mail server saved on screen is read only when something is about to be sent.
+        $this->app->resolving('mail.manager', fn () => Messaging::applyMail());
     }
 
     /**

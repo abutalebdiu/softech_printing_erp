@@ -529,9 +529,8 @@ class SalesInvoiceTest extends TestCase
             unset($wrong['field']);
             $this->post($post, [...$sale, 'items' => [...$sale['items'], [...$typed, ...$wrong]]])->assertSessionHasErrors($field);
         }
-        // A listed service still needs its unit, and cannot be renamed or repriced by typing.
+        // A listed service still needs its unit.
         $this->post($post, [...$sale, 'items' => [array_diff_key($sale['items'][0], ['quoted_unit' => 0])]])->assertSessionHasErrors('items.0.quoted_unit');
-        $this->post($post, [...$sale, 'items' => [[...$sale['items'][0], 'quoted_price' => '1']]])->assertSessionHasErrors('items.0.service_id');
         $this->assertDatabaseCount('invoices', 0);
 
         $this->post($post, [...$sale, 'items' => [...$sale['items'], $typed]])->assertSessionHasNoErrors();
@@ -550,11 +549,8 @@ class SalesInvoiceTest extends TestCase
         $post = route('invoices.counter.post');
         $sale = $this->counterInput($branch, $service);
         $changed = $sale;
-        $changed['items'][0]['quoted_price'] = '0.01';
-        $this->post($post, $changed)->assertSessionHasErrors('items.0.service_id')->assertSessionMissing('_old_input');
-        $changed = $sale;
         $changed['items'][0]['quoted_unit'] = 'sheet';
-        $this->post($post, $changed)->assertSessionHasErrors('items.0.service_id');
+        $this->post($post, $changed)->assertSessionHasErrors('items.0.service_id')->assertSessionMissing('_old_input');
         $changed['items'][0]['quantity'] = '0';
         $this->post($post, $changed)->assertSessionHasErrors('items.0.quantity');
         $this->post($post, [...$sale, 'branch_id' => $this->branch($tenant)])->assertSessionHasErrors('branch_id');

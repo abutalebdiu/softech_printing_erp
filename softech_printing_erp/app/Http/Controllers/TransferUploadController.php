@@ -50,9 +50,9 @@ class TransferUploadController extends Controller
         try {
             $this->plainDigits($request, 'upload_pin');
             $identity = $request->validate([
-                'upload_pin' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
+                'upload_pin' => ['required', 'string', 'digits:'.FileTransfers::PIN_DIGITS],
                 'batch' => ['required', 'string', 'regex:/\A[a-f0-9]{32}\z/'],
-            ], ['upload_pin.required' => __('transfer.pin'), 'upload_pin.regex' => __('transfer.pin')]);
+            ], ['upload_pin.required' => __('transfer.pin'), 'upload_pin.digits' => __('transfer.pin')]);
             if (! Hash::check($identity['upload_pin'], $session->pin_hash)) {
                 throw ValidationException::withMessages(['upload_pin' => __('transfer.wrong_pin')]);
             }
@@ -118,13 +118,13 @@ class TransferUploadController extends Controller
                 $request->merge(['customer_mobile' => CustomerProfiles::normalizePhone($mobile) ?: null]);
             }
             $identity = $request->validate([
-                'upload_code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
+                'upload_code' => ['required', 'string', 'digits:'.FileTransfers::PIN_DIGITS],
                 'batch' => ['required', 'string', 'regex:/\A[a-f0-9]{32}\z/'],
                 'customer_name' => ['required', 'string', 'max:'.TransferCounter::NAME_LENGTH],
                 'customer_mobile' => ['nullable', 'string', 'regex:'.CustomerProfiles::PHONE_PATTERN],
             ], [
                 'upload_code.required' => __('transfer.code'),
-                'upload_code.regex' => __('transfer.code'),
+                'upload_code.digits' => __('transfer.code'),
                 'customer_name.required' => __('transfer.name_required'),
                 'customer_name.max' => __('transfer.name', ['limit' => TransferCounter::NAME_LENGTH]),
                 'customer_mobile.regex' => __('customers.phone_format'),

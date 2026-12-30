@@ -2,6 +2,7 @@
 
 return [
     'fields' => ['customer_id' => 'customer', 'priority' => 'priority', 'due_at' => 'deadline', 'notes' => 'notes', 'items' => 'services', 'items.*.quantity' => 'quantity'],
+    'created_billed' => 'Job saved and billed.',
     'created' => 'Job created.',
     'from_file' => 'File sent by the customer: :name',
     'from_quote' => 'Quote :number (total ৳:total): :size, :gsm GSM, :pages pages × :copies copies',
@@ -13,7 +14,6 @@ return [
         'unbilled' => 'This job is not billed. Bill it, or hand it over again and confirm.',
         'due' => 'Money is still due on this job. Collect it, or hand it over again and confirm.',
     ],
-    'price_changed' => 'The service price changed. Remove this line, search for the service and add it again.',
     'status_changed' => 'The job status changed. Check the current status and try again.',
     'status_invalid' => 'This change is unavailable for the current job status.',
     'status_saved' => 'Job status saved.',

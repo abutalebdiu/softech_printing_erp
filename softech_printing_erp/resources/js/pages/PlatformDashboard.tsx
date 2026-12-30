@@ -7,6 +7,7 @@ import { buttonClass, StatusBadge, IconLabel } from '../layouts/ui';
 import { platformDate, shopEventCopy, shopStatusCopy, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
 
 type Props = {
+    requests: number | null;
     shops: { statuses: Record<ShopStatus, number>; registeredRecently: number } | null;
     support: { waiting: number; urgent: number; answered: number } | null;
     events: { id: number; event: ShopEvent; at: string; slug: string; name_bn: string; name_en: string | null }[] | null;
@@ -19,13 +20,13 @@ const copy = {
         title: 'ড্যাশবোর্ড', shops: 'দোকান', recent: 'গত ৩০ দিনে নিবন্ধন', plans: 'প্ল্যান ও সাবস্ক্রিপশন', activePlans: 'চালু প্ল্যান',
         onTrial: 'ট্রায়ালে থাকা দোকান', paid: 'পেইড প্ল্যানের দোকান', endingSoon: '৭ দিনের মধ্যে মেয়াদ শেষ', billing: 'পেমেন্ট', support: 'সহায়তা', waiting: 'উত্তরের অপেক্ষায় অনুরোধ', urgent: 'তার মধ্যে জরুরি', answered: 'উত্তর দেওয়া, শোনার অপেক্ষায়',
         pending: 'যাচাই বাকি পেমেন্ট', collected: 'এই মাসে আদায়', events: 'দোকানের সাম্প্রতিক ঘটনা', none: 'এখনো কোনো ঘটনা নেই।',
-        today: 'আজ কী করতে হবে', newShops: 'যাচাইয়ের অপেক্ষায় দোকান', review: 'যাচাই করুন', openList: 'দোকান দেখুন', answer: 'উত্তর দিন', done: 'বাকি নেই', urgentNote: 'এর মধ্যে জরুরি',
+        today: 'আজ কী করতে হবে', asked: 'অনুমোদনের অপেক্ষায় আবেদন', newShops: 'যাচাইয়ের অপেক্ষায় দোকান', review: 'যাচাই করুন', openList: 'দোকান দেখুন', answer: 'উত্তর দিন', done: 'বাকি নেই', urgentNote: 'এর মধ্যে জরুরি',
     },
     en: {
         title: 'Dashboard', shops: 'Shops', recent: 'Registered in the last 30 days', plans: 'Plans and subscriptions', activePlans: 'Published plans',
         onTrial: 'Shops on trial', paid: 'Shops on a paid plan', endingSoon: 'Ending within 7 days', billing: 'Payments', support: 'Support', waiting: 'Requests waiting for an answer', urgent: 'Of these, urgent', answered: 'Answered, waiting for the shop',
         pending: 'Payments to review', collected: 'Collected this month', events: 'Recent shop activity', none: 'No activity yet.',
-        today: "Today's work", newShops: 'Shops waiting for verification', review: 'Review', openList: 'See shops', answer: 'Answer', done: 'Nothing waiting', urgentNote: 'Of these, urgent',
+        today: "Today's work", asked: 'Requests waiting for approval', newShops: 'Shops waiting for verification', review: 'Review', openList: 'See shops', answer: 'Answer', done: 'Nothing waiting', urgentNote: 'Of these, urgent',
     },
 };
 
@@ -53,12 +54,13 @@ function Ledger({ title, rows }: { title: string; rows: { label: string; value: 
     );
 }
 
-export default function PlatformDashboard({ shops, support, events, subscriptions, billing }: Props) {
+export default function PlatformDashboard({ requests, shops, support, events, subscriptions, billing }: Props) {
     const { locale, links } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const number = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
     // Only the work this person may do is listed; the figures are the ones the page already carries.
     const tasks: Task[] = [
+        ...(requests !== null ? [{ key: 'requests', count: requests, label: labels.asked, action: { label: labels.review, href: links.platformRequests } }] : []),
         ...(billing ? [{ key: 'billing', count: billing.pending, label: labels.pending, action: { label: labels.review, href: links.platformBilling } }] : []),
         ...(shops ? [{ key: 'shops', count: shops.statuses.pending, label: labels.newShops, action: { label: labels.openList, href: links.platformShops, data: { status: 'pending' } } }] : []),
         ...(support ? [{

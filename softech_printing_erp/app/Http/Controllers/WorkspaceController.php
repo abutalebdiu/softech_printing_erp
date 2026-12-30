@@ -8,6 +8,7 @@ use App\ShopDashboard;
 use App\ShopMenu;
 use App\ShopSettings;
 use App\SubscriptionAccess;
+use App\VoterSlipRequests;
 use App\WorkspaceAccess;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -89,6 +90,8 @@ class WorkspaceController extends Controller
             'selectedBranch' => $selectedBranch,
             'pageWaiting' => $selectedBranch === null && $request->session()->has(EnsureBranchChosen::RETURN_TO),
             'planNotice' => $workspace !== null && ! $access['hasPlan'] ? $this->planNotice($workspace, $isOwner) : null,
+            // Asked for and paid from the dashboard itself. It needs a running package.
+            'voterSlip' => $isOwner && $access['hasPlan'] ? VoterSlipRequests::card($workspace) : null,
             'firstServiceUrl' => $salesRole || $canWorkOnJobs ? ServiceSelection::firstServiceUrl($request, $workspace) : null,
             'shopOverview' => $workspace === null ? null : ShopSettings::overview($workspace),
             'supportAnswered' => $isOwner ? DB::table('support_tickets')->where('tenant_id', $workspace->tenant_id)->where('state', 'answered')->count() : null,

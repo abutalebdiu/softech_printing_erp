@@ -3,8 +3,8 @@
 <div {{ $attributes->class(['flex h-full flex-col rounded-card border border-line bg-white text-ink shadow-lift']) }}>
     <div class="p-5">
         <{{ $heading }} class="text-2xl font-bold break-words">{{ $plan['name'] }}</{{ $heading }}>
-        <p class="mt-2"><span class="font-heading text-4xl font-bold">৳{{ $plan['price'] }}</span> <span class="text-muted">/ {{ __('site.pricing.term', ['days' => $plan['term_days']]) }}</span></p>
-        @if ($plan['trial_days'])
+        <p class="mt-2"><span class="font-heading text-4xl font-bold">{{ $plan['free'] ? __('site.pricing.free') : '৳'.$plan['price'] }}</span> <span class="text-muted">/ {{ __('site.pricing.term', ['days' => $plan['term_days']]) }}</span></p>
+        @if ($plan['trial_days'] && ! $plan['free'])
             <p class="mt-3"><span class="inline-block rounded-md border-2 border-current bg-success-tint px-2.5 py-0.5 text-sm font-bold text-success">{{ __('site.pricing.trial', ['days' => $plan['trial_days']]) }}</span></p>
         @endif
     </div>
@@ -28,7 +28,7 @@
             @auth
                 <x-site.button :href="route('dashboard')" class="w-full" icon="grid">{{ __('site.nav.dashboard') }}</x-site.button>
             @else
-                <x-site.button :href="route('register')" class="w-full" icon="userPlus">{{ __('site.pricing.start') }}</x-site.button>
+                <x-site.button :href="route('register', ['plan' => $plan['code']])" class="w-full" icon="userPlus">{{ __('site.pricing.start') }}</x-site.button>
             @endauth
         </div>
     </div>

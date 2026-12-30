@@ -16,7 +16,7 @@ export const settingsCopy = {
         cardsTitle: 'কাজের পাতার কার্ড', cardsHelp: 'যে কাজগুলো বড় কার্ডে দেখতে চান সেগুলো বাছুন। তীর দিয়ে সাজান। অন্তত একটি কার্ড রাখুন।',
         show: 'দেখান', moveUp: 'উপরে নিন', moveDown: 'নিচে নিন', resetCards: 'দোকানের ধরন অনুযায়ী সাজান',
         save: 'সেভ করুন', saving: 'সেভ হচ্ছে…', cancel: 'ফিরে যান', discard: 'সেভ না করে বের হবেন?',
-        starterTitle: 'শুরুর সার্ভিস ক্যাটাগরি', starterHelp: 'আপনার দোকানের ধরন অনুযায়ী কয়েকটি ক্যাটাগরি একসাথে যোগ করুন। কোনো দাম বসবে না। যেগুলো আছে সেগুলো আবার যোগ হবে না।',
+        starterTitle: 'শুরুর সার্ভিস ক্যাটাগরি', starterHelp: 'দোকান চালু হলে এই ক্যাটাগরি ও সার্ভিসগুলো নিজে থেকেই থাকে। কোনো ক্যাটাগরি বাদ থাকলে এখান থেকে যোগ করুন। নাম, দাম বদলান “সার্ভিস ও দাম” পাতায়।',
         starterAdd: 'ক্যাটাগরি যোগ করুন', starterHave: 'যোগ করা আছে', starterAllDone: 'সব ক্যাটাগরি যোগ করা আছে।',
         starterChangeType: 'ধরন বদলালে আগে সেভ করুন, তারপর ক্যাটাগরি যোগ করুন।', catalog: 'সার্ভিস ও দাম',
         branches: 'শাখা ও কর্মী',
@@ -38,7 +38,7 @@ export const settingsCopy = {
         cardsTitle: 'Workspace cards', cardsHelp: 'Choose the tasks to show as large cards and put them in order with the arrows. Keep at least one card.',
         show: 'Show', moveUp: 'Move up', moveDown: 'Move down', resetCards: 'Arrange for my type of shop',
         save: 'Save', saving: 'Saving…', cancel: 'Back', discard: 'Leave without saving?',
-        starterTitle: 'Starter service categories', starterHelp: 'Add a few categories that fit your type of shop in one step. No prices are set. Categories you already have are not added again.',
+        starterTitle: 'Starter service categories', starterHelp: 'A shop starts with these categories and their services. Add any that are missing here. Change names and prices under Services and pricing.',
         starterAdd: 'Add categories', starterHave: 'Already added', starterAllDone: 'All categories are already added.',
         starterChangeType: 'If you change the type of shop, save first and then add the categories.', catalog: 'Services and pricing',
         branches: 'Branches and staff',
@@ -51,7 +51,7 @@ export const shopColors: ShopColor[] = ['blue', 'green', 'red', 'purple', 'orang
 
 /** Whole class names, so the style sheet keeps them. */
 export const colorClasses: Record<ShopColor, { swatch: string; band: string }> = {
-    blue: { swatch: 'bg-blue-700', band: 'border-blue-700 bg-blue-50 text-blue-950' },
+    blue: { swatch: 'bg-sky-700', band: 'border-sky-700 bg-sky-50 text-sky-950' },
     green: { swatch: 'bg-green-700', band: 'border-green-700 bg-green-50 text-green-950' },
     red: { swatch: 'bg-red-700', band: 'border-red-700 bg-red-50 text-red-950' },
     purple: { swatch: 'bg-purple-700', band: 'border-purple-700 bg-purple-50 text-purple-950' },

@@ -14,6 +14,7 @@ class PlatformDashboardController extends Controller
         $user = $request->user();
 
         return Inertia::render('PlatformDashboard', [
+            'requests' => $user->isSuperAdmin() ? PlatformDashboard::requests() : null,
             'shops' => $user->canReviewShops() ? PlatformDashboard::shops() : null,
             'support' => $user->canReviewShops() ? PlatformDashboard::support() : null,
             'events' => $user->canReviewShops() ? PlatformDashboard::recentShopEvents() : null,

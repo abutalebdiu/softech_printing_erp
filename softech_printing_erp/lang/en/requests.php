@@ -1,0 +1,33 @@
+<?php
+
+return [
+    'approved' => 'Approved. The shop now has what it asked for.',
+    'rejected' => 'The request was turned down.',
+    'fee_saved' => 'The voter slip fee was saved.',
+    'voter_submitted' => 'Sent. We will call you and switch it on.',
+    'voter_pending_exists' => 'This shop already has a voter slip request waiting to be checked.',
+    'voter_running' => 'Voter slips are already on for this shop.',
+    'amount_changed' => 'The amount has changed. Open the page again, check the amount and send it.',
+    'check_money' => 'Check that the money arrived, then tick the box.',
+    'amount_mismatch' => 'Write the amount that arrived. It must equal the total above.',
+    'fields' => [
+        'name_bn' => 'shop name in Bangla',
+        'name_en' => 'shop name in English',
+        'slug' => 'shop link name',
+        'business_type' => 'shop type',
+        'branch_name_bn' => 'branch name in Bangla',
+        'branch_name_en' => 'branch name in English',
+        'plan_code' => 'package',
+        'wallet' => 'app used to pay',
+        'sender_number' => 'number you sent from',
+        'transaction_ref' => 'transaction number',
+        'expected_amount' => 'total amount',
+        'confirmed_amount' => 'amount checked',
+        'verified' => 'money check',
+        'days' => 'days it stays on',
+        'include_voter' => 'voter slip approval',
+        'fee' => 'voter slip fee',
+        'part' => 'part',
+        'reason' => 'reason',
+    ],
+];

@@ -34,6 +34,7 @@ class SubscriptionController extends Controller
             'subscription' => $latest === null ? null : [
                 'state' => $current?->state ?? 'expired',
                 'ends_at' => $latest->ends_at,
+                'days_left' => $current === null ? 0 : SubscriptionAccess::daysLeft($current),
                 'terms' => SubscriptionAccess::terms($latest),
             ],
             'scheduled' => $next === null ? null : [

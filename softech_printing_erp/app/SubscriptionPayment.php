@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class SubscriptionPayment
@@ -31,6 +32,25 @@ final class SubscriptionPayment
     public static function forShop(int $tenantId): Builder
     {
         return DB::table('subscription_payments')->where('subscription_payments.tenant_id', $tenantId);
+    }
+
+    /** Whether a transaction number has already paid for something. */
+    public static function referenceSpent(string $reference): bool
+    {
+        return DB::table('subscription_payments')->where('provider', self::PROVIDER)->where('external_ref', $reference)->exists();
+    }
+
+    /**
+     * The premium a person pays for while opening a shop: a term and a payment that wait for review, like any other.
+     * The shop is new, so it has no earlier payment to repeat and nothing to outgrow. Run inside a transaction.
+     */
+    public static function openWithShop(int $tenantId, int $actorId, object $plan, string $wallet, string $sender, string $reference): void
+    {
+        $terms = PlanCatalog::terms($plan, PlanCatalog::modulesForPlans([$plan->id])->get($plan->id, collect()));
+        self::insertPending($tenantId, $actorId, $plan, $terms, [
+            'submitted_ref' => $reference, 'amount' => Money::decimal((string) $plan->price), 'wallet' => $wallet,
+            'sender_number' => $sender, 'idempotency_key' => Str::uuid()->toString(), 'coupon_id' => null, 'discount_amount' => '0.00',
+        ]);
     }
 
     public static function submit(SubmitSubscriptionPaymentRequest $request): void
@@ -83,23 +103,33 @@ final class SubscriptionPayment
             }
             $terms = PlanCatalog::terms($plan, PlanCatalog::modulesForPlans([$plan->id])->get($plan->id, collect()));
             self::checkLimits($tenantId, $terms, 'plan_code');
-            $now = now();
-            $subscriptionId = DB::table('subscriptions')->insertGetId([
-                'tenant_id' => $tenantId, 'plan_id' => $plan->id, 'state' => 'pending',
-                'starts_at' => $now, 'ends_at' => $now, 'terms_snapshot' => json_encode($terms, JSON_THROW_ON_ERROR),
-                'auto_renew' => false, 'created_at' => $now, 'updated_at' => $now,
+            self::insertPending($tenantId, $actor->getKey(), $plan, $terms, [
+                'submitted_ref' => $input['reference'], 'amount' => $amount, 'wallet' => $input['wallet'],
+                'sender_number' => $input['sender_number'], 'idempotency_key' => $input['idempotency_key'],
+                'coupon_id' => $coupon?->id, 'discount_amount' => $discount,
             ]);
-            $paymentId = $payments->insertGetId([
-                'tenant_id' => $tenantId, 'subscription_id' => $subscriptionId, 'submitted_by' => $actor->getKey(),
-                'provider' => self::PROVIDER, 'submitted_ref' => $input['reference'], 'amount' => $amount, 'currency' => 'BDT',
-                'wallet' => $input['wallet'], 'sender_number' => $input['sender_number'],
-                'idempotency_key' => $input['idempotency_key'], 'coupon_id' => $coupon?->id, 'discount_amount' => $discount,
-                'state' => 'pending', 'created_at' => $now, 'updated_at' => $now,
-            ]);
-            AuditLog::append('subscription.payment_submitted', 'subscription_payment', $paymentId, $tenantId, $actor->getKey(), [
-                'subscription_id' => $subscriptionId, 'amount' => $amount, 'currency' => 'BDT',
-            ] + ($coupon === null ? [] : ['coupon_id' => $coupon->id, 'discount' => $discount]));
         }, 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $terms
+     * @param  array{submitted_ref: string, amount: string, wallet: string, sender_number: string, idempotency_key: string, coupon_id: ?int, discount_amount: string}  $payment
+     */
+    private static function insertPending(int $tenantId, int $actorId, object $plan, array $terms, array $payment): void
+    {
+        $now = now();
+        $subscriptionId = DB::table('subscriptions')->insertGetId([
+            'tenant_id' => $tenantId, 'plan_id' => $plan->id, 'state' => 'pending',
+            'starts_at' => $now, 'ends_at' => $now, 'terms_snapshot' => json_encode($terms, JSON_THROW_ON_ERROR),
+            'auto_renew' => false, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $paymentId = DB::table('subscription_payments')->insertGetId([
+            ...$payment, 'tenant_id' => $tenantId, 'subscription_id' => $subscriptionId, 'submitted_by' => $actorId,
+            'provider' => self::PROVIDER, 'currency' => 'BDT', 'state' => 'pending', 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        AuditLog::append('subscription.payment_submitted', 'subscription_payment', $paymentId, $tenantId, $actorId, [
+            'subscription_id' => $subscriptionId, 'amount' => $payment['amount'], 'currency' => 'BDT',
+        ] + ($payment['coupon_id'] === null ? [] : ['coupon_id' => $payment['coupon_id'], 'discount' => $payment['discount_amount']]));
     }
 
     public static function review(Request $request, int $id, ?string $amount): void

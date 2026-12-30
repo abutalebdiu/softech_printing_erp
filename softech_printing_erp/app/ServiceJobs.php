@@ -71,7 +71,7 @@ final class ServiceJobs
                 throw ValidationException::withMessages(['customer_id' => __('jobs.customer_unavailable')]);
             }
             $services = self::catalog($workspace)->whereIn('services.id', array_column($input['items'], 'service_id'))
-                ->orderBy('services.id')->lockForUpdate()->get(['services.id', 'services.name_bn', 'services.name_en', 'services.unit', 'services.base_price'])->keyBy('id');
+                ->orderBy('services.id')->lockForUpdate()->get(['services.id', 'services.name_bn', 'services.name_en', 'services.unit'])->keyBy('id');
             $now = now();
             $rows = [];
             foreach ($input['items'] as $index => $line) {
@@ -170,7 +170,7 @@ final class ServiceJobs
      * Makes the job's lines match the ones asked for, inside the caller's transaction.
      *
      * @param  list<array{service_id: int, quantity: string, quoted_price: string}>  $wanted
-     * @return list<array{name_bn: string, name_en: ?string, unit: ?string, from: ?string, to: ?string}> the lines that changed
+     * @return list<array{name_bn: string, name_en: ?string, unit: ?string, from: ?string, to: ?string, price?: array{from: string, to: string}}> the lines that changed
      */
     private static function updateLines(object $workspace, int $id, array $wanted): array
     {
@@ -179,12 +179,13 @@ final class ServiceJobs
         $current = $lines()->orderBy('id')->lockForUpdate()->get()->keyBy('service_id');
         $added = array_values(array_diff(array_map('intval', array_column($wanted, 'service_id')), $current->keys()->map(fn ($key): int => (int) $key)->all()));
         $services = self::catalog($workspace)->whereIn('services.id', $added)->orderBy('services.id')->lockForUpdate()
-            ->get(['services.id', 'services.name_bn', 'services.name_en', 'services.unit', 'services.base_price'])->keyBy('id');
+            ->get(['services.id', 'services.name_bn', 'services.name_en', 'services.unit'])->keyBy('id');
 
         $changes = [];
-        $change = function (object $line, ?string $from, ?string $to) use (&$changes): void {
+        $change = function (object $line, ?string $from, ?string $to, ?array $price = null) use (&$changes): void {
             $options = json_decode($line->options ?? '{}', true, flags: JSON_THROW_ON_ERROR);
-            $changes[] = ['name_bn' => $line->description_snapshot, 'name_en' => $options['name_en'] ?? null, 'unit' => $options['unit'] ?? null, 'from' => $from, 'to' => $to];
+            $changes[] = ['name_bn' => $line->description_snapshot, 'name_en' => $options['name_en'] ?? null, 'unit' => $options['unit'] ?? null, 'from' => $from, 'to' => $to,
+                ...($price === null ? [] : ['price' => $price])];
         };
         $kept = [];
         foreach ($wanted as $index => $line) {
@@ -201,14 +202,13 @@ final class ServiceJobs
             if (ServiceFields::fractionNotAllowed($unit, (string) $line['quantity'])) {
                 throw ValidationException::withMessages(['items.'.$index.'.quantity' => __('jobs.whole_quantity')]);
             }
-            if (Money::decimal((string) $old->unit_price) !== Money::decimal($line['quoted_price'])) {
-                throw ValidationException::withMessages(['items.'.$index.'.service_id' => __('jobs.price_changed')]);
-            }
+            $price = Money::decimal($line['quoted_price']);
+            $agreed = Money::decimal((string) $old->unit_price);
             $quantity = (string) BigDecimal::of($line['quantity'])->toScale(3);
             $before = (string) BigDecimal::of((string) $old->quantity)->toScale(3);
-            if ($quantity !== $before) {
-                $lines()->where('id', $old->id)->update(['quantity' => $quantity, 'updated_at' => now()]);
-                $change($old, $before, $quantity);
+            if ($quantity !== $before || $price !== $agreed) {
+                $lines()->where('id', $old->id)->update(['quantity' => $quantity, 'unit_price' => $price, 'updated_at' => now()]);
+                $change($old, $before, $quantity, $price === $agreed ? null : ['from' => $agreed, 'to' => $price]);
             }
         }
         foreach ($current as $old) {
@@ -225,7 +225,8 @@ final class ServiceJobs
     }
 
     /**
-     * A line for a service added to a job now, at today's price.
+     * A line for a service added to a job now. The price is the one agreed with the customer: the screen starts it at
+     * the shop's price and it can be changed for this job.
      *
      * @param  array{service_id: int, quantity: string, quoted_price: string}  $line
      * @return array<string, mixed>
@@ -239,15 +240,11 @@ final class ServiceJobs
         if (ServiceFields::fractionNotAllowed($service->unit, (string) $line['quantity'])) {
             throw ValidationException::withMessages(['items.'.$index.'.quantity' => __('jobs.whole_quantity')]);
         }
-        $price = Money::decimal((string) $service->base_price);
-        if ($price !== Money::decimal($line['quoted_price'])) {
-            throw ValidationException::withMessages([$field => __('jobs.price_changed')]);
-        }
 
         return [
             'tenant_id' => $tenant, 'service_id' => $service->id, 'description_snapshot' => $service->name_bn,
             'quantity' => (string) BigDecimal::of($line['quantity'])->toScale(3),
-            'unit_price' => $price, 'tax_rate' => '0.000', 'discount' => '0.00',
+            'unit_price' => Money::decimal($line['quoted_price']), 'tax_rate' => '0.000', 'discount' => '0.00',
             'options' => json_encode(['name_en' => $service->name_en, 'unit' => $service->unit], JSON_THROW_ON_ERROR),
             'created_at' => now(), 'updated_at' => now(),
         ];

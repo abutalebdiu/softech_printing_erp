@@ -10,13 +10,15 @@ import { paymentMethods, type PaymentMethod } from '../layouts/SalesInvoiceLayou
 import { Button, Card, fieldControl, Notice, Select, StatusBadge, IconLabel } from '../layouts/ui';
 import { billCopy } from './billCopy';
 import { billTotal, lineTotal, poisha, wholeCount } from './billMath';
+import { RestChoice } from '../layouts/BillMoney';
+import { settle, type Rest } from '../layouts/settlement';
 
 export type MoneyState = { state: 'unbilled' | 'due' | 'paid'; due: string | null; more?: boolean };
 
 type Line = { kind: string; label: string; label_en: string; price: string | null; quantity: number | null };
 type Extra = { id: number; name_bn: string; name_en: string | null; price: string };
 type Invoice = {
-    number: string; issuedAt: string; customer: string | null; total: string; received: string; due: string; items: PrintItem[];
+    number: string; issuedAt: string; customer: string | null; total: string; discount: string; received: string; due: string; items: PrintItem[];
     letterhead: Letterhead; shop: JobShop; url: string;
 };
 export type Bill = {
@@ -149,6 +151,7 @@ function Made({ bill, invoice, where, send, saving }: { bill: Bill; invoice: Inv
                 ))}
             </ul>
             <dl className="space-y-1">
+                {invoice.discount !== '0.00' && <div className="flex justify-between gap-3"><dt>{copy.discount}</dt><dd>{taka('-' + invoice.discount, locale)}</dd></div>}
                 <div className="flex justify-between gap-3"><dt>{copy.total}</dt><dd className="font-bold">{taka(invoice.total, locale)}</dd></div>
                 <div className="flex justify-between gap-3"><dt>{copy.soFar}</dt><dd>{taka(invoice.received, locale)}</dd></div>
                 {invoice.due !== '0.00' && <div className="flex justify-between gap-3 text-danger"><dt>{copy.due}</dt><dd className="text-xl font-bold">{taka(invoice.due, locale)}</dd></div>}
@@ -162,7 +165,7 @@ function Made({ bill, invoice, where, send, saving }: { bill: Bill; invoice: Inv
                 <Link href={invoice.url} className={textLink}><IconLabel icon="eye">{copy.view}</IconLabel></Link>
             </div>
             {printing && <PrintableBill shop={invoice.shop} letterhead={invoice.letterhead} number={invoice.number} customer={invoice.customer} jobNumber={null}
-                token={tokens.format(bill.number)} issuedAt={invoice.issuedAt} items={invoice.items} total={invoice.total} received={invoice.received}
+                token={tokens.format(bill.number)} issuedAt={invoice.issuedAt} items={invoice.items} total={invoice.total} discount={invoice.discount} received={invoice.received}
                 due={invoice.due} locale={locale} />}
         </div>
     );
@@ -184,11 +187,14 @@ function Draft({ bill, where, send, saving, canSetPrices }: { bill: Bill; where:
     const [method, setMethod] = useState<PaymentMethod>('cash');
     const [reference, setReference] = useState('');
     const [keep, setKeep] = useState(true);
+    // What is not paid of a part payment is given as a discount unless "due" is pressed.
+    const [rest, setRest] = useState<Rest>('discount');
     const total = billTotal(rows);
     const received = typed ?? (total === null ? '' : decimalText(total));
     const amount = poisha(received);
     const tooMuch = total !== null && amount !== null && amount > total;
-    const due = total !== null && amount !== null && !tooMuch ? total - amount : null;
+    const figures = total !== null && amount !== null && !tooMuch ? settle(total, received, rest) : null;
+    const due = figures?.due ?? null;
     const give = bill.state !== 'done';
     const complete = total !== null && rows.every((row) => row.kind !== undefined || row.serviceId !== undefined || row.name.trim() !== '');
     const usable = complete && amount !== null && !tooMuch;
@@ -221,8 +227,8 @@ function Draft({ bill, where, send, saving, canSetPrices }: { bill: Bill; where:
     function post(received: bigint, give: boolean) {
         if (total === null || saving) return;
         send(bill.postUrl, {
-            ...where, submission, payment_key: paymentKey, received: decimalText(received), method, reference, give,
-            save_customer: bill.canSaveCustomer && keep && total > received,
+            ...where, submission, payment_key: paymentKey, received: decimalText(received), rest, method, reference, give,
+            save_customer: bill.canSaveCustomer && keep && settle(total, decimalText(received), rest)!.due > 0n,
             items: rows.map((row) => ({
                 ...(row.kind !== undefined ? { kind: row.kind } : row.serviceId !== undefined ? { service_id: row.serviceId } : { label: row.name.trim() }),
                 quantity: String(wholeCount(row.quantity)), price: decimalText(poisha(row.price)!),
@@ -291,6 +297,7 @@ function Draft({ bill, where, send, saving, canSetPrices }: { bill: Bill; where:
                     onChange={(event) => setTyped(event.currentTarget.value)} />
             </label>
             {complete && (amount === null || tooMuch) && <Notice tone="error">{tooMuch ? copy.tooMuch : copy.badReceived}</Notice>}
+            {figures !== null && figures.short > 0n && <RestChoice rest={rest} short={figures.short} onChange={setRest} disabled={saving} locale={locale} />}
             {due !== null && due > 0n && <>
                 <p className="font-semibold text-danger">{copy.dueLeft} {money(due)}</p>
                 {bill.canSaveCustomer && <label className="flex min-h-11 items-center gap-2">

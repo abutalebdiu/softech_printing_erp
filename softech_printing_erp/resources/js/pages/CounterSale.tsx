@@ -1,15 +1,17 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
+import BillMoney, { moneyFields, moneySummary, startingMoney, type BillMoneyValue } from '../layouts/BillMoney';
+import { AddedHeading, BillSummary, CustomerPanel, LineTable, Panel, screenGrid, screenSide, ServicePicker, type ScreenLine } from '../layouts/BillScreen';
 import { jobButton, jobCopy, taka, type CustomerChoice, type JobShop, type Options, type ServiceChoice } from '../layouts/jobs';
-import { decimalText as decimal, lineAmount, sumAmounts } from '../layouts/lineTotal';
-import NewCustomer from '../layouts/NewCustomer';
+import { decimalText as decimal, sumAmounts } from '../layouts/lineTotal';
+import { LinkButton } from '../layouts/page';
 import SalesInvoiceLayout, { salesCopy } from '../layouts/SalesInvoiceLayout';
-import ServiceLookup from '../layouts/ServiceLookup';
-import { fieldControl, fieldError, ManagementField, shopName } from '../layouts/ShopManagementLayout';
+import { shopName } from '../layouts/ShopManagementLayout';
 import { askConfirm } from '../layouts/confirm';
-import { Notice, IconLabel } from '../layouts/ui';
-import { lineTotal, poisha, wholeCount } from '../transfer/billMath';
+import { settle } from '../layouts/settlement';
+import { IconLabel } from '../layouts/ui';
+import { lineTotal, poisha, typedAmount, wholeCount } from '../transfer/billMath';
 
 /** A line of the bill: a service from the shop's list, or one typed here (no `service`) with its own name and price. */
 type Line = { key: string; service: ServiceChoice | null; label: string; quantity: string; price: string };
@@ -17,11 +19,11 @@ type Props = { shop: JobShop; branchId: number; submission: string; catalog: Opt
 
 const lineCopy = {
     bn: {
-        typeIn: 'হাতে লিখে যোগ করুন', what: 'কী বিক্রি করছেন', rate: 'দর', noList: 'দোকানে সার্ভিসের তালিকা নেই। হাতে লিখে বিল করুন।',
+        typeIn: 'হাতে লিখে যোগ করুন', noList: 'দোকানে সার্ভিসের তালিকা নেই। হাতে লিখে বিল করুন।',
         addList: 'সার্ভিসের তালিকা বানান', incomplete: 'সব লাইনে নাম, পরিমাণ আর দর দিন।',
     },
     en: {
-        typeIn: 'Type it in', what: 'What are you selling', rate: 'Rate', noList: 'The shop has no service list. Type the lines in to make the bill.',
+        typeIn: 'Type it in', noList: 'The shop has no service list. Type the lines in to make the bill.',
         addList: 'Make a service list', incomplete: 'Give a name, a quantity and a rate on every line.',
     },
 };
@@ -29,7 +31,7 @@ const lineCopy = {
 const typedLine = (number: number): Line => ({ key: 'typed-' + number, service: null, label: '', quantity: '1', price: '' });
 
 export default function CounterSale({ shop, branchId, submission, catalog, lookupUrl, postUrl, invoicesUrl, addCustomerUrl, firstServiceUrl }: Props) {
-    const { locale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { locale, links, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const copy = salesCopy[locale];
     const jobs = jobCopy[locale];
     const words = lineCopy[locale];
@@ -37,15 +39,24 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
     const [customer, setCustomer] = useState<CustomerChoice | null>(null);
     const [typedCount, setTypedCount] = useState(1);
     // With no service list there is only typing, so the first line is ready to be filled in.
-    const form = useForm<{ branch_id: number; submission: string; customer_id: number | null; items: Line[] }>({
-        branch_id: branchId, submission, customer_id: null, items: hasList ? [] : [typedLine(0)],
+    const form = useForm<{ branch_id: number; submission: string; customer_id: number | null; items: Line[] } & BillMoneyValue>({
+        branch_id: branchId, submission, customer_id: null, items: hasList ? [] : [typedLine(0)], ...startingMoney,
     });
     const lines = form.data.items;
-    const amounts = lines.map((line) => line.service ? lineAmount(line.quantity, line.service.price) : lineTotal(line.quantity, line.price));
+    const amounts = lines.map((line) => line.service ? typedAmount(line.quantity, line.price) : lineTotal(line.quantity, line.price));
     const total = sumAmounts(amounts);
     const named = lines.every((line) => line.service !== null || line.label.trim() !== '');
-    const usable = lines.length > 0 && named && total !== null;
+    const complete = lines.length > 0 && named && total !== null;
+    const money: BillMoneyValue = { received: form.data.received, rest: form.data.rest, method: form.data.method, reference: form.data.reference };
+    const figures = total === null ? null : settle(total, money.received ?? decimal(total), money.rest);
+    const usable = complete && figures !== null;
+    // What is not said beside the thing it is about.
+    const refusals = Object.entries(errors).filter(([key]) => !key.startsWith('items.') && !['customer_id', 'received', 'reference'].includes(key));
     const full = lines.length >= 20;
+    const rows: ScreenLine[] = lines.map((line, index) => ({
+        key: line.key, name: line.service ? shopName(line.service, locale) : line.label, typed: line.service === null,
+        unit: line.service?.unit ?? null, quantity: line.quantity, price: line.price, amount: amounts[index],
+    }));
 
     function chooseCustomer(entry: CustomerChoice | null) {
         setCustomer(entry);
@@ -61,112 +72,56 @@ export default function CounterSale({ shop, branchId, submission, catalog, looku
         setTypedCount(typedCount + 1);
     }
 
-    function change(key: string, part: Partial<Line>) {
-        form.setData('items', lines.map((line) => line.key === key ? { ...line, ...part } : line));
+    function change(index: number, { name, ...part }: { name?: string; quantity?: string; price?: string }) {
+        form.setData('items', lines.map((line, position) => position === index ? { ...line, ...part, ...(name === undefined ? {} : { label: name }) } : line));
     }
 
-    function remove(key: string) {
-        form.setData('items', lines.filter((line) => line.key !== key));
+    function remove(index: number) {
+        form.setData('items', lines.filter((_line, position) => position !== index));
     }
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!form.processing && usable && await askConfirm(`${copy.confirmCounter} ${taka(decimal(total), locale)}`)) {
+        if (!form.processing && usable && await askConfirm(`${copy.confirmCounter} ${taka(decimal(total), locale)}\n${moneySummary(money, total, locale)}`)) {
             form.transform((data) => ({
                 ...data,
+                ...moneyFields(money, total),
                 items: data.items.map((line) => line.service
-                    ? { service_id: line.service.id, quantity: line.quantity, quoted_price: line.service.price, quoted_unit: line.service.unit }
+                    ? { service_id: line.service.id, quantity: line.quantity, quoted_price: decimal(poisha(line.price)!), quoted_unit: line.service.unit }
                     : { label: line.label.trim(), quantity: String(wholeCount(line.quantity)), quoted_price: decimal(poisha(line.price)!) }),
             }));
             form.post(postUrl, { preserveScroll: true });
         }
     }
 
-    return <SalesInvoiceLayout shop={shop} title={copy.counterSale} error={errors.invoice ?? errors.branch_id ?? errors.submission ?? errors.items}>
-        <Link className={textLink} href={invoicesUrl}><IconLabel icon="receipt">{copy.invoices}</IconLabel></Link>
-        {!hasList && <Notice tone="neutral" spaced>
-            {words.noList} {firstServiceUrl && <Link href={firstServiceUrl} className={textLink}><IconLabel icon="list">{words.addList}</IconLabel></Link>}
-        </Notice>}
-        <div className="grid gap-3 md:grid-cols-2">
-            {hasList && <ServiceLookup type="service" url={lookupUrl} initial={catalog} select={add}
-                disabled={(entry) => form.processing || full || lines.some((line) => line.service?.id === entry.id)}
-                row={(entry) => <>{shopName(entry, locale)}<span className="block text-slate-600">{entry.code} · {taka(entry.price, locale)}</span></>} />}
-            <div className="space-y-2">
-                <ServiceLookup<CustomerChoice> type="customer" url={lookupUrl} requireTerm select={chooseCustomer} disabled={(entry) => form.processing || customer?.id === entry.id}
-                    row={(entry) => <>{entry.name}{entry.phone && <bdi className="block text-slate-600">{entry.phone}</bdi>}</>} />
-                {addCustomerUrl && <NewCustomer url={addCustomerUrl} select={chooseCustomer} />}
-            </div>
+    return <SalesInvoiceLayout plain shop={shop} title={copy.counterSale} back={links.dashboard} backLabel={jobs.back}
+        actions={<LinkButton href={invoicesUrl} icon="receipt">{copy.invoices}</LinkButton>}>
+        <div className={screenGrid}>
+            <CustomerPanel url={lookupUrl} chosen={customer} choose={chooseCustomer} addUrl={addCustomerUrl} disabled={form.processing} error={errors.customer_id} />
+            <form onSubmit={submit} className="contents">
+                <Panel icon="grid" title={jobs.services}>
+                    {hasList ? <ServicePicker url={lookupUrl} initial={catalog} add={add} disabled={form.processing || full}
+                        taken={(id) => lines.some((line) => line.service?.id === id)} />
+                        : <p className="text-muted">{words.noList} {firstServiceUrl && <Link href={firstServiceUrl} className={textLink}><IconLabel icon="list">{words.addList}</IconLabel></Link>}</p>}
+                    <AddedHeading count={lines.length} />
+                    <LineTable lines={rows} change={change} remove={remove} errors={errors} disabled={form.processing} />
+                    <button type="button" className={jobButton + ' w-full'} disabled={form.processing || full} onClick={addTyped}><IconLabel icon="plus">{words.typeIn}</IconLabel></button>
+                    {full && <p className="text-sm text-muted">{jobs.itemLimit}</p>}
+                    {lines.length > 0 && !complete && <p className="text-sm text-muted">{words.incomplete}</p>}
+                </Panel>
+                <div className={screenSide}>
+                    <BillSummary lines={rows} total={total}>
+                        {lines.length > 0 && total !== null && <BillMoney total={total} value={money} errors={errors} disabled={form.processing} locale={locale}
+                            onChange={(value) => form.setData({ ...form.data, ...value })} />}
+                        {refusals.length > 0 && <ul role="alert" className="list-disc ps-5 text-sm text-danger">
+                            {refusals.map(([key, error]) => <li key={key}>{error}</li>)}
+                        </ul>}
+                        <button type="submit" className={primaryButton + ' w-full text-lg'} disabled={form.processing || !usable}>
+                            <IconLabel icon="check">{form.processing ? copy.issuing : copy.issue}</IconLabel>
+                        </button>
+                    </BillSummary>
+                </div>
+            </form>
         </div>
-        <form onSubmit={submit} className="mt-4 space-y-3 rounded-xl border border-slate-200 p-3">
-            <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">{customer?.name ?? jobs.walkIn}</span>
-                {customer && <button className={textLink} type="button" disabled={form.processing} onClick={() => chooseCustomer(null)}><IconLabel icon="trash">{jobs.remove}</IconLabel></button>}
-            </div>
-            {errors.customer_id && <p role="alert" className="text-red-800">{errors.customer_id}</p>}
-            {lines.length > 0 && <ul className="divide-y divide-slate-200">
-                {lines.map((line, index) => {
-                    const service = line.service;
-                    const error = (field: string) => errors[`items.${index}.${field}`];
-                    const nameId = `counter-name-${line.key}`;
-                    const quantityId = `counter-quantity-${line.key}`;
-                    const priceId = `counter-price-${line.key}`;
-                    const lineError = error('service_id') ?? error('quoted_unit') ?? (service ? error('quoted_price') : undefined);
-                    const amount = amounts[index];
-                    const quantity = (
-                        <input id={quantityId} required inputMode={service?.unit === 'hour' ? 'decimal' : 'numeric'} maxLength={10} className={fieldControl} value={line.quantity}
-                            readOnly={form.processing} {...fieldError(quantityId, error('quantity'))}
-                            onChange={(event) => change(line.key, { quantity: event.currentTarget.value })} />
-                    );
-                    const removeButton = <button type="button" className={jobButton + ' shrink-0'} disabled={form.processing} onClick={() => remove(line.key)}><IconLabel icon="trash">{jobs.remove}</IconLabel></button>;
-
-                    return <li key={line.key} className="space-y-2 py-2">
-                        {service ? <>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <p className="wrap-anywhere font-medium">{shopName(service, locale)}</p>
-                                    <p className="text-sm text-slate-700">{taka(service.price, locale)} · {jobs.units[service.unit as keyof typeof jobs.units] ?? service.unit}</p>
-                                </div>
-                                {removeButton}
-                            </div>
-                            {lineError && <p role="alert" className="text-red-800">{lineError}</p>}
-                            <div className="flex flex-wrap items-end justify-between gap-2">
-                                <ManagementField id={quantityId} label={`${jobs.quantity} · ${shopName(service, locale)}`} error={error('quantity')}>{quantity}</ManagementField>
-                                {amount !== null && <bdi className="font-semibold">{taka(decimal(amount), locale)}</bdi>}
-                            </div>
-                        </> : <>
-                            <div className="flex items-end gap-2">
-                                <div className="min-w-0 flex-1">
-                                    <ManagementField id={nameId} label={words.what} error={error('label')}>
-                                        <input id={nameId} required maxLength={200} autoComplete="off" className={fieldControl} value={line.label}
-                                            readOnly={form.processing} {...fieldError(nameId, error('label'))}
-                                            onChange={(event) => change(line.key, { label: event.currentTarget.value })} />
-                                    </ManagementField>
-                                </div>
-                                {removeButton}
-                            </div>
-                            {lineError && <p role="alert" className="text-red-800">{lineError}</p>}
-                            <div className="grid grid-cols-2 items-start gap-2 sm:max-w-sm">
-                                <ManagementField id={quantityId} label={jobs.quantity} error={error('quantity')}>{quantity}</ManagementField>
-                                <ManagementField id={priceId} label={words.rate} error={error('quoted_price')}>
-                                    <input id={priceId} required inputMode="decimal" maxLength={12} className={fieldControl} value={line.price}
-                                        readOnly={form.processing} {...fieldError(priceId, error('quoted_price'))}
-                                        onChange={(event) => change(line.key, { price: event.currentTarget.value })} />
-                                </ManagementField>
-                            </div>
-                            {amount !== null && <p className="text-right"><bdi className="font-semibold">{taka(decimal(amount), locale)}</bdi></p>}
-                        </>}
-                    </li>;
-                })}
-            </ul>}
-            <button type="button" className={jobButton + ' w-full'} disabled={form.processing || full} onClick={addTyped}><IconLabel icon="plus">{words.typeIn}</IconLabel></button>
-            {full && <p className="text-sm text-slate-700">{jobs.itemLimit}</p>}
-            {lines.length > 0 && !usable && <p className="text-sm text-slate-700">{words.incomplete}</p>}
-            {lines.length > 0 && total !== null && <p className="flex flex-wrap justify-between gap-2 font-semibold">
-                <span>{jobs.amount}</span><bdi>{taka(decimal(total), locale)}</bdi>
-            </p>}
-            <button type="submit" className={primaryButton} disabled={form.processing || !usable}><IconLabel icon="check">
-                {form.processing ? copy.issuing : copy.issue}
-            </IconLabel></button>
-        </form>
     </SalesInvoiceLayout>;
 }

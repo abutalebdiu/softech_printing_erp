@@ -40,7 +40,6 @@ class VoterSlipController extends Controller
         return Inertia::render('VoterSlips', [
             'gate' => $gate,
             'today' => VoterSlips::today(),
-            'election' => (string) (VoterSlips::authorization($tenantId)['election'] ?? ''),
             'lists' => $lists,
             'centres' => DB::table('voter_centres')->where('tenant_id', $tenantId)->orderBy('name')->get(['id', 'name']),
             'candidates' => DB::table('voter_candidates')->where('tenant_id', $tenantId)->orderByDesc('id')->get()

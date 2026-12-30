@@ -6,6 +6,7 @@ import { PageHeader } from '../layouts/PageTitle';
 import ShopLayout from '../layouts/ShopLayout';
 import { managementCopy, shopName, type Names } from '../layouts/ShopManagementLayout';
 import { shopStatusCopy } from '../layouts/shopStatus';
+import VoterSlipCard, { type VoterSlip } from '../layouts/VoterSlipCard';
 import { shopCopy } from '../shop/copy';
 import Icon, { type IconName } from '../shop/Icon';
 import { quickTasks, type MenuUrls } from '../shop/menu';
@@ -46,6 +47,7 @@ type Props = {
     blockedShops: (Names & { slug: string; status: 'pending' | 'suspended' | 'archived' | 'access_stopped'; url: string | null })[];
     planNotice: { endedAt: string | null; startsAt: string | null; renewUrl: string | null } | null;
     firstServiceUrl: string | null;
+    voterSlip: VoterSlip | null;
 };
 
 export default function Workspace(props: Props) {
@@ -227,6 +229,7 @@ export default function Workspace(props: Props) {
                             </ul>
                         </section>
                     )}
+                    {props.voterSlip && <VoterSlipCard card={props.voterSlip} locale={locale} />}
                     {jobsUrl && (
                         <section aria-labelledby="recent-heading">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">

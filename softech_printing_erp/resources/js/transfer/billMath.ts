@@ -3,7 +3,7 @@
  * to two decimal places, in whole poisha.
  */
 import { toAsciiDigits } from '../layouts/digits.ts';
-import { sumAmounts } from '../layouts/lineTotal.ts';
+import { decimalText, lineAmount, sumAmounts } from '../layouts/lineTotal.ts';
 
 /** An amount such as `5`, `১২.৫` or `12.50` in poisha; null while it is not one. */
 export function poisha(text: string): bigint | null {
@@ -17,6 +17,13 @@ export function wholeCount(text: string): bigint | null {
     const value = toAsciiDigits(text).trim();
 
     return /^[1-9][0-9]{0,5}$/.test(value) ? BigInt(value) : null;
+}
+
+/** A line at a price as it is typed, where the quantity may have decimals (work counted by the hour). */
+export function typedAmount(quantity: string, price: string): bigint | null {
+    const unit = poisha(price);
+
+    return unit === null ? null : lineAmount(quantity, decimalText(unit));
 }
 
 export function lineTotal(quantity: string, price: string): bigint | null {

@@ -42,7 +42,7 @@ final class TransferCounter
     public const ADDRESS_WRONG = [8, 20];
 
     /** Wrong codes everyone together may try on one code: in 15 minutes, and in a day. A new code starts again. */
-    public const CODE_WRONG = [40, 150];
+    public const CODE_WRONG = [20, 60];
 
     /**
      * How often a day a counter gets a new code by itself when wrong tries have used the last one up, so that a stranger
@@ -178,7 +178,7 @@ final class TransferCounter
             'counter-code', $counter->id, $counter->token_hash, self::today(), $counter->code_version,
         ]), (string) config('app.key'));
 
-        return str_pad((string) (hexdec(substr($digest, 0, 12)) % 1_000_000), 6, '0', STR_PAD_LEFT);
+        return str_pad((string) (hexdec(substr($digest, 0, 12)) % (10 ** FileTransfers::PIN_DIGITS)), FileTransfers::PIN_DIGITS, '0', STR_PAD_LEFT);
     }
 
     public static function today(): string

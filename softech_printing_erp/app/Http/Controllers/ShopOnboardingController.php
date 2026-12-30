@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\AuditLog;
 use App\Http\Requests\RegisterShopRequest;
 use App\Models\User;
+use App\ShopApplication;
 use App\ShopLifecycle;
-use App\TenantRoles;
 use App\WorkspaceAccess;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -36,54 +35,22 @@ class ShopOnboardingController extends Controller
             'shop' => null,
             'businessTypes' => RegisterShopRequest::BUSINESS_TYPES,
             'pendingShops' => $pendingShops,
+            ...ShopApplication::formProps(),
+            'plan' => is_string($request->query('plan')) ? $request->query('plan') : null,
         ]);
     }
 
     public function store(RegisterShopRequest $request): RedirectResponse
     {
         $details = $request->validated();
+        ShopApplication::checkAmount($details);
         $actorId = $request->user()->getKey();
         try {
             DB::transaction(function () use ($details, $actorId): void {
                 $owner = User::query()->lockForUpdate()->findOrFail($actorId);
                 abort_unless($owner->status === 'active' && $owner->hasVerifiedEmail(), 403);
 
-                $timestamp = now();
-                $tenantId = DB::table('tenants')->insertGetId([
-                    'slug' => $details['slug'],
-                    'name_bn' => $details['name_bn'],
-                    'name_en' => $details['name_en'] ?? null,
-                    'business_type' => $details['business_type'],
-                    'status' => 'pending',
-                    'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
-                $branchId = DB::table('branches')->insertGetId([
-                    'tenant_id' => $tenantId,
-                    'code' => 'MAIN',
-                    'name_bn' => $details['branch_name_bn'],
-                    'name_en' => $details['branch_name_en'] ?? null,
-                    'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
-                $membershipId = DB::table('memberships')->insertGetId([
-                    'tenant_id' => $tenantId,
-                    'user_id' => $owner->getKey(),
-                    'branch_id' => null,
-                    'all_branches' => true,
-                    'status' => 'active',
-                    'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
-
-                TenantRoles::assign($owner, $tenantId, TenantRoles::OWNER);
-
-                AuditLog::append('tenant.registered', 'tenant', $tenantId, $tenantId, $owner->getKey(), [
-                    'status' => 'pending',
-                    'branch_id' => $branchId,
-                    'membership_id' => $membershipId,
-                    'role' => TenantRoles::OWNER,
-                ]);
+                ShopApplication::open($owner, $details);
             }, 3);
         } catch (UniqueConstraintViolationException $exception) {
             if (DB::table('tenants')->where('slug', $details['slug'])->exists()) {
@@ -92,6 +59,7 @@ class ShopOnboardingController extends Controller
 
             throw $exception;
         }
+        ShopLifecycle::openWaitingTrials($request->user());
 
         return to_route('shops.registration.show', $details['slug']);
     }
@@ -105,12 +73,15 @@ class ShopOnboardingController extends Controller
                 $join->on('branches.tenant_id', '=', 'tenants.id')->where('branches.code', 'MAIN');
             })
             ->first([
-                'tenants.name_bn', 'tenants.name_en', 'tenants.status',
+                'tenants.id', 'tenants.name_bn', 'tenants.name_en', 'tenants.status',
                 'branches.name_bn as branch_bn', 'branches.name_en as branch_en',
             ]);
 
         abort_if($registration === null, 404);
+        // What was asked for matters while the shop is waiting, or once it has been turned down.
+        $asked = in_array($registration->status, ['pending', 'archived'], true) ? ShopApplication::asked((int) $registration->id) : null;
+        unset($registration->id);
 
-        return Inertia::render('ShopRegistration', ['shop' => $registration]);
+        return Inertia::render('ShopRegistration', ['shop' => $registration, 'asked' => $asked]);
     }
 }

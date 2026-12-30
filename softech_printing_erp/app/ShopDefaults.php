@@ -5,7 +5,7 @@ namespace App;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a new shop starts with, so it can bill on its first day: the services of its business type with a price,
+ * What a new shop starts with, so it can bill on its first day: the service categories and services with a price,
  * the two print price lists, common stock items and the starter templates. The prices are only a starting point
  * and the shop changes them as it likes. Only what is missing is added, so nothing a shop wrote is overwritten.
  */
@@ -110,6 +110,33 @@ final class ShopDefaults
             ['banner-sticker', 'স্টিকার প্রিন্ট (প্রতি বর্গফুট)', 'Sticker print (per sq ft)', 'item', '50'],
             ['banner-stand', 'এক্স-স্ট্যান্ড ব্যানার', 'X-stand banner', 'item', '600'],
         ],
+        'seal' => [
+            ['seal-rubber', 'রাবার সিল', 'Rubber stamp', 'item', '200'],
+            ['seal-round', 'গোল সিল', 'Round seal', 'item', '350'],
+            ['seal-auto', 'অটো সিল', 'Self-inking stamp', 'item', '500'],
+            ['seal-date', 'তারিখ সিল', 'Date stamp', 'item', '400'],
+        ],
+        'gift-print' => [
+            ['mug-print', 'মগ প্রিন্ট', 'Printed mug', 'item', '250'],
+            ['tshirt-print', 'টি-শার্ট প্রিন্ট', 'T-shirt print', 'item', '300'],
+            ['key-ring', 'ছবিসহ চাবির রিং', 'Photo key ring', 'item', '80'],
+            ['crest', 'ক্রেস্ট', 'Crest', 'item', '600'],
+            ['badge', 'ব্যাজ', 'Badge', 'item', '30'],
+        ],
+        'event-photo' => [
+            ['studio-portrait', 'স্টুডিওতে ছবি তোলা', 'Studio portrait', 'job', '100'],
+            ['outdoor-shoot', 'আউটডোর ফটোশুট', 'Outdoor photo shoot', 'job', '1500'],
+            ['event-still', 'অনুষ্ঠানের ছবি তোলা', 'Event photography', 'job', '3000'],
+            ['event-video', 'অনুষ্ঠানের ভিডিও', 'Event video', 'job', '5000'],
+            ['photo-album', 'ছবির অ্যালবাম তৈরি', 'Photo album', 'item', '1500'],
+        ],
+        'computer-service' => [
+            ['windows-setup', 'উইন্ডোজ সেটআপ', 'Windows setup', 'job', '500'],
+            ['software-install', 'সফটওয়্যার ইনস্টল', 'Software installation', 'job', '200'],
+            ['virus-clean', 'ভাইরাস পরিষ্কার', 'Virus removal', 'job', '300'],
+            ['printer-service', 'প্রিন্টার সার্ভিসিং', 'Printer servicing', 'job', '500'],
+            ['data-copy', 'মোবাইল বা মেমোরি কার্ডে ফাইল দেওয়া', 'Files to a phone or memory card', 'job', '50'],
+        ],
     ];
 
     /** The price of one printed side on the counter's quick bill, by paper and colour. */
@@ -171,12 +198,10 @@ final class ShopDefaults
     public static function add(int $tenantId, int $actorId): void
     {
         $type = DB::table('tenants')->where('id', $tenantId)->value('business_type');
-        $categories = ShopSettings::insertMissingCategories($tenantId, $type);
 
         $added = [
             'business_type' => $type,
-            'categories' => count($categories),
-            'services' => self::services($tenantId),
+            ...self::addCatalog($tenantId),
             'products' => self::products($tenantId, $type),
             'templates' => TemplateLibrary::copyStarters($tenantId),
         ];
@@ -186,14 +211,37 @@ final class ShopDefaults
         AuditLog::append('shop.defaults_added', 'tenant', $tenantId, $tenantId, $actorId, $added);
     }
 
+    /**
+     * The service categories and services the shop does not have yet. The caller holds the transaction.
+     *
+     * @return array{categories: int, services: int}
+     */
+    public static function addCatalog(int $tenantId): array
+    {
+        $type = DB::table('tenants')->where('id', $tenantId)->value('business_type');
+        $categories = ShopSettings::insertMissingCategories($tenantId, $type);
+
+        return ['categories' => count($categories), 'services' => self::services($tenantId)];
+    }
+
     private static function services(int $tenantId): int
     {
         $now = now();
         $rows = [];
-        foreach (DB::table('service_categories')->where('tenant_id', $tenantId)->pluck('id', 'code') as $category => $categoryId) {
-            foreach (self::SERVICES[$category] ?? [] as [$code, $nameBn, $nameEn, $unit, $price]) {
+        // Nothing goes into a category the shop has switched off or archived.
+        $categories = DB::table('service_categories')->where('tenant_id', $tenantId)->where('active', true)->whereNull('archived_at')
+            ->get(['id', 'code', 'name_bn']);
+        $written = DB::table('services')->where('tenant_id', $tenantId)->pluck('name_bn')->all();
+        foreach (self::SERVICES as $category => $services) {
+            // A category the shop wrote itself under the same name takes the services.
+            $home = $categories->firstWhere('code', $category)
+                ?? $categories->firstWhere('name_bn', ShopSettings::STARTER_CATEGORIES[$category][0]);
+            foreach ($home === null ? [] : $services as [$code, $nameBn, $nameEn, $unit, $price]) {
+                if (in_array($nameBn, $written, true)) {
+                    continue;
+                }
                 $rows[] = [
-                    'tenant_id' => $tenantId, 'category_id' => $categoryId, 'code' => $code, 'name_bn' => $nameBn, 'name_en' => $nameEn,
+                    'tenant_id' => $tenantId, 'category_id' => $home->id, 'code' => $code, 'name_bn' => $nameBn, 'name_en' => $nameEn,
                     'unit' => $unit, 'base_price' => Money::decimal($price), 'is_public' => false, 'active' => true,
                     'created_at' => $now, 'updated_at' => $now,
                 ];

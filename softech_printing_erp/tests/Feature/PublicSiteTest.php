@@ -82,6 +82,21 @@ class PublicSiteTest extends TestCase
         }
     }
 
+    public function test_the_landing_page_says_what_the_shop_does_and_how_to_reach_it(): void
+    {
+        foreach (['bn', 'en'] as $locale) {
+            $page = $this->get(route('site.home', $locale))->assertOk()
+                ->assertSee('id="services"', false)->assertSee('id="contact"', false)
+                ->assertSee(trans('site.services.groups.0.title', [], $locale))
+                ->assertSee(trans('site.services.price_lists.0.rows.0.price', [], $locale))
+                ->assertSee(trans('site.contact.address', [], $locale));
+            foreach (PublicSite::contactLinks() as $link) {
+                $page->assertSee('href="'.e($link['href']).'"', false);
+            }
+        }
+        $this->assertSame('tel:01711227317', PublicSite::dial(PublicSite::CONTACT['phones'][0]));
+    }
+
     public function test_the_landing_page_shows_the_shop_in_the_visitors_language(): void
     {
         foreach (['bn', 'en'] as $locale) {

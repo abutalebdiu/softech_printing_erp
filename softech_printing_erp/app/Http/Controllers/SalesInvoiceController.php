@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PostCounterSaleRequest;
+use App\Http\Requests\PostJobInvoiceRequest;
 use App\Http\Requests\ReceiveInvoicePaymentRequest;
 use App\Http\Requests\RefundInvoicePaymentRequest;
 use App\Http\Requests\ReversalReasonRequest;
@@ -140,16 +141,17 @@ class SalesInvoiceController extends Controller
         return Inertia::render('SalesInvoiceDetails', [
             'shop' => $this->shop($workspace), 'number' => null, 'issuedAt' => null, 'jobNumber' => $source->job_no,
             'customer' => $source->customer, 'items' => array_map(fn (array $line): array => $this->item((object) $line), $snapshot['items']),
-            'total' => $snapshot['total'], 'postUrl' => route('invoices.post', $job), 'backUrl' => route('invoices.jobs'), 'payment' => null,
+            'total' => $snapshot['total'], 'discount' => '0.00', 'postUrl' => route('invoices.post', $job), 'submission' => Str::uuid()->toString(),
+            'backUrl' => route('invoices.jobs'), 'payment' => null,
             'counterUrl' => null, 'letterhead' => null, 'voided' => null, 'voidUrl' => null, 'whatsappUrl' => null,
         ]);
     }
 
-    public function post(Request $request, int $job): RedirectResponse
+    public function post(PostJobInvoiceRequest $request, int $job): RedirectResponse
     {
         try {
-            $expected = $request->input('expected_total');
-            $invoice = SalesInvoices::post($request->attributes->get('salesWorkspace'), $request->user(), $job, is_string($expected) ? $expected : null);
+            $input = $request->validated();
+            $invoice = SalesInvoices::post($request->attributes->get('salesWorkspace'), $request->user(), $job, $input['expected_total'] ?? null, $input);
         } catch (ValidationException $error) {
             return to_route('invoices.preview', $job)->withErrors($error->errors());
         }
@@ -193,7 +195,8 @@ class SalesInvoiceController extends Controller
             'shop' => $this->shop($workspace), 'number' => $record->invoice_no, 'issuedAt' => $this->issuedAt($record->issued_at),
             'jobNumber' => $record->job_no, 'customer' => $record->customer, 'items' => $items,
             'token' => $token === null ? null : ['number' => (int) $token->token_no, 'date' => $token->service_date],
-            'total' => Money::decimal((string) $record->total), 'postUrl' => null, 'backUrl' => route('invoices.index'),
+            'total' => Money::decimal((string) $record->total), 'discount' => Money::decimal((string) $record->discount),
+            'postUrl' => null, 'submission' => null, 'backUrl' => route('invoices.index'),
             'counterUrl' => $record->counter_key !== null && ! $readOnly ? route('invoices.counter') : null,
             'letterhead' => $record->state === 'posted' ? ShopSettings::letterhead($workspace) : null,
             'voided' => $voided ? ['at' => $this->issuedAt($record->voided_at), 'reason' => $record->void_reason] : null,
