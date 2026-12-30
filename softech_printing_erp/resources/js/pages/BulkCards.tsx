@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CsvError, fields, matchPhotos, readList, rowLimit, templateCsv, toPeople, type Field as PersonField, type Mapping, type Person } from '../bulk/csv';
 import { backShapes, cardShapes, cardSizes, defaultPlaces, type CardKind, type CardText, type PlaceKey, type Places } from '../bulk/design';
+import { cardStyles, type CardStyle } from '../bulk/looks';
 import PlaceEditor from '../bulk/PlaceEditor';
 import { bulkWords, kindTexts, printed, samplePeople, type KindText } from '../bulk/words';
 import { useDraftConfirmation } from '../layouts/chrome';
@@ -16,6 +17,7 @@ import { decodeLocalImage } from '../photo/localImage';
 import { drawCanvas, type Picture, type Shape } from '../press/draw';
 import { bestGrid, cutMarks, mirrored, sheetPapers, type Box } from '../press/layout';
 import { printSheets } from '../press/print';
+import SamplePicker from '../press/SamplePicker';
 import Icon, { type IconName } from '../shop/Icon';
 
 type Row = Person & { id: number; own: ImageBitmap | null };
@@ -49,6 +51,7 @@ export default function BulkCards() {
     const words = bulkWords[locale];
     const [step, setStep] = useState<Step>('design');
     const [kind, setKind] = useState<CardKind>('id');
+    const [styles, setStyles] = useState<Record<CardKind, CardStyle>>({ id: 'classic', admit: 'classic', certificate: 'classic' });
     const [color, setColor] = useState(colors[0]);
     const [org, setOrg] = useState('');
     const [texts, setTexts] = useState<Record<CardKind, KindText>>(() => kindTexts[locale]);
@@ -89,18 +92,18 @@ export default function BulkCards() {
 
     const text: CardText = { ...printed[locale], ...texts[kind], org, extraLabel };
 
-    function shapesFor(person: Person, photo: Picture | null): Shape[] {
+    function shapesFor(person: Person, photo: Picture | null, style: CardStyle = styles[kind]): Shape[] {
         // Only the made-up sample shows where the organisation's name will go; a real card stays blank there.
         const written = !org && person === samplePeople[locale][0] ? { ...text, org: words.orgSample } : text;
 
         return cardShapes({
-            kind, size, color, text: written, person, photo,
+            kind, style, size, color, text: written, person, photo,
             logo: art.logo?.picture ?? null, signature: art.signature?.picture ?? null, background: art.design?.picture ?? null, places: places[kind],
         });
     }
 
     const shown = (row: Row | undefined) => row ? shapesFor(row, photoOf(row)) : shapesFor(samplePeople[locale][0], null);
-    const drawnFrom = [kind, color, org, texts, extraLabel, art, places, size.width, size.height, rows, photos, locale];
+    const drawnFrom = [kind, styles, color, org, texts, extraLabel, art, places, size.width, size.height, rows, photos, locale];
 
     // The sample beside the design, and the first sheet, are drawn a moment after the last change.
     useEffect(() => {
@@ -288,6 +291,10 @@ export default function BulkCards() {
                         <>
                             <TextField label={words.org} value={org} onChange={setOrg} />
                             <Swatches label={words.colour} colors={colors} names={words.colours} value={color} onChange={setColor} />
+                            <SamplePicker key={kind} label={words.pick} ids={cardStyles} names={words.looks} value={styles[kind]}
+                                onChange={(style) => setStyles({ ...styles, [kind]: style })} size={size}
+                                draw={(style) => shapesFor(samplePeople[locale][0], null, style)}
+                                drawnFrom={[color, org, texts, extraLabel, art.logo, art.signature, size.width, size.height, locale]} />
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {kind !== 'id' && kindField('heading', words.heading)}
                                 {kindField('signer', words.signer)}

@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { memoInks, memoKinds, memoLimits, memoPlan, memoShapes, memoSizes, serialSpot, type MemoDesign, type MemoShop, type MemoSize } from '../memo/design';
+import { memoStyles, type MemoStyle } from '../memo/looks';
 import { memoPdf, serialColor } from '../memo/output';
 import { memoPageWords, printedWords } from '../memo/words';
 import { useDraftConfirmation, type SharedProps } from '../layouts/chrome';
@@ -12,7 +13,8 @@ import { Button, IconLabel, Notice } from '../layouts/ui';
 import { releaseCanvas } from '../pdf/reader';
 import { downloadPhoto } from '../photo/exports';
 import { decodeLocalImage } from '../photo/localImage';
-import { drawCanvas, type Picture } from '../press/draw';
+import { drawCanvas, type Picture, type Shape } from '../press/draw';
+import SamplePicker from '../press/SamplePicker';
 
 type Book = { serial: number; leaves: number; books: number; copies: 1 | 2 };
 type Draft = MemoDesign & Book;
@@ -26,10 +28,11 @@ const fieldLimits: Record<keyof MemoShop, number> = { name: 120, tagline: 160, o
 const logoLimit = 300000;
 
 /** A saved design as the form holds it: what was left empty comes back as empty text. */
-function opened({ shop, kind, rows, rate, words, color, size, logo, serial, leaves, books, copies }: Saved['design']): Draft {
+function opened({ shop, style, kind, rows, rate, words, color, size, logo, serial, leaves, books, copies }: Saved['design']): Draft {
     return {
         shop: Object.fromEntries(shopFields.map((field) => [field, shop[field] ?? ''])) as MemoShop,
-        kind, rows: Number(rows), rate: Boolean(rate), words: Boolean(words), color, size, logo: logo ?? null,
+        // A design saved before there were looks to choose from has the classic one.
+        style: style ?? 'classic', kind, rows: Number(rows), rate: Boolean(rate), words: Boolean(words), color, size, logo: logo ?? null,
         serial: Number(serial), leaves: Number(leaves), books: Number(books), copies: Number(copies) === 2 ? 2 : 1,
     };
 }
@@ -68,7 +71,7 @@ export default function MemoBook({ shop, designs, designsUrl }: Props) {
     const printed = printedWords[locale];
     const [draft, setDraft] = useState<Draft>(() => ({
         shop: { name: (locale === 'en' && shop.name_en) || shop.name_bn, tagline: '', owner: '', address: '', phone: '', note: words.note },
-        kind: 'memo', rows: 12, rate: true, words: true, color: memoInks[0], size: 'a5', logo: null,
+        style: 'classic', kind: 'memo', rows: 12, rate: true, words: true, color: memoInks[0], size: 'a5', logo: null,
         serial: 1, leaves: 100, books: 5, copies: 2,
     }));
     const [baseline, setBaseline] = useState(() => JSON.stringify(draft));
@@ -92,16 +95,22 @@ export default function MemoBook({ shop, designs, designsUrl }: Props) {
     const canSave = name.trim() !== '' && draft.shop.name.trim() !== '';
     const change = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
 
+    /** The leaf as it will look, with its first number. */
+    async function leaf(style: MemoStyle): Promise<Shape[]> {
+        const logo: Picture | null = draft.logo ? await decoded(draft.logo).catch(() => null) : null;
+        const spot = serialSpot(draft.size);
+
+        return [
+            ...memoShapes({ ...draft, style }, printed, logo, 'original'),
+            { kind: 'text', x: spot.x, y: spot.y, size: spot.size, color: serialColor, bold: true, text: written(draft.serial) },
+        ];
+    }
+
     // The sample leaf is drawn a moment after the last change.
     useEffect(() => {
         let cancelled = false;
         const timer = window.setTimeout(async () => {
-            const logo: Picture | null = draft.logo ? await decoded(draft.logo).catch(() => null) : null;
-            const spot = serialSpot(draft.size);
-            const canvas = await drawCanvas(memoSizes[draft.size], [
-                ...memoShapes(draft, printed, logo, 'original'),
-                { kind: 'text', x: spot.x, y: spot.y, size: spot.size, color: serialColor, bold: true, text: written(draft.serial) },
-            ], 150);
+            const canvas = await drawCanvas(memoSizes[draft.size], await leaf(draft.style), 150);
             if (!cancelled) setPreview(canvas.toDataURL('image/png'));
             releaseCanvas(canvas);
         }, 120);
@@ -179,6 +188,9 @@ export default function MemoBook({ shop, designs, designsUrl }: Props) {
                 <section className={panel + ' min-w-0'}>
                     {preview && <img src={preview} alt={words.sample.replace(':size', words.sizes[draft.size])} className="mx-auto w-full max-w-md border border-slate-300 shadow-sm" />}
                     <p className="text-center text-sm text-muted">{words.sample.replace(':size', words.sizes[draft.size])}</p>
+                    <SamplePicker label={words.pick} ids={memoStyles} names={words.looks} value={draft.style} onChange={(style) => change({ style })}
+                        size={memoSizes[draft.size]} draw={leaf}
+                        drawnFrom={[draft.shop, draft.kind, draft.rows, draft.rate, draft.words, draft.color, draft.size, draft.logo, draft.serial, locale]} />
                 </section>
 
                 <div className="min-w-0 space-y-3">

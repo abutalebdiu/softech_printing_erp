@@ -30,7 +30,10 @@ export type Shape =
     | { kind: 'rect'; x: number; y: number; width: number; height: number; fill?: string; stroke?: string; line?: number; radius?: number; dash?: Dash }
     | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; stroke: string; line: number; dash?: Dash }
     | TextShape
-    | { kind: 'image'; x: number; y: number; width: number; height: number; picture: Picture; fit: 'cover' | 'contain' };
+    /** A filled outline through the points, closed by itself. */
+    | { kind: 'polygon'; points: [number, number][]; fill: string }
+    /** `radius` rounds the picture's corners; it is followed on a canvas, not in a PDF. */
+    | { kind: 'image'; x: number; y: number; width: number; height: number; picture: Picture; fit: 'cover' | 'contain'; radius?: number };
 
 const lineSpacing = 1.5;
 
@@ -107,7 +110,7 @@ function drawPicture(context: CanvasRenderingContext2D, shape: Shape & { kind: '
     const height = picture.height * size;
     context.save();
     context.beginPath();
-    context.rect(box.x, box.y, box.width, box.height);
+    context.roundRect(box.x, box.y, box.width, box.height, (shape.radius ?? 0) * scale);
     context.clip();
     context.drawImage(picture, box.x + (box.width - width) / 2, box.y + (box.height - height) / 2, width, height);
     context.restore();
@@ -121,6 +124,12 @@ export function paint(context: CanvasRenderingContext2D, shapes: Shape[], scale:
             drawText(context, shape, scale);
         } else if (shape.kind === 'image') {
             drawPicture(context, shape, scale);
+        } else if (shape.kind === 'polygon') {
+            context.beginPath();
+            shape.points.forEach(([x, y], index) => context[index ? 'lineTo' : 'moveTo'](x * scale, y * scale));
+            context.closePath();
+            context.fillStyle = shape.fill;
+            context.fill();
         } else if (shape.kind === 'line') {
             context.setLineDash((shape.dash ?? []).map((length) => length * scale));
             context.strokeStyle = shape.stroke;
@@ -255,6 +264,9 @@ export function pdfPainter(document_: PDFDocument, lib: typeof import('pdf-lib')
                 page.drawImage(image, {
                     x: point(shape.x + (shape.width - width) / 2), y: up(shape.y + (shape.height + tall) / 2), width: point(width), height: point(tall),
                 });
+            } else if (shape.kind === 'polygon') {
+                const path = shape.points.map(([x, y], index) => `${index ? 'L' : 'M'} ${point(x)} ${point(y)}`).join(' ') + ' Z';
+                page.drawSvgPath(path, { x: 0, y: point(height), color: colour(shape.fill), borderWidth: 0 });
             } else if (shape.kind === 'line') {
                 page.drawLine({
                     start: { x: point(shape.x1), y: up(shape.y1) }, end: { x: point(shape.x2), y: up(shape.y2) },

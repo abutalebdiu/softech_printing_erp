@@ -249,12 +249,12 @@ Eight tools that work in the browser: the customer's files, names, photos and bi
 
 - **PDF form fill**: writing, ticks, dates, a typed name and a picture of a signature or seal are put on the pages, then fixed to the page or left as stamps a PDF reader can move. A PDF's own form fields are not filled by name. A signature picture is not a digital signature.
 - **Age calculator**: the age on a chosen date, against a youngest and oldest age, with a slip to print.
-- **Bulk cards**: up to 500 people typed in or read from a CSV file (UTF-8 or UTF-16; not `.xlsx`), photos matched by roll number, the built-in designs or the shop's own picture, one or two sides, as a PDF or straight to the printer.
-- **Memo books**: a memo, bill, challan or money receipt leaf in one ink colour, A5, A6 or one eighth of a demy sheet, numbered so that the cut stacks run in order, with all originals before all duplicates and at most 10,000 leaves in one run. A shop keeps up to 200 designs (table `memo_designs`, so run `php artisan migrate`).
+- **Bulk cards**: up to 500 people typed in or read from a CSV file (UTF-8 or UTF-16; not `.xlsx`), photos matched by roll number, one of six ready-made looks for each kind of card (chosen from small drawings) or the shop's own picture, one or two sides, as a PDF or straight to the printer.
+- **Memo books**: a memo, bill, challan or money receipt leaf in one ink colour, A5, A6 or one eighth of a demy sheet, in one of six ready-made looks, numbered so that the cut stacks run in order, with all originals before all duplicates and at most 10,000 leaves in one run. A shop keeps up to 200 designs (table `memo_designs`, so run `php artisan migrate`).
 - **Photo sheets**: up to 30 photos in sizes from stamp to 4R on A4, 4R, 5R or 12×18 inch paper. Face framing uses the model of the passport photo page.
 - **Press sheets**: cards with bleed and cut marks on A4 to 13×19 inch, both sides; saddle-stitched booklets and 2, 4, 6, 9 or 16 pages to an A4 side; posters from A2 to 3×2 ft cut into overlapping A4 or A3 pages.
 
-The layout rules are in `resources/js/{age,bulk,memo,pdfform,press}` with tests run by `npm run test:js`; `tests/Feature/DeskToolTest.php` covers who may open each tool and the saved designs. The tools were tried with made-up files in a headless browser and by looking at the downloaded PDFs. Nothing was printed on paper: make a test print before a large order to check bleed, two-side alignment and cut marks.
+The layout rules are in `resources/js/{age,bulk,memo,pdfform,press}` with tests run by `npm run test:js`; `tests/Feature/DeskToolTest.php` covers who may open each tool and the saved designs. The tools were tried with made-up files in a headless browser and by looking at the downloaded PDFs. Nothing was printed on paper: make a test print before a large order to check bleed, two-side alignment and cut marks. The card and memo looks have no bleed, so those with colour up to the edge need an exact cut.
 
 ## CV and biodata
 

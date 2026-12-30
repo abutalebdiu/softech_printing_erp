@@ -5,6 +5,8 @@
 import type { Picture, Shape } from '../press/draw';
 import type { Box } from '../press/layout';
 import { stretched } from '../press/stretch.ts';
+import { tint } from '../press/tint.ts';
+import { memoLooks, type MemoStyle } from './looks.ts';
 
 export type MemoKind = 'memo' | 'bill' | 'challan' | 'receipt';
 export type MemoSize = 'a5' | 'a6' | 'demy8';
@@ -26,6 +28,8 @@ export type MemoShop = { name: string; tagline: string; owner: string; address: 
 
 export type MemoDesign = {
     shop: MemoShop;
+    /** Which of the ready-made looks. */
+    style: MemoStyle;
     kind: MemoKind;
     rows: number;
     rate: boolean;
@@ -59,7 +63,6 @@ export type MemoWords = {
 
 const reference = { width: 148, height: 210 };
 const dots: [number, number] = [0.4, 0.8];
-const ink = '#111111';
 
 /** Where the serial number is written on a leaf, in the leaf's own millimetres. */
 export function serialSpot(size: MemoSize): { x: number; y: number; size: number } {
@@ -70,19 +73,17 @@ export function serialSpot(size: MemoSize): { x: number; y: number; size: number
 
 export function memoShapes(design: MemoDesign, words: MemoWords, logo: Picture | null, copy: 'original' | 'duplicate'): Shape[] {
     const { shop, kind, color } = design;
+    const look = memoLooks[design.style];
     const text = (x: number, y: number, value: string, size: number, more: Partial<Extract<Shape, { kind: 'text' }>> = {}): Shape =>
         ({ kind: 'text', x, y, text: value, size, color, ...more });
     const rule = (x1: number, y1: number, x2: number, y2: number, line = 0.25, dash?: [number, number]): Shape =>
         ({ kind: 'line', x1, y1, x2, y2, stroke: color, line, dash });
     const shapes: Shape[] = [
-        text(6, 8, shop.owner, 3.2, { max: 70 }),
-        text(142, 8, shop.phone && `${words.phone}: ${shop.phone}`, 3.2, { align: 'right', max: 62 }),
-        { kind: 'rect', x: 49, y: 10.5, width: 50, height: 6.5, fill: color, radius: 3.25 },
-        text(74, 13.8, copy === 'duplicate' ? `${words.kinds[kind]} (${words.duplicate})` : words.kinds[kind], 3.8, { color: '#ffffff', bold: true, align: 'center', max: 46 }),
-        text(74, 23.5, shop.name, 8.5, { bold: true, align: 'center', max: logo ? 106 : 136 }),
-        text(74, 30.5, shop.tagline, 3.3, { align: 'center', max: logo ? 106 : 136 }),
-        text(74, 35.5, shop.address, 3.3, { align: 'center', max: 136 }),
-        rule(6, 39, 142, 39, 0.5),
+        ...look.head({
+            shop, color, logo,
+            title: copy === 'duplicate' ? `${words.kinds[kind]} (${words.duplicate})` : words.kinds[kind],
+            phone: shop.phone && `${words.phone}: ${shop.phone}`,
+        }),
         text(6, 43.5, `${words.serial}:`, 3.6, { bold: true, max: 17 }),
         text(142, 43.5, `${words.date}: ....................`, 3.6, { align: 'right', max: 60 }),
         text(6, 50, `${words.name}:`, 3.6, { max: 18 }),
@@ -90,9 +91,8 @@ export function memoShapes(design: MemoDesign, words: MemoWords, logo: Picture |
         text(6, 56.5, `${words.address}:`, 3.6, { max: 18 }),
         rule(25, 58, 142, 58, 0.2, dots),
     ];
-    if (logo) shapes.push({ kind: 'image', x: 6, y: 17, width: 14, height: 14, picture: logo, fit: 'contain' });
 
-    const signatures = 197;
+    const signatures = look.signatures;
     const inWords = design.words && kind !== 'receipt';
     if (kind === 'receipt') {
         words.receipt.forEach((line, index) => {
@@ -114,10 +114,14 @@ export function memoShapes(design: MemoDesign, words: MemoWords, logo: Picture |
         const head = 7;
         const totalRow = challan ? 0 : 7;
         const body = bottom - top - head - totalRow;
-        shapes.push({ kind: 'rect', x: 6, y: top, width: 136, height: head, fill: color });
+        if (look.table === 'open') {
+            shapes.push(rule(6, top + head, 142, top + head, 0.5));
+        } else {
+            shapes.push({ kind: 'rect', x: 6, y: top, width: 136, height: head, fill: look.table === 'solid' ? color : tint(color, 0.18) });
+        }
         let x = 6;
         columns.forEach((column, index) => {
-            shapes.push(text(x + column.width / 2, top + head / 2, column.title, 3.4, { color: '#ffffff', bold: true, align: 'center', max: column.width - 1 }));
+            shapes.push(text(x + column.width / 2, top + head / 2, column.title, 3.4, { color: look.table === 'solid' ? '#ffffff' : color, bold: true, align: 'center', max: column.width - 1 }));
             x += column.width;
             if (index < columns.length - 1) shapes.push(rule(x, top + head, x, top + head + body));
         });
@@ -136,7 +140,7 @@ export function memoShapes(design: MemoDesign, words: MemoWords, logo: Picture |
     for (const [left, label] of [[6, words.buyer], [102, words.seller]] as const) {
         shapes.push(rule(left, signatures, left + 40, signatures, 0.3), text(left + 20, signatures + 3.5, label, 3.2, { align: 'center', max: 40 }));
     }
-    shapes.push(text(74, 206, shop.note, 2.8, { color: ink, align: 'center', max: 136 }));
+    shapes.push(text(74, look.note.y, shop.note, 2.8, { align: 'center', max: look.note.max }));
 
     return stretched(shapes, reference, memoSizes[design.size]);
 }

@@ -24,7 +24,7 @@ class SaveMemoDesignRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'design' => ['required', 'array:shop,kind,rows,rate,words,color,size,logo,serial,leaves,books,copies'],
+            'design' => ['required', 'array:shop,style,kind,rows,rate,words,color,size,logo,serial,leaves,books,copies'],
             'design.shop' => ['required', 'array:name,tagline,owner,address,phone,note'],
             'design.shop.name' => ['required', 'string', 'max:120'],
             'design.shop.tagline' => ['nullable', 'string', 'max:160'],
@@ -32,6 +32,7 @@ class SaveMemoDesignRequest extends FormRequest
             'design.shop.address' => ['nullable', 'string', 'max:200'],
             'design.shop.phone' => ['nullable', 'string', 'max:60'],
             'design.shop.note' => ['nullable', 'string', 'max:160'],
+            'design.style' => ['required', Rule::in(['classic', 'band', 'left', 'frame', 'corner', 'tint'])],
             'design.kind' => ['required', Rule::in(['memo', 'bill', 'challan', 'receipt'])],
             'design.rows' => ['required', 'integer', 'between:4,24'],
             'design.rate' => ['required', 'boolean'],

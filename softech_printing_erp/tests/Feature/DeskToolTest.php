@@ -128,6 +128,7 @@ class DeskToolTest extends TestCase
             'design.shop.name' => ['shop' => ['name' => '']],
             'design.rows' => ['rows' => 40],
             'design.color' => ['color' => 'red'],
+            'design.style' => ['style' => 'gold'],
             'design.logo' => ['logo' => 'https://example.com/logo.png'],
             'design.leaves' => ['leaves' => 5],
             'design' => ['extra' => 'x'],
@@ -174,7 +175,7 @@ class DeskToolTest extends TestCase
     {
         return [
             'shop' => ['name' => 'ডেমো স্টোর', 'tagline' => '', 'owner' => '', 'address' => 'সদর', 'phone' => '', 'note' => ''],
-            'kind' => 'memo', 'rows' => 12, 'rate' => true, 'words' => true, 'color' => '#174ea6', 'size' => 'a5', 'logo' => null,
+            'style' => 'classic', 'kind' => 'memo', 'rows' => 12, 'rate' => true, 'words' => true, 'color' => '#174ea6', 'size' => 'a5', 'logo' => null,
             'serial' => 1, 'leaves' => 100, 'books' => 5, 'copies' => 2,
             ...$changes,
         ];

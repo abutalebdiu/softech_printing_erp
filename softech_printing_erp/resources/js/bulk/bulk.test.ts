@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CsvError, decodeText, guessMapping, matchPhotos, parseCsv, readList, templateCsv, toPeople } from './csv.ts';
+import { reach } from '../press/reach.ts';
 import { stretched } from '../press/stretch.ts';
 import { cardShapes, cardSizes, defaultPlaces, type CardInput, type CardKind } from './design.ts';
+import { cardStyles } from './looks.ts';
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -45,17 +47,30 @@ function input(kind: CardKind): CardInput {
     };
 
     return {
-        kind, size: cardSizes[kind], color: '#174ea6', text, person: { name: 'রহিম', roll: '১০১', group: 'দশম', extra: 'B+' },
+        kind, style: 'classic', size: cardSizes[kind], color: '#174ea6', text, person: { name: 'রহিম', roll: '১০১', group: 'দশম', extra: 'B+' },
         photo: null, logo: null, signature: null, background: null, places: defaultPlaces(kind),
     };
 }
 
-test('every design stays on its card, at its own size and stretched', () => {
-    for (const kind of ['id', 'admit', 'certificate'] as const) {
-        for (const size of [cardSizes[kind], { width: cardSizes[kind].width * 1.5, height: cardSizes[kind].height * 0.8 }]) {
-            for (const shape of cardShapes({ ...input(kind), size })) {
-                const [x, y] = shape.kind === 'line' ? [shape.x2, shape.y2] : shape.kind === 'text' ? [shape.x, shape.y] : [shape.x + shape.width, shape.y + shape.height];
-                assert.ok(x >= 0 && x <= size.width + 0.01 && y >= 0 && y <= size.height + 0.01, kind + ' has a shape off the card');
+test('every look stays on its card, at its own size and stretched', () => {
+    const picture = { width: 10, height: 10 } as never;
+    for (const style of cardStyles) {
+        for (const kind of ['id', 'admit', 'certificate'] as const) {
+            for (const size of [cardSizes[kind], { width: cardSizes[kind].width * 1.5, height: cardSizes[kind].height * 0.8 }]) {
+                for (const [x, y] of cardShapes({ ...input(kind), style, size, logo: picture, signature: picture, photo: picture }).flatMap(reach)) {
+                    assert.ok(x >= 0 && x <= size.width + 0.01 && y >= 0 && y <= size.height + 0.01, `${style} ${kind} has a shape off the card`);
+                }
+            }
+        }
+    }
+});
+
+test('every look says the same things', () => {
+    for (const style of cardStyles) {
+        for (const kind of ['id', 'admit', 'certificate'] as const) {
+            const written = cardShapes({ ...input(kind), style }).flatMap((shape) => shape.kind === 'text' ? [shape.text] : []).join('\n');
+            for (const value of ['ডেমো', 'রহিম', '১০১', 'দশম', 'B+', 'প্রধান']) {
+                assert.ok(written.includes(value), `${style} ${kind} leaves out ${value}`);
             }
         }
     }

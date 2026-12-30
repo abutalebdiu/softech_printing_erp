@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { reach } from '../press/reach.ts';
 import { memoKinds, memoPlaces, memoPlan, memoShapes, memoSizes, serialAt, serialSpot, serialText, type MemoDesign, type MemoWords } from './design.ts';
+import { memoStyles } from './looks.ts';
 
 const words: MemoWords = {
     kinds: { memo: 'ক্যাশ মেমো', bill: 'বিল', challan: 'চালান', receipt: 'টাকার রসিদ' }, duplicate: 'অনুলিপি', phone: 'মোবাইল', serial: 'ক্রমিক',
@@ -10,18 +12,37 @@ const words: MemoWords = {
 
 const design: MemoDesign = {
     shop: { name: 'ডেমো স্টোর', tagline: 'স্টেশনারি', owner: 'রহিম', address: 'সদর', phone: '01700-000000', note: 'ফেরত নেই' },
-    kind: 'memo', rows: 12, rate: true, words: true, color: '#174ea6', size: 'a5', logo: null,
+    style: 'classic', kind: 'memo', rows: 12, rate: true, words: true, color: '#174ea6', size: 'a5', logo: null,
 };
 
-test('every kind of leaf stays inside its size', () => {
-    for (const kind of memoKinds) {
-        for (const size of ['a5', 'a6', 'demy8'] as const) {
-            const leaf = memoSizes[size];
-            for (const shape of memoShapes({ ...design, kind, size, rows: 24 }, words, null, 'original')) {
-                const [x, y] = shape.kind === 'line' ? [shape.x2, shape.y2] : shape.kind === 'text' ? [shape.x, shape.y] : [shape.x + shape.width, shape.y + shape.height];
-                assert.ok(x >= 0 && x <= leaf.width + 0.01 && y >= 0 && y <= leaf.height + 0.01, `${kind} ${size} has a shape off the leaf`);
+test('every look of every kind of leaf stays inside its size', () => {
+    const logo = { width: 10, height: 10 } as never;
+    for (const style of memoStyles) {
+        for (const kind of memoKinds) {
+            for (const size of ['a5', 'a6', 'demy8'] as const) {
+                const leaf = memoSizes[size];
+                for (const [x, y] of memoShapes({ ...design, style, kind, size, rows: 24 }, words, logo, 'original').flatMap(reach)) {
+                    assert.ok(x >= 0 && x <= leaf.width + 0.01 && y >= 0 && y <= leaf.height + 0.01, `${style} ${kind} ${size} has a shape off the leaf`);
+                }
+                assert.ok(serialSpot(size).x < leaf.width / 2);
             }
-            assert.ok(serialSpot(size).x < leaf.width / 2);
+        }
+    }
+});
+
+test('every look says who the shop is, in one ink', () => {
+    for (const style of memoStyles) {
+        const shapes = memoShapes({ ...design, style }, words, null, 'duplicate');
+        const written = shapes.flatMap((shape) => shape.kind === 'text' ? [shape.text] : []);
+        for (const value of ['ডেমো স্টোর', 'স্টেশনারি', 'রহিম', 'সদর', 'মোবাইল: 01700-000000', 'ফেরত নেই', 'ক্যাশ মেমো (অনুলিপি)', 'ক্রমিক:']) {
+            assert.ok(written.includes(value), `${style} leaves out ${value}`);
+        }
+        // Each colour used is white or a shade of the chosen blue, never a second ink.
+        for (const color of shapes.flatMap((shape) => 'fill' in shape ? [shape.fill, 'stroke' in shape ? shape.stroke : undefined] : 'color' in shape ? [shape.color] : 'stroke' in shape ? [shape.stroke] : [])) {
+            if (color && color !== '#ffffff') {
+                const [red, green, blue] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+                assert.ok(red < green && green < blue, `${style} prints in another colour: ${color}`);
+            }
         }
     }
 });
