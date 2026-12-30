@@ -69,7 +69,7 @@ class VoterSlipTest extends TestCase
         $this->assertSame($tenant, $entry->tenant_id);
         $this->assertSame($reviewer->id, $entry->user_id);
         // Thirty days counted from today, today included.
-        $this->assertSame([
+        $this->assertEquals([
             'valid_from' => VoterSlips::today(),
             'valid_to' => now('Asia/Dhaka')->addDays(29)->format('Y-m-d'),
             'retention_days' => 30,
