@@ -23,6 +23,7 @@ final class ServiceFields
         'category_id' => ['required', 'integer', 'min:1'],
         'unit' => ['required', 'in:page,sheet,item,job,hour'],
         'base_price' => ['required', 'string', 'regex:/\\A[0-9]{1,16}(?:\\.[0-9]{1,2})?\\z/'],
+        'unit_cost' => ['nullable', 'string', 'regex:/\\A[0-9]{1,16}(?:\\.[0-9]{1,2})?\\z/'],
         'is_public' => ['required', 'boolean'],
         'active' => ['required', 'boolean'],
     ];

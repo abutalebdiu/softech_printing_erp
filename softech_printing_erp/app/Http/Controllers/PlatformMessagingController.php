@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\BulkSms;
+use App\MessageLog;
 use App\Messaging;
 use App\Money;
 use Illuminate\Http\RedirectResponse;
@@ -80,7 +81,8 @@ class PlatformMessagingController extends Controller
         Messaging::applyMail();
         Mail::purge('smtp');
         try {
-            Mail::mailer('smtp')->raw(__('messaging.test_mail'), fn ($message) => $message->to($to)->subject(__('messaging.test_subject')));
+            MessageLog::mail('test', $to, null, null, fn () => Mail::mailer('smtp')
+                ->raw(__('messaging.test_mail'), fn ($message) => $message->to($to)->subject(__('messaging.test_subject'))));
         } catch (Throwable $exception) {
             // The owner is shown what the mail server said.
             throw ValidationException::withMessages(['to' => __('messaging.mail_failed', ['reason' => Str::limit($exception->getMessage(), 300)])]);
@@ -99,7 +101,7 @@ class PlatformMessagingController extends Controller
             throw ValidationException::withMessages(['to' => __('messaging.not_on')]);
         }
 
-        $code = BulkSms::send($mobile, __('messaging.test_sms', [], 'bn'));
+        $code = BulkSms::send($mobile, __('messaging.test_sms', [], 'bn'), 'test');
         if ($code !== BulkSms::SENT) {
             $reason = trans('messaging.sms_codes')[$code] ?? __('messaging.sms_code', ['code' => $code]);
             throw ValidationException::withMessages(['to' => __('messaging.sms_failed', ['reason' => $reason])]);

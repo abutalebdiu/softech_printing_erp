@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\BdLocations;
 use App\BulkSms;
 use App\Models\User;
+use App\PlatformOptions;
 use App\ShopApplication;
 use App\ShopLifecycle;
 use App\WorkspaceAccess;
@@ -102,6 +103,7 @@ class AccountController extends Controller
 
         $user = new User(Arr::only($attributes, ['name', 'email', 'password', 'phone', 'district_id', 'upazila_id', 'address']));
         $user->locale = app()->getLocale();
+        $user->awaiting_approval = PlatformOptions::requiresUserApproval();
 
         try {
             // The account and the shop are saved together, so that a refused shop does not leave a lone account behind.
@@ -125,21 +127,43 @@ class AccountController extends Controller
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
+        $this->passWhenVerificationIsOff($user);
         // A mail server that is down must not turn a saved registration into an error: the next page can send it again.
+        // No mail goes out for an address that already counts as verified.
         rescue(fn () => event(new Registered($user)));
 
-        return to_route('verification.notice');
+        return to_route($user->hasVerifiedEmail() ? 'dashboard' : 'verification.notice');
     }
 
     public function verificationNotice(Request $request): Response|RedirectResponse
     {
         abort_unless($request->user()->canSignIn(), 403);
+        // Someone left waiting from when verification was on gets in on their next visit.
+        $this->passWhenVerificationIsOff($request->user());
 
         return $request->user()->hasVerifiedEmail()
             ? to_route('dashboard')
             : Inertia::render('Account', [
                 'mode' => 'verify', 'verifyEmail' => $request->user()->email, 'changeEmailUrl' => route('verification.email'),
             ]);
+    }
+
+    /** Where a new account waits while the platform owner has not let it in. */
+    public function approvalNotice(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->canSignIn(), 403);
+        if (! $user->hasVerifiedEmail()) {
+            return to_route('verification.notice');
+        }
+        if (! $user->isAwaitingApproval()) {
+            // Approval may just have been switched off, with a trial shop that waited for it.
+            ShopLifecycle::openWaitingTrials($user);
+
+            return to_route('dashboard');
+        }
+
+        return Inertia::render('Account', ['mode' => 'waiting']);
     }
 
     /**
@@ -188,6 +212,7 @@ class AccountController extends Controller
     {
         $user = $request->user();
         abort_unless($user->canSignIn(), 403);
+        $this->passWhenVerificationIsOff($user);
 
         if ($user->hasVerifiedEmail()) {
             return to_route('dashboard');
@@ -220,6 +245,14 @@ class AccountController extends Controller
         $request->session()->regenerateToken();
 
         return Inertia::location(route('home'));
+    }
+
+    /** With verification switched off (admin/settings), a waiting account takes its address as it was typed. */
+    private function passWhenVerificationIsOff(User $user): void
+    {
+        if (! PlatformOptions::requiresEmailVerification() && $user->markEmailAsVerified()) {
+            ShopLifecycle::openWaitingTrials($user);
+        }
     }
 
     private function validatePasswordBytes(string $attribute, string $value, Closure $fail): void

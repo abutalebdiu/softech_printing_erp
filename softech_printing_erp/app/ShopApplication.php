@@ -25,8 +25,9 @@ final class ShopApplication
     {
         return [
             'offers' => PlanCatalog::offers(),
-            // Whether a shop on the free trial opens without waiting for approval.
-            'autoTrial' => PlatformOptions::autoApprovesTrials(),
+            // Whether a new shop on the free trial opens without waiting for approval.
+            'autoTrial' => PlatformOptions::autoApprovesTrials() && ! PlatformOptions::requiresUserApproval(),
+            'emailCheck' => PlatformOptions::requiresEmailVerification(),
             'instructions' => SitePages::view(SitePages::PAYMENT_PAGE, app()->getLocale()),
         ];
     }

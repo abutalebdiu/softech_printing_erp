@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,16 @@ final class TenantRoles
             $join->on('roles.id', '=', 'model_has_roles.role_id')->on('roles.tenant_id', '=', 'model_has_roles.tenant_id');
         })->where('model_has_roles.tenant_id', $tenantId)->where('model_has_roles.model_type', $modelType)
             ->where('roles.guard_name', 'web');
+    }
+
+    /** @return EloquentCollection<int, User> the shop's owners who can sign in to it */
+    public static function activeOwners(int $tenantId): EloquentCollection
+    {
+        return User::query()->where('status', 'active')
+            ->whereIn('id', self::assignments($tenantId, (new User)->getMorphClass())
+                ->where('roles.name', self::OWNER)->select('model_has_roles.model_id'))
+            ->whereIn('id', DB::table('memberships')->where('tenant_id', $tenantId)->where('status', 'active')->select('user_id'))
+            ->orderBy('id')->get();
     }
 
     public static function allows(User $user, int $tenantId, string $permission): bool

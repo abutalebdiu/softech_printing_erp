@@ -18,8 +18,20 @@ final class ShopExpenses
         '5300' => ['name_bn' => 'বিদ্যুৎ ও সেবা বিল', 'name_en' => 'Utilities', 'account_type' => 'expense'],
         '5400' => ['name_bn' => 'যাতায়াত ও পরিবহন', 'name_en' => 'Transport', 'account_type' => 'expense'],
         '5500' => ['name_bn' => 'মেরামত', 'name_en' => 'Repairs', 'account_type' => 'expense'],
+        Payroll::ACCOUNT => ['name_bn' => 'কর্মীর বেতন ও অগ্রিম', 'name_en' => 'Salaries and advances', 'account_type' => 'expense'],
         '5900' => ['name_bn' => 'অন্যান্য খরচ', 'name_en' => 'Other expenses', 'account_type' => 'expense'],
     ];
+
+    /**
+     * The categories a person picks when writing an expense by hand. Salaries are written on the payroll page, which
+     * keeps who was paid and for which month.
+     *
+     * @return array<int|string, array{name_bn: string, name_en: string, account_type: string}>
+     */
+    public static function categories(): array
+    {
+        return array_diff_key(self::ACCOUNTS, [Payroll::ACCOUNT => true]);
+    }
 
     /** The owner paid from their own pocket: the shop's drawer and digital receipts are not touched. */
     public const OWNER_MONEY = 'owner';
@@ -59,6 +71,9 @@ final class ShopExpenses
             if ($expense->state === 'reversed') {
                 return;
             }
+
+            // A salary or an advance that this expense paid is cancelled with it.
+            Payroll::expenseReversed($workspace, $actor, $id);
 
             $now = now();
             SalesLedger::reverse($expense, 'expense:'.$id, [

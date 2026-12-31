@@ -20,8 +20,8 @@ final class ShopMenu
 
     /**
      * What the menu may show for this request, or null when there is to be none: not signed in, not verified, not
-     * active, at the platform's two-step check, or on a public page (such as the free tools) that looks the same
-     * whether or not someone is signed in.
+     * active, waiting for approval, at the platform's two-step check, or on a public page (such as the free tools) that
+     * looks the same whether or not someone is signed in.
      *
      * @return array{heading: array{bn: string, en: string}|null, plan: array{state: string, daysLeft: int, url: string}|null, urls: array<string, string|null>}|null
      */
@@ -29,7 +29,8 @@ final class ShopMenu
     {
         $user = $request->user();
         $signedInPage = in_array('auth', $request->route()?->gatherMiddleware() ?? [], true);
-        if ($user === null || ! $signedInPage || ! $user->hasVerifiedEmail() || $user->status !== 'active' || $request->routeIs('admin.two-factor.*')) {
+        if ($user === null || ! $signedInPage || ! $user->hasVerifiedEmail() || $user->status !== 'active' || $user->isAwaitingApproval()
+            || $request->routeIs('admin.two-factor.*')) {
             return null;
         }
 
@@ -142,13 +143,16 @@ final class ShopMenu
                 'counter' => $takesMoney ? route('invoices.counter') : null,
                 'invoices' => $takesMoney || $readsSales ? route('invoices.index') : null,
                 'expenses' => $canManageSales ? route('expenses.index') : null,
+                'payroll' => $canManageSales ? route('payroll.index') : null,
                 'cashbook' => $salesRole ? route('cashbook.index') : null,
                 'cashShifts' => $salesRole ? route('cash-shifts.index') : null,
                 'bankReconciliation' => $canManageSales ? route('bank-reconciliation.index') : null,
                 'inventory' => $canManageSales ? route('inventory.stock') : null,
+                'daySummary' => $canManageSales ? route('reports.day') : null,
                 'salesReport' => $readsSales ? route('reports.sales') : null,
                 'duesReport' => $readsSales ? route('reports.dues') : null,
                 'incomeExpense' => $canManageSales ? route('reports.income-expense') : null,
+                'serviceProfit' => $canManageSales ? route('reports.service-profit') : null,
                 'management' => $hasManagement ? route('manage.branches.index', $workspace->slug) : null,
                 'shopSettings' => $hasManagement && $isOwner ? route('manage.settings.edit', $workspace->slug) : null,
                 'catalog' => $isOwner && $hasManagement ? CatalogEntity::Category->url('index', $workspace->slug) : null,
@@ -158,6 +162,7 @@ final class ShopMenu
                 'platformHome' => $user->canReviewShops() || $user->canManagePlans() || $user->canReviewBilling() ? route('admin.home') : null,
                 'platformRequests' => $user->isSuperAdmin() ? route('admin.requests.index') : null,
                 'platformMessaging' => $user->isSuperAdmin() ? route('admin.messaging.index') : null,
+                'platformMessages' => $user->isSuperAdmin() ? route('admin.messaging.history') : null,
                 'platformSettings' => $user->isSuperAdmin() ? route('admin.settings.index') : null,
                 'platformShops' => $user->canReviewShops() ? route('admin.shops.index') : null,
                 'platformCustomers' => $user->canReviewShops() ? route('admin.customers.index') : null,

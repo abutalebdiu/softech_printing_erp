@@ -38,6 +38,7 @@ class SaveShopSettingsRequest extends FormRequest
             'cards' => ['required', 'array', 'min:1', 'max:'.count(ShopSettings::CARDS)],
             'cards.*' => ['required', 'string', 'distinct', Rule::in(ShopSettings::CARDS)],
             'show_hours' => ['required', 'boolean'],
+            'day_summary' => ['sometimes', 'boolean'],
             'hours' => ['exclude_if:show_hours,false', 'required', 'array:'.implode(',', ShopSettings::DAYS)],
         ];
 

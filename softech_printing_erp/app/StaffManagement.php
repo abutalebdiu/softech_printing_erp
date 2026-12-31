@@ -30,12 +30,11 @@ final class StaffManagement
         $data = $request->validated();
         $branchId = $data['scope'] === 'all' ? null : (int) $data['branch_id'];
         $invited = null;
-        $shop = null;
+        $shopId = 0;
 
-        DB::transaction(function () use ($request, $id, $data, $branchId, &$invited, &$shop): void {
+        DB::transaction(function () use ($request, $id, $data, $branchId, &$invited, &$shopId): void {
             $workspace = ShopManagementAccess::authorizeWrite($request, ownerOnly: true);
-            $shop = [$workspace->name_bn, $workspace->name_en];
-            $tenantId = $workspace->tenant_id;
+            $tenantId = $shopId = (int) $workspace->tenant_id;
             $members = self::members($tenantId);
             if ($id === null) {
                 $staff = User::query()->whereRaw('LOWER(email) = ?', [$data['email']])->first();
@@ -90,13 +89,21 @@ final class StaffManagement
             return $id === null ? 'shop_management.invited' : 'shop_management.saved';
         }
         // After the invitation is saved: a mail server that is down must not undo it.
-        $sent = rescue(function () use ($invited, $shop): bool {
-            $invited->notify(new StaffInvitation($shop[0], $shop[1], Password::createToken($invited)));
+        $sent = rescue(function () use ($invited, $shopId): bool {
+            self::mailInvitation($invited, $shopId);
 
             return true;
         }, false);
 
         return $sent ? 'shop_management.invited_by_mail' : 'shop_management.invite_mail_failed';
+    }
+
+    /** Mails a fresh link with which the person chooses a password. Throws when the mail server refuses. */
+    public static function mailInvitation(User $staff, int $tenantId): void
+    {
+        $shop = DB::table('tenants')->where('id', $tenantId)->firstOrFail(['name_bn', 'name_en']);
+        MessageLog::mail('staff_invitation', $staff->email, (int) $staff->getKey(), $tenantId,
+            fn () => $staff->notify(new StaffInvitation($shop->name_bn, $shop->name_en, Password::createToken($staff))));
     }
 
     /** An account the staff member finishes: nobody knows this password, so only the emailed link opens the account. */

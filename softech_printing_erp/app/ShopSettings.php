@@ -139,6 +139,7 @@ final class ShopSettings
             'show_hours' => is_array($hours),
             'hours' => $days,
             'cards' => self::cards($settings),
+            'day_summary' => ($settings['summary']['send'] ?? true) !== false,
         ];
     }
 
@@ -246,10 +247,17 @@ final class ShopSettings
                 }
             }
 
+            // Sent until the owner says otherwise, so a shop that never chose has nothing stored.
+            $sends = ($before['summary']['send'] ?? true) !== false;
+            $wanted = (bool) ($input['day_summary'] ?? $sends);
+            if ($wanted !== $sends) {
+                $after['summary'] = ['send' => $wanted];
+            }
+
             $columns = ['name_bn' => $input['name_bn'], 'name_en' => $input['name_en'] ?? null, 'business_type' => $input['business_type']];
             $changed = array_keys(array_diff_assoc($columns, (array) $tenant));
-            foreach (['profile', 'branding', 'hours', 'dashboard'] as $part) {
-                if (($before[$part] ?? null) != $after[$part]) {
+            foreach (['profile', 'branding', 'hours', 'dashboard', 'summary'] as $part) {
+                if (($before[$part] ?? null) != ($after[$part] ?? null)) {
                     $changed[] = $part;
                 }
             }

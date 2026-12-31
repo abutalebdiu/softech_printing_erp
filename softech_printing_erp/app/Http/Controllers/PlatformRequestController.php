@@ -31,7 +31,7 @@ class PlatformRequestController extends Controller
                 'shopUrl' => route('admin.shops.show', $shop->slug),
             ]),
             // Said on the page, so that nobody wonders why new trial shops no longer wait here.
-            'autoTrial' => PlatformOptions::autoApprovesTrials(),
+            'autoTrial' => PlatformOptions::autoApprovesTrials() && ! PlatformOptions::requiresUserApproval(),
             'settingsUrl' => route('admin.settings.index'),
             'voterFee' => VoterSlipRequests::fee(),
             'feeUrl' => route('admin.requests.fee'),

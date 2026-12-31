@@ -12,6 +12,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CodeGeneratorController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\CvBuilderController;
+use App\Http\Controllers\DaySummaryController;
 use App\Http\Controllers\DeskToolController;
 use App\Http\Controllers\DocumentScannerController;
 use App\Http\Controllers\FileTransferController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\ImageCompressController;
 use App\Http\Controllers\IncomeExpenseReportController;
 use App\Http\Controllers\JobTrackingController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PdfToolsController;
 use App\Http\Controllers\PhotoResizeController;
 use App\Http\Controllers\PhotoWorkspaceController;
@@ -27,6 +29,7 @@ use App\Http\Controllers\PlatformBillingController;
 use App\Http\Controllers\PlatformCouponController;
 use App\Http\Controllers\PlatformCustomerController;
 use App\Http\Controllers\PlatformDashboardController;
+use App\Http\Controllers\PlatformMessageController;
 use App\Http\Controllers\PlatformMessagingController;
 use App\Http\Controllers\PlatformPageController;
 use App\Http\Controllers\PlatformPlanController;
@@ -35,6 +38,7 @@ use App\Http\Controllers\PlatformSettingsController;
 use App\Http\Controllers\PlatformShopController;
 use App\Http\Controllers\PlatformSupportController;
 use App\Http\Controllers\PlatformTwoFactorController;
+use App\Http\Controllers\PlatformUserController;
 use App\Http\Controllers\PlatformVoterSlipController;
 use App\Http\Controllers\PrintAgentController;
 use App\Http\Controllers\PrintBillController;
@@ -47,6 +51,8 @@ use App\Http\Controllers\SalesExportController;
 use App\Http\Controllers\SalesInvoiceController;
 use App\Http\Controllers\SalesReportController;
 use App\Http\Controllers\ServiceJobController;
+use App\Http\Controllers\ServiceProfitController;
+use App\Http\Controllers\ShopDataController;
 use App\Http\Controllers\ShopExpenseController;
 use App\Http\Controllers\ShopOnboardingController;
 use App\Http\Controllers\ShopSettingsController;
@@ -68,6 +74,7 @@ use App\Http\Controllers\VoterSlipRequestController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EncryptHistory;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureAccountIsApproved;
 use App\Http\Middleware\EnsureBranchChosen;
 use App\Http\Middleware\EnsureCatalogAccess;
 use App\Http\Middleware\EnsureCustomerAccess;
@@ -84,6 +91,7 @@ use App\Http\Middleware\EnsureTemplateAccess;
 use App\Http\Middleware\EnsureVoterSlipAccess;
 use App\Http\Middleware\PublicToolPage;
 use App\ShopLifecycle;
+use App\UserAccounts;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicSiteController::class, 'home'])->name('home');
@@ -160,8 +168,9 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:6,1,address:')->name('verification.email');
     Route::post('/email/verification-notification', [AccountController::class, 'resendVerification'])
         ->middleware('throttle:6,1,resend:')->name('verification.send');
+    Route::get('/account/waiting', [AccountController::class, 'approvalNotice'])->name('approval.notice');
 
-    Route::middleware(['verified', EnsureAccountIsActive::class, EnsureBranchChosen::class])->group(function (): void {
+    Route::middleware(['verified', EnsureAccountIsActive::class, EnsureAccountIsApproved::class, EnsureBranchChosen::class])->group(function (): void {
         Route::get('/app', [WorkspaceController::class, 'show'])->name('dashboard');
         Route::get('/app/account/password', [AccountPasswordController::class, 'edit'])->name('account.password.edit');
         Route::put('/app/account/password', [AccountPasswordController::class, 'update'])
@@ -333,6 +342,9 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/app/expenses/{expense}/reverse', [ShopExpenseController::class, 'reverse'])->where('expense', '[1-9][0-9]{0,17}')->name('expenses.reverse.post');
             Route::get('/app/cashbook', [ShopExpenseController::class, 'cashbook'])->name('cashbook.index');
             Route::get('/app/reports/income-expense', IncomeExpenseReportController::class)->name('reports.income-expense');
+            Route::get('/app/reports/day', DaySummaryController::class)->name('reports.day');
+            Route::get('/app/reports/service-profit', [ServiceProfitController::class, 'index'])->name('reports.service-profit');
+            Route::put('/app/reports/service-profit/costs', [ServiceProfitController::class, 'costs'])->name('reports.service-profit.costs');
             Route::get('/app/reports/sales', [SalesReportController::class, 'sales'])->name('reports.sales');
             Route::get('/app/reports/dues', [SalesReportController::class, 'dues'])->name('reports.dues');
             Route::get('/app/exports/invoices.csv', [SalesExportController::class, 'invoices'])->middleware('throttle:10,1,export:')->name('exports.invoices');
@@ -346,6 +358,21 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/app/cash-shifts', [CashShiftController::class, 'open'])->name('cash-shifts.open');
             Route::post('/app/cash-shifts/{shift}/close', [CashShiftController::class, 'close'])->whereNumber('shift')->name('cash-shifts.close');
             Route::post('/app/cash-shifts/{shift}/finalize', [CashShiftController::class, 'finalize'])->whereNumber('shift')->name('cash-shifts.finalize');
+            Route::prefix('app/payroll')->name('payroll.')->where(['employee' => '[1-9][0-9]{0,17}', 'entry' => '[1-9][0-9]{0,17}'])
+                ->controller(PayrollController::class)->group(function (): void {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('/attendance', 'attendance')->name('attendance');
+                    Route::put('/attendance', 'saveAttendance')->name('attendance.save');
+                    Route::get('/employees/new', 'employeeForm')->name('employees.create');
+                    Route::post('/employees', 'saveEmployee')->name('employees.store');
+                    Route::get('/employees/{employee}', 'show')->name('employees.show');
+                    Route::get('/employees/{employee}/edit', 'employeeForm')->name('employees.edit');
+                    Route::put('/employees/{employee}', 'saveEmployee')->name('employees.update');
+                    Route::post('/employees/{employee}/advance', 'advance')->name('advance');
+                    Route::post('/employees/{employee}/salary', 'salary')->name('salary');
+                    Route::post('/employees/{employee}/{action}', 'state')->whereIn('action', ['left', 'return'])->name('employees.state');
+                    Route::post('/entries/{entry}/cancel', 'cancel')->name('cancel');
+                });
             Route::prefix('app/inventory')->name('inventory.')->where([
                 'product' => '[1-9][0-9]{0,17}', 'supplier' => '[1-9][0-9]{0,17}', 'purchase' => '[1-9][0-9]{0,17}',
             ])->group(function (): void {
@@ -457,6 +484,7 @@ Route::middleware('auth')->group(function (): void {
                 Route::post('/branches/{branch}/{action}', [BranchManagementController::class, 'state'])
                     ->whereIn('action', ['archive', 'restore'])->name('branches.state');
 
+                Route::get('/data.xlsx', [ShopDataController::class, 'own'])->middleware('throttle:10,1,shop-data:')->name('data');
                 Route::get('/settings', [ShopSettingsController::class, 'edit'])->name('settings.edit');
                 Route::put('/settings', [ShopSettingsController::class, 'update'])->name('settings.update');
                 Route::post('/settings/logo', [ShopSettingsController::class, 'uploadLogo'])->middleware('throttle:10,1,shop-logo:')->name('settings.logo');
@@ -501,11 +529,16 @@ Route::middleware('auth')->group(function (): void {
                 Route::put('/sms', [PlatformMessagingController::class, 'sms'])->name('sms');
                 Route::post('/mail/test', [PlatformMessagingController::class, 'testMail'])->middleware('throttle:6,1,mail-test:')->name('mail-test');
                 Route::post('/sms/test', [PlatformMessagingController::class, 'testSms'])->middleware('throttle:6,1,sms-test:')->name('sms-test');
+                Route::get('/history', [PlatformMessageController::class, 'index'])->name('history');
+                Route::post('/history/{message}/resend', [PlatformMessageController::class, 'resend'])
+                    ->where('message', '[1-9][0-9]{0,17}')->middleware('throttle:20,1,message-resend:')->name('resend');
             });
 
             Route::prefix('settings')->name('settings.')->middleware([EnsurePlatformSuperAdmin::class, EnsurePlatformSecondFactor::class])->group(function (): void {
                 Route::get('/', [PlatformSettingsController::class, 'index'])->name('index');
                 Route::put('/', [PlatformSettingsController::class, 'update'])->name('update');
+                Route::put('/reminders', [PlatformSettingsController::class, 'reminders'])->name('reminders');
+                Route::put('/summary', [PlatformSettingsController::class, 'summary'])->name('summary');
             });
 
             // The owner of the platform answers everything a shop has asked for on one page.
@@ -518,9 +551,17 @@ Route::middleware('auth')->group(function (): void {
 
             Route::middleware([EnsurePlatformShopReviewer::class, EnsurePlatformSecondFactor::class])->group(function (): void {
                 Route::get('/customers', PlatformCustomerController::class)->name('customers.index');
+                // Reading the list is a shop reviewer's work; acting on an account is the platform owner's.
+                Route::post('/customers/{user}/{action}', PlatformUserController::class)->where('user', '[1-9][0-9]{0,17}')
+                    ->whereIn('action', UserAccounts::ACTIONS)->middleware([EnsurePlatformSuperAdmin::class, 'throttle:60,1,account-action:'])
+                    ->name('customers.action');
                 Route::get('/shops', [PlatformShopController::class, 'index'])->name('shops.index');
                 Route::get('/shops/{shop}', [PlatformShopController::class, 'show'])->name('shops.show');
+                Route::get('/shops/{shop}/data.xlsx', [ShopDataController::class, 'platform'])
+                    ->middleware([EnsurePlatformSuperAdmin::class, 'throttle:10,1,shop-data:'])->name('shops.data');
                 Route::post('/shops/{shop}/verify', [PlatformShopController::class, 'verify'])->name('shops.verify');
+                Route::delete('/shops/{shop}', [PlatformShopController::class, 'destroy'])
+                    ->middleware([EnsurePlatformSuperAdmin::class, 'throttle:20,1,shop-delete:'])->name('shops.destroy');
                 Route::get('/voter-slips', [PlatformVoterSlipController::class, 'index'])->name('voter-slips.index');
                 Route::get('/shops/{shop}/voter-slips', [PlatformVoterSlipController::class, 'show'])->name('voter-slips.show');
                 Route::post('/shops/{shop}/voter-slips', [PlatformVoterSlipController::class, 'record'])->name('voter-slips.record');

@@ -27,6 +27,11 @@ Require local
     RewriteRule ^ index.php [L]
 </IfModule>
 
+# The list a phone reads to put the site on its home screen.
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
 # Send text compressed. Brotli is used where the server has it, gzip otherwise.
 <IfModule mod_brotli.c>
     <IfModule mod_filter.c>

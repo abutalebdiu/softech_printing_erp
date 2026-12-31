@@ -32,7 +32,7 @@ export type SharedProps = {
     canReviewBilling: boolean;
     shopMenu: ShopMenuProps | null;
     site: SiteChrome | null;
-    links: Record<'home' | 'help' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'password' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformCustomers' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformVoterSlips' | 'platformPages' | 'platformCoupons' | 'platformRequests' | 'platformMessaging' | 'platformSettings' | 'subscription', string>;
+    links: Record<'home' | 'help' | 'login' | 'register' | 'forgot' | 'reset' | 'language' | 'logout' | 'password' | 'resend' | 'workspace' | 'dashboard' | 'shopRegistration' | 'platformHome' | 'platformShops' | 'platformCustomers' | 'platformChallenge' | 'platformPlans' | 'platformBilling' | 'platformSupport' | 'platformVoterSlips' | 'platformPages' | 'platformCoupons' | 'platformRequests' | 'platformMessaging' | 'platformMessages' | 'platformSettings' | 'subscription', string>;
     /** A chat with the platform's support; null when the platform owner offers none. */
     supportWhatsApp: string | null;
 };

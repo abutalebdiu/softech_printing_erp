@@ -39,6 +39,7 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
         category_id: entry?.category_id?.toString() ?? (categories.length === 1 ? String(categories[0].id) : ''),
         unit: entry?.unit ?? 'item',
         base_price: entry?.base_price ?? '',
+        unit_cost: entry?.unit_cost ?? '',
         is_public: entry?.is_public ?? false,
         active: entry?.active ?? true,
     });
@@ -106,6 +107,10 @@ export default function CatalogForm({ entity, shop, entry, categories, categoryC
                                     </select>
                                 </Field>
                             </div>
+                            <Field id="unit_cost" label={labels.cost} error={form.errors.unit_cost}>
+                                <input id="unit_cost" name="unit_cost" value={form.data.unit_cost} inputMode="decimal" maxLength={19} className={control} {...errorProps('unit_cost', 'unit_cost-hint')} onChange={(event) => form.setData('unit_cost', event.target.value)} />
+                                <p id="unit_cost-hint" className="mt-1 text-sm text-slate-600">{labels.costHint}</p>
+                            </Field>
                             <label className="flex min-h-11 cursor-pointer items-center gap-2" htmlFor="is_public">
                                 <input id="is_public" name="is_public" type="checkbox" checked={form.data.is_public} className="size-5 accent-blue-700" {...errorProps('is_public')} onChange={(event) => form.setData('is_public', event.target.checked)} />
                                 {labels.public}

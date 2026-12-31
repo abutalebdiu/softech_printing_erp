@@ -150,6 +150,7 @@ class CatalogController extends Controller
                 'category_id' => $entry->category_id,
                 'unit' => $entry->unit,
                 'base_price' => Money::decimal((string) $entry->base_price),
+                'unit_cost' => $entry->unit_cost === null ? null : Money::decimal((string) $entry->unit_cost),
                 'is_public' => (bool) $entry->is_public,
             ]),
         ];

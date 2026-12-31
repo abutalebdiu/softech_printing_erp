@@ -346,8 +346,12 @@ final class SalesInvoices
             'subtotal' => $subtotal, 'discount' => $discount, 'tax' => '0.00', 'total' => $total, 'currency' => 'BDT',
         ];
         $invoice = DB::table('invoices')->insertGetId($fields);
+        // What each unit costs to make today, kept on the line so that the profit of a past day does not move.
+        $costs = DB::table('services')->where('tenant_id', $tenant)->whereIn('id', array_filter(array_column($snapshot['items'], 'service_id')))
+            ->pluck('unit_cost', 'id');
         DB::table('invoice_items')->insert(array_map(
-            fn (array $line): array => [...$line, 'tenant_id' => $tenant, 'invoice_id' => $invoice],
+            fn (array $line): array => [...$line, 'tenant_id' => $tenant, 'invoice_id' => $invoice,
+                'unit_cost_snapshot' => $line['service_id'] === null ? null : $costs->get($line['service_id'])],
             self::shareDiscount($snapshot['items'], $subtotal, $discount),
         ));
         if ($total !== '0.00') {

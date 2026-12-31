@@ -21,10 +21,21 @@ final class BulkSms
     }
 
     /**
+     * Every SMS goes through here, so every one is in the record (App\MessageLog).
+     *
      * @param  string  $mobile  as {@see self::mobile()} gives it
+     * @param  string  $kind  what the message is for, as the record names it
      * @return int the gateway's response code: {@see self::SENT} when it took the message, 0 when it gave no answer
      */
-    public static function send(string $mobile, string $message): int
+    public static function send(string $mobile, string $message, string $kind, ?int $userId = null, ?int $tenantId = null): int
+    {
+        $code = self::post($mobile, $message);
+        MessageLog::record(MessageLog::SMS, $kind, $mobile, $userId, $tenantId, $code === self::SENT ? null : 'sms:'.$code);
+
+        return $code;
+    }
+
+    private static function post(string $mobile, string $message): int
     {
         $sms = Messaging::sms();
 

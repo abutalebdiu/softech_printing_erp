@@ -50,7 +50,7 @@ class ShopExpenseController extends Controller
     {
         $workspace = $this->expenseWorkspace($request);
         $categories = [];
-        foreach (ShopExpenses::ACCOUNTS as $code => $category) {
+        foreach (ShopExpenses::categories() as $code => $category) {
             $categories[] = ['code' => (string) $code, 'name_bn' => $category['name_bn'], 'name_en' => $category['name_en']];
         }
 

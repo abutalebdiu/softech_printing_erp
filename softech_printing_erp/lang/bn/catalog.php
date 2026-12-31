@@ -16,7 +16,7 @@ return [
         'sort_order' => 'দেখানোর ক্রম',
         'category_id' => 'ক্যাটাগরি',
         'unit' => 'দামের একক',
-        'base_price' => 'দাম',
+        'base_price' => 'দাম', 'unit_cost' => 'এককপ্রতি খরচ',
         'is_public' => 'গ্রাহকের জন্য দৃশ্যমানতা',
         'active' => 'চালু অবস্থা',
     ],

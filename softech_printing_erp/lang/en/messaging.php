@@ -27,6 +27,12 @@ return [
     'code_wrong' => 'The code is wrong or has expired. Check it, or ask for a new one.',
     // Always Bangla: a masking sender ID takes nothing else, and it fits in one SMS.
     'code_sms' => 'আপনার পাসওয়ার্ড বদলানোর কোড :code। ১০ মিনিট চলবে। -জামান ডট কম',
+    'mail_off' => 'Mail is not set up, so nobody received it.',
+    'shop_approved_sms' => 'আপনার দোকান অনুমোদন হয়েছে। লগইন করে কাজ শুরু করুন। -জামান ডট কম',
+    'resent' => 'Sent again.',
+    'resend_failed' => 'It was not sent again: :reason',
+    'resend_verified' => 'The email address is already verified, so there is nothing to send.',
+    'resend_gone' => 'This can no longer be sent: the account, number, invitation or SMS setting has changed.',
     'fields' => [
         'enabled' => 'on', 'host' => 'mail server', 'port' => 'port', 'username' => 'user name', 'password' => 'password',
         'from' => 'sender address', 'api_key' => 'API key', 'sender_id' => 'sender ID', 'to' => 'recipient', 'phone' => 'mobile number',

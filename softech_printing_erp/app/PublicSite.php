@@ -20,7 +20,7 @@ final class PublicSite
     private const PLAN_LIMIT = 24;
 
     /** The pages a person passes on the way into the workspace. */
-    private const ACCOUNT_ROUTES = ['login', 'register', 'password.request', 'password.reset', 'password.code', 'verification.notice'];
+    private const ACCOUNT_ROUTES = ['login', 'register', 'password.request', 'password.reset', 'password.code', 'verification.notice', 'approval.notice'];
 
     /**
      * The shop's own numbers and addresses, the same in both languages. The street address and the opening hours are

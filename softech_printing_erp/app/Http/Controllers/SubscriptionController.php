@@ -31,6 +31,7 @@ class SubscriptionController extends Controller
             'trialUrl' => route('subscription.trial', $workspace->slug),
             'trialAvailable' => $current === null && SubscriptionAccess::canStartTrial($workspace->tenant_id),
             'billingUrl' => route('subscription.billing.show', $workspace->slug),
+            'dataUrl' => route('manage.data', $workspace->slug),
             'subscription' => $latest === null ? null : [
                 'state' => $current?->state ?? 'expired',
                 'ends_at' => $latest->ends_at,

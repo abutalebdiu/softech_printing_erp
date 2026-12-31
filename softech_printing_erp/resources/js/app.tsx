@@ -2,6 +2,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import ConfirmHost from './layouts/ConfirmHost';
+import { watchInstall } from './layouts/install';
 import installFormAids from './layouts/installFormAids';
 
 const pages = import.meta.glob<ComponentType>('./pages/*.tsx', {
@@ -9,6 +10,13 @@ const pages = import.meta.glob<ComponentType>('./pages/*.tsx', {
 });
 
 installFormAids();
+watchInstall();
+
+// Built files only: while developing, a worker would sit between the browser and the dev server.
+const worker = document.querySelector<HTMLMetaElement>('meta[name="service-worker"]')?.content;
+if (import.meta.env.PROD && worker && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => void navigator.serviceWorker.register(worker).catch(() => {}));
+}
 
 void createInertiaApp({
     resolve(name) {

@@ -33,7 +33,7 @@ class PostShopExpenseRequest extends FormRequest
     {
         return [
             'branch_id' => ['required', 'integer', 'min:1'],
-            'category' => ['required', 'string', Rule::in(array_keys(ShopExpenses::ACCOUNTS))],
+            'category' => ['required', 'string', Rule::in(array_keys(ShopExpenses::categories()))],
             'description' => ['required', 'string', 'max:255'],
             'expense_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:'.Cashbook::today()],
             'amount' => ['required', 'string', Money::INPUT_RULE],

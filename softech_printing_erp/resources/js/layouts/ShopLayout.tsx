@@ -5,6 +5,7 @@ import { shopCopy } from '../shop/copy';
 import Icon from '../shop/Icon';
 import { activeItem, barItems, itemIcons, resolveMenu, searchMenu, type LinkKey, type ResolvedSection } from '../shop/menu';
 import { LanguageSwitch, type SharedProps } from './chrome';
+import InstallApp from './InstallApp';
 import { BackLink } from './page';
 import PageTitle, { PageHeader } from './PageTitle';
 import { BrandMark } from './PublicHeader';
@@ -222,6 +223,8 @@ export default function ShopLayout({ title, showTitle = true, fill = false, back
                                 })}
                             </>
                         )}
+                        {!narrow && <InstallApp label={copy.installApp} iosHelp={copy.installIos} className={menuRow + ' w-full items-center gap-3 text-left font-semibold hover:bg-blue-50'}
+                            wrapper={(row) => <div className="border-t border-line pt-2 lg:hidden">{row}</div>} />}
                         <div className="hidden border-t border-line pt-2 lg:block">
                             <button type="button" onClick={() => setNarrow(!narrow)}
                                 className={(narrow ? narrowRow : 'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left ' + focus) + ' text-muted hover:bg-blue-50'}>
@@ -277,6 +280,8 @@ export default function ShopLayout({ title, showTitle = true, fill = false, back
                                             <Icon name="help" />{copy.help}<span className="sr-only">{copy.newTab}</span>
                                         </a>
                                     </li>
+                                    <InstallApp label={copy.installApp} iosHelp={copy.installIos} className={menuRow + ' w-full items-center gap-2 text-left hover:bg-blue-50'}
+                                        wrapper={(row) => <li>{row}</li>} />
                                     <li>
                                         <Link href={links.password} className={menuRow + ' items-center gap-2 hover:bg-blue-50'}>
                                             <Icon name="lock" className="size-5 shrink-0 text-blue-700" />{copy.changePassword}

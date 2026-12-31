@@ -1,6 +1,6 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { primaryButton, type SharedProps } from '../layouts/AccountLayout';
+import { primaryButton, textLink, type SharedProps } from '../layouts/AccountLayout';
 import DataTable, { ListTools, type Column, type SortChoice } from '../layouts/DataTable';
 import Pagination, { type Page } from '../layouts/Pagination';
 import { IconAction, LinkButton, RowActions } from '../layouts/page';
@@ -8,11 +8,12 @@ import PlatformLayout from '../layouts/PlatformLayout';
 import { tableCopy, type ListQuery } from '../layouts/table';
 import { platformDate, shopEventCopy, shopStatusCopy, type ShopEvent, type ShopStatus } from '../layouts/shopStatus';
 import { askConfirm } from '../layouts/confirm';
-import { chipLink, EmptyState, StatusBadge, type BadgeTone, IconLabel } from '../layouts/ui';
+import { buttonClass, chipLink, EmptyState, IconLabel, Notice, StatusBadge, type BadgeTone } from '../layouts/ui';
 
 type Shop = { name_bn: string; name_en: string | null; business_type: string };
 type Queue = Page<Shop & { url: string; created_at: string }>;
 type Action = { name: 'suspend' | 'reactivate' | 'archive'; url: string };
+type Deletion = { url: string; dataUrl: string; invoices: number; customers: number; jobs: number; files: number; accounts: string[]; kept: string[] };
 type Review = Shop & {
     slug: string;
     status: ShopStatus;
@@ -24,6 +25,7 @@ type Review = Shop & {
     voterSlipUrl: string;
     insider: boolean;
     actions: Action[];
+    deletion: Deletion | null;
     history: { event: ShopEvent; reason: string | null; actor: string | null; at: string }[];
 };
 type PageProps = { shop: Review } | { shop: null; shops: Queue; filters: { status: ShopStatus; q: string }; query: ListQuery; statuses: ShopStatus[] };
@@ -49,6 +51,12 @@ const copy = {
             reactivate: 'দোকানটি আবার চালু করবেন?',
             archive: 'দোকানটি স্থায়ীভাবে বন্ধ করবেন? এই পাতা থেকে আর চালু করা যাবে না।',
         },
+        remove: {
+            title: 'দোকান মুছে ফেলুন',
+            warning: 'দোকান ও তার সব তথ্য চিরতরে মুছে যাবে: বিল, টাকার হিসাব, গ্রাহক, কাজ, ফাইল, ভোটার তালিকা আর প্ল্যানের পেমেন্ট। এটি আর ফেরানো যাবে না।',
+            invoices: 'বিল', customers: 'গ্রাহক', jobs: 'কাজ', files: 'ফাইল', accounts: 'যেসব অ্যাকাউন্ট মুছে যাবে', kept: 'যেসব অ্যাকাউন্ট থেকে যাবে', none: 'কোনোটি নয়',
+            type: 'নিশ্চিত করতে দোকানের লিংকের নাম লিখুন:', button: 'দোকান ও সব তথ্য মুছে ফেলুন', copyFirst: 'মোছার আগে সব তথ্য Excel-এ নামিয়ে রাখুন',
+        },
         types: { studio: 'ডিজিটাল স্টুডিও', computer_shop: 'কম্পিউটারের দোকান', photocopy_shop: 'ফটোকপির দোকান', printing_press: 'প্রিন্টিং প্রেস' },
     },
     en: {
@@ -62,6 +70,12 @@ const copy = {
             suspend: 'Suspend this shop? Its owner and staff will lose access.',
             reactivate: 'Reactivate this shop?',
             archive: 'Archive this shop? It cannot be reactivated from this page.',
+        },
+        remove: {
+            title: 'Delete the shop',
+            warning: 'The shop and everything in it is removed for good: bills, money records, customers, jobs, files, voter lists and plan payments. This cannot be undone.',
+            invoices: 'Bills', customers: 'Customers', jobs: 'Jobs', files: 'Files', accounts: 'Accounts that will be deleted', kept: 'Accounts that will stay', none: 'None',
+            type: 'To confirm, type the shop link name:', button: 'Delete the shop and everything in it', copyFirst: 'Before deleting, download everything as Excel',
         },
         types: { studio: 'Digital studio', computer_shop: 'Computer shop', photocopy_shop: 'Photocopy shop', printing_press: 'Printing press' },
     },
@@ -83,7 +97,7 @@ export default function PlatformShops(props: PageProps) {
 function ShopList({ shops, filters, query, statuses, title, shopName }: {
     shops: Queue; filters: { status: ShopStatus; q: string }; query: ListQuery; statuses: ShopStatus[]; title: string; shopName: (shop: Shop) => string;
 }) {
-    const { locale, links } = usePage<SharedProps>().props;
+    const { locale, links, status: done } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const words = listCopy[locale];
     const businessTypes: Record<string, string> = labels.types;
@@ -100,6 +114,7 @@ function ShopList({ shops, filters, query, statuses, title, shopName }: {
 
     return (
         <PlatformLayout title={title}>
+            {done && <Notice tone="success" spaced>{done}</Notice>}
             <nav aria-label={labels.filter} className="mb-4 flex flex-wrap gap-2">
                 {statuses.map((status) => (
                     <Link key={status} href={links.platformShops} data={{ status }} aria-current={status === filters.status ? 'page' : undefined} className={chipLink}><IconLabel icon={({ pending: 'clock', active: 'check', suspended: 'pause', archived: 'archive' } as const)[status]}>
@@ -120,6 +135,8 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
     const { locale, links } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const verification = useForm({ reviewed: false });
+    const removal = useForm({ confirm: '' });
+    const numbers = new Intl.NumberFormat(locale === 'bn' ? 'bn-BD' : 'en-BD');
     const lifecycle = useForm({ reason: '' });
     const businessTypes: Record<string, string> = labels.types;
     const branch = locale === 'en' ? shop.branch_en ?? shop.branch_bn : shop.branch_bn;
@@ -127,6 +144,11 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
     function verify(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         verification.post(shop.verifyUrl);
+    }
+
+    function remove(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (shop.deletion) removal.delete(shop.deletion.url);
     }
 
     async function change(action: Action) {
@@ -193,6 +215,30 @@ function ShopReview({ shop, title }: { shop: Review; title: string }) {
                 </section>
             )}
             </div>
+            {shop.deletion && (
+                <section className="mt-5 rounded-card border-2 border-red-700 bg-white p-4 sm:p-6">
+                    <h2 className="font-semibold text-red-800"><IconLabel icon="trash">{labels.remove.title}</IconLabel></h2>
+                    <p className="mt-2 text-slate-800">{labels.remove.warning}</p>
+                    <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                        {(['invoices', 'customers', 'jobs', 'files'] as const).map((key) => (
+                            <div key={key} className="flex gap-2"><dt className="text-slate-600">{labels.remove[key]}</dt><dd className="font-semibold">{numbers.format(shop.deletion?.[key] ?? 0)}</dd></div>
+                        ))}
+                    </dl>
+                    <p className="wrap-anywhere mt-3"><span className="text-slate-600">{labels.remove.accounts}:</span> {shop.deletion.accounts.join(', ') || labels.remove.none}</p>
+                    {shop.deletion.kept.length > 0 && <p className="wrap-anywhere mt-1"><span className="text-slate-600">{labels.remove.kept}:</span> {shop.deletion.kept.join(', ')}</p>}
+                    <p className="mt-3"><a href={shop.deletion.dataUrl} className={textLink}><IconLabel icon="download">{labels.remove.copyFirst}</IconLabel></a></p>
+                    <form onSubmit={remove} className="mt-4 max-w-xl">
+                        <label htmlFor="confirm-delete" className="block font-medium">{labels.remove.type} <bdi className="break-all font-bold">{shop.slug}</bdi></label>
+                        <input id="confirm-delete" name="confirm" autoComplete="off" autoCapitalize="none" spellCheck={false} value={removal.data.confirm}
+                            onChange={(event) => removal.setData('confirm', event.target.value)} aria-invalid={!!removal.errors.confirm}
+                            className="mt-1 block min-h-11 w-full rounded-control border border-field bg-white px-3 py-2 aria-invalid:border-red-600" />
+                        {removal.errors.confirm && <p role="alert" className="text-sm text-red-700">{removal.errors.confirm}</p>}
+                        <button type="submit" disabled={removal.processing || removal.data.confirm.trim() !== shop.slug} className={buttonClass('danger') + ' mt-3'}>
+                            <IconLabel icon="trash">{labels.remove.button}</IconLabel>
+                        </button>
+                    </form>
+                </section>
+            )}
         </PlatformLayout>
     );
 }

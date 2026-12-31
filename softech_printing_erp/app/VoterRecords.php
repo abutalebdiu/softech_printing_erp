@@ -40,7 +40,7 @@ final class VoterRecords
     /** The most characters of each thing typed about a voter. */
     public const LENGTHS = ['name' => 120, 'father' => 120, 'mother' => 120, 'address' => 200, 'area' => 120];
 
-    private const DISK = 'local';
+    public const DISK = 'local';
 
     private const CHUNK = 1024 * 1024;
 
@@ -356,9 +356,15 @@ final class VoterRecords
     }
 
     /** Encrypted a piece at a time, so a big file does not have to fit in memory twice. One piece is one line. */
+    /** Where the files a shop's lists came from are kept. */
+    public static function folder(int $tenantId): string
+    {
+        return 'voter-lists/'.$tenantId;
+    }
+
     private static function storeFile(int $tenantId, UploadedFile $file): string
     {
-        $path = 'voter-lists/'.$tenantId.'/'.Str::uuid().'.bin';
+        $path = self::folder($tenantId).'/'.Str::uuid().'.bin';
         $disk = Storage::disk(self::DISK);
         $source = fopen($file->getRealPath(), 'rb');
         $sealed = tmpfile();

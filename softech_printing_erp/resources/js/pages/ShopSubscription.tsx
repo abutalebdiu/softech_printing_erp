@@ -9,6 +9,7 @@ type Props = {
     shop: { name_bn: string; name_en: string | null };
     trialUrl: string;
     billingUrl: string;
+    dataUrl: string;
     trialAvailable: boolean;
     subscription: Subscription | null;
     scheduled: { starts_at: string; ends_at: string; terms: Terms } | null;
@@ -20,18 +21,18 @@ const copy = {
     bn: {
         title: 'দোকানের প্ল্যান', trial: 'ট্রায়াল চলছে', active: 'প্ল্যান চালু আছে', grace: 'প্ল্যানের বাড়তি সময়', expired: 'প্ল্যানের মেয়াদ শেষ',
         ends: 'শেষ হবে', ended: 'শেষ হয়েছে', offers: 'বিনামূল্যের ট্রায়াল', start: 'ট্রায়াল শুরু করুন', days: 'দিন বিনামূল্যে',
-        noPlans: 'এখন ট্রায়ালের জন্য কোনো প্ল্যান পাওয়া যাচ্ছে না।', next: 'এরপর চালু হবে', from: 'শুরু', until: 'শেষ', back: 'কাজের পাতায় ফিরুন', billing: 'প্ল্যান কিনুন বা নবায়ন করুন',
+        noPlans: 'এখন ট্রায়ালের জন্য কোনো প্ল্যান পাওয়া যাচ্ছে না।', next: 'এরপর চালু হবে', from: 'শুরু', until: 'শেষ', back: 'কাজের পাতায় ফিরুন', billing: 'প্ল্যান কিনুন বা নবায়ন করুন', data: 'দোকানের সব তথ্য Excel-এ ডাউনলোড',
         left: 'দিন বাকি', lapsed: 'মেয়াদ শেষ হওয়ায় কাজের অংশগুলো বন্ধ আছে। প্রিমিয়াম কিনলে আবার চালু হবে।',
     },
     en: {
         title: 'Shop plans', trial: 'Trial active', active: 'Plan active', grace: 'Plan in grace period', expired: 'Plan expired',
         ends: 'Ends', ended: 'Ended', offers: 'Free trials', start: 'Start free trial', days: 'days free',
-        noPlans: 'There are no plans available for a trial.', next: 'Starts next', from: 'Starts', until: 'Ends', back: 'Back to workspace', billing: 'Buy or renew a plan',
+        noPlans: 'There are no plans available for a trial.', next: 'Starts next', from: 'Starts', until: 'Ends', back: 'Back to workspace', billing: 'Buy or renew a plan', data: 'Download all shop data as Excel',
         left: 'days left', lapsed: 'The term has ended, so the working pages are closed. Buying premium opens them again.',
     },
 };
 
-export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvailable, subscription, scheduled, plans, moduleNames }: Props) {
+export default function ShopSubscription({ shop, trialUrl, billingUrl, dataUrl, trialAvailable, subscription, scheduled, plans, moduleNames }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const labels = copy[locale];
     const form = useForm({ plan_code: '' });
@@ -67,6 +68,8 @@ export default function ShopSubscription({ shop, trialUrl, billingUrl, trialAvai
                 </section>
             )}
             <Link href={billingUrl} className={'mb-5 inline-flex items-center ' + buttonClass('accent')}><IconLabel icon="wallet">{labels.billing}</IconLabel></Link>
+            {/* A plain link: the browser saves the file, also when the plan has run out. */}
+            <p className="mb-5"><a href={dataUrl} className="inline-flex min-h-11 items-center font-semibold text-blue-800 hover:underline"><IconLabel icon="download">{labels.data}</IconLabel></a></p>
             {form.errors.plan_code && <p role="alert" className="mb-3 text-sm text-red-700">{form.errors.plan_code}</p>}
             {trialAvailable && (
                 <section className="space-y-3" aria-label={labels.offers}>

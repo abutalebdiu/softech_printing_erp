@@ -6,6 +6,7 @@ use App\BulkSms;
 use App\Messaging;
 use App\Models\User;
 use App\Money;
+use App\PasswordCode;
 use App\ShopLifecycle;
 use Closure;
 use Illuminate\Auth\Events\PasswordReset;
@@ -50,10 +51,7 @@ class PasswordResetController extends Controller
         defer(function () use ($phone): void {
             $user = User::query()->where('phone', $phone)->first();
             if ($user?->canSignIn()) {
-                $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-                Cache::put(self::codeKey($phone), ['user' => $user->getKey(), 'hash' => Hash::make($code)], now()->addMinutes(10));
-                RateLimiter::clear('sms-code-try:'.$phone);
-                BulkSms::send($phone, __('messaging.code_sms', ['code' => $code]));
+                PasswordCode::send($user);
             }
         });
         $request->session()->put('sms_reset_phone', $phone);
@@ -86,7 +84,7 @@ class PasswordResetController extends Controller
             'password' => ['bail', 'required', 'string', 'min:6', 'confirmed', $this->validatePasswordBytes(...)],
         ], [], __('messaging.fields'));
 
-        $saved = Cache::get(self::codeKey($phone));
+        $saved = Cache::get(PasswordCode::key($phone));
         // Counted before it is checked: five tries for a code, however fast they come.
         $allowed = RateLimiter::hit('sms-code-try:'.$phone, 600) <= 5;
         $user = $allowed && $saved !== null && Hash::check($input['code'], $saved['hash']) ? User::query()->find($saved['user']) : null;
@@ -94,7 +92,7 @@ class PasswordResetController extends Controller
             throw ValidationException::withMessages(['code' => __('messaging.code_wrong')]);
         }
 
-        Cache::forget(self::codeKey($phone));
+        Cache::forget(PasswordCode::key($phone));
         $this->setPassword($user, $input['password']);
         Password::broker()->deleteToken($user);
         $request->session()->forget('sms_reset_phone');
@@ -162,11 +160,6 @@ class PasswordResetController extends Controller
             DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->getKey())->delete();
         }
         event(new PasswordReset($user));
-    }
-
-    private static function codeKey(string $phone): string
-    {
-        return 'sms-reset:'.hash('sha256', $phone);
     }
 
     private function validatePasswordBytes(string $attribute, string $value, Closure $fail): void

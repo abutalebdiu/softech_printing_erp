@@ -9,9 +9,9 @@ import type { shopCopy } from './copy';
  */
 export type LinkKey =
     | 'today' | 'photoStudio' | 'photoResize' | 'signatureResize' | 'idCopy' | 'scanner' | 'pdfTools' | 'codes' | 'banglaTools' | 'cvBuilder' | 'voterLists' | 'voterCentres' | 'voterCandidates' | 'voterSlip' | 'voterBackup' | 'newJob' | 'jobs' | 'fileTransfer' | 'printOrders' | 'printDues'
-    | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
-    | 'salesReport' | 'duesReport' | 'incomeExpense' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformCustomers'
-    | 'platformRequests' | 'platformVoterSlips' | 'platformSupport' | 'platformPlans' | 'platformCoupons' | 'platformPages' | 'platformBilling' | 'platformMessaging' | 'platformSettings'
+    | 'printers' | 'printCost' | 'printQuotes' | 'printPrices' | 'templates' | 'customers' | 'counter' | 'invoices' | 'expenses' | 'payroll' | 'cashbook' | 'cashShifts' | 'bankReconciliation' | 'inventory'
+    | 'daySummary' | 'salesReport' | 'duesReport' | 'incomeExpense' | 'serviceProfit' | 'management' | 'shopSettings' | 'catalog' | 'subscription' | 'support' | 'newShop' | 'platformHome' | 'platformShops' | 'platformCustomers'
+    | 'platformRequests' | 'platformVoterSlips' | 'platformSupport' | 'platformPlans' | 'platformCoupons' | 'platformPages' | 'platformBilling' | 'platformMessaging' | 'platformMessages' | 'platformSettings'
     | 'pdfForm' | 'ageCalculator' | 'bulkCards' | 'memoBook' | 'photoSheet' | 'cardSheet' | 'booklet' | 'poster';
 
 export type SectionId = keyof typeof shopCopy.bn.sections;
@@ -27,10 +27,10 @@ export const shopMenu: MenuSection[] = [
     { id: 'jobs', icon: 'clipboard', items: ['newJob', 'jobs', 'fileTransfer', 'printOrders', 'printCost', 'printQuotes', 'printers', 'printPrices'] },
     { id: 'voter', icon: 'ballot', items: ['voterLists', 'voterCentres', 'voterCandidates', 'voterSlip', 'voterBackup'] },
     { id: 'customers', icon: 'users', items: ['customers'] },
-    { id: 'money', icon: 'wallet', items: ['printDues', 'counter', 'invoices', 'expenses', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
-    { id: 'reports', icon: 'chart', items: ['salesReport', 'duesReport', 'incomeExpense'] },
+    { id: 'money', icon: 'wallet', items: ['printDues', 'counter', 'invoices', 'expenses', 'payroll', 'cashbook', 'cashShifts', 'bankReconciliation', 'inventory'] },
+    { id: 'reports', icon: 'chart', items: ['daySummary', 'salesReport', 'duesReport', 'incomeExpense', 'serviceProfit'] },
     { id: 'settings', icon: 'sliders', items: ['management', 'shopSettings', 'catalog', 'subscription', 'support', 'newShop'] },
-    { id: 'platform', icon: 'shield', items: ['platformHome', 'platformRequests', 'platformShops', 'platformCustomers', 'platformVoterSlips', 'platformSupport', 'platformPlans', 'platformCoupons', 'platformPages', 'platformBilling', 'platformMessaging', 'platformSettings'] },
+    { id: 'platform', icon: 'shield', items: ['platformHome', 'platformRequests', 'platformShops', 'platformCustomers', 'platformVoterSlips', 'platformSupport', 'platformPlans', 'platformCoupons', 'platformPages', 'platformBilling', 'platformMessaging', 'platformMessages', 'platformSettings'] },
 ];
 
 /** The picture beside each page in the menu. */
@@ -39,11 +39,11 @@ export const itemIcons: Record<LinkKey, IconName> = {
     codes: 'qr', banglaTools: 'globe', cvBuilder: 'cv', templates: 'clipboard', newJob: 'plus', jobs: 'board', fileTransfer: 'upload',
     printOrders: 'printer', printCost: 'calculator', printQuotes: 'file', printers: 'printer', printPrices: 'tag', voterLists: 'list',
     voterCentres: 'pin', voterCandidates: 'users', voterSlip: 'printer', voterBackup: 'save', customers: 'users', printDues: 'cash',
-    counter: 'receipt', invoices: 'file', expenses: 'wallet', cashbook: 'book', cashShifts: 'clock', bankReconciliation: 'bank',
-    inventory: 'box', salesReport: 'chart', duesReport: 'clock', incomeExpense: 'chart', management: 'users', shopSettings: 'sliders',
+    counter: 'receipt', invoices: 'file', expenses: 'wallet', payroll: 'cash', cashbook: 'book', cashShifts: 'clock', bankReconciliation: 'bank',
+    inventory: 'box', daySummary: 'calendar', salesReport: 'chart', duesReport: 'clock', incomeExpense: 'chart', serviceProfit: 'target', management: 'users', shopSettings: 'sliders',
     catalog: 'tag', subscription: 'calendar', support: 'help', newShop: 'store', platformHome: 'chart', platformShops: 'store',
     platformCustomers: 'users', platformRequests: 'check', platformVoterSlips: 'ballot', platformSupport: 'help', platformPlans: 'calendar', platformCoupons: 'tag',
-    platformPages: 'file', platformBilling: 'cash', platformMessaging: 'send', platformSettings: 'sliders', pdfForm: 'pen', ageCalculator: 'calendar', bulkCards: 'idCard', memoBook: 'receipt',
+    platformPages: 'file', platformBilling: 'cash', platformMessaging: 'send', platformMessages: 'mail', platformSettings: 'sliders', pdfForm: 'pen', ageCalculator: 'calendar', bulkCards: 'idCard', memoBook: 'receipt',
     photoSheet: 'grid', cardSheet: 'crop', booklet: 'book', poster: 'zoom',
 };
 
@@ -81,13 +81,16 @@ export const menuWords: Record<LinkKey, string> = {
     counter: 'sale sell pos receive money বিক্রি টাকা নিন বিল',
     invoices: 'bill invoice receipt due বিল রসিদ বাকি',
     expenses: 'expense cost খরচ ব্যয়',
+    payroll: 'salary attendance advance wage staff বেতন হাজিরা অগ্রিম মজুরি কর্মী',
     cashbook: 'cash ক্যাশ নগদ',
     cashShifts: 'shift drawer শিফট ড্রয়ার',
     bankReconciliation: 'bank reconcile ব্যাংক মেলান',
     inventory: 'stock inventory purchase supplier paper মজুত স্টক ক্রয় সরবরাহকারী কাগজ',
+    daySummary: 'day closing daily summary দিনশেষ আজকের হিসাব ক্লোজিং',
     salesReport: 'sales report বিক্রি রিপোর্ট',
     duesReport: 'due receivable বাকি পাওনা',
     incomeExpense: 'profit loss income লাভ ক্ষতি আয় ব্যয়',
+    serviceProfit: 'service profit cost margin সার্ভিস লাভ খরচ',
     management: 'staff employee branch কর্মী শাখা',
     shopSettings: 'setting logo address সেটিং লোগো ঠিকানা',
     catalog: 'service price category সার্ভিস দাম ক্যাটাগরি',
@@ -104,6 +107,7 @@ export const menuWords: Record<LinkKey, string> = {
     platformCoupons: 'coupon discount কুপন ছাড়',
     platformPages: 'website page terms ওয়েবসাইট পাতা শর্তাবলী',
     platformMessaging: 'email mail smtp sms gateway ইমেইল মেইল এসএমএস',
+    platformMessages: 'mail sms history log resend failed হিস্ট্রি ইতিহাস আবার পাঠান যায়নি মেইল এসএমএস',
     platformSettings: 'settings auto approve trial whatsapp support অনুমোদন ট্রায়াল অটো হোয়াটসঅ্যাপ সাপোর্ট সেটিং',
     platformBilling: 'payment review পেমেন্ট যাচাই',
     pdfForm: 'pdf form fill sign পিডিএফ ফরম ফর্ম পূরণ স্বাক্ষর',

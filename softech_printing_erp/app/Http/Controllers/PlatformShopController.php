@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ChangeShopStateRequest;
 use App\ListQuery;
+use App\ShopDeletion;
 use App\ShopLifecycle;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -92,6 +93,12 @@ class PlatformShopController extends Controller
                     'url' => route('admin.shops.state', [$shop, $action]),
                 ], ShopLifecycle::actionsFrom($details->status)),
                 'history' => ShopLifecycle::history($details->id),
+                // Removing a shop is the platform owner's alone.
+                'deletion' => $request->user()->isSuperAdmin() ? [
+                    'url' => route('admin.shops.destroy', $shop),
+                    'dataUrl' => route('admin.shops.data', $shop),
+                    ...ShopDeletion::summary($details->id, (int) $request->user()->getKey()),
+                ] : null,
             ],
         ]);
     }
@@ -101,6 +108,17 @@ class PlatformShopController extends Controller
         ShopLifecycle::change($request, $shop, $action, $request->validated('reason'));
 
         return to_route('admin.shops.show', $shop);
+    }
+
+    public function destroy(Request $request, string $shop): RedirectResponse
+    {
+        // The link name is typed by hand, so that a stray press never removes a shop.
+        $request->validate(['confirm' => ['required', 'string', Rule::in([$shop])]], ['confirm.*' => __('shop_lifecycle.delete_confirm')]);
+        $status = DB::table('tenants')->where('slug', $shop)->value('status');
+        $removed = ShopDeletion::delete($request, $shop);
+
+        return to_route('admin.shops.index', ['status' => $status ?? 'pending'])
+            ->with('status', __($removed ? 'shop_lifecycle.deleted' : 'shop_lifecycle.deleted_files_left'));
     }
 
     public function verify(Request $request, string $shop): RedirectResponse

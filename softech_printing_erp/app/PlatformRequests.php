@@ -51,7 +51,7 @@ final class PlatformRequests
             ->leftJoin('districts', 'districts.id', '=', 'users.district_id')
             ->leftJoin('upazilas', 'upazilas.id', '=', 'users.upazila_id')
             ->whereIn('audit_logs.tenant_id', $ids)->where('audit_logs.event_code', 'tenant.registered')
-            ->get(['audit_logs.tenant_id', 'users.name', 'users.email', 'users.email_verified_at', 'users.address',
+            ->get(['audit_logs.tenant_id', 'users.id as user_id', 'users.name', 'users.email', 'users.email_verified_at', 'users.address',
                 'districts.name_'.$locale.' as district', 'upazilas.name_'.$locale.' as upazila'])
             ->keyBy('tenant_id');
         $branches = DB::table('branches')->whereIn('tenant_id', $ids)->where('code', 'MAIN')->get(['tenant_id', 'name_bn', 'name_en'])->keyBy('tenant_id');
@@ -86,6 +86,7 @@ final class PlatformRequests
                 'branch_bn' => $branch?->name_bn, 'branch_en' => $branch?->name_en,
                 'owner' => $owner === null ? null : [
                     'name' => $owner->name, 'email' => $owner->email, 'verified' => $owner->email_verified_at !== null,
+                    'verifyUrl' => $owner->email_verified_at !== null ? null : route('admin.customers.action', [$owner->user_id, 'verify-email']),
                     'address' => implode(', ', array_filter([$owner->address, $owner->upazila, $owner->district])),
                 ],
                 'trial' => $trial === null ? null : self::planName($trial),

@@ -2,6 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { textLink, type SharedProps } from '../layouts/AccountLayout';
 import { walletNames, type Wallet } from '../layouts/BillingDetails';
+import { ConfirmPost } from '../layouts/ConfirmHost';
 import { taka } from '../layouts/jobs';
 import Pagination, { type Page } from '../layouts/Pagination';
 import PlatformLayout from '../layouts/PlatformLayout';
@@ -15,7 +16,7 @@ type Payment = { amount: string; wallet: Wallet; sender: string; reference: stri
 type Request = {
     slug: string; name_bn: string; name_en: string | null; business_type: BusinessType; status: ShopStatus; registered_at: string;
     branch_bn: string | null; branch_en: string | null;
-    owner: { name: string; email: string; verified: boolean; address: string } | null;
+    owner: { name: string; email: string; verified: boolean; verifyUrl: string | null; address: string } | null;
     trial: { plan_bn: string; plan_en: string } | null;
     payment: (Payment & { plan_bn: string; plan_en: string; coupon: string | null }) | null;
     voter: { amount: string; wallet: Wallet; sender: string; submitted_at: string } | null;
@@ -26,8 +27,9 @@ type Props = { requests: Page<Request>; autoTrial: boolean; settingsUrl: string;
 
 const copy = {
     bn: {
-        title: 'অনুমোদনের আবেদন', autoOn: 'ট্রায়াল অটো অনুমোদন চালু আছে: ট্রায়াল দোকান ইমেইল যাচাই করলেই নিজে থেকে চালু হয়।', settings: 'সেটিং বদলান',
+        title: 'অনুমোদনের আবেদন', autoOn: 'ট্রায়াল অটো অনুমোদন চালু আছে: ট্রায়াল দোকান নিজে থেকেই চালু হয়।', settings: 'সেটিং বদলান',
         none: 'এখন অনুমোদনের অপেক্ষায় কিছু নেই।', newShop: 'নতুন দোকান', owner: 'মালিক', verified: 'ইমেইল যাচাই হয়েছে', unverified: 'ইমেইল যাচাই হয়নি',
+        verifyNow: 'ইমেইল ভেরিফাই করে দিন', verifyAsk: 'লিংকে চাপ না দিলেও এই ইমেইল যাচাই করা বলে ধরবেন?\n:email',
         branch: 'শাখা', asked: 'নিবন্ধন', details: 'দোকানের পাতা', trial: 'ফ্রি ট্রায়াল চেয়েছেন', trialNote: 'অনুমোদন দিলে আজ থেকে ট্রায়াল শুরু হবে।',
         payment: 'প্রিমিয়াম পেমেন্ট', voter: 'ভোটার স্লিপের আবেদন', sent: 'পাঠানো হয়েছে', from: 'যে নম্বর থেকে', trx: 'ট্রানজেকশন নম্বর', coupon: 'কুপন',
         used: 'সাবধান: এই ট্রানজেকশন নম্বর আগে ব্যবহার হয়েছে।', method: 'কোন মাধ্যমে', call: 'ফোন করুন',
@@ -37,8 +39,9 @@ const copy = {
         feeSet: 'নতুন ফি (৳)', save: 'সেভ করুন',
     },
     en: {
-        title: 'Requests to approve', autoOn: 'Trials are approved automatically: a trial shop opens as soon as its email is verified.', settings: 'Change the setting',
+        title: 'Requests to approve', autoOn: 'Trials are approved automatically: a trial shop opens without waiting for you.', settings: 'Change the setting',
         none: 'Nothing is waiting for approval.', newShop: 'New shop', owner: 'Owner', verified: 'Email verified', unverified: 'Email not verified',
+        verifyNow: 'Mark email verified', verifyAsk: 'Count this address as verified although its link was not opened?\n:email',
         branch: 'Branch', asked: 'Registered', details: 'Shop page', trial: 'Asked for the free trial', trialNote: 'Approving starts the trial today.',
         payment: 'Premium payment', voter: 'Voter slip request', sent: 'Sent', from: 'Sent from', trx: 'Transaction number', coupon: 'Coupon',
         used: 'Careful: this transaction number has been used before.', method: 'Paid by', call: 'Call',
@@ -234,6 +237,12 @@ export default function PlatformRequests({ requests, autoTrial, settingsUrl, vot
                             [labels.asked, platformDate(request.registered_at, locale)],
                         ]} />
                         <Link href={request.shopUrl} className={textLink}><IconLabel icon="store">{labels.details}</IconLabel></Link>
+                        {request.owner?.verifyUrl && (
+                            <ConfirmPost href={request.owner.verifyUrl} danger={false} preserveScroll className={textLink + ' ml-3'}
+                                message={labels.verifyAsk.replace(':email', request.owner.email)}>
+                                <IconLabel icon="mail">{labels.verifyNow}</IconLabel>
+                            </ConfirmPost>
+                        )}
                         {request.trial && (
                             <Part title={labels.trial}>
                                 <p className="text-sm">{locale === 'bn' ? request.trial.plan_bn : request.trial.plan_en} · {labels.trialNote}</p>

@@ -23,6 +23,7 @@ type Settings = {
     show_hours: boolean;
     hours: Hours;
     cards: string[];
+    day_summary: boolean;
 };
 type Starter = { code: string; name_bn: string; name_en: string; exists: boolean };
 type Props = {
@@ -31,6 +32,7 @@ type Props = {
     suggestedCards: Record<string, string[]>;
     logoUrl: string | null;
     logoSaveUrl: string;
+    dataUrl: string;
     logoRemoveUrl: string;
     starter: Starter[];
     starterUrl: string;
@@ -55,14 +57,14 @@ function focusFirst(errors: Record<string, string>) {
     (document.getElementById(id) ?? document.getElementById(id.split('-')[0]))?.focus();
 }
 
-export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, logoSaveUrl, logoRemoveUrl, starter, starterUrl, saveUrl, branchUrl, catalogUrl }: Props) {
+export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, logoSaveUrl, logoRemoveUrl, starter, starterUrl, saveUrl, branchUrl, catalogUrl, dataUrl }: Props) {
     const { locale } = usePage<SharedProps>().props;
     const copy = settingsCopy[locale];
     const items = shopCopy[locale].items as Record<string, string>;
     const form = useForm({
         name_bn: settings.name_bn, name_en: settings.name_en ?? '', business_type: settings.business_type, phone: settings.phone ?? '', email: settings.email ?? '',
         address_bn: settings.address_bn ?? '', address_en: settings.address_en ?? '', color: settings.color, show_hours: settings.show_hours, hours: settings.hours,
-        cards: settings.cards,
+        cards: settings.cards, day_summary: settings.day_summary,
     });
     const [order, setOrder] = useState<string[]>(() => fullOrder(settings.cards));
     const logoForm = useForm<{ logo: File | null }>({ logo: null });
@@ -223,6 +225,15 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
                         )}
                     </fieldset>
 
+                    <fieldset className={section} id="day_summary-section">
+                        <legend className={heading}>{copy.dayTitle}</legend>
+                        <p className="text-sm text-slate-700">{copy.dayHelp}</p>
+                        <label className="flex min-h-11 items-center gap-3 font-medium">
+                            <input type="checkbox" id="day_summary" name="day_summary" className="size-5" checked={form.data.day_summary} onChange={(event) => form.setData('day_summary', event.target.checked)} />
+                            {copy.daySend}
+                        </label>
+                    </fieldset>
+
                     <fieldset className={section} id="cards" tabIndex={-1}>
                         <legend className={heading}>{copy.cardsTitle}</legend>
                         <p className="text-sm text-slate-700">{copy.cardsHelp}</p>
@@ -268,6 +279,7 @@ export default function ShopSettings({ shop, settings, suggestedCards, logoUrl, 
             </div>
             <div className="mt-4 flex flex-wrap gap-x-4">
                 <Link href={branchUrl} className={textLink}><IconLabel icon="store">{copy.branches}</IconLabel></Link>
+                <a href={dataUrl} className={textLink}><IconLabel icon="download">{copy.dataDownload}</IconLabel></a>
             </div>
         </ShopManagementLayout>
     );

@@ -35,6 +35,7 @@ class ShopSettingsController extends Controller
             'starterUrl' => route('manage.settings.starter', $slug),
             'branchUrl' => route('manage.branches.index', $slug),
             'catalogUrl' => route('catalog.categories.index', $slug),
+            'dataUrl' => route('manage.data', $slug),
         ]);
     }
 

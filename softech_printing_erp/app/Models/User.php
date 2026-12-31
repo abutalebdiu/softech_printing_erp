@@ -2,7 +2,11 @@
 
 namespace App\Models;
 
+use App\MessageLog;
+use App\PlatformOptions;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -26,6 +30,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'platform_plan_manager' => false,
         'platform_billing_reviewer' => false,
         'platform_super_admin' => false,
+        'awaiting_approval' => false,
     ];
 
     public function canSignIn(): bool
@@ -54,6 +59,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return ($this->platform_plan_manager || $this->platform_super_admin) && $this->status === 'active' && $this->hasVerifiedEmail();
     }
 
+    /** Whether this account was given any platform work, whatever state it is in. */
+    public function isPlatformStaff(): bool
+    {
+        return $this->platform_super_admin || $this->platform_shop_reviewer || $this->platform_plan_manager || $this->platform_billing_reviewer;
+    }
+
     public function canAccessPlatform(): bool
     {
         return $this->canReviewShops() || $this->canManagePlans() || $this->canReviewBilling();
@@ -80,6 +91,23 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->two_factor_confirmed_at !== null && is_string($ciphertext)
             ? hash('sha256', $ciphertext.'|'.(int) $this->platform_shop_reviewer.'|'.(int) $this->platform_plan_manager.'|'.(int) $this->platform_billing_reviewer.'|'.(int) $this->platform_super_admin)
             : null;
+    }
+
+    /** Registered while the platform owner asks for approval, and not let in yet. Off again, nobody is held. */
+    public function isAwaitingApproval(): bool
+    {
+        return $this->awaiting_approval && PlatformOptions::requiresUserApproval();
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        MessageLog::mail('verify', $this->email, (int) $this->getKey(), null, fn () => $this->notify(new VerifyEmail));
+    }
+
+    /** @param  string  $token */
+    public function sendPasswordResetNotification($token): void
+    {
+        MessageLog::mail('password_reset', $this->email, (int) $this->getKey(), null, fn () => $this->notify(new ResetPassword($token)));
     }
 
     public function markEmailAsVerified(): bool
@@ -118,6 +146,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'platform_plan_manager' => 'boolean',
             'platform_billing_reviewer' => 'boolean',
             'platform_super_admin' => 'boolean',
+            'awaiting_approval' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_last_used_step' => 'integer',

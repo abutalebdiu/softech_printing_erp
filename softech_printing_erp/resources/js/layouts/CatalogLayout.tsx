@@ -16,6 +16,7 @@ export type Entry = Names & {
     category_id?: number;
     unit?: Unit;
     base_price?: string;
+    unit_cost?: string | null;
     is_public?: boolean;
 };
 
@@ -29,7 +30,7 @@ export const catalogCopy = {
         inactive: 'বন্ধ', archived: 'সংরক্ষিত', empty: 'এই তালিকায় কিছু পাওয়া যায়নি।',
         code: 'কোড (ঐচ্ছিক)', codeHint: 'খালি রাখলে নিজে থেকে বসবে। লিখলে ইংরেজি অক্ষর বা সংখ্যা দিন; মাঝে হাইফেন বা আন্ডারস্কোর দিতে পারেন।',
         nameBn: 'বাংলা নাম', nameEn: 'ইংরেজি নাম (ঐচ্ছিক)', sortOrder: 'দেখানোর ক্রম', unit: 'দামের একক',
-        price: 'প্রতি এককের দাম (৳)', category: 'ক্যাটাগরি', chooseCategory: 'ক্যাটাগরি বাছুন',
+        price: 'প্রতি এককের দাম (৳)', cost: 'প্রতি এককে আপনার খরচ (৳, ঐচ্ছিক)', costHint: 'কাগজ, কালি বা বাইরে থেকে করানোর খরচ। দিলে সার্ভিস অনুযায়ী লাভ দেখা যাবে। গ্রাহক এটি দেখেন না।', category: 'ক্যাটাগরি', chooseCategory: 'ক্যাটাগরি বাছুন',
         public: 'গ্রাহকের তালিকায় দেখানোর জন্য রাখুন', noCategory: 'সার্ভিস যোগ করার আগে একটি ক্যাটাগরি তৈরি করুন।',
         save: 'সেভ করুন', saving: 'সেভ হচ্ছে…', cancel: 'ফিরে যান', discard: 'সেভ না করে বের হবেন?',
         units: { page: 'পাতা', sheet: 'শিট', item: 'টি', job: 'কাজ', hour: 'ঘণ্টা' },
@@ -43,7 +44,7 @@ export const catalogCopy = {
         inactive: 'Inactive', archived: 'Archived', empty: 'There are no matching records.',
         code: 'Code (optional)', codeHint: 'Left empty, one is made for you. To write your own, use English letters or numbers; a hyphen or underscore can go between them.',
         nameBn: 'Bangla name', nameEn: 'English name (optional)', sortOrder: 'Display order', unit: 'Price unit',
-        price: 'Price per unit (BDT)', category: 'Category', chooseCategory: 'Choose a category',
+        price: 'Price per unit (BDT)', cost: 'Your cost per unit (BDT, optional)', costHint: 'Paper, ink or what you pay someone else for it. With it, the profit of each service is shown. Customers never see it.', category: 'Category', chooseCategory: 'Choose a category',
         public: 'Include in the customer catalog', noCategory: 'Add a category before adding a service.',
         save: 'Save', saving: 'Saving…', cancel: 'Back', discard: 'Leave without saving?',
         units: { page: 'page', sheet: 'sheet', item: 'item', job: 'job', hour: 'hour' },

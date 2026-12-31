@@ -10,6 +10,7 @@ export const settingsCopy = {
         phone: 'ফোন (ঐচ্ছিক)', email: 'ইমেইল (ঐচ্ছিক)', addressBn: 'বাংলা ঠিকানা (ঐচ্ছিক)', addressEn: 'ইংরেজি ঠিকানা (ঐচ্ছিক)',
         colorTitle: 'দোকানের রং', colorHelp: 'কাজের পাতার উপরের অংশে এই রং দেখা যাবে।',
         colorBlue: 'নীল', colorGreen: 'সবুজ', colorRed: 'লাল', colorPurple: 'বেগুনি', colorOrange: 'কমলা', colorSlate: 'ধূসর',
+        dayTitle: 'দিনশেষের হিসাব', daySend: 'রাতে দিনের হিসাব আমাকে পাঠান', dayHelp: 'রাত ১০টার পর মালিকের ইমেইলে যায়: বিক্রি, হাতে পাওয়া টাকা, বাকি আর খরচ। যেদিন কিছু হয়নি সেদিন যায় না।',
         hoursTitle: 'খোলার সময়', hoursHelp: 'সময় বাংলাদেশের সময় অনুযায়ী। একই দিনে খোলা ও বন্ধের সময় দিন।', showHours: 'কাজের পাতায় খোলার সময় দেখান',
         closed: 'বন্ধ', opens: 'খোলে', closes: 'বন্ধ হয়',
         daySat: 'শনিবার', daySun: 'রবিবার', dayMon: 'সোমবার', dayTue: 'মঙ্গলবার', dayWed: 'বুধবার', dayThu: 'বৃহস্পতিবার', dayFri: 'শুক্রবার',
@@ -19,7 +20,7 @@ export const settingsCopy = {
         starterTitle: 'শুরুর সার্ভিস ক্যাটাগরি', starterHelp: 'দোকান চালু হলে এই ক্যাটাগরি ও সার্ভিসগুলো নিজে থেকেই থাকে। কোনো ক্যাটাগরি বাদ থাকলে এখান থেকে যোগ করুন। নাম, দাম বদলান “সার্ভিস ও দাম” পাতায়।',
         starterAdd: 'ক্যাটাগরি যোগ করুন', starterHave: 'যোগ করা আছে', starterAllDone: 'সব ক্যাটাগরি যোগ করা আছে।',
         starterChangeType: 'ধরন বদলালে আগে সেভ করুন, তারপর ক্যাটাগরি যোগ করুন।', catalog: 'সার্ভিস ও দাম',
-        branches: 'শাখা ও কর্মী',
+        branches: 'শাখা ও কর্মী', dataDownload: 'দোকানের সব তথ্য Excel-এ ডাউনলোড',
         supportAnswered: 'সহায়তা দল আপনার {count} টি অনুরোধের উত্তর দিয়েছে।', supportOpen: 'উত্তর দেখুন', openNow: 'এখন খোলা', closedNow: 'এখন বন্ধ', todayHours: 'আজ {open} থেকে {close}', closedToday: 'আজ বন্ধ', call: 'ফোন', editShop: 'দোকানের তথ্য বদলান',
     },
     en: {
@@ -32,6 +33,7 @@ export const settingsCopy = {
         phone: 'Phone (optional)', email: 'Email (optional)', addressBn: 'Address in Bangla (optional)', addressEn: 'Address in English (optional)',
         colorTitle: 'Shop colour', colorHelp: 'This colour shows at the top of the workspace.',
         colorBlue: 'Blue', colorGreen: 'Green', colorRed: 'Red', colorPurple: 'Purple', colorOrange: 'Orange', colorSlate: 'Grey',
+        dayTitle: 'Account of the day', daySend: 'Send me the day’s account at night', dayHelp: 'Goes to the owner’s email after 10pm: sales, money received, what is owed and expenses. Nothing is sent for a day with none.',
         hoursTitle: 'Opening hours', hoursHelp: 'Times are Bangladesh time. Give the opening and closing time for each open day.', showHours: 'Show opening hours on the workspace',
         closed: 'Closed', opens: 'Opens', closes: 'Closes',
         daySat: 'Saturday', daySun: 'Sunday', dayMon: 'Monday', dayTue: 'Tuesday', dayWed: 'Wednesday', dayThu: 'Thursday', dayFri: 'Friday',
@@ -41,7 +43,7 @@ export const settingsCopy = {
         starterTitle: 'Starter service categories', starterHelp: 'A shop starts with these categories and their services. Add any that are missing here. Change names and prices under Services and pricing.',
         starterAdd: 'Add categories', starterHave: 'Already added', starterAllDone: 'All categories are already added.',
         starterChangeType: 'If you change the type of shop, save first and then add the categories.', catalog: 'Services and pricing',
-        branches: 'Branches and staff',
+        branches: 'Branches and staff', dataDownload: 'Download all shop data as Excel',
         supportAnswered: 'The support team has answered {count} of your requests.', supportOpen: 'See the answers', openNow: 'Open now', closedNow: 'Closed now', todayHours: 'Today {open} to {close}', closedToday: 'Closed today', call: 'Phone', editShop: 'Edit shop details',
     },
 };

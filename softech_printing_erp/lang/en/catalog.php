@@ -16,7 +16,7 @@ return [
         'sort_order' => 'display order',
         'category_id' => 'category',
         'unit' => 'price unit',
-        'base_price' => 'price',
+        'base_price' => 'price', 'unit_cost' => 'cost per unit',
         'is_public' => 'customer visibility',
         'active' => 'active status',
     ],

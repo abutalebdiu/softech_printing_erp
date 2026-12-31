@@ -87,17 +87,52 @@ final class ShopLifecycle
             abort_unless($tenant->status === 'pending' && $tenant->verified_at === null, 409);
 
             self::activate($tenant->id, (int) $reviewer->getKey(), automatic: false);
+
+            // Approving the shop lets its owner in as well, so that one decision is enough.
+            $owner = self::registrant($tenant->id);
+            if ($owner !== null) {
+                UserAccounts::approve($owner, (int) $reviewer->getKey());
+            }
+            // Only once everything is saved, and after the reply, so that a slow gateway does not hold up the page.
+            DB::afterCommit(fn () => defer(fn () => self::textApproval((int) $tenant->id)));
         }, 3);
+    }
+
+    /** The account that registered the shop, as its history names it. */
+    public static function registrant(int $tenantId): ?User
+    {
+        $id = DB::table('audit_logs')->where('tenant_id', $tenantId)->where('event_code', 'tenant.registered')->orderBy('id')->value('user_id');
+
+        return $id === null ? null : User::query()->find($id);
+    }
+
+    /**
+     * Texts the owner that the shop is open, when the platform owner has set up SMS. Always in Bangla: a masking sender
+     * ID takes nothing else.
+     *
+     * @return int|null the gateway's response code; null when there is no gateway, open shop or mobile number
+     */
+    public static function textApproval(int $tenantId): ?int
+    {
+        if (! Messaging::smsReady() || DB::table('tenants')->where('id', $tenantId)->value('status') !== 'active') {
+            return null;
+        }
+        $owner = self::registrant($tenantId);
+        $mobile = $owner === null ? null : BulkSms::mobile((string) $owner->phone);
+
+        return $mobile === null ? null
+            : BulkSms::send($mobile, trans('messaging.shop_approved_sms', [], 'bn'), 'shop_approved', (int) $owner->getKey(), $tenantId);
     }
 
     /**
      * Opens the shops of this owner that wait with a free trial, when the platform owner has switched that on
-     * (admin/settings). Only once the owner's email is verified, so that no shop opens for an address nobody reads.
+     * (admin/settings). Only once the owner's email counts as verified: while verification is on, no shop opens for an
+     * address nobody reads. An owner who still waits for approval keeps waiting with their shop.
      * A shop that sent a payment keeps waiting: a person has to match the money.
      */
     public static function openWaitingTrials(User $owner): void
     {
-        if (! PlatformOptions::autoApprovesTrials() || ! $owner->hasVerifiedEmail() || $owner->status !== 'active') {
+        if (! PlatformOptions::autoApprovesTrials() || ! $owner->hasVerifiedEmail() || $owner->status !== 'active' || $owner->isAwaitingApproval()) {
             return;
         }
 

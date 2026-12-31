@@ -28,6 +28,8 @@ const copy = {
         codeHelp: 'এই নম্বরে অ্যাকাউন্ট থাকলে একটি কোড পাঠানো হয়েছে। কোডটি ১০ মিনিট চলবে:', code: 'SMS-এর কোড', resendCode: 'আবার কোড পাঠান',
         changed: 'পাসওয়ার্ড বদলানো হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।', askNew: 'নতুন লিংক চান',
         you: 'আপনার তথ্য', home: 'প্রথম পাতা', afterNote: 'জমা দেওয়ার পর ইমেইল যাচাই করুন। প্ল্যাটফর্ম দল দেখে অনুমোদন দিলে দোকান চালু হবে।', autoNote: 'জমা দেওয়ার পর ইমেইল যাচাই করুন। যাচাই করলেই দোকান চালু হয়ে যাবে।',
+        openNote: 'প্ল্যাটফর্ম দল দেখে অনুমোদন দিলে দোকান চালু হবে।', autoOpenNote: 'জমা দিলেই দোকান চালু হয়ে যাবে।',
+        waiting: 'অনুমোদনের অপেক্ষায়', waitingHelp: 'আপনার অ্যাকাউন্ট খোলা হয়েছে। প্ল্যাটফর্ম দল দেখে অনুমোদন দিলে ভেতরে ঢুকতে পারবেন।', checkAgain: 'আবার দেখুন',
     },
     en: {
         login: 'Sign in', register: 'Sign up', verify: 'Verify your email',
@@ -45,6 +47,8 @@ const copy = {
         codeHelp: 'If an account uses this number, a code was sent to it. It works for 10 minutes:', code: 'Code from the SMS', resendCode: 'Send the code again',
         changed: 'Your password was changed. Sign in with the new password.', askNew: 'Ask for a new link',
         you: 'About you', home: 'Home', afterNote: 'After you send this, verify your email. The shop opens once the platform team approves it.', autoNote: 'After you send this, verify your email. The shop opens as soon as you do.',
+        openNote: 'The shop opens once the platform team approves it.', autoOpenNote: 'The shop opens as soon as you send this.',
+        waiting: 'Waiting for approval', waitingHelp: 'Your account was made. You can get in once the platform team approves it.', checkAgain: 'Check again',
     },
 };
 
@@ -54,7 +58,7 @@ const linkClass = 'inline-flex min-h-11 items-center font-bold text-blue-700 und
 const mainButton = buttonClass('accent');
 const pair = 'grid items-start gap-4 sm:grid-cols-2';
 
-type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset' | 'code';
+type Mode = 'login' | 'register' | 'verify' | 'waiting' | 'forgot' | 'reset' | 'code';
 type FormData = ApplicationData & {
     name: string; email: string; phone: string; code: string; password: string; password_confirmation: string; district_id: number | ''; upazila_id: number | ''; address: string;
 };
@@ -62,10 +66,10 @@ type FormData = ApplicationData & {
 type Props = {
     mode: Mode; token?: string; email?: string; verifyEmail?: string; changeEmailUrl?: string; locations?: District[];
     businessTypes?: BusinessType[]; offers?: Offer[]; instructions?: Instructions | null; plan?: string | null;
-    sms?: boolean; phone?: string; smsUrl?: string; codeUrl?: string; autoTrial?: boolean;
+    sms?: boolean; phone?: string; smsUrl?: string; codeUrl?: string; autoTrial?: boolean; emailCheck?: boolean;
 };
 
-export default function Account({ mode, token = '', email = '', verifyEmail = '', changeEmailUrl = '', locations = [], businessTypes = [], offers = [], instructions = null, plan = null, sms = false, phone = '', smsUrl = '', codeUrl = '', autoTrial = false }: Props) {
+export default function Account({ mode, token = '', email = '', verifyEmail = '', changeEmailUrl = '', locations = [], businessTypes = [], offers = [], instructions = null, plan = null, sms = false, phone = '', smsUrl = '', codeUrl = '', autoTrial = false, emailCheck = true }: Props) {
     const { locale, links, status, errors: pageErrors } = usePage<SharedProps>().props;
     const [bySms, setBySms] = useState(false);
     const labels = copy[locale];
@@ -88,7 +92,7 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const target = texting ? smsUrl : { login: links.login, register: links.register, forgot: links.forgot, reset: links.reset, code: codeUrl }[mode as Exclude<Mode, 'verify'>];
+        const target = texting ? smsUrl : { login: links.login, register: links.register, forgot: links.forgot, reset: links.reset, code: codeUrl }[mode as Exclude<Mode, 'verify' | 'waiting'>];
         form.transform((data) => {
             if (mode === 'login') return { email: data.email, password: data.password };
             if (mode === 'forgot') return texting ? { phone: data.phone } : { email: data.email };
@@ -111,6 +115,18 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
                     <Link href={links.logout} method="post" as="button" className={linkClass}><IconLabel icon="logout">{labels.logout}</IconLabel></Link>
                 </div>
                 <ChangeEmail url={changeEmailUrl} labels={labels} locale={locale} />
+            </AccountLayout>
+        );
+    }
+
+    if (mode === 'waiting') {
+        return (
+            <AccountLayout title={labels.waiting}>
+                <p>{labels.waitingHelp}</p>
+                <div className="mt-5 flex flex-wrap items-center gap-4">
+                    <Link href={links.dashboard} className={mainButton + ' inline-flex items-center justify-center'}><IconLabel icon="rotate">{labels.checkAgain}</IconLabel></Link>
+                    <Link href={links.logout} method="post" as="button" className={linkClass}><IconLabel icon="logout">{labels.logout}</IconLabel></Link>
+                </div>
             </AccountLayout>
         );
     }
@@ -214,7 +230,9 @@ export default function Account({ mode, token = '', email = '', verifyEmail = ''
                                 <PaymentFields locale={locale} data={form.data} errors={errors} total={total} instructions={instructions} change={change} />
                             </FormSection>
                         )}
-                        <p className="rounded-control bg-carbon p-3 text-sm">{autoTrial && chosen?.kind === 'trial' ? labels.autoNote : labels.afterNote}</p>
+                        <p className="rounded-control bg-carbon p-3 text-sm">{autoTrial && chosen?.kind === 'trial'
+                            ? (emailCheck ? labels.autoNote : labels.autoOpenNote)
+                            : (emailCheck ? labels.afterNote : labels.openNote)}</p>
                     </>
                 )}
                 <button type="submit" className={`${mainButton} w-full`} disabled={form.processing}><IconLabel icon={registration ? 'userPlus' : mode === 'login' ? 'login' : mode === 'forgot' ? 'send' : 'lock'}>{submitLabel}</IconLabel></button>

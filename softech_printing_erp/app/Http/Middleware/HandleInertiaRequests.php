@@ -75,6 +75,7 @@ class HandleInertiaRequests extends Middleware
                 'platformCoupons' => route('admin.coupons.index'),
                 'platformRequests' => route('admin.requests.index'),
                 'platformMessaging' => route('admin.messaging.index'),
+                'platformMessages' => route('admin.messaging.history'),
                 'platformSettings' => route('admin.settings.index'),
                 'subscription' => route('subscription.show'),
             ],

@@ -22,7 +22,7 @@ class SaveCatalogEntryRequest extends FormRequest
         if (is_string($this->input('code'))) {
             $this->merge(['code' => Str::lower(trim($this->input('code')))]);
         }
-        foreach (['base_price', 'sort_order'] as $field) {
+        foreach (['base_price', 'unit_cost', 'sort_order'] as $field) {
             if (is_string($this->input($field))) {
                 $this->merge([$field => str_replace(mb_str_split('০১২৩৪৫৬৭৮৯'), str_split('0123456789'), $this->input($field))]);
             }
@@ -66,6 +66,9 @@ class SaveCatalogEntryRequest extends FormRequest
                 'category_id' => (int) $input['category_id'],
                 'unit' => $input['unit'],
                 'base_price' => Money::decimal($input['base_price']),
+                // Left out, the saved cost stays; sent empty, it is taken away.
+                ...(array_key_exists('unit_cost', $input)
+                    ? ['unit_cost' => $input['unit_cost'] === null ? null : Money::decimal($input['unit_cost'])] : []),
                 'is_public' => (bool) $input['is_public'],
             ];
     }
